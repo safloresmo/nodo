@@ -445,7 +445,7 @@ function Activar({ areaId }: { areaId: string }) {
     <OfertaPlegable clave={`trabajo.${areaId}`} titulo="Trabajo con turnos">
       {(ahoraNo) => (
     <section className="trabajo-rapido" aria-label="Trabajo con turnos">
-      <div className="hoja trabajo-bloque">
+      <div className="hoja trabajo-bloque oferta-hoja">
         <h2>Trabajo con turnos</h2>
         {plan ? (
           <>

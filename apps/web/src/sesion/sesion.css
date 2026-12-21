@@ -1,5 +1,7 @@
-.pagina-acceso { max-width: 440px; margin: 0 auto; padding: 32px 0 48px; display: flex; flex-direction: column; gap: 22px; }
-.pagina-acceso .logo-vivo { width: 72px; height: 72px; margin-inline-start: -10px; }
+/* el ancho es fijo: en escritorio el marco es una columna flex y sin él cada pantalla mediría lo que su contenido */
+.pagina-acceso { width: min(440px, 100%); margin: 0 auto; padding: 32px 0 48px; display: flex; flex-direction: column; gap: 22px; }
+.pagina-acceso .logo-vivo { width: 72px; height: 72px; margin-inline-start: -12px; }
+.pagina-acceso .titulo-pagina { margin-inline-start: -1px; }
 .pagina-acceso .hoja { gap: 0; padding: 24px; }
 .pagina-acceso .formulario { gap: 16px; }
 .pagina-acceso .boton { width: 100%; min-height: 44px; }

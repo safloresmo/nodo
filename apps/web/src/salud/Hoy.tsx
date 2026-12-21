@@ -134,7 +134,7 @@ function Contenido({ area, r, abrir, escribe }: { area: Area; r: ResumenSalud; a
         </div>
       )}
 
-      <TableroDeSalud areaId={area.area} nombre="Hoy" sin={["peso", "cambio", "metas", ...(r.agenda.length ? [] : ["proximas"]), ...(sinTendencia ? ["peso-linea"] : []), ...(usaHabitos ? [] : ["ru-hoy"]), ...(usaComidas ? [] : ["cal-hoy"])]} />
+      <TableroDeSalud areaId={area.area} nombre="Hoy" sin={["peso", "metas", ...(r.agenda.length ? [] : ["proximas"]), ...(sinTendencia ? ["peso-linea"] : []), ...(usaHabitos ? [] : ["ru-hoy"]), ...(usaComidas ? [] : ["cal-hoy"])]} />
 
       <Seccion titulo="Tus metas">
         <Metas area={area} />

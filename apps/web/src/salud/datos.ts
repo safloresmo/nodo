@@ -47,6 +47,9 @@ export interface Habito {
   racha: number;
   marcado_hoy: boolean | null;
   en_riesgo: boolean;
+  meta_semanal: number | null;
+  hechos_semana: number;
+  toca_hoy: boolean;
 }
 export interface Macros {
   calorias: number | null;

@@ -1,9 +1,10 @@
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { centsToPesos } from "@nodo/core";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
 import { hoyLocal } from "../lib/formato.ts";
 import { PALABRA, estaOculto } from "../lib/oculto.ts";
 import { type Area } from "../marco/areas.tsx";
-import { normalizar } from "../paleta/contexto.ts";
+import { type FraseLeida, categoriaAprendida, leerFrase } from "@nodo/finanzas/frase";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
 import { Dialogo } from "../ui/Dialogo.tsx";
@@ -18,10 +19,10 @@ interface Datos {
 const ULTIMA = "nodo.finanzas.cuenta";
 
 /** Captura rápida de un gasto: con el monto y el concepto basta; la cuenta que se usó la última vez va primero. */
-export function Gasto({ area, concepto, alCerrar, alGuardar }: { area: Area; concepto?: string | undefined; alCerrar: () => void; alGuardar: () => void }) {
+export function Gasto({ area, concepto, frase, alCerrar, alGuardar }: { area: Area; concepto?: string | undefined; frase?: string | undefined; alCerrar: () => void; alGuardar: () => void }) {
   const datos = useAccion<Datos>("finanzas.resumen", { area: area.area, campos: ["cuentas", "categorias_disponibles"] });
   const movimientos = area.colecciones.find((c) => c.clave === "movimientos")?.coleccion;
-  // lo último capturado con cada concepto sugiere su categoría
+  // lo último capturado con cada comercio sugiere su categoría (vienen del más nuevo al más viejo)
   const previos = useAccion<{ registros: { datos: { concepto?: string; categoria?: string } }[] }>(movimientos ? "nucleo.leer_registros" : null, { coleccion: movimientos, campos: ["concepto", "categoria"], limite: 100 });
   return (
     <Dialogo abierto onCerrar={alCerrar} titulo="Gasto" clase="captura">
@@ -35,25 +36,32 @@ export function Gasto({ area, concepto, alCerrar, alGuardar }: { area: Area; con
       ) : !datos.datos ? (
         <p className="gris">Cargando tus cuentas…</p>
       ) : (
-        <Formulario area={area} datos={datos.datos} concepto={concepto} previos={previos.datos?.registros.map((r) => r.datos) ?? []} alCerrar={alCerrar} alGuardar={alGuardar} />
+        <Formulario area={area} datos={datos.datos} concepto={concepto} frase={frase} previos={previos.datos?.registros.map((r) => r.datos) ?? []} alCerrar={alCerrar} alGuardar={alGuardar} />
       )}
     </Dialogo>
   );
 }
 
-function Formulario({ area, datos, concepto: inicial, previos, alCerrar, alGuardar }: { area: Area; datos: Datos; concepto?: string | undefined; previos: { concepto?: string; categoria?: string }[]; alCerrar: () => void; alGuardar: () => void }) {
+function Formulario({ area, datos, concepto: inicial, frase: fraseInicial, previos, alCerrar, alGuardar }: { area: Area; datos: Datos; concepto?: string | undefined; frase?: string | undefined; previos: { concepto?: string; categoria?: string }[]; alCerrar: () => void; alGuardar: () => void }) {
   const avisar = useAviso();
   const [dinero, dialogo] = useDinero();
   const cuentas = useMemo(() => {
     const ultima = localStorage.getItem(ULTIMA);
     return [...datos.cuentas.filter((c) => c.clase !== "inversion" && c.clase !== "retiro")].sort((a, b) => Number(b.cuenta === ultima) - Number(a.cuenta === ultima));
   }, [datos.cuentas]);
-  const [monto, setMonto] = useState("");
-  const [concepto, setConcepto] = useState(inicial ?? "");
-  const [cuenta, setCuenta] = useState(cuentas[0]?.cuenta ?? "");
-  const [categoria, setCategoria] = useState("");
+  const leer = (texto: string) => leerFrase(texto, { hoy: hoyLocal(), cuentas: cuentas.map((c) => ({ cuenta: c.cuenta, nombre: c.nombre })), categorias: datos.categorias_disponibles, movimientos: previos });
+  // sin cuenta en la frase va la de la última vez; si coinciden dos, se elige a mano
+  const cuentaDe = (l: FraseLeida) => l.cuenta ?? (l.cuentaDudosa ? "" : (cuentas[0]?.cuenta ?? ""));
+  const [leida] = useState(() => (fraseInicial?.trim() ? leer(fraseInicial) : null));
+  const [frase, setFrase] = useState(fraseInicial ?? "");
+  const [dudas, setDudas] = useState<string[]>(leida?.dudas ?? []);
+  const [clase, setClase] = useState<"gasto" | "ingreso">(leida?.clase ?? "gasto");
+  const [monto, setMonto] = useState(leida?.monto ? centsToPesos(leida.monto) : "");
+  const [concepto, setConcepto] = useState(leida ? (leida.concepto ?? "") : (inicial ?? ""));
+  const [cuenta, setCuenta] = useState(leida ? cuentaDe(leida) : (cuentas[0]?.cuenta ?? ""));
+  const [categoria, setCategoria] = useState(leida?.categoria ?? "");
   const [elegidaAMano, setElegidaAMano] = useState(false);
-  const [fecha, setFecha] = useState(hoyLocal());
+  const [fecha, setFecha] = useState(leida?.fecha ?? hoyLocal());
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   // un mismo toque dos veces no duplica el gasto: la huella viaja con el formulario
@@ -62,10 +70,24 @@ function Formulario({ area, datos, concepto: inicial, previos, alCerrar, alGuard
 
   useEffect(() => {
     if (elegidaAMano || !concepto.trim()) return;
-    const igual = previos.find((p) => p.concepto && normalizar(p.concepto) === normalizar(concepto) && p.categoria);
-    const id = datos.categorias_disponibles.find((c) => c.categoria === igual?.categoria)?.categoria;
+    const id = datos.categorias_disponibles.find((c) => c.categoria === categoriaAprendida(concepto, previos))?.categoria;
     if (id) setCategoria(id);
   }, [concepto, previos, elegidaAMano, datos.categorias_disponibles]);
+
+  function escribirFrase(texto: string) {
+    setFrase(texto);
+    if (!texto.trim()) return setDudas([]);
+    const l = leer(texto);
+    setClase(l.clase);
+    setMonto(l.monto ? centsToPesos(l.monto) : "");
+    setConcepto(l.concepto ?? "");
+    setCuenta(cuentaDe(l));
+    setCategoria(l.categoria ?? "");
+    setElegidaAMano(false);
+    setFecha(l.fecha ?? hoyLocal());
+    setDudas(l.dudas);
+  }
+  const faltan = [!monto && "el monto", !concepto.trim() && "en qué fue", !cuenta && "la cuenta"].filter(Boolean);
 
   async function guardar(ev: FormEvent) {
     ev.preventDefault();
@@ -79,6 +101,7 @@ function Formulario({ area, datos, concepto: inicial, previos, alCerrar, alGuard
       concepto: concepto.trim(),
       fecha,
       ...(categoria ? { categoria } : {}),
+      ...(clase === "ingreso" ? { clase } : {}),
       huella: huella.current,
       motivo: "captura rápida desde la web",
     };
@@ -89,13 +112,13 @@ function Formulario({ area, datos, concepto: inicial, previos, alCerrar, alGuard
       alGuardar();
       const renglon = r.renglon;
       avisar(
-        `Gasto registrado. Saldo de ${cuentas.find((c) => c.cuenta === cuenta)?.nombre}: ${estaOculto() ? PALABRA : r.saldo}${r.posible_repetido ? ". Ojo: ya había uno igual" : ""}`,
+        `${clase === "ingreso" ? "Ingreso" : "Gasto"} registrado. Saldo de ${cuentas.find((c) => c.cuenta === cuenta)?.nombre}: ${estaOculto() ? PALABRA : r.saldo}${r.posible_repetido ? ". Ojo: ya había uno igual" : ""}`,
         renglon
           ? async () => {
               try {
                 await accion("nucleo.deshacer", { renglon, motivo: "deshecho desde la web" });
                 alGuardar();
-                avisar("Gasto deshecho");
+                avisar(clase === "ingreso" ? "Ingreso deshecho" : "Gasto deshecho");
               } catch (e) {
                 avisar((e as Error).message);
               }
@@ -109,10 +132,10 @@ function Formulario({ area, datos, concepto: inicial, previos, alCerrar, alGuard
       if (e instanceof ErrorDeAccion && e.codigo === "no_disponible") {
         try {
           const centavos = Math.round(Number(monto.trim().replace(/[$,\s]/g, "")) * 100);
-          await dejarParaDespues("finanzas.registrar_movimiento", entrada, { titulo: concepto.trim(), detalle: cuentas.find((c) => c.cuenta === cuenta)?.nombre, ...(Number.isFinite(centavos) && centavos ? { monto: -Math.abs(centavos) } : {}) });
+          await dejarParaDespues("finanzas.registrar_movimiento", entrada, { titulo: concepto.trim(), detalle: cuentas.find((c) => c.cuenta === cuenta)?.nombre, ...(Number.isFinite(centavos) && centavos ? { monto: clase === "ingreso" ? Math.abs(centavos) : -Math.abs(centavos) } : {}) });
           localStorage.setItem(ULTIMA, cuenta);
           alCerrar();
-          return avisar("Sin conexión: el gasto se enviará cuando vuelva la señal");
+          return avisar(`Sin conexión: el ${clase} se enviará cuando vuelva la señal`);
         } catch (x) {
           return setError((x as Error).message);
         }
@@ -128,9 +151,15 @@ function Formulario({ area, datos, concepto: inicial, previos, alCerrar, alGuard
           {error}
         </p>
       )}
-      <Campo etiqueta={`Monto${monedaDe ? ` (${monedaDe})` : ""}`} inputMode="decimal" autoComplete="off" autoFocus placeholder="0.00" value={monto} onChange={(e) => setMonto(e.target.value)} className="monto-gasto" />
+      <Campo etiqueta="Escribe el gasto, como: súper 350 nu" autoComplete="off" value={frase} onChange={(e) => escribirFrase(e.target.value)} ayuda={frase.trim() ? [...dudas, faltan.length ? `Falta ${faltan.join(", ")}: llénalo abajo.` : ""].filter(Boolean).join(" ") || "Revisa lo de abajo y toca Registrar." : "Se llena la hoja de abajo; tú confirmas."} />
+      <Campo etiqueta={`Monto${monedaDe ? ` (${monedaDe})` : ""}`} inputMode="decimal" autoComplete="off" autoFocus={!fraseInicial || !monto} placeholder="0.00" value={monto} onChange={(e) => setMonto(e.target.value)} className="monto-gasto" />
       <Campo etiqueta="¿En qué fue?" autoComplete="off" value={concepto} onChange={(e) => setConcepto(e.target.value)} />
+      <Selector etiqueta="Es un" value={clase} onChange={(e) => setClase(e.target.value as "gasto" | "ingreso")}>
+        <option value="gasto">Gasto</option>
+        <option value="ingreso">Ingreso</option>
+      </Selector>
       <Selector etiqueta="Cuenta" value={cuenta} onChange={(e) => setCuenta(e.target.value)}>
+        {!cuenta && <option value="">Elige una cuenta</option>}
         {cuentas.map((c) => (
           <option key={c.cuenta} value={c.cuenta}>
             {c.nombre}
@@ -139,7 +168,7 @@ function Formulario({ area, datos, concepto: inicial, previos, alCerrar, alGuard
       </Selector>
       <Selector etiqueta="Categoría" value={categoria} onChange={(e) => (setCategoria(e.target.value), setElegidaAMano(true))}>
         <option value="">Sin categoría</option>
-        {datos.categorias_disponibles.filter((c) => c.tipo !== "ingreso").map((c) => (
+        {datos.categorias_disponibles.filter((c) => (clase === "ingreso" ? c.tipo !== "gasto" : c.tipo !== "ingreso")).map((c) => (
           <option key={c.categoria} value={c.categoria}>
             {c.nombre}
           </option>

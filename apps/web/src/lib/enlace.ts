@@ -10,11 +10,24 @@ export interface Propuesta {
   descripcion?: string;
 }
 
+/** La receta que trae una página (JSON-LD): texto plano, sin foto; el formulario la muestra para revisarla. */
+export interface RecetaDeEnlace {
+  nombre: string;
+  porciones: number | null;
+  minutos_preparacion: number | null;
+  minutos_coccion: number | null;
+  ingredientes: { cantidad: number | null; unidad: string | null; nombre: string }[];
+  pasos: string[];
+  fuente_url: string | null;
+  sitio: string;
+}
+
 export interface LecturaEnlace {
   propuesta: Propuesta;
   bloqueado: boolean;
   motivo?: string;
   ya_guardado?: { id: string; nombre: string | null };
+  receta?: RecetaDeEnlace;
 }
 
 /** Pide la propuesta de un enlace; los errores salen con un texto para mostrar tal cual. */

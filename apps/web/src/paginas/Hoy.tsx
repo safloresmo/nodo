@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
 import { Cancelada, useDinero } from "../finanzas/dinero.tsx";
-import { acentoDe } from "../marco/areas.tsx";
+import { acentoDe, useAreas } from "../marco/areas.tsx";
+import { sinRepetidos } from "./hoy-repetidos.ts";
 import { taparImportes } from "../lib/oculto.ts";
 import { Mascara } from "../lib/Mascara.tsx";
 import { useAviso } from "../ui/Aviso.tsx";
@@ -46,6 +47,7 @@ function cuando(fecha: string, hoy: string, urgencia: Urgencia): string | null {
 /** Lo que el día tiene que decir, junto de todas las áreas: una línea por cosa y nada de lo que no dice nada. */
 export function ResumenHoy() {
   const lectura = useAccion<Lectura>("nucleo.hoy", {});
+  const { areas } = useAreas();
   const [dinero, dialogo] = useDinero();
   const avisar = useAviso();
   const [ocupado, setOcupado] = useState<string | null>(null);
@@ -68,7 +70,8 @@ export function ResumenHoy() {
       </section>
     );
   }
-  const { fecha, renglones, omitidos } = lectura.datos;
+  const { fecha, omitidos } = lectura.datos;
+  const renglones = sinRepetidos(lectura.datos.renglones, areas.map((a) => a.area));
   const dia = fechaLarga(fecha);
   if (renglones.length === 0) {
     return (

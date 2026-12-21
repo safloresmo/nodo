@@ -6,6 +6,9 @@ export const NOVEDADES: Novedad[] = [
   {
     fecha: "2026-12-21",
     puntos: [
+      "En Salud, un hábito puede ser de «1 a 6 veces por semana» en lugar de todos los días: la racha se cuenta en semanas y solo te avisa cuando ya hay que hacerlo hoy.",
+      "En Recetario, al crear una receta puedes pegar el enlace de una que viste en internet: se llenan el nombre, los ingredientes y los pasos, y tú revisas y guardas. La foto no se copia.",
+      "En Finanzas puedes anotar un gasto o un ingreso escribiendo una frase, como «súper 350 nu»: se llena la hoja y tú confirmas. Si ya usaste una categoría con ese comercio, la propone; y al corregir la categoría de un movimiento, te ofrece cambiar también los otros del mismo comercio.",
       "Quien no tiene invitación puede pedir una cuenta en «Solicitar acceso», desde la pantalla de entrar.",
       "En Trabajo, la tarjeta de hoy junta tu turno, tu próximo día y cuándo te pagan. Ya no dice «no te toca» un día que sí trabajas.",
       "Finanzas abre con tu patrimonio neto; después vienen tu plan, cuánto gastar y lo demás.",

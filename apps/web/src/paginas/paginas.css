@@ -139,6 +139,7 @@
 .nombre-editable { background: none; border: 0; padding: 6px 0; font: inherit; color: inherit; text-align: left; cursor: pointer; min-height: 44px; }
 .zona-panel { display: flex; flex-direction: column; gap: 10px; }
 .pie-hoja label.boton { display: inline-flex; align-items: center; }
+.sub-hoja > p.gris { margin: 0 0 10px; }
 .sub-hoja > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 1rem; }
 
 /* en escritorio nada se queda a media pantalla: «Hoy» reparte todo el ancho entre sus áreas y una última tarjeta sin pareja ocupa las dos columnas */

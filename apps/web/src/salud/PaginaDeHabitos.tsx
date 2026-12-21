@@ -3,11 +3,12 @@ import { ErrorDeAccion, accion } from "../lib/api.ts";
 import { type Area } from "../marco/areas.tsx";
 import { useNivel } from "../tablero/nivel.ts";
 import { useAviso } from "../ui/Aviso.tsx";
-import { Campo } from "../ui/Campo.tsx";
+import { Campo, Selector } from "../ui/Campo.tsx";
 import { Dialogo } from "../ui/Dialogo.tsx";
 import { Cargable, Vacio } from "../ui/Estados.tsx";
 import { Anillo, Seccion } from "./comun.tsx";
 import { type Habito, type TipoDeCaptura, avisarCambioDeSalud, coleccionDe, useResumen } from "./datos.ts";
+import { rachaDe } from "./Habitos.tsx";
 import { TableroDeSalud } from "./TableroDeSalud.tsx";
 
 // Las casillas que trae el módulo: su etiqueta se queda como está; los hábitos que añade la persona se pueden renombrar y retirar.
@@ -74,21 +75,25 @@ export function Habitos({ area, abrir }: { area: Area; abrir: (t: TipoDeCaptura)
             >
               {habitos.length === 0 ? (
                 <Vacio titulo="Aún no tienes hábitos">
-                  <p>Un hábito es algo que quieres cumplir cada día: tomar agua, dormir bien, meditar. Los marcas con un toque y ves tu racha.</p>
+                  <p>Un hábito es algo que quieres cumplir, cada día o unas veces por semana: tomar agua, dormir bien, meditar. Los marcas con un toque y ves tu racha.</p>
                 </Vacio>
               ) : (
                 <ul className="sal-habitos">
                   {habitos.map((h) => (
                     <li key={h.clave} data-riesgo={h.en_riesgo || undefined}>
-                      <Anillo valor={h.hechos_7} total={7} etiqueta={`${h.etiqueta}: ${h.hechos_7} de 7 días`} centro={String(h.hechos_7)} />
+                      {h.meta_semanal ? (
+                        <Anillo valor={h.hechos_semana} total={h.meta_semanal} etiqueta={`${h.etiqueta}: ${h.hechos_semana} de ${h.meta_semanal} esta semana`} centro={String(h.hechos_semana)} />
+                      ) : (
+                        <Anillo valor={h.hechos_7} total={7} etiqueta={`${h.etiqueta}: ${h.hechos_7} de 7 días`} centro={String(h.hechos_7)} />
+                      )}
                       <span className="sal-habito-texto">
                         <strong>{h.etiqueta}</strong>
                         <small>
-                          {h.hechos_7} de 7 días · {h.racha > 0 ? `${h.racha} ${h.racha === 1 ? "día seguido" : "días seguidos"}` : "sin racha"}
+                          {h.meta_semanal ? `${h.hechos_semana} de ${h.meta_semanal} esta semana` : `${h.hechos_7} de 7 días`} · {rachaDe(h) ?? "sin racha"}
                           {h.en_riesgo ? " · marca hoy para seguirla" : ""}
                         </small>
                       </span>
-                      {define && !PROPIOS.includes(h.clave) && (
+                      {define && (
                         <button type="button" className="boton" onClick={() => setEditando(h)} aria-label={`Cambiar el hábito ${h.etiqueta}`}>
                           Cambiar
                         </button>
@@ -124,6 +129,7 @@ function EditorDeHabito({ area, habito, alCerrar }: { area: Area; habito: Habito
   const avisar = useAviso();
   const coleccion = coleccionDe(area, "habitos");
   const [nombre, setNombre] = useState(habito?.etiqueta ?? "");
+  const [veces, setVeces] = useState(String(habito?.meta_semanal ?? 0));
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
 
@@ -147,8 +153,10 @@ function EditorDeHabito({ area, habito, alCerrar }: { area: Area; habito: Habito
     ev.preventDefault();
     const n = nombre.trim();
     if (!n) return setError("Ponle un nombre al hábito.");
+    // la meta semanal va al final de la etiqueta del campo; sin ella el hábito es de todos los días
+    const etiqueta = Number(veces) ? `${n} (${veces} por semana)` : n;
     void aplicar(
-      (d) => (habito ? { campos: { ...d.campos, [habito.clave]: { ...d.campos[habito.clave], etiqueta: n } } } : { agregar: { [clavePara(n, Object.keys(d.campos))]: { tipo: "booleano", etiqueta: n } } }),
+      (d) => (habito ? { campos: { ...d.campos, [habito.clave]: { ...d.campos[habito.clave], etiqueta } } } : { agregar: { [clavePara(n, Object.keys(d.campos))]: { tipo: "booleano", etiqueta } } }),
       habito ? "Hábito cambiado" : `Hábito «${n}» añadido`,
     );
   }
@@ -161,9 +169,17 @@ function EditorDeHabito({ area, habito, alCerrar }: { area: Area; habito: Habito
             {error}
           </p>
         )}
-        <Campo etiqueta="¿Qué quieres cumplir cada día?" autoFocus value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={60} placeholder="Meditar 10 minutos" ayuda={habito ? undefined : "Lo marcas en una casilla cada día."} />
+        <Campo etiqueta="¿Qué quieres cumplir?" autoFocus value={nombre} disabled={habito !== null && PROPIOS.includes(habito.clave)} onChange={(e) => setNombre(e.target.value)} maxLength={60} placeholder="Meditar 10 minutos" ayuda={habito ? undefined : "Lo marcas en una casilla cuando lo haces."} />
+        <Selector etiqueta="¿Cada cuánto?" value={veces} onChange={(e) => setVeces(e.target.value)} ayuda={Number(veces) ? "La racha se cuenta en semanas, de lunes a domingo." : undefined}>
+          <option value="0">Todos los días</option>
+          {[1, 2, 3, 4, 5, 6].map((n) => (
+            <option key={n} value={n}>
+              {n === 1 ? "1 vez por semana" : `${n} veces por semana`}
+            </option>
+          ))}
+        </Selector>
         <div className="acciones">
-          {habito && (
+          {habito && !PROPIOS.includes(habito.clave) && (
             <button type="button" className="boton" disabled={ocupado} onClick={() => void aplicar((d) => ({ campos: { ...d.campos, [habito.clave]: { ...d.campos[habito.clave], oculto: true } } }), "Hábito retirado")}>
               Retirar
             </button>

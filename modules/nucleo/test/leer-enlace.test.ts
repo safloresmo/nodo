@@ -94,6 +94,24 @@ test("propone el título, la foto resuelta contra la página, el precio y la tie
   assert.deepEqual((await sql("select (select count(*) from ledger)::int as l, (select count(*) from records)::int as r"))[0], antes);
 });
 
+test("una página con receta la propone en texto plano, sin la foto; una de producto no trae «receta»", async () => {
+  const receta = { "@context": "https://schema.org", "@type": "Recipe", name: "Arroz rojo", image: "https://cdn.ejemplo.com/arroz.jpg", recipeIngredient: ["2 tazas de arroz", "1/2 cebolla"], recipeInstructions: [{ "@type": "HowToStep", text: "Fríe el <b>arroz</b> bien." }], recipeYield: "4", prepTime: "PT10M" };
+  rutas = { "/arroz": html(`<script type="application/ld+json">${JSON.stringify(receta)}</script>`), "/producto": html(PAGINA) };
+  const r = await leer(ana, url("/arroz"));
+  assert.deepEqual(r.receta, {
+    nombre: "Arroz rojo",
+    porciones: 4,
+    minutos_preparacion: 10,
+    minutos_coccion: null,
+    ingredientes: [{ cantidad: 2, unidad: "taza", nombre: "arroz" }, { cantidad: 0.5, unidad: null, nombre: "cebolla" }],
+    pasos: ["Fríe el arroz bien."],
+    fuente_url: url("/arroz"),
+    sitio: "tienda.ejemplo.com",
+  });
+  assert.equal(JSON.stringify(r.receta).includes("cdn.ejemplo.com"), false);
+  assert.equal((await leer(ana, url("/producto"))).receta, undefined);
+});
+
 test("sin cookies, sin referencia, con un agente de usuario genérico y sin compresión", async () => {
   rutas = { "/limpio": html(PAGINA) };
   peticiones = [];

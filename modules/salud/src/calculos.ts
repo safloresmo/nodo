@@ -328,26 +328,60 @@ export interface Habito {
   hechos_28: number;
   /** Días con algún renglón entre los últimos 7: lo que no se marcó no cuenta como hecho. */
   dias_registrados_7: number;
+  /** Días seguidos; con meta semanal, semanas seguidas. */
   racha: number;
   marcado_hoy: boolean | null;
-  /** Racha de 3 días o más que hoy aún no se continúa. */
+  /** Racha de 3 días (2 semanas con meta semanal) o más que hoy aún no se continúa. */
   en_riesgo: boolean;
+  /** Veces por semana que se quiere cumplir; null si es de todos los días. */
+  meta_semanal: number | null;
+  /** Días marcados de lunes a hoy. */
+  hechos_semana: number;
+  /** Si hoy hay que marcarlo: sin meta, mientras no esté marcado; con meta, solo si ya no sobra ningún día para cumplirla. */
+  toca_hoy: boolean;
+}
+
+/** La meta semanal vive en la etiqueta del campo («Leer (3 por semana)»): así no hace falta migrar las áreas ni tocar el núcleo. */
+export const POR_SEMANA = /^(.*?)\s*\(([1-6]) por semana\)\s*$/;
+export function separarMeta(etiqueta: string): { etiqueta: string; meta_semanal: number | null } {
+  const m = POR_SEMANA.exec(etiqueta);
+  return m && m[1] ? { etiqueta: m[1], meta_semanal: Number(m[2]) } : { etiqueta, meta_semanal: null };
 }
 
 /**
  * Cumplimiento de cada hábito (un campo de casilla del renglón del día). Un día sin renglón o sin marcar no cuenta como hecho.
  * La racha son los días seguidos hasta hoy; si hoy aún no se marca, cuenta hasta ayer sin romperse.
+ * Con meta semanal la racha son semanas (lunes a domingo) con la meta cumplida: la semana en curso suma si ya cumple y no
+ * rompe nada mientras todavía se pueda cumplir; si ya no alcanzan los días que quedan, la racha vuelve a cero.
  */
-export function cumplimientoDeHabitos(filas: { dia: string; [clave: string]: unknown }[], habitos: { clave: string; etiqueta: string }[], hoy: string): Habito[] {
+export function cumplimientoDeHabitos(filas: { dia: string; [clave: string]: unknown }[], habitos: { clave: string; etiqueta: string; meta_semanal?: number | null }[], hoy: string): Habito[] {
   const por = new Map(filas.map((f) => [f.dia, f]));
-  return habitos.map(({ clave, etiqueta }) => {
+  const inicio = lunesDe(hoy);
+  const quedan = 7 - diasEntre(inicio, hoy); // contando hoy
+  return habitos.map(({ clave, etiqueta, meta_semanal }) => {
     const hecho = (d: string): boolean => por.get(d)?.[clave] === true;
     const cuenta = (n: number): number => Array.from({ length: n }, (_, i) => sumarDias(hoy, -i)).filter(hecho).length;
-    let racha = 0;
-    for (let d = hecho(hoy) ? hoy : sumarDias(hoy, -1); hecho(d); d = sumarDias(d, -1)) racha++;
+    const enSemana = (i: number): number => Array.from({ length: 7 }, (_, k) => sumarDias(inicio, -7 * i + k)).filter((d) => d <= hoy && hecho(d)).length;
     const hoyFila = por.get(hoy)?.[clave];
     const marcado_hoy = typeof hoyFila === "boolean" ? hoyFila : null;
-    return { clave, etiqueta, hechos_7: cuenta(7), hechos_28: cuenta(28), dias_registrados_7: Array.from({ length: 7 }, (_, i) => sumarDias(hoy, -i)).filter((d) => por.has(d)).length, racha, marcado_hoy, en_riesgo: racha >= 3 && marcado_hoy !== true };
+    const meta = meta_semanal ?? null;
+    const hechos_semana = enSemana(0);
+    let racha = 0;
+    let toca_hoy = marcado_hoy !== true;
+    let en_riesgo: boolean;
+    if (meta) {
+      const faltan = Math.max(0, meta - hechos_semana);
+      const disponibles = hecho(hoy) ? quedan - 1 : quedan;
+      let cerradas = 0;
+      while (cerradas < 260 && enSemana(cerradas + 1) >= meta) cerradas++;
+      racha = faltan > disponibles ? 0 : cerradas + (faltan === 0 ? 1 : 0);
+      toca_hoy = !hecho(hoy) && faltan > 0 && faltan === disponibles;
+      en_riesgo = toca_hoy && cerradas >= 2;
+    } else {
+      for (let d = hecho(hoy) ? hoy : sumarDias(hoy, -1); hecho(d); d = sumarDias(d, -1)) racha++;
+      en_riesgo = racha >= 3 && marcado_hoy !== true;
+    }
+    return { clave, etiqueta, hechos_7: cuenta(7), hechos_28: cuenta(28), dias_registrados_7: Array.from({ length: 7 }, (_, i) => sumarDias(hoy, -i)).filter((d) => por.has(d)).length, racha, marcado_hoy, en_riesgo, meta_semanal: meta, hechos_semana, toca_hoy };
   });
 }
 

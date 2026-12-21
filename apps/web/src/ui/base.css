@@ -28,7 +28,7 @@
 .boton.pri { background: var(--acento); color: var(--sobre-acento); }
 .boton:active { transform: scale(0.97); }
 .boton:disabled { opacity: 0.55; cursor: default; transform: none; }
-.hoja.foco .boton.pri { background: var(--foco-texto); color: var(--foco); }
+.hoja.foco .boton.pri { background: var(--acento); color: var(--sobre-acento); }
 .hoja.nota .boton, .hoja.nota .estado > .boton { background: color-mix(in srgb, var(--nota-texto) 10%, transparent); color: var(--nota-texto); }
 .hoja.nota .boton.pri { background: var(--nota-texto); color: var(--nota); }
 .boton.texto { background: none; color: inherit; text-decoration: underline; padding-inline: 6px; }

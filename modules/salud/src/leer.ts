@@ -1,7 +1,7 @@
 import { DomainError, type Schema } from "@nodo/core";
 import type { Tx } from "@nodo/db";
 import type { EntrenoDe } from "./calculos.ts";
-import { sumarDias } from "./calculos.ts";
+import { separarMeta, sumarDias } from "./calculos.ts";
 
 // Leer lo vivo de un área de Salud, de una ventana de dos años hacia atrás: la seguridad por filas decide qué se ve y
 // el tope evita que una lectura cargue una vida entera de series. Todo pasa por la transacción de quien llama.
@@ -95,7 +95,7 @@ export interface Datos {
   hoy: string;
   colecciones: Record<string, string>;
   /** Las casillas de «habitos»: cada una es un hábito (se añade uno añadiendo un campo). */
-  habitosDefinidos: { clave: string; etiqueta: string }[];
+  habitosDefinidos: { clave: string; etiqueta: string; meta_semanal: number | null }[];
   pesajes: Reg<PesajeD>[];
   entrenos: Reg<EntrenoD>[];
   ejercicios: Reg<EjercicioD>[];
@@ -150,7 +150,7 @@ export async function leer(tx: Tx, area: string, hoy: string, partes?: Parte[]):
   const series = idsEj.length ? await vivos<SerieD>(tx, colecciones.series!, "series", "and data->>'ejercicio' = any($2::text[])", [idsEj]) : [];
   const { rows } = await tx.query("select schema from collections where id = $1", [colecciones.habitos]);
   const campos = (rows[0]?.schema as Schema | undefined)?.campos ?? {};
-  const habitosDefinidos = Object.entries(campos).filter(([k, c]) => c.tipo === "booleano" && !c.oculto && k !== "nota").map(([k, c]) => ({ clave: k, etiqueta: c.etiqueta ?? k }));
+  const habitosDefinidos = Object.entries(campos).filter(([k, c]) => c.tipo === "booleano" && !c.oculto && k !== "nota").map(([k, c]) => ({ clave: k, ...separarMeta(c.etiqueta ?? k) }));
   return { area, hoy, colecciones, habitosDefinidos, pesajes, entrenos, ejercicios, series, comidas, metricas, habitos, agenda, metas };
 }
 

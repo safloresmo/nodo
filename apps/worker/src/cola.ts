@@ -70,7 +70,8 @@ export function motivoDeFallo(error: unknown): string {
 }
 
 export function crearCola(o: OpcionesDeCola): Cola {
-  const reloj = o.reloj ?? (() => new Date());
+  // la base guarda microsegundos y Date solo milisegundos: sin redondear hacia arriba, lo recién encolado parece del futuro
+  const reloj = o.reloj ?? (() => new Date(Date.now() + 1));
   const lote = o.lote ?? 5;
   const plazo = o.plazoMs ?? 120_000;
   const arrendamiento = `${Math.round((o.arrendamientoMs ?? 300_000) / 1000)} seconds`;

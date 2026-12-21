@@ -4,14 +4,18 @@ import { Exportar } from "./Exportar.tsx";
 
 export function MisDatos() {
   return (
-    <div className="dos-columnas">
-      <div className="columna">
-        <p className="gris">
-          Qué guarda Nodo de ti, dónde y quién puede verlo está en el <Link href="/privacidad" className="enlace-texto">aviso de privacidad</Link>.
-        </p>
-        <Exportar />
-        <BorrarCuenta />
+    <>
+      <p className="gris">
+        Qué guarda Nodo de ti, dónde y quién puede verlo está en el <Link href="/privacidad" className="enlace-texto">aviso de privacidad</Link>.
+      </p>
+      <div className="dos-columnas">
+        <div className="columna">
+          <Exportar />
+        </div>
+        <div className="columna">
+          <BorrarCuenta />
+        </div>
       </div>
-    </div>
+    </>
   );
 }

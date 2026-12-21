@@ -70,3 +70,9 @@ dialog.ficha[open]::backdrop { opacity: 1; }
 @media (max-width: 700px) {
   .enlace-texto { padding-block: 12px; }
 }
+
+/* una oferta de «Activar»: en teléfono sus botones ocupan el ancho; en escritorio, el de su contenido y uno junto al otro */
+@media (min-width: 900px) {
+  .hoja.oferta-hoja { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .hoja.oferta-hoja > :not(.boton) { flex-basis: 100%; }
+}

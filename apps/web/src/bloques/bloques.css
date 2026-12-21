@@ -6,8 +6,8 @@
 .bloque .dinero { font-variant-numeric: tabular-nums; }
 .sin-registrar { color: var(--gris); font-weight: 400; }
 .bloque .estado p { max-width: 38ch; }
-/* lo que explica por qué una hoja está vacía queda al centro de su alto, no pegado arriba con un hueco debajo */
-.hoja.bloque > .estado, .hoja.bloque > .grafica > .estado { margin-block: auto; }
+/* lo que explica por qué una hoja está vacía va arriba, bajo el título, aunque la hoja sea alta por su vecina */
+.hoja.bloque > .estado, .hoja.bloque > .grafica > .estado { margin-block: 0; }
 /* un estado vacío con su botón cabe en una línea ancha: el texto y, a su lado, lo que se hace */
 .bloque .estado:not(.vacio-area):has(> .boton) { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
 
@@ -24,17 +24,11 @@
 .riel i { display: block; height: 100%; background: var(--acento); border-radius: 7px; transform-origin: left; }
 .riel.pasado i { background: var(--rojo); }
 
-/* la hoja principal: oscura, con la cifra en grande */
+/* la hoja principal: con el tono suave del área y la cifra en grande */
 .hoja.foco .cifra-valor { font-size: clamp(40px, 17cqi, 80px); }
 .hoja.foco .moneda, .hoja.foco .pie, .hoja.foco .sin-registrar, .hoja.foco .avance-texto { color: inherit; opacity: 0.72; }
-/* un patrimonio en contra se ve en rojo claro sobre la hoja oscura, que el rojo de siempre no alcanza a leerse */
-.hoja.foco .cifra-valor.negativo { color: color-mix(in srgb, var(--rojo) 45%, var(--foco-texto)); }
-.hoja.foco .mini path { stroke: var(--foco-texto); }
-.hoja.foco .mini circle { fill: var(--foco-texto); stroke: var(--foco); }
 .hoja.foco .riel { background: color-mix(in srgb, var(--foco-texto) 24%, transparent); }
-.hoja.foco .riel i { background: var(--foco-texto); }
 .bloque.foco > header { font-weight: 400; }
-.hoja.foco .cifra-caja { justify-content: center; }
 
 /* tira */
 .tira { container-type: inline-size; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); margin: auto 0; }
@@ -108,26 +102,24 @@
   .fila-lista, .ficha-bloque { transition: none; }
 }
 
-/* hoja principal: una frase, la cifra de apoyo y, si hace falta, un botón; llena el alto de su fila: la frase y la cifra quedan al centro y la tendencia crece para llenar lo que sobra */
+/* hoja principal: una frase, la cifra de apoyo y, si hace falta, un botón; llena el alto de su fila: el título queda arriba, la frase y la cifra pegadas al borde inferior y la tendencia crece para llenar lo que sobra */
 .frase { font-size: 18px; line-height: 1.3; font-weight: 500; letter-spacing: -0.01em; max-width: 26ch; text-wrap: balance; }
 .hoja.foco .cifra-caja { gap: 12px; justify-content: flex-start; }
 .hoja.foco .cifra-caja:not(:has(.tendencia, .avance)) > :first-child { margin-top: auto; }
-.hoja.foco .cifra-caja:not(:has(.tendencia, .avance)) > .cifra-valor { margin-bottom: auto; }
 .hoja.foco .cifra-caja:not(:has(.tendencia, .avance)) > .cifra-accion { margin-top: 0; }
 .hoja.foco .cifra-valor { font-size: clamp(40px, 14cqi, 64px); }
 .hoja.foco .tendencia { margin-top: auto; }
 .cifra-accion { margin-top: auto; padding-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-/* una cifra sola en una hoja que no es la principal se centra en vez de quedar pegada arriba */
-.hoja:not(.foco) .cifra-caja:not(.progreso, :has(.tendencia, .avance)) { justify-content: center; }
+/* una cifra sola en una hoja que no es la principal (estirada por su vecina) queda abajo, no a media altura */
+.hoja:not(.foco) .cifra-caja:not(.progreso, :has(.tendencia, .avance)) { justify-content: flex-end; }
 
-/* tema oscuro: la hoja principal toma el tono suave del área, con la cifra y la línea en el acento; una losa blanca deslumbra de noche */
-[data-tema="oscuro"] .hoja.foco { --foco: var(--suave); --foco-texto: var(--tinta); }
-[data-tema="oscuro"] .hoja.foco .cifra-valor { color: var(--acento); }
-[data-tema="oscuro"] .hoja.foco .cifra-valor.negativo { color: var(--rojo); }
-[data-tema="oscuro"] .hoja.foco .mini path { stroke: var(--acento); }
-[data-tema="oscuro"] .hoja.foco .mini circle { fill: var(--acento); stroke: var(--foco); }
-[data-tema="oscuro"] .hoja.foco .riel i { background: var(--acento); }
-[data-tema="oscuro"] .hoja.foco .boton.pri { background: var(--acento); color: var(--sobre-acento); }
+/* la hoja principal toma el tono suave del área, con la cifra y la línea en el acento (en los dos temas: una losa negra o blanca desentona) */
+.hoja.foco { --foco: var(--suave); --foco-texto: var(--tinta); }
+.hoja.foco .cifra-valor { color: var(--acento); }
+.hoja.foco .cifra-valor.negativo { color: var(--rojo); }
+.hoja.foco .mini path { stroke: var(--acento); }
+.hoja.foco .mini circle { fill: var(--acento); stroke: var(--foco); }
+.hoja.foco .riel i { background: var(--acento); }
 
 /* la nota: amarilla en cualquier área */
 .hoja.nota .abrir-fila { white-space: normal; text-overflow: clip; font-size: 18px; line-height: 1.35; min-height: 0; }

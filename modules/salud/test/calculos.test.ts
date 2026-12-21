@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type EntrenoDe, alimentacion, avanceDePeso, cumplimientoDeHabitos, diasDeActividad, epley, fechasActivas, fechaEstimadaDePeso, grupoDe, lunesDe, metaVigente, minutosPorTipo, promedioDeMetrica, rachaDeFuerza, recordsPersonales, semanasDeEntreno, seriesPorGrupo, suavizar, tendenciaDelPeso, totalDelDia, unoPorDia, volumenDe } from "../src/calculos.ts";
+import { type EntrenoDe, alimentacion, avanceDePeso, cumplimientoDeHabitos, diasDeActividad, epley, fechasActivas, fechaEstimadaDePeso, grupoDe, lunesDe, metaVigente, minutosPorTipo, promedioDeMetrica, rachaDeFuerza, recordsPersonales, semanasDeEntreno, seriesPorGrupo, suavizar, separarMeta, tendenciaDelPeso, totalDelDia, unoPorDia, volumenDe } from "../src/calculos.ts";
 
 // Cifras de papel: cada número esperado se sacó a mano (la cuenta está en el comentario).
 
@@ -181,7 +181,7 @@ test("hábitos: hechos de 7 y 28 días, racha y aviso de racha en riesgo; un dí
     { dia: "2026-12-13", agua: true, sueno: true },
   ];
   const h = cumplimientoDeHabitos(filas, [{ clave: "agua", etiqueta: "Tomé agua" }, { clave: "sueno", etiqueta: "Dormí bien" }], "2026-12-14");
-  assert.deepEqual(h[0], { clave: "agua", etiqueta: "Tomé agua", hechos_7: 4, hechos_28: 4, dias_registrados_7: 4, racha: 4, marcado_hoy: null, en_riesgo: true });
+  assert.deepEqual(h[0], { clave: "agua", etiqueta: "Tomé agua", hechos_7: 4, hechos_28: 4, dias_registrados_7: 4, racha: 4, marcado_hoy: null, en_riesgo: true, meta_semanal: null, hechos_semana: 0, toca_hoy: true });
   // el sueño falló el 12: la racha es solo el 13
   assert.equal(h[1]!.racha, 1);
   assert.equal(h[1]!.hechos_7, 3);
@@ -191,6 +191,55 @@ test("hábitos: hechos de 7 y 28 días, racha y aviso de racha en riesgo; un dí
   assert.deepEqual([hoy[0]!.racha, hoy[0]!.marcado_hoy, hoy[0]!.en_riesgo], [5, true, false]);
   // un día explícitamente en falso a media jornada tampoco rompe la racha de ayer
   assert.equal(cumplimientoDeHabitos([...filas, { dia: "2026-12-14", agua: false }], [{ clave: "agua", etiqueta: "x" }], "2026-12-14")[0]!.racha, 4);
+});
+
+// Semanas de lunes a domingo; 2026-12-14 es lunes. Cada número se cuenta a mano en el comentario.
+const marcas = (...dias: string[]) => dias.map((d) => ({ dia: d, leer: true }));
+const leer3 = [{ clave: "leer", etiqueta: "Leer", meta_semanal: 3 }];
+// dos semanas cerradas con 3 de 3: del 30-nov al 6-dic y del 7 al 13-dic
+const cerradas = marcas("2026-11-30", "2026-12-02", "2026-12-04", "2026-12-07", "2026-12-09", "2026-12-11");
+
+test("meta semanal: semana en curso cumplida suma una semana a la racha", () => {
+  // miércoles 16: 14, 15 y 16 marcados = 3 de 3; más 2 semanas cerradas = 3 semanas
+  const h = cumplimientoDeHabitos([...cerradas, ...marcas("2026-12-14", "2026-12-15", "2026-12-16")], leer3, "2026-12-16")[0]!;
+  assert.deepEqual([h.hechos_semana, h.racha, h.toca_hoy, h.en_riesgo], [3, 3, false, false]);
+});
+
+test("meta semanal: en curso y alcanzable no rompe la racha ni avisa", () => {
+  // miércoles 16 sin marcar hoy: 2 de 3, quedan 5 días para 1 vez más
+  const h = cumplimientoDeHabitos([...cerradas, ...marcas("2026-12-14", "2026-12-15")], leer3, "2026-12-16")[0]!;
+  assert.deepEqual([h.hechos_semana, h.racha, h.toca_hoy, h.en_riesgo], [2, 2, false, false]);
+});
+
+test("meta semanal: solo avisa cuando faltan tantas veces como días quedan", () => {
+  // domingo 20 con 2 de 3: queda hoy y falta 1 → hay que marcarlo hoy y la racha de 2 semanas está en riesgo
+  const h = cumplimientoDeHabitos([...cerradas, ...marcas("2026-12-14", "2026-12-15")], leer3, "2026-12-20")[0]!;
+  assert.deepEqual([h.racha, h.toca_hoy, h.en_riesgo], [2, true, true]);
+  // sábado 19 con 1 de 3: faltan 2 y quedan 2 (sábado y domingo)
+  const s = cumplimientoDeHabitos([...cerradas, ...marcas("2026-12-14")], leer3, "2026-12-19")[0]!;
+  assert.deepEqual([s.racha, s.toca_hoy], [2, true]);
+  // con una racha corta (1 semana) toca hoy pero no se avisa de racha
+  assert.equal(cumplimientoDeHabitos(marcas("2026-12-07", "2026-12-09", "2026-12-11", "2026-12-14", "2026-12-15"), leer3, "2026-12-20")[0]!.en_riesgo, false);
+});
+
+test("meta semanal: si ya no alcanzan los días, la racha se rompe y no se insiste", () => {
+  // domingo 20 con 1 de 3: faltan 2 y solo queda 1 día
+  const h = cumplimientoDeHabitos([...cerradas, ...marcas("2026-12-14")], leer3, "2026-12-20")[0]!;
+  assert.deepEqual([h.racha, h.toca_hoy, h.en_riesgo], [0, false, false]);
+});
+
+test("meta semanal: la semana cruza el año (28-dic a 3-ene) sin cortarse", () => {
+  // sábado 2 de enero de 2027: 29, 31 y 1 = 3 de 3; la semana anterior (21 a 27-dic) también cumplió
+  const filas = marcas("2026-12-21", "2026-12-23", "2026-12-25", "2026-12-29", "2026-12-31", "2027-01-01");
+  const h = cumplimientoDeHabitos(filas, leer3, "2027-01-02")[0]!;
+  assert.deepEqual([h.hechos_semana, h.racha], [3, 2]);
+});
+
+test("meta semanal: el texto de la etiqueta la define y sin ella no hay meta", () => {
+  assert.deepEqual(separarMeta("Leer (3 por semana)"), { etiqueta: "Leer", meta_semanal: 3 });
+  assert.deepEqual(separarMeta("Tomé agua"), { etiqueta: "Tomé agua", meta_semanal: null });
+  assert.equal(separarMeta("Correr (7 por semana)").meta_semanal, null);
+  assert.equal(separarMeta("(2 por semana)").meta_semanal, null);
 });
 
 test("lo comido en un día: suma de comidas, y el total de un servicio manda sobre ellas", () => {

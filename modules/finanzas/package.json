@@ -2,7 +2,10 @@
   "name": "@nodo/finanzas",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./frase": "./src/frase.ts"
+  },
   "dependencies": {
     "@nodo/blocks": "*",
     "@nodo/core": "*",

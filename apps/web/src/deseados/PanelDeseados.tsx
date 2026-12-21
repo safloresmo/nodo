@@ -427,7 +427,7 @@ function Activar({ areaId, alCambiar }: { areaId: string; alCambiar: () => void 
     <OfertaPlegable clave={`deseados.${areaId}`} titulo="Deseados con seguimiento de precio">
       {(ahoraNo) => (
     <section className="des-rapido" aria-label="Activar Deseados">
-      <div className="hoja des-bloque">
+      <div className="hoja des-bloque oferta-hoja">
         <h2>Deseados con seguimiento de precio</h2>
         <p className="gris">Activa el historial de precios, lo que bajó, cuánto falta ahorrar contra tu presupuesto y los avisos. No se pierde nada de lo que ya tienes.</p>
         <button type="button" className="boton pri" disabled={ocupado} onClick={() => void activar()}>

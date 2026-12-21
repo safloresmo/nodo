@@ -115,7 +115,7 @@ test("crear Salud desde la plantilla, pesarse tres días y ver la tendencia, mar
   assert.deepEqual(h.filter((x) => x.marcado_hoy).map((x) => x.clave).sort(), ["agua", "movimiento"]);
   // un hábito nuevo es una casilla nueva
   await page.getByRole("button", { name: "Añadir un hábito" }).click();
-  await page.getByRole("dialog", { name: "Nuevo hábito" }).getByLabel("¿Qué quieres cumplir cada día?").fill("Meditar 10 minutos");
+  await page.getByRole("dialog", { name: "Nuevo hábito" }).getByLabel("¿Qué quieres cumplir?").fill("Meditar 10 minutos");
   await page.getByRole("dialog", { name: "Nuevo hábito" }).getByRole("button", { name: "Guardar" }).click();
   await page.getByText("Meditar 10 minutos").first().waitFor();
 
@@ -263,5 +263,30 @@ test("Hevy se conecta con una llave desde el área, con su área de destino, y W
   await page.getByText(/Se pidió la sincronización/).waitFor();
   const { conexiones } = await accion(page, "nucleo.listar_conexiones", {});
   assert.equal(conexiones.find((c: any) => c.conector === "hevy").area, s.area);
+  await contexto.close();
+});
+
+test("un hábito de «3 veces por semana»: se elige al añadirlo, el anillo usa su meta y la hoja dice «N de 3 esta semana»", async () => {
+  const contexto = await entorno.contexto(MOVIL);
+  const page = await contexto.newPage();
+  const { area } = await conSalud(page, "semanal");
+  await page.goto(`${entorno.url}/a/${area}/salud/habitos`);
+  await page.getByRole("button", { name: "Añadir un hábito" }).click();
+  const nuevo = page.getByRole("dialog", { name: "Nuevo hábito" });
+  await nuevo.getByLabel("¿Qué quieres cumplir?").fill("Leer");
+  await nuevo.getByLabel("¿Cada cuánto?").selectOption({ label: "3 veces por semana" });
+  await nuevo.getByRole("button", { name: "Guardar" }).click();
+  await page.getByText("0 de 3 esta semana").waitFor();
+  const leer = ((await resumen(page, area, ["habitos"])).habitos as { etiqueta: string; meta_semanal: number | null }[]).find((x) => x.etiqueta === "Leer");
+  assert.equal(leer?.meta_semanal, 3);
+  // la hoja de marcar lo dice con la cuenta de la semana, y al marcar sube
+  await page.getByRole("button", { name: "Marcar hoy" }).first().click();
+  const hoja = page.getByRole("dialog", { name: "Hábitos de hoy" });
+  await hoja.getByText("0 de 3 esta semana").waitFor();
+  await hoja.getByLabel("Leer").check({ force: true });
+  await hoja.getByText("1 de 3 esta semana").waitFor();
+  await hoja.getByRole("button", { name: "Guardar" }).click();
+  await page.getByText("1 de 3 esta semana").first().waitFor();
+  assert.ok(await desborde(page) <= 0, "la página de Hábitos no cabe en el teléfono");
   await contexto.close();
 });

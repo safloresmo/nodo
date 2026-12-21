@@ -10,7 +10,6 @@ import { calcularResumen } from "./resumen.ts";
 // hábitos) y lo entrenado en la semana.
 
 const ATRASO_MAXIMO = 7;
-const RACHA_MINIMA = 3;
 
 export const avisosSalud: AvisosDeModulo = {
   tipos: [
@@ -38,10 +37,10 @@ export const avisosSalud: AvisosDeModulo = {
       pendientes.push({ clave: `salud:cita:${a.id}:${a.d.fecha}`, tipo: "cita", fecha: a.d.fecha, texto: a.d.hora ? `${a.d.que} a las ${a.d.hora}` : a.d.que });
     }
 
-    // un hábito con 3 días seguidos que hoy aún no se marca: todavía se salva
+    // un hábito con 3 días seguidos (2 semanas, si es semanal) que hoy aún no se marca: todavía se salva
     const habitos = cumplimientoDeHabitos(datos.habitos.map((h) => ({ ...h.d })), datos.habitosDefinidos, hoy);
     for (const h of habitos) {
-      if (h.en_riesgo && h.racha >= RACHA_MINIMA) pendientes.push({ clave: `salud:racha:${h.clave}:${hoy}`, tipo: "racha", fecha: hoy, texto: `Tu racha de «${h.etiqueta}» está por romperse`, monto: `${h.racha} días` });
+      if (h.en_riesgo) pendientes.push({ clave: `salud:racha:${h.clave}:${hoy}`, tipo: "racha", fecha: hoy, texto: `Tu racha de «${h.etiqueta}» está por romperse`, monto: `${h.racha} ${h.meta_semanal ? "semanas" : "días"}` });
     }
 
     // el domingo, si la racha semanal de fuerza aún se puede salvar
@@ -61,7 +60,7 @@ function delDia(datos: Datos, area: string, hoy: string, ya: Pendiente[]): Pendi
   // quien se pesa de vez en cuando no necesita el recordatorio cada día
   if (r.peso.pesajes_28_dias >= 3 && r.peso.ultimo?.fecha !== hoy) salida.push(info("peso", "Te falta pesarte hoy", "peso", { urgencia: "hoy", ...(r.peso.dias_desde_ultimo ? { detalle: `Tu último peso fue hace ${r.peso.dias_desde_ultimo} ${r.peso.dias_desde_ultimo === 1 ? "día" : "días"}` } : {}) }));
   // los de una racha por romperse ya tienen su propio renglón
-  const faltan = r.habitos.filter((h) => h.marcado_hoy !== true && h.hechos_28 > 0 && !ya.some((p) => p.clave === `salud:racha:${h.clave}:${hoy}`));
+  const faltan = r.habitos.filter((h) => h.toca_hoy && h.hechos_28 > 0 && !ya.some((p) => p.clave === `salud:racha:${h.clave}:${hoy}`));
   if (faltan.length) salida.push(info("habitos", faltan.length === 1 ? "Te falta marcar un hábito hoy" : `Te faltan ${faltan.length} hábitos por marcar hoy`, "habitos", { urgencia: "hoy", detalle: faltan.slice(0, 3).map((h) => h.etiqueta).join(", ") + (faltan.length > 3 ? " y más" : "") }));
   const { minutos, sesiones } = r.entrenamiento.esta_semana;
   if (minutos > 0) salida.push(info("entreno", `Llevas ${minutos >= 60 ? `${Math.floor(minutos / 60)} h${minutos % 60 ? ` ${minutos % 60} min` : ""}` : `${minutos} min`} entrenados esta semana`, "entrenos", { detalle: `${sesiones} ${sesiones === 1 ? "sesión" : "sesiones"}` }));

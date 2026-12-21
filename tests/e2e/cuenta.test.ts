@@ -24,6 +24,12 @@ function codigoDe(clave: string): string {
   return String(((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000)).padStart(6, "0");
 }
 
+/** «Acceso de soporte» viene abierta en escritorio y plegada en teléfono: se abre solo si hace falta. */
+async function abrirSoporte(page: Page) {
+  const seccion = page.locator("details", { hasText: "Acceso de soporte" });
+  if (!(await seccion.evaluate((d: HTMLDetailsElement) => d.open))) await seccion.locator("summary").click();
+}
+
 const correoDe = (usuario: string) => `${usuario}@ejemplo.test`;
 
 async function entrar(page: Page, usuario: string) {
@@ -251,7 +257,7 @@ test("soporte: la dueña concede, la operadora abre la sesión y ve la franja, l
 
   // Ana concede el acceso a su área Casa
   await ana.page.goto("/yo");
-  await ana.page.getByText("Acceso de soporte", { exact: true }).click();
+  await abrirSoporte(ana.page);
   await ana.page.getByRole("button", { name: "Dejar que soporte me ayude" }).click();
   const d = ana.page.getByRole("dialog", { name: "Dejar que soporte me ayude" });
   const valor = await d.locator("option", { hasText: "Un área: Casa" }).getAttribute("value");
@@ -276,7 +282,7 @@ test("soporte: la dueña concede, la operadora abre la sesión y ve la franja, l
 
   // Ana ve lo que se miró
   await ana.page.reload();
-  await ana.page.getByText("Acceso de soporte", { exact: true }).click();
+  await abrirSoporte(ana.page);
   const seccion = ana.page.locator("details", { hasText: "Acceso de soporte" });
   await seccion.getByText(/ayuda con el súper/).waitFor();
   await seccion.getByText(/consultas:/).waitFor();
@@ -404,7 +410,7 @@ test("en el teléfono: la cuenta no se sale de la pantalla, los campos son de 16
   }
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/yo");
-  await page.getByText("Acceso de soporte", { exact: true }).click();
+  await abrirSoporte(page);
   await page.getByRole("button", { name: "Dejar que soporte me ayude" }).click();
   await page.getByRole("dialog", { name: "Dejar que soporte me ayude" }).getByLabel("Qué puede ver").waitFor();
   await revisar("conceder soporte");

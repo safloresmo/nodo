@@ -106,7 +106,7 @@ interface Meta {
   clave: string;
   valor: string;
 }
-interface Etiquetas {
+export interface Etiquetas {
   metas: Meta[];
   /** Fotos que la página pone en el cuerpo (`link rel=image_src`, `<img data-src>` de galería): el último recurso. */
   fotos: string[];
@@ -161,7 +161,7 @@ function atributos(h: string, desde: number): { attrs: Map<string, string>; fin:
 }
 
 /** Recorre la página una sola vez: los <meta>, el <title> y los bloques JSON-LD. Los scripts y estilos no se miran por dentro, salvo el JSON-LD. */
-function leerEtiquetas(h: string): Etiquetas {
+export function leerEtiquetas(h: string): Etiquetas {
   const metas: Meta[] = [];
   const bloques: string[] = [];
   const fotos: string[] = [];

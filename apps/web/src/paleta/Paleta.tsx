@@ -1,7 +1,9 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { leerFrase } from "@nodo/finanzas/frase";
 import { useLocation } from "wouter";
 import { accion, leer } from "../lib/api.ts";
 import { taparImportes, taparKilosEnTexto } from "../lib/oculto.ts";
+import { hoyLocal, pesos, pesosEnteros } from "../lib/formato.ts";
 import { useOculto } from "../lib/useOculto.ts";
 import { useAreas } from "../marco/areas.tsx";
 import { CrearArea } from "../paginas/CrearArea.tsx";
@@ -42,7 +44,7 @@ export function PaletaProvider({ alGuardar, children }: { alGuardar: () => void;
   const [paleta, setPaleta] = useState(false);
   const [lista, setLista] = useState(false);
   const [captura, setCaptura] = useState<string | null>(null);
-  const [gasto, setGasto] = useState<string | null>(null);
+  const [gasto, setGasto] = useState<{ area: string; frase?: string } | null>(null);
   const [salud, setSalud] = useState<{ area: string; tipo: TipoDeCaptura } | null>(null);
   const [nuevaArea, setNuevaArea] = useState(false);
   const [, irA] = useLocation();
@@ -50,7 +52,7 @@ export function PaletaProvider({ alGuardar, children }: { alGuardar: () => void;
   const uso = useMemo(() => ({ abrir: () => setPaleta(true), capturar: () => setLista(true) }), []);
   useAtajoDeManifiesto({ buscar: () => setPaleta(true), lista: () => setLista(true), gasto: () => {
       const f = areas.find((a) => a.modulo === "finanzas" && a.nivel !== "leer");
-      return f ? setGasto(f.area) : setLista(true);
+      return f ? setGasto({ area: f.area }) : setLista(true);
     },
   });
 
@@ -69,7 +71,7 @@ export function PaletaProvider({ alGuardar, children }: { alGuardar: () => void;
   return (
     <ContextoPaleta.Provider value={uso}>
       {children}
-      <Paleta abierta={paleta} cerrar={() => setPaleta(false)} anadir={setCaptura} nuevaArea={() => setNuevaArea(true)} salud={(area, tipo) => setSalud({ area, tipo })} />
+      <Paleta abierta={paleta} cerrar={() => setPaleta(false)} anadir={setCaptura} gasto={(area, frase) => setGasto({ area, frase })} nuevaArea={() => setNuevaArea(true)} salud={(area, tipo) => setSalud({ area, tipo })} />
       <ElegirColeccion
         abierto={lista}
         areas={areas}
@@ -77,19 +79,19 @@ export function PaletaProvider({ alGuardar, children }: { alGuardar: () => void;
           setLista(false);
           setCaptura(c);
         }}
-        alGasto={areas.some((a) => a.modulo === "finanzas" && a.nivel !== "leer") ? (a) => (setLista(false), setGasto(a)) : undefined}
+        alGasto={areas.some((a) => a.modulo === "finanzas" && a.nivel !== "leer") ? (a) => (setLista(false), setGasto({ area: a })) : undefined}
         alSalud={areas.some((a) => esSalud(a) && a.nivel !== "leer") ? (area, tipo) => (setLista(false), setSalud({ area, tipo })) : undefined}
         alCerrar={() => setLista(false)}
       />
       {salud && areas.find((a) => a.area === salud.area) && <CapturaSalud area={areas.find((a) => a.area === salud.area)!} tipo={salud.tipo} alCerrar={() => setSalud(null)} />}
-      {gasto && areas.find((a) => a.area === gasto) && <Gasto area={areas.find((a) => a.area === gasto)!} alCerrar={() => setGasto(null)} alGuardar={alGuardar} />}
+      {gasto && areas.find((a) => a.area === gasto.area) && <Gasto key={gasto.frase} area={areas.find((a) => a.area === gasto.area)!} frase={gasto.frase} alCerrar={() => setGasto(null)} alGuardar={alGuardar} />}
       {captura && <Captura coleccion={captura} alCerrar={() => setCaptura(null)} alGuardar={alGuardar} />}
       <CrearArea abierto={nuevaArea} onCerrar={() => setNuevaArea(false)} alCrear={(a) => irA(`/a/${a}`)} />
     </ContextoPaleta.Provider>
   );
 }
 
-function Paleta({ abierta, cerrar, anadir, nuevaArea, salud }: { abierta: boolean; cerrar: () => void; anadir: (coleccion: string) => void; nuevaArea: () => void; salud: (area: string, tipo: TipoDeCaptura) => void }) {
+function Paleta({ abierta, cerrar, anadir, gasto, nuevaArea, salud }: { abierta: boolean; cerrar: () => void; anadir: (coleccion: string) => void; gasto: (area: string, frase: string) => void; nuevaArea: () => void; salud: (area: string, tipo: TipoDeCaptura) => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const idLista = useId();
   const [, irA] = useLocation();
@@ -102,6 +104,8 @@ function Paleta({ abierta, cerrar, anadir, nuevaArea, salud }: { abierta: boolea
   const [elegida, setActiva] = useState(0);
   const [tableros, setTableros] = useState<Record<string, { tablero: string; nombre: string }[]>>({});
   const [hallazgos, setHallazgos] = useState<Hallazgo[]>([]);
+  const [cuentas, setCuentas] = useState<{ cuenta: string; nombre: string }[]>([]);
+  const finanzas = areas.find((a) => a.modulo === "finanzas" && a.nivel !== "leer");
 
   // al abrir: foco guardado, campo vacío y los tableros al día; al cerrar el foco vuelve a donde estaba
   useEffect(() => {
@@ -114,6 +118,8 @@ function Paleta({ abierta, cerrar, anadir, nuevaArea, salud }: { abierta: boolea
     setHallazgos([]);
     setVistos(recientes(usuario));
     if (!d.open) d.showModal();
+    // las cuentas solo sirven para nombrar la de la frase; sin ellas la hoja las lee sola
+    if (finanzas) leer<{ cuentas: { cuenta: string; nombre: string }[] }>("finanzas.resumen", { area: finanzas.area, campos: ["cuentas"] }).then((r) => vigente && setCuentas(r.cuentas), () => {});
     Promise.all(areas.map((a) => leer<{ tableros: { tablero: string; nombre: string }[] }>("nucleo.listar_tableros", { area: a.area }).then((r) => [a.area, r.tableros] as const, () => [a.area, []] as const))).then((pares) => vigente && setTableros(Object.fromEntries(pares)));
     return () => {
       vigente = false;
@@ -174,13 +180,20 @@ function Paleta({ abierta, cerrar, anadir, nuevaArea, salud }: { abierta: boolea
       return [...recientes, ...resto];
     }
     const comandos = todas.filter((o) => coincide(o.titulo));
+    // una frase con un solo monto claro («súper 350 nu») ofrece anotarla, y abre la hoja ya llena
+    const frase = finanzas && buscado.length >= 3 ? leerFrase(buscado, { hoy: hoyLocal(), cuentas, categorias: [], movimientos: [] }) : null;
+    if (finanzas && frase?.monto && frase.concepto && frase.dudas.length === 0) {
+      const cuenta = cuentas.find((c) => c.cuenta === frase.cuenta)?.nombre;
+      const dinero = frase.monto % 100 === 0 ? pesosEnteros(frase.monto) : pesos(frase.monto);
+      comandos.unshift({ clave: "frase", titulo: `Anotar ${frase.clase}: ${[frase.concepto, dinero, cuenta].filter(Boolean).join(", ")}`, tipo: "Acción", ir: () => gasto(finanzas.area, buscado) });
+    }
     const registros: Opcion[] = hallazgos.map((h) => {
       // el subtítulo es la colección y el área; el detalle del servidor ya no trae ids
       const ruta = `/a/${h.area}?registro=${h.registro}&coleccion=${h.coleccion}`;
       return { clave: `r:${h.registro}`, titulo: decir(h.titulo), detalle: decir([h.coleccion_nombre, h.area_nombre].filter(Boolean).join(" · ")), tipo: "Registro", ruta, ir: ir(ruta) };
     });
     return [...comandos, ...(buscado.length >= 2 ? registros : [])];
-  }, [areas, tableros, hallazgos, buscado, vistos, irA, nuevaArea, anadir, salud, cerrarSesion, oculto]);
+  }, [areas, tableros, hallazgos, buscado, vistos, irA, nuevaArea, anadir, salud, cerrarSesion, oculto, finanzas, cuentas, gasto]);
 
   // los tableros y los registros llegan después de abrir: crecer la lista no debe devolver la selección al principio
   const activa = Math.min(elegida, Math.max(0, opciones.length - 1));

@@ -191,8 +191,8 @@ export function paraBloques(r: Resumen, datos: Datos): Summaries {
     semanas: () => tabla([columna("semana", "Semana", "fecha"), columna("sesiones", "Sesiones", "numero"), columna("minutos", "Minutos", "numero"), columna("volumen", "Kilos movidos", "numero")], semanasDe().slice(-12).map((s) => ({ registro: s.semana, valores: { ...s } }))),
 
     habitos_hoy: () => cifra(r.habitos.filter((h) => h.marcado_hoy === true).length),
-    cumplimiento_7: () => cifra(r.habitos.length ? Math.round((r.habitos.reduce((t, h) => t + h.hechos_7, 0) / (r.habitos.length * 7)) * 100) : null),
-    habitos: () => tabla([columna("nombre", "Hábito", "texto"), columna("hechos", "Días", "numero"), columna("meta", "De", "numero"), columna("racha", "Racha", "numero")], r.habitos.map((h) => ({ registro: h.clave, valores: { nombre: h.etiqueta, hechos: h.hechos_7, meta: 7, racha: h.racha } }))),
+    cumplimiento_7: () => cifra(r.habitos.length ? Math.round((r.habitos.reduce((t, h) => t + Math.min(1, h.hechos_7 / (h.meta_semanal ?? 7)), 0) / r.habitos.length) * 100) : null),
+    habitos: () => tabla([columna("nombre", "Hábito", "texto"), columna("hechos", "Días", "numero"), columna("meta", "De", "numero"), columna("racha", "Racha", "numero")], r.habitos.map((h) => ({ registro: h.clave, valores: { nombre: h.etiqueta, hechos: h.meta_semanal ? h.hechos_semana : h.hechos_7, meta: h.meta_semanal ?? 7, racha: h.racha } }))),
     habitos_dia: () => {
       const claves = datos.habitosDefinidos.map((h) => h.clave);
       return serie(datos.habitos.map((h) => ({ fecha: h.d.dia, valor: claves.filter((k) => h.d[k] === true).length })).filter((p) => p.valor > 0).sort((x, y) => (x.fecha < y.fecha ? -1 : 1)));

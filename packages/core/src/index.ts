@@ -11,4 +11,5 @@ export * from "./enlace.ts";
 export * from "./expresiones.ts";
 export * from "./fondo.ts";
 export * from "./cantidades.ts";
+export * from "./receta-de-enlace.ts";
 export * from "./receta-texto.ts";

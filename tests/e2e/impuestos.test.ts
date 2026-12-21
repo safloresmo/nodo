@@ -83,7 +83,7 @@ test("en la web, un usuario nuevo define su perfil fiscal y el aviso desaparece"
   await page.goto(`/a/${finanzas.area}/finanzas/proyecciones`);
   await page.getByRole("navigation", { name: "Finanzas" }).getByRole("link", { name: "Impuestos" }).click();
   await page.waitForURL(`**/a/${area}`);
-  await page.locator(`a[href$="/a/${finanzas.area}/finanzas/proyecciones"]`).first().click();
+  await page.locator(`a[href$="/a/${finanzas.area}/finanzas/proyecciones"]:visible`).first().click();
   await page.waitForURL(`**/a/${finanzas.area}/finanzas/proyecciones`);
   await contexto.close();
 });

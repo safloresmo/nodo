@@ -15,7 +15,7 @@ export function MarcarHabitos({ area, alCerrar }: { area: { area: string; nombre
         habitos.length === 0 ? (
           <>
             <Vacio titulo="Aún no tienes hábitos">
-              <p>Un hábito es algo que quieres cumplir cada día. Crea el primero y aquí lo marcas con un toque.</p>
+              <p>Un hábito es algo que quieres cumplir, cada día o unas veces por semana. Crea el primero y aquí lo marcas con un toque.</p>
             </Vacio>
             <div className="acciones">
               <button type="button" className="boton" onClick={alCerrar}>
@@ -34,6 +34,15 @@ export function MarcarHabitos({ area, alCerrar }: { area: { area: string; nombre
   );
 }
 
+export const rachaDe = (h: Habito): string | null => {
+  const [uno, varios] = h.meta_semanal ? ["semana seguida", "semanas seguidas"] : ["día seguido", "días seguidos"];
+  return h.racha > 0 ? `${h.racha} ${h.racha === 1 ? uno : varios}` : null;
+};
+const detalle = (h: Habito, hechos: number): string => {
+  const racha = rachaDe(h) ?? (h.en_riesgo ? "Marca hoy y tu racha sigue" : "Sin racha todavía");
+  return h.meta_semanal ? `${hechos} de ${h.meta_semanal} esta semana · ${racha}` : racha;
+};
+
 function Casillas({ area, habitos, alCerrar }: { area: { area: string; nombre: string }; habitos: Habito[]; alCerrar: () => void }) {
   const avisar = useAviso();
   const inicial = Object.fromEntries(habitos.map((h) => [h.clave, h.marcado_hoy === true]));
@@ -43,6 +52,8 @@ function Casillas({ area, habitos, alCerrar }: { area: { area: string; nombre: s
   const huella = useRef(`web|${crypto.randomUUID()}`);
   const cambios = Object.fromEntries(Object.entries(marcas).filter(([k, v]) => v !== inicial[k]));
   const hechos = Object.values(marcas).filter(Boolean).length;
+  // lo de esta semana ya trae lo marcado hoy en el servidor: se ajusta con el toque de ahora
+  const hechosSemana = (h: Habito): number => h.hechos_semana + (marcas[h.clave] ? 1 : 0) - (inicial[h.clave] ? 1 : 0);
 
   async function guardar(ev: FormEvent) {
     ev.preventDefault();
@@ -85,7 +96,7 @@ function Casillas({ area, habitos, alCerrar }: { area: { area: string; nombre: s
               <span className="sal-tilde" aria-hidden="true" />
               <span className="sal-casilla-texto">
                 {h.etiqueta}
-                <small>{h.racha > 0 ? `${h.racha} ${h.racha === 1 ? "día seguido" : "días seguidos"}` : h.en_riesgo ? "Marca hoy y tu racha sigue" : "Sin racha todavía"}</small>
+                <small>{detalle(h, hechosSemana(h))}</small>
               </span>
             </label>
           </li>

@@ -2,6 +2,7 @@ import { LIMITES_RECETA as L, dividirIngredientes, dividirPasos, entenderReceta,
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
+import { type RecetaDeEnlace, leerEnlace, textoDeError } from "../lib/enlace.ts";
 import { useYo } from "../sesion/SesionProvider.tsx";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
@@ -65,6 +66,55 @@ function revisar(b: Borrador, archivo: File | null): Errores {
   else if (b.pasos.length > L.pasos) e.pasos = `Hay ${b.pasos.length} pasos y caben ${L.pasos}.`;
   else if (b.pasos.some((p) => p.length > L.paso)) e.pasos = `Un paso pasa de ${L.paso} letras: pártelo en dos.`;
   return e;
+}
+
+/** «Pega el enlace de una receta»: llena el formulario con lo que la página trae; nada se guarda hasta que la persona lo hace. */
+function DesdeEnlace({ area, alLeer }: { area: string; alLeer: (r: RecetaDeEnlace) => void }) {
+  const [enlace, setEnlace] = useState("");
+  const [leyendo, setLeyendo] = useState(false);
+  const [aviso, setAviso] = useState<{ texto: string; error: boolean } | null>(null);
+
+  async function leer() {
+    const e = enlace.trim();
+    if (!esEnlaceHttps(e)) return setAviso({ texto: "Pega la dirección completa de la página, con https://", error: true });
+    setLeyendo(true);
+    setAviso(null);
+    try {
+      const l = await leerEnlace(area, e);
+      if (l.receta) {
+        alLeer(l.receta);
+        setAviso({ texto: "Listo. Revisa los datos y guarda cuando estén bien.", error: false });
+      } else setAviso({ texto: l.bloqueado ? "El sitio no dejó leer la página. Escribe la receta a mano." : "Esa página no trae una receta que se pueda leer. Escríbela a mano.", error: true });
+    } catch (err) {
+      setAviso({ texto: textoDeError(err), error: true });
+    }
+    setLeyendo(false);
+  }
+
+  return (
+    <div className="rec-enlace">
+      <Campo
+        etiqueta="Pega el enlace de una receta"
+        type="url"
+        inputMode="url"
+        value={enlace}
+        onChange={(e) => setEnlace(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), void leer())}
+        placeholder="https://"
+        maxLength={2000}
+        error={aviso?.error ? aviso.texto : null}
+        ayuda="Traemos el nombre, los ingredientes y los pasos; la foto no. Tú revisas y guardas."
+      />
+      <button type="button" className="boton" disabled={leyendo || !enlace.trim()} onClick={() => void leer()}>
+        {leyendo ? "Leyendo…" : "Leer receta"}
+      </button>
+      {aviso && !aviso.error && (
+        <p className="gris" role="status">
+          {aviso.texto}
+        </p>
+      )}
+    </div>
+  );
 }
 
 function Armador({ area, id, receta, inicial }: { area: string; id?: string; receta?: Receta; inicial: Borrador }) {
@@ -189,6 +239,20 @@ function Armador({ area, id, receta, inicial }: { area: string; id?: string; rec
     setPegando(false);
   }
 
+  function aplicarEnlace(t: RecetaDeEnlace) {
+    poner({
+      ...(t.nombre ? { nombre: t.nombre } : {}),
+      ...(t.porciones ? { porciones: t.porciones } : {}),
+      ...(t.minutos_preparacion != null || t.minutos_coccion != null ? { prep: t.minutos_preparacion ?? 0, coc: t.minutos_coccion ?? 0 } : {}),
+      ...(t.ingredientes.length ? { ings: t.ingredientes } : {}),
+      ...(t.pasos.length ? { pasos: t.pasos } : {}),
+      // la página queda como fuente: la receta es de su sitio
+      ...(t.fuente_url && t.sitio ? { fuente: t.sitio, fuenteUrl: t.fuente_url } : {}),
+      paso: 0,
+    });
+    if (t.fuente_url) setMasAbierto(true);
+  }
+
   return (
     <form className="rec-armador" noValidate onSubmit={(ev) => ev.preventDefault()}>
       <div className="rec-cab-armador">
@@ -218,6 +282,7 @@ function Armador({ area, id, receta, inicial }: { area: string; id?: string; rec
 
       {b.paso === 0 && (
         <div className="rec-paso-caja">
+          {!id && <DesdeEnlace area={area} alLeer={aplicarEnlace} />}
           <div className="rec-foto-campo">
             <input id="rec-archivo" className="solo-lectores" type="file" accept="image/*" onChange={(e) => {
                 const f = e.target.files?.[0] ?? null;

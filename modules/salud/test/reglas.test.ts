@@ -82,7 +82,6 @@ test("peso: 15 pesajes de 80.0 bajando 0.1 por día dan tendencia 79.29 y −0.3
   const hoy = a.tableros[0]!;
   const v = await correr("ver_tablero_salud", { tablero: hoy, hoy: "2026-12-15" });
   assert.equal(v.datos.peso.valor, 79.3);
-  assert.equal(v.datos.cambio.valor, -0.35);
   // la línea trae la tendencia y, detrás, los pesajes como referencia
   assert.equal(v.datos["peso-linea"].puntos.length, 15);
   assert.equal(v.datos["peso-linea"].referencia.puntos.length, 15);

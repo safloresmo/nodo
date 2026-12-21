@@ -48,7 +48,7 @@
 .aviso-orden { margin: 4px 4px 8px; padding: 10px 14px; background: var(--hoja); border-radius: var(--radio-control); font-size: 14px; }
 
 .derecha { margin-left: 0; display: flex; align-items: center; gap: 6px; }
-.barra-superior .usuario { border: 1px solid var(--borde); }
+.barra-superior .usuario { border: 1px solid var(--borde); gap: 8px; }
 
 /* Botones de tema y de ocultar: el mismo dibujo en línea, sin recuadro teñido */
 .tema, .ocultar { background: none; border: 0; color: var(--tinta); padding: 7px; border-radius: 8px; display: grid; place-items: center; cursor: pointer; min-width: 36px; min-height: 36px; transition: transform 0.12s var(--salida), background-color 0.15s ease; }
@@ -81,6 +81,8 @@
 
 /* el título chico de la barra es solo del teléfono: en pantalla ancha la pestaña elegida ya dice dónde estás */
 @media (min-width: 701px) { .titulo-compacto { display: none; } }
+/* el volver de la barra es del teléfono: en pantalla ancha ya sale sobre el título de la página */
+@media (min-width: 701px) { .barra-superior .atras { display: none; } }
 
 @media (max-width: 700px) {
   .marco { display: block; padding: env(safe-area-inset-top) max(12px, env(safe-area-inset-right)) calc(84px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }

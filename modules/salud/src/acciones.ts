@@ -312,11 +312,11 @@ export const acciones: ActionDef[] = [
 
   defineAction({
     id: "salud.marcar_habitos",
-    descripcion: "Marca los hábitos de un día (hoy, si no mandas «dia»): «habitos» es un objeto con el nombre del hábito (su etiqueta o su clave) y true o false. Crea el renglón del día o lo corrige; un hábito no mencionado se queda como estaba. Responde la racha de cada uno.",
+    descripcion: "Marca los hábitos de un día (hoy, si no mandas «dia»): «habitos» es un objeto con el nombre del hábito (su etiqueta o su clave) y true o false. Crea el renglón del día o lo corrige; un hábito no mencionado se queda como estaba. Responde la racha de cada uno (en semanas si el hábito tiene meta de «N por semana»).",
     permiso: "datos",
     prueba: true,
     entrada: z.strictObject({ area, dia: fecha.optional(), habitos: z.record(z.string(), z.boolean()).refine((o) => Object.keys(o).length >= 1 && Object.keys(o).length <= 30, "manda de 1 a 30 hábitos"), nota: texto(300, "Una nota del día.").optional(), huella, motivo, ...camposDeDinero }),
-    salida: z.object({ dia: z.string(), registro: id, version: z.number().int(), creado: z.boolean(), rachas: z.array(z.object({ habito: z.string(), racha: z.number().int(), hechos_7: z.number().int() })), prueba: z.literal(true).optional() }),
+    salida: z.object({ dia: z.string(), registro: id, version: z.number().int(), creado: z.boolean(), rachas: z.array(z.object({ habito: z.string(), racha: z.number().int().describe("Días seguidos; semanas seguidas si el hábito tiene meta semanal."), meta_semanal: z.number().int().nullable(), hechos_semana: z.number().int(), hechos_7: z.number().int() })), prueba: z.literal(true).optional() }),
     area: delArea,
     ejemplo: (e) => ({ area: e.area, dia: "2026-12-10", habitos: { agua: true }, motivo: "ejemplo" }),
     async ejecutar(ctx, e) {
@@ -334,7 +334,7 @@ export const acciones: ActionDef[] = [
           ? await cambio(ctx.tx, datos, "habitos", hay, { ...marcas, ...nota }, e.motivo)
           : await alta(ctx.tx, datos, "habitos", { dia, ...marcas, ...nota }, e.motivo, { huella: e.huella });
       const filas = [...datos.habitos.filter((h) => h.d.dia !== dia).map((h) => ({ ...h.d })), { ...(hay?.d ?? { dia }), ...marcas }] as { dia: string }[];
-      const rachas = cumplimientoDeHabitos(filas, datos.habitosDefinidos.filter((h) => h.clave in marcas), dia).map((h) => ({ habito: h.etiqueta, racha: h.racha, hechos_7: h.hechos_7 }));
+      const rachas = cumplimientoDeHabitos(filas, datos.habitosDefinidos.filter((h) => h.clave in marcas), dia).map((h) => ({ habito: h.etiqueta, racha: h.racha, meta_semanal: h.meta_semanal, hechos_semana: h.hechos_semana, hechos_7: h.hechos_7 }));
       return { dia, registro: r.recordId, version: r.record.version, creado: !hay, rachas };
     },
   }),

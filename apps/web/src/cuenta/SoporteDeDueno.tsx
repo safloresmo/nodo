@@ -102,6 +102,8 @@ export function SoporteDeDueno() {
   const avisar = useAviso();
   const lectura = useSoporte(true, 30_000);
   const [abierta, setAbierta] = useState(false);
+  // en escritorio sobra lugar: abierta no deja un título solo; en teléfono queda plegada
+  const [desplegada] = useState(() => matchMedia("(min-width: 900px)").matches);
   const [ocupada, setOcupada] = useState<string | null>(null);
 
   async function llamar(id: string, entrada: unknown, listo: string) {
@@ -117,7 +119,7 @@ export function SoporteDeDueno() {
   }
 
   return (
-    <details className="sub-hoja">
+    <details className="sub-hoja" open={desplegada}>
       <summary>Acceso de soporte</summary>
       <p className="gris">Nadie de Nodo ve tus datos sin tu permiso. Si necesitas ayuda, puedes dejar que mire una parte por un tiempo, solo lectura y con registro.</p>
       <Cargable lectura={lectura} que="el acceso de soporte">

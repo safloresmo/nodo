@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { comercioNormalizado } from "@nodo/finanzas/frase";
+import { useEffect, useState } from "react";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
 import { type Area, useAreas } from "../marco/areas.tsx";
 import { useAviso } from "../ui/Aviso.tsx";
@@ -24,6 +25,7 @@ export function AccionesDeRegistro({ coleccion, registro, version, datos, alHech
   if (clave === "por_confirmar") return <Acomodar area={area} registro={registro} version={version} alHecho={alHecho} />;
   if (clave === "recurrentes") return <Boton area={area} texto="Registrar este cargo" accionId="finanzas.registrar_recurrente" entrada={{ recurrente: registro, version }} alHecho={alHecho} />;
   if (clave === "ingresos_recurrentes" && (datos.estado === "activo" || datos.estado === "estimado" || !datos.estado)) return <Boton area={area} texto="Registrar lo que cayó" accionId="finanzas.registrar_ingreso" entrada={{ ingreso: registro, version }} alHecho={alHecho} />;
+  if (clave === "movimientos" && !datos.operacion && datos.categoria) return <OtrosDelComercio area={area} coleccion={coleccion} registro={registro} datos={datos} alHecho={alHecho} />;
   if (clave === "movimientos" && datos.operacion) return <Boton area={area} texto="Deshacer operación" accionId="finanzas.deshacer_operacion" entrada={{ movimiento: registro }} alHecho={alHecho} />;
   return null;
 }
@@ -127,6 +129,62 @@ function Acomodar({ area, registro, version, alHecho }: { area: Area; registro: 
           Acomodar como gasto
         </button>
       </div>
+      {dialogo}
+    </div>
+  );
+}
+
+/** Los otros movimientos del mismo comercio que tienen otra categoría o ninguna: se pasan a la de este, solo si la persona lo pide (hasta 500, se deshace por lote). */
+function OtrosDelComercio({ area, coleccion, registro, datos, alHecho }: { area: Area; coleccion: string; registro: string; datos: Record<string, unknown>; alHecho: () => void }) {
+  const avisar = useAviso();
+  const [dinero, dialogo] = useDinero();
+  const [otros, setOtros] = useState<{ registro: string; version: number }[]>([]);
+  const [ocupado, setOcupado] = useState(false);
+  const comercio = comercioNormalizado(String(datos.concepto ?? ""));
+  useEffect(() => {
+    if (!comercio) return;
+    let vigente = true;
+    (async () => {
+      const hallados: { registro: string; version: number }[] = [];
+      let siguiente: string | undefined;
+      for (let pagina = 0; pagina < 5; pagina++) {
+        const r = await accion<{ registros: { registro: string; version: number; datos: Record<string, unknown> }[]; siguiente: string | null }>("nucleo.leer_registros", { coleccion, campos: ["concepto", "categoria", "operacion", "clase"], siguiente });
+        for (const x of r.registros) if (x.registro !== registro && !x.datos.operacion && x.datos.clase === datos.clase && x.datos.categoria !== datos.categoria && comercioNormalizado(String(x.datos.concepto ?? "")) === comercio) hallados.push({ registro: x.registro, version: x.version });
+        if (!r.siguiente) break;
+        siguiente = r.siguiente;
+      }
+      if (vigente) setOtros(hallados.slice(0, 500));
+    })().catch(() => {});
+    return () => {
+      vigente = false;
+    };
+  }, [coleccion, registro, comercio, datos.categoria, datos.clase]);
+  if (otros.length === 0) return null;
+  const nombre = comercio.charAt(0).toUpperCase() + comercio.slice(1);
+  async function cambiar() {
+    setOcupado(true);
+    try {
+      const r = await dinero<{ lote: string; cambiados: number }>("finanzas.recategorizar", { area: area.area, movimientos: otros, categoria: datos.categoria, motivo: "misma categoría para el mismo comercio, desde la web" });
+      alHecho();
+      avisar(`Listo: ${r.cambiados} de ${nombre} cambiaron de categoría`, async () => {
+        try {
+          await accion("finanzas.deshacer_operacion", { lote: r.lote, motivo: "deshecho desde la web" });
+          alHecho();
+          avisar("Cambio deshecho");
+        } catch (e) {
+          avisar((e as Error).message);
+        }
+      });
+    } catch (e) {
+      setOcupado(false);
+      if (!(e instanceof Cancelada)) avisar(e instanceof ErrorDeAccion ? e.message : "No se pudo.");
+    }
+  }
+  return (
+    <div className="acciones-registro">
+      <button type="button" className="boton" disabled={ocupado} onClick={() => void cambiar()}>
+        Cambiar también los otros {otros.length} de {nombre}
+      </button>
       {dialogo}
     </div>
   );

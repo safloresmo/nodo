@@ -11,9 +11,8 @@ export function tablerosDeSalud(ids: Record<string, string>): { nombre: string; 
       nombre: "Hoy",
       definicion: {
         bloques: [
-          { id: "peso", tipo: "cifra", ancho: 4, opciones: { titulo: "Peso (tendencia), kg", foco: true, resumen: { clave: "peso" }, tendencia: { resumen: { clave: "peso_tendencia" } }, frase: { texto: "{cambio.valor} kg por semana en tu tendencia", sin: "Con pesajes de dos semanas se dice cuánto cambias por semana." } } },
-          { id: "cambio", tipo: "cifra", ancho: 3, plegado: true, opciones: { titulo: "Por semana, kg", resumen: { clave: "cambio_semanal" } } },
-          { id: "semana", tipo: "comparacion", ancho: 5, opciones: { titulo: "Minutos entrenados esta semana", resumen: { clave: "entreno_dia" }, periodo: "semana" } },
+          { id: "peso", tipo: "cifra", ancho: 4, opciones: { titulo: "Peso (tendencia), kg", foco: true, resumen: { clave: "peso" }, tendencia: { resumen: { clave: "peso_tendencia" } } } },
+          { id: "semana", tipo: "comparacion", ancho: 8, opciones: { titulo: "Minutos entrenados esta semana", resumen: { clave: "entreno_dia" }, periodo: "semana" } },
           { id: "peso-linea", tipo: "linea", ancho: 8, opciones: { titulo: "Tu peso y su tendencia", resumen: { clave: "peso_tendencia" }, referencia: { resumen: { clave: "peso_pesajes" }, nombre: "Pesajes" }, nombre: "Tendencia", agrupar: "dia", forma: "area", desde_cero: false } },
           { id: "metas", tipo: "progreso", ancho: 4, opciones: { titulo: "Hacia tus metas", resumen: { clave: "metas" }, campo_etiqueta: "nombre", campo_valor: "avanzado", campo_meta: "total" } },
           { id: "ru-hoy", tipo: "progreso", ancho: 4, opciones: { titulo: "Hábitos de esta semana", resumen: { clave: "habitos" }, campo_etiqueta: "nombre", campo_valor: "hechos", campo_meta: "meta", forma: "anillo" } },
@@ -21,7 +20,7 @@ export function tablerosDeSalud(ids: Record<string, string>): { nombre: string; 
           { id: "proximas", tipo: "lista", ancho: 6, opciones: { titulo: "Lo que viene", resumen: { clave: "proximas" }, campos: ["que", "fecha", "hora"], vence: "fecha", limite: 5 } },
           { id: "cal-hoy", tipo: "linea", ancho: 6, plegado: true, opciones: { titulo: "Calorías por día", resumen: { clave: "calorias_dia" }, referencia: { resumen: { clave: "calorias_objetivo" }, nombre: "Objetivo" }, nombre: "Comido", agrupar: "dia", forma: "barras" } },
         ],
-        orden_movil: ["peso", "cambio", "semana", "ru-hoy", "peso-linea", "metas", "dias", "proximas", "cal-hoy"],
+        orden_movil: ["peso", "semana", "ru-hoy", "peso-linea", "metas", "dias", "proximas", "cal-hoy"],
       },
     },
     {
