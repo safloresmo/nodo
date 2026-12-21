@@ -4,7 +4,7 @@
   "type": "module",
   "exports": "./src/index.ts",
   "dependencies": {
-    "@modelcontextprotocol/server": "2.5.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "@nodo/core": "*",
     "@nodo/db": "*",
     "@nodo/plugin-sdk": "*",
