@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es-MX">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Tus tableros, por áreas." />
+    <title>Nodo</title>
+    <link rel="icon" href="/nodo.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icono-192.png?v=2" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icono-ios-180.png?v=2" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#E3E6EA" />
+    <meta name="apple-mobile-web-app-title" content="Nodo" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="format-detection" content="telephone=no" />
+    <script>
+      // Antes de pintar: lo elegido a mano manda; si no, el tema del sistema. Así no hay destello.
+      var raiz = document.documentElement;
+      try {
+        raiz.dataset.tema = localStorage.getItem("tema") || (matchMedia("(prefers-color-scheme:dark)").matches ? "oscuro" : "claro");
+      } catch {
+        raiz.dataset.tema = "claro";
+      }
+      // Lo mismo con las cifras sensibles: si este aparato las oculta, que no asomen ni un instante.
+      try {
+        if (localStorage.getItem("nodo.oculto") === "1") raiz.dataset.oculto = "si";
+      } catch {
+        // sin almacenamiento no hay nada que recordar
+      }
+      // la barra del sistema sigue al tema, también cuando se cambia a mano (la mesa de cada tema)
+      var color = function () {
+        document.querySelector('meta[name="theme-color"]').content = raiz.dataset.tema === "oscuro" ? "#0E1012" : "#E3E6EA";
+      };
+      color();
+      new MutationObserver(color).observe(raiz, { attributes: true, attributeFilter: ["data-tema"] });
+    </script>
+  </head>
+  <body>
+    <div id="raiz">
+      <!-- lo que se ve si la aplicación tarda en arrancar; React lo reemplaza -->
+      <div class="arranque">
+        <svg viewBox="0 0 64 64" aria-hidden="true" class="logo-se-dibuja">
+          <g transform="translate(-1.5 -2)">
+            <path d="M18 52V16M18 30a14 14 0 0 1 28 0v18" pathLength="1" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" />
+            <circle cx="46" cy="49.5" r="7.5" fill="currentColor" />
+          </g>
+        </svg>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

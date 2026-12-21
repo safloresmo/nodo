@@ -1,0 +1,102 @@
+import { useEffect, useRef, useState } from "react";
+import { Campo, Selector } from "../ui/Campo.tsx";
+import { Dialogo } from "../ui/Dialogo.tsx";
+import { ORDENES, SIN_FILTROS, TIEMPOS, TIPOS, type Filtros, entradaDeBusqueda } from "./datos.ts";
+import { Rejilla, useListado } from "./Rejilla.tsx";
+
+/** «Recetas»: solo ver. Chips por tipo de comida, buscador, filtros y las tarjetas, de 24 en 24. */
+export function Lista({ area, filtros, cambiar }: { area: string; filtros: Filtros; cambiar: (f: Filtros) => void }) {
+  const [texto, setTexto] = useState(filtros.texto);
+  const [ingrediente, setIngrediente] = useState("");
+  const [filtrando, setFiltrando] = useState(false);
+  const f = useRef(filtros);
+  f.current = filtros;
+  const listado = useListado(entradaDeBusqueda({ ...filtros, pestana: "todas" }));
+
+  // el texto se manda al dejar de escribir
+  useEffect(() => {
+    if (texto === f.current.texto) return;
+    const t = setTimeout(() => cambiar({ ...f.current, texto }), 350);
+    return () => clearTimeout(t);
+  }, [texto, cambiar]);
+
+  const poner = (parte: Partial<Filtros>) => cambiar({ ...filtros, ...parte });
+  const activos = [filtros.tiempo, filtros.cocina].filter(Boolean).length + filtros.ingredientes.length + (filtros.orden !== SIN_FILTROS.orden ? 1 : 0);
+  function anadirIngrediente() {
+    const i = ingrediente.trim();
+    if (i && !filtros.ingredientes.some((x) => x.toLowerCase() === i.toLowerCase()) && filtros.ingredientes.length < 10) poner({ ingredientes: [...filtros.ingredientes, i] });
+    setIngrediente("");
+  }
+  const filtrada = activos > 0 || !!filtros.tipo_comida || !!texto.trim();
+
+  return (
+    <>
+      <div className="rec-busqueda">
+        <Campo etiqueta="Buscar" type="search" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Nombre, ingrediente, etiqueta" />
+        <button type="button" className="boton" onClick={() => setFiltrando(true)}>
+          {activos ? `Filtros (${activos})` : "Filtros"}
+        </button>
+      </div>
+      <div className="rec-chips" role="group" aria-label="Tipo de comida">
+        {[["", "Todas"], ...TIPOS].map(([k, t]) => (
+          <button key={k} type="button" aria-pressed={filtros.tipo_comida === k} onClick={() => poner({ tipo_comida: k })}>
+            {t}
+          </button>
+        ))}
+      </div>
+      <Dialogo abierto={filtrando} onCerrar={() => setFiltrando(false)} titulo="Filtros">
+        <div className="rec-filtros-campos">
+          <Selector etiqueta="Orden" value={filtros.orden} onChange={(e) => poner({ orden: e.target.value })}>
+            {ORDENES.map(([k, t]) => (
+              <option key={k} value={k}>
+                {t}
+              </option>
+            ))}
+          </Selector>
+          <Selector etiqueta="Tiempo total" value={filtros.tiempo} onChange={(e) => poner({ tiempo: e.target.value })}>
+            <option value="">Cualquiera</option>
+            {TIEMPOS.map(([k, t]) => (
+              <option key={k} value={k}>
+                {t}
+              </option>
+            ))}
+          </Selector>
+          <Campo etiqueta="Tipo de cocina" value={filtros.cocina} onChange={(e) => poner({ cocina: e.target.value })} placeholder="mexicana, italiana…" maxLength={60} />
+          <div className="rec-ingredientes">
+            <Campo
+              etiqueta="Que lleve…"
+              value={ingrediente}
+              onChange={(e) => setIngrediente(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), anadirIngrediente())}
+              onBlur={anadirIngrediente}
+              placeholder="un ingrediente y Enter"
+              maxLength={120}
+            />
+            {filtros.ingredientes.length > 0 && (
+              <ul className="rec-fichas">
+                {filtros.ingredientes.map((i) => (
+                  <li key={i}>
+                    <button type="button" aria-label={`Quitar «${i}»`} onClick={() => poner({ ingredientes: filtros.ingredientes.filter((x) => x !== i) })}>
+                      {i} ×
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+        <div className="acciones">
+          {activos > 0 && (
+            <button type="button" className="boton" onClick={() => cambiar({ ...SIN_FILTROS, texto: filtros.texto, tipo_comida: filtros.tipo_comida })}>
+              Quitar filtros
+            </button>
+          )}
+          <button type="button" className="boton pri" onClick={() => setFiltrando(false)}>
+            Ver recetas
+          </button>
+        </div>
+      </Dialogo>
+      <Rejilla area={area} listado={listado} vacio={<p className="gris">{filtrada ? "No hay recetas con esos filtros." : "Todavía no hay recetas. Las que se suban aparecerán aquí."}</p>} />
+    </>
+  );
+}

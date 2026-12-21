@@ -1,0 +1,273 @@
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "wouter";
+import { accion, leer } from "../lib/api.ts";
+import { taparImportes, taparKilosEnTexto } from "../lib/oculto.ts";
+import { useOculto } from "../lib/useOculto.ts";
+import { useAreas } from "../marco/areas.tsx";
+import { CrearArea } from "../paginas/CrearArea.tsx";
+import { useSesion } from "../sesion/SesionProvider.tsx";
+import { anotarReciente, recientes } from "./recientes.ts";
+import { Gasto } from "../finanzas/Gasto.tsx";
+import { CapturaSalud } from "../salud/Captura.tsx";
+import { CAPTURAS, type TipoDeCaptura, esSalud } from "../salud/datos.ts";
+import { Captura, ElegirColeccion } from "./Captura.tsx";
+import { useAtajoDeManifiesto } from "../recibir/atajos.ts";
+import { ContextoPaleta, normalizar } from "./contexto.ts";
+import "./paleta.css";
+
+interface Opcion {
+  clave: string;
+  titulo: string;
+  detalle?: string;
+  tipo: "Página" | "Área" | "Tablero" | "Acción" | "Registro";
+  /** Dónde lleva; las opciones con ruta se recuerdan en «Recientes». */
+  ruta?: string;
+  grupo?: string;
+  ir: () => void;
+}
+interface Hallazgo {
+  registro: string;
+  coleccion: string;
+  coleccion_nombre: string;
+  area: string;
+  area_nombre: string;
+  titulo: string;
+  detalle: string;
+}
+
+const ESPERA_MS = 200;
+
+/** Reúne la paleta, la lista de colecciones y la captura rápida; abre la paleta con Ctrl+K o ⌘K. */
+export function PaletaProvider({ alGuardar, children }: { alGuardar: () => void; children: ReactNode }) {
+  const [paleta, setPaleta] = useState(false);
+  const [lista, setLista] = useState(false);
+  const [captura, setCaptura] = useState<string | null>(null);
+  const [gasto, setGasto] = useState<string | null>(null);
+  const [salud, setSalud] = useState<{ area: string; tipo: TipoDeCaptura } | null>(null);
+  const [nuevaArea, setNuevaArea] = useState(false);
+  const [, irA] = useLocation();
+  const { areas } = useAreas();
+  const uso = useMemo(() => ({ abrir: () => setPaleta(true), capturar: () => setLista(true) }), []);
+  useAtajoDeManifiesto({ buscar: () => setPaleta(true), lista: () => setLista(true), gasto: () => {
+      const f = areas.find((a) => a.modulo === "finanzas" && a.nivel !== "leer");
+      return f ? setGasto(f.area) : setLista(true);
+    },
+  });
+
+  // el atajo debe existir cuando el botón de buscar ya se ve: un efecto normal corre después de pintar y una pulsación rápida se perdería
+  useLayoutEffect(() => {
+    const tecla = (e: globalThis.KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaleta(true);
+      }
+    };
+    addEventListener("keydown", tecla);
+    return () => removeEventListener("keydown", tecla);
+  }, []);
+
+  return (
+    <ContextoPaleta.Provider value={uso}>
+      {children}
+      <Paleta abierta={paleta} cerrar={() => setPaleta(false)} anadir={setCaptura} nuevaArea={() => setNuevaArea(true)} salud={(area, tipo) => setSalud({ area, tipo })} />
+      <ElegirColeccion
+        abierto={lista}
+        areas={areas}
+        alElegir={(c) => {
+          setLista(false);
+          setCaptura(c);
+        }}
+        alGasto={areas.some((a) => a.modulo === "finanzas" && a.nivel !== "leer") ? (a) => (setLista(false), setGasto(a)) : undefined}
+        alSalud={areas.some((a) => esSalud(a) && a.nivel !== "leer") ? (area, tipo) => (setLista(false), setSalud({ area, tipo })) : undefined}
+        alCerrar={() => setLista(false)}
+      />
+      {salud && areas.find((a) => a.area === salud.area) && <CapturaSalud area={areas.find((a) => a.area === salud.area)!} tipo={salud.tipo} alCerrar={() => setSalud(null)} />}
+      {gasto && areas.find((a) => a.area === gasto) && <Gasto area={areas.find((a) => a.area === gasto)!} alCerrar={() => setGasto(null)} alGuardar={alGuardar} />}
+      {captura && <Captura coleccion={captura} alCerrar={() => setCaptura(null)} alGuardar={alGuardar} />}
+      <CrearArea abierto={nuevaArea} onCerrar={() => setNuevaArea(false)} alCrear={(a) => irA(`/a/${a}`)} />
+    </ContextoPaleta.Provider>
+  );
+}
+
+function Paleta({ abierta, cerrar, anadir, nuevaArea, salud }: { abierta: boolean; cerrar: () => void; anadir: (coleccion: string) => void; nuevaArea: () => void; salud: (area: string, tipo: TipoDeCaptura) => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const idLista = useId();
+  const [, irA] = useLocation();
+  const { areas } = useAreas();
+  const { cerrarSesion, sesion } = useSesion();
+  const usuario = sesion.estado === "dentro" ? sesion.yo.usuario : "";
+  const [vistos, setVistos] = useState<ReturnType<typeof recientes>>([]);
+  const oculto = useOculto();
+  const [texto, setTexto] = useState("");
+  const [elegida, setActiva] = useState(0);
+  const [tableros, setTableros] = useState<Record<string, { tablero: string; nombre: string }[]>>({});
+  const [hallazgos, setHallazgos] = useState<Hallazgo[]>([]);
+
+  // al abrir: foco guardado, campo vacío y los tableros al día; al cerrar el foco vuelve a donde estaba
+  useEffect(() => {
+    const d = ref.current;
+    if (!d || !abierta) return;
+    const anterior = document.activeElement as HTMLElement | null;
+    let vigente = true;
+    setTexto("");
+    setActiva(0);
+    setHallazgos([]);
+    setVistos(recientes(usuario));
+    if (!d.open) d.showModal();
+    Promise.all(areas.map((a) => leer<{ tableros: { tablero: string; nombre: string }[] }>("nucleo.listar_tableros", { area: a.area }).then((r) => [a.area, r.tableros] as const, () => [a.area, []] as const))).then((pares) => vigente && setTableros(Object.fromEntries(pares)));
+    return () => {
+      vigente = false;
+      d.close();
+      if (anterior?.isConnected) anterior.focus();
+    };
+    // las áreas no cambian mientras la paleta está abierta
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [abierta]);
+
+  // los registros: con una espera corta, y una respuesta vieja nunca pisa a una nueva
+  const buscado = texto.trim();
+  useEffect(() => {
+    if (!abierta || buscado.length < 2) return setHallazgos([]);
+    let vigente = true;
+    const reloj = setTimeout(() => {
+      accion<{ resultados: Hallazgo[] }>("nucleo.buscar", { texto: buscado }).then(
+        (r) => vigente && setHallazgos(r.resultados),
+        () => vigente && setHallazgos([]),
+      );
+    }, ESPERA_MS);
+    return () => {
+      vigente = false;
+      clearTimeout(reloj);
+    };
+  }, [abierta, buscado]);
+
+  const opciones = useMemo<Opcion[]>(() => {
+    const q = normalizar(buscado);
+    const coincide = (t: string) => normalizar(t).includes(q);
+    // el inicio es una página de la aplicación, no un área: un área que se llame «Inicio» sale aparte, con su marca «Área»
+    const ir = (ruta: string) => () => irA(ruta);
+    const todas: Opcion[] = [{ clave: "inicio", titulo: "Inicio", tipo: "Página", ruta: "/", ir: ir("/") }];
+    for (const a of areas) {
+      todas.push({ clave: `a:${a.area}`, titulo: a.nombre, detalle: a.espacio, tipo: "Área", ruta: `/a/${a.area}`, ir: ir(`/a/${a.area}`) });
+      // sin texto solo van las áreas; los tableros salen al buscar
+      if (q) for (const t of tableros[a.area] ?? []) todas.push({ clave: `t:${t.tablero}`, titulo: `${a.nombre} · ${t.nombre}`, tipo: "Tablero", ruta: `/a/${a.area}/${t.tablero}`, ir: ir(`/a/${a.area}/${t.tablero}`) });
+    }
+    todas.push(
+      { clave: "nueva-area", titulo: "Nueva área", tipo: "Acción", ir: nuevaArea },
+      { clave: "espacios", titulo: "Mis espacios", tipo: "Acción", ir: () => irA("/espacios") },
+      // el botón ya sabe cambiarlo, y el de ocultar enseña la nota la primera vez
+      { clave: "tema", titulo: "Cambiar tema", tipo: "Acción", ir: () => setTimeout(() => document.querySelector<HTMLButtonElement>("button.tema")?.click(), 0) },
+      { clave: "ocultar", titulo: oculto ? "Mostrar datos sensibles" : "Ocultar datos sensibles", tipo: "Acción", ir: () => setTimeout(() => document.querySelector<HTMLButtonElement>("button.ocultar")?.click(), 0) },
+      { clave: "salir", titulo: "Cerrar sesión", tipo: "Acción", ir: () => void cerrarSesion().then(() => irA("/entrar")) },
+    );
+    // la captura rápida de Salud va por su nombre, sin pasar por las colecciones
+    const dePersona = areas.filter((a) => esSalud(a) && a.nivel !== "leer");
+    for (const a of dePersona) for (const c of CAPTURAS) todas.push({ clave: `s:${a.area}:${c.tipo}`, titulo: dePersona.length > 1 ? `${c.nombre} en ${a.nombre}` : c.nombre, detalle: a.nombre, tipo: "Acción", ir: () => salud(a.area, c.tipo) });
+    if (buscado.length >= 2) {
+      for (const a of areas) for (const c of a.colecciones) todas.push({ clave: `c:${c.coleccion}`, titulo: `Añadir a ${c.nombre}`, detalle: a.nombre, tipo: "Acción", ir: () => anadir(c.coleccion) });
+    }
+    const decir = (t: string) => taparKilosEnTexto(taparImportes(t));
+    if (!q) {
+      const ya = new Set(vistos.map((v) => v.clave));
+      const recientes: Opcion[] = vistos.map((v) => ({ clave: `reciente:${v.clave}`, titulo: decir(v.titulo), ...(v.detalle ? { detalle: decir(v.detalle) } : {}), tipo: v.tipo as Opcion["tipo"], ruta: v.ruta, grupo: "Recientes", ir: ir(v.ruta) }));
+      const resto = todas.filter((o) => !ya.has(o.clave)).map((o) => ({ ...o, grupo: o.ruta ? "Áreas" : "Acciones" }));
+      return [...recientes, ...resto];
+    }
+    const comandos = todas.filter((o) => coincide(o.titulo));
+    const registros: Opcion[] = hallazgos.map((h) => {
+      // el subtítulo es la colección y el área; el detalle del servidor ya no trae ids
+      const ruta = `/a/${h.area}?registro=${h.registro}&coleccion=${h.coleccion}`;
+      return { clave: `r:${h.registro}`, titulo: decir(h.titulo), detalle: decir([h.coleccion_nombre, h.area_nombre].filter(Boolean).join(" · ")), tipo: "Registro", ruta, ir: ir(ruta) };
+    });
+    return [...comandos, ...(buscado.length >= 2 ? registros : [])];
+  }, [areas, tableros, hallazgos, buscado, vistos, irA, nuevaArea, anadir, salud, cerrarSesion, oculto]);
+
+  // los tableros y los registros llegan después de abrir: crecer la lista no debe devolver la selección al principio
+  const activa = Math.min(elegida, Math.max(0, opciones.length - 1));
+  useEffect(() => {
+    ref.current?.querySelector(`[id="${idLista}-${activa}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [activa, idLista]);
+
+  const elegir = (o: Opcion | undefined) => {
+    if (!o) return;
+    // el registro se guarda con su texto sin tapar: al mostrarlo se vuelve a tapar según el modo
+    if (o.ruta && usuario) {
+      const h = o.tipo === "Registro" ? hallazgos.find((x) => `r:${x.registro}` === o.clave) : undefined;
+      const clave = o.clave.replace(/^reciente:/, "");
+      const previo = vistos.find((v) => v.clave === clave);
+      anotarReciente(usuario, h ? { clave, titulo: h.titulo, detalle: [h.coleccion_nombre, h.area_nombre].filter(Boolean).join(" · "), tipo: o.tipo, ruta: o.ruta } : previo ?? { clave, titulo: o.titulo, ...(o.detalle ? { detalle: o.detalle } : {}), tipo: o.tipo, ruta: o.ruta });
+    }
+    cerrar();
+    o.ir();
+  };
+
+  function teclas(e: KeyboardEvent) {
+    const n = opciones.length;
+    if (e.key === "ArrowDown" && n) setActiva((activa + 1) % n);
+    else if (e.key === "ArrowUp" && n) setActiva((activa - 1 + n) % n);
+    else if (e.key === "Home" && n) setActiva(0);
+    else if (e.key === "End" && n) setActiva(n - 1);
+    else if (e.key === "Enter") elegir(opciones[activa]);
+    else return;
+    e.preventDefault();
+  }
+
+  return (
+    <dialog
+      ref={ref}
+      className="paleta"
+      aria-label="Buscar o hacer algo"
+      onCancel={(e) => {
+        e.preventDefault();
+        cerrar();
+      }}
+      onClick={(e) => e.target === ref.current && cerrar()}
+    >
+      {abierta && (
+        <>
+          <div className="paleta-campo">
+            <input
+              type="text"
+              role="combobox"
+              aria-label="Buscar o hacer algo"
+              aria-expanded="true"
+              aria-controls={idLista}
+              aria-activedescendant={opciones.length ? `${idLista}-${activa}` : undefined}
+              aria-autocomplete="list"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="Buscar o hacer algo"
+              value={texto}
+              onChange={(e) => (setTexto(e.target.value), setActiva(0))}
+              onKeyDown={teclas}
+              autoFocus
+            />
+            <button type="button" className="boton paleta-cerrar" onClick={cerrar}>
+              Cerrar
+            </button>
+          </div>
+          <ul id={idLista} role="listbox" aria-label="Resultados">
+            {opciones.map((o, i) => [
+              o.grupo && o.grupo !== opciones[i - 1]?.grupo ? (
+                <li key={`g:${o.grupo}`} role="presentation" className="paleta-grupo">
+                  {o.grupo}
+                </li>
+              ) : null,
+              <li key={o.clave} id={`${idLista}-${i}`} role="option" aria-selected={i === activa} onMouseMove={() => i !== activa && setActiva(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => elegir(o)}>
+                <span className="paleta-texto">
+                  <span className="paleta-titulo">{o.titulo}</span>
+                  {o.detalle && <span className="paleta-detalle">{o.detalle}</span>}
+                </span>
+                <span className="paleta-tipo">{o.tipo}</span>
+              </li>,
+            ])}
+          </ul>
+          {opciones.length === 0 && <p className="paleta-nada">Nada coincide con «{buscado}».</p>}
+          <p className="oculto-a-la-vista" role="status">
+            {opciones.length} resultados
+          </p>
+        </>
+      )}
+    </dialog>
+  );
+}

@@ -1,0 +1,187 @@
+import { type FormEvent, useState } from "react";
+import { ErrorDeAccion, accion } from "../lib/api.ts";
+import { montoTexto, pesos as pesosCentavos } from "../lib/formato.ts";
+import { useAviso } from "../ui/Aviso.tsx";
+import { Campo, Selector } from "../ui/Campo.tsx";
+import { comparacion, encabezadoDePagos, fechaCorta, hoyLocal, lineaDePago, lineaDelUltimo, montoInicial, pagoUrgente } from "./fechas.ts";
+
+export interface FilaCuidado {
+  registro: string;
+  version: number;
+  concepto: string;
+  fecha: string;
+  dias: number;
+  nivel: string;
+  costo?: string | null;
+  ultimo_pago?: string | null;
+  pago_anterior?: string | null;
+  cada_meses?: number | null;
+  tipo?: string | null;
+  compra_el?: string | null;
+  garantia_meses?: number | null;
+}
+export interface Cuidados {
+  con_pagos: boolean;
+  con_garantias?: boolean;
+  pagos: FilaCuidado[];
+  mantenimiento: FilaCuidado[];
+  garantias: FilaCuidado[];
+}
+
+const MOTIVO = "pagos de la casa, desde Casa";
+const SUGERIDOS = ["Luz", "Agua", "Gas", "Internet", "Renta", "Mantenimiento del edificio"];
+const CADA = [{ meses: 1, texto: "Cada mes" }, { meses: 2, texto: "Cada 2 meses" }, { meses: 3, texto: "Cada 3 meses" }, { meses: 6, texto: "Cada 6 meses" }, { meses: 12, texto: "Cada año" }, { meses: 0, texto: "No se repite" }];
+const mensajeDe = (e: unknown) => (e instanceof ErrorDeAccion ? e.message : "No se pudo. Inténtalo otra vez.");
+
+/** Los pagos de la casa: qué sigue, cuándo y cuánto; «Pagado» pide el monto real, lo compara con el recibo anterior y programa el siguiente. */
+export function PagosCasa({ areaId, cuidados, hoy, escribe, conGente, alCambiar }: { areaId: string; cuidados: Cuidados; hoy: string; escribe: boolean; conGente: boolean; alCambiar: () => void }) {
+  const avisar = useAviso();
+  const [pagando, setPagando] = useState<string | null>(null);
+  const [monto, setMonto] = useState("");
+  const [nuevo, setNuevo] = useState(false);
+  const [concepto, setConcepto] = useState("");
+  const [fecha, setFecha] = useState("");
+  const [cada, setCada] = useState(1);
+  const [suele, setSuele] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const [repartir, setRepartir] = useState<{ concepto: string; monto: string; codigo?: string; texto?: string } | null>(null);
+  if (!cuidados.con_pagos) return null;
+
+  async function pagado(f: FilaCuidado, ev: FormEvent) {
+    ev.preventDefault();
+    if (!monto.trim()) return;
+    setOcupado(true);
+    try {
+      const r = await accion<{ ya_estaba: boolean; pagado: string | null; diferencia: string | null; siguiente: string | null; lote: string | null }>("casa.cumplir_vencimiento", { area: areaId, vencimiento: f.registro, monto: monto.trim(), vence: f.fecha, motivo: MOTIVO });
+      if (r.ya_estaba) {
+        // otra persona lo pagó antes o la pantalla estaba vieja: no se escribió nada ni se ofrece repartir
+        avisar(`«${f.concepto}»: ya estaba registrado`);
+        setPagando(null);
+        return;
+      }
+      const cmp = comparacion(r.diferencia, montoTexto);
+      avisar(`«${f.concepto}» pagado${cmp ? `: ${cmp}` : ""}${r.siguiente ? `. Sigue el ${fechaCorta(r.siguiente, hoy)}` : ""}`, r.lote ? () => void deshacer(f, r.lote!) : undefined);
+      setPagando(null);
+      if (conGente && r.pagado) setRepartir({ concepto: f.concepto, monto: r.pagado });
+    } catch (e) {
+      avisar(mensajeDe(e));
+    } finally {
+      setOcupado(false);
+      alCambiar();
+    }
+  }
+
+  /** Regresa la fecha y los pagos como estaban, y quita la oferta de repartir. */
+  async function deshacer(f: FilaCuidado, lote: string) {
+    try {
+      await accion("nucleo.deshacer_carga", { lote, motivo: "deshecho desde Casa" });
+      setRepartir(null);
+      avisar(`«${f.concepto}» vuelve a como estaba`);
+    } catch (e) {
+      avisar(mensajeDe(e));
+    } finally {
+      alCambiar();
+    }
+  }
+
+  async function anadir(ev: FormEvent) {
+    ev.preventDefault();
+    if (!concepto.trim() || !fecha) return;
+    setOcupado(true);
+    try {
+      await accion("casa.registrar_vencimiento", { area: areaId, concepto: concepto.trim(), fecha, pago: true, tipo: "Servicio", ...(cada ? { cada_meses: cada } : {}), ...(suele.trim() ? { costo: suele.trim() } : {}), motivo: MOTIVO });
+      avisar(`«${concepto.trim()}» añadido a los pagos`);
+      setNuevo(false);
+      setConcepto("");
+      setFecha("");
+      setSuele("");
+    } catch (e) {
+      avisar(mensajeDe(e));
+    } finally {
+      setOcupado(false);
+      alCambiar();
+    }
+  }
+
+  async function reparto(confirmacion?: string) {
+    if (!repartir) return;
+    setOcupado(true);
+    try {
+      await accion("casa.registrar_gasto", { area: areaId, concepto: repartir.concepto, monto: repartir.monto, motivo: "pago de la casa repartido, desde Casa", ...(confirmacion ? { confirmacion } : {}) });
+      avisar(`«${repartir.concepto}» repartido entre quienes viven aquí`);
+      setRepartir(null);
+    } catch (e) {
+      const detalle = e instanceof ErrorDeAccion ? (e.detalle as { confirmacion?: string; monto?: number } | undefined) : undefined;
+      if (detalle?.confirmacion) setRepartir({ ...repartir, codigo: detalle.confirmacion, texto: `Esto mueve ${pesosCentavos(detalle.monto ?? 0)}. ¿Lo confirmas?` });
+      else avisar(mensajeDe(e));
+    } finally {
+      setOcupado(false);
+      alCambiar();
+    }
+  }
+
+  return (
+    <div className="hoja casa-bloque casa-pagos">
+      <h2>
+        Pagos de la casa <span className="gris">{encabezadoDePagos(cuidados.pagos)}</span>
+      </h2>
+      <ul className="casa-filas">
+        {cuidados.pagos.map((f) => {
+          const normal = f.ultimo_pago ?? f.costo;
+          const ultimo = lineaDelUltimo(f, montoTexto);
+          return (
+            <li key={f.registro} className="pago-fila">
+              <span className={f.dias < 0 ? "casa-texto rojo" : "casa-texto"}>
+                {f.concepto}
+                <small>{lineaDePago(f, hoy, montoTexto)}</small>
+                {ultimo && <small>{ultimo}</small>}
+              </span>
+              {escribe && (
+                <button type="button" className={pagoUrgente(f.dias) ? "boton pri" : "boton"} aria-label={`Pagado: ${f.concepto}`} aria-expanded={pagando === f.registro} onClick={() => { setPagando(pagando === f.registro ? null : f.registro); setMonto(montoInicial(normal)); }}>
+                  Pagado
+                </button>
+              )}
+              {pagando === f.registro && (
+                <form className="pago-form" onSubmit={(ev) => void pagado(f, ev)}>
+                  <Campo etiqueta={`Cuánto fue de ${f.concepto}`} value={monto} onChange={(e) => setMonto(e.target.value)} placeholder="450.00" inputMode="decimal" autoFocus />
+                  <button type="submit" className="boton pri" disabled={!monto.trim() || ocupado}>Guardar pago</button>
+                </form>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {repartir && (
+        <div className="casa-confirmar" role="region" aria-label="Repartir el pago">
+          <p>{repartir.texto ?? `¿Repartir ${montoTexto(repartir.monto)} de «${repartir.concepto}» entre quienes viven aquí? Queda en los gastos compartidos de Casa; no se registra en Finanzas.`}</p>
+          <div className="casa-acciones">
+            <button type="button" className="boton pri" disabled={ocupado} onClick={() => void reparto(repartir.codigo)}>{repartir.codigo ? "Confirmar" : "Repartir"}</button>
+            <button type="button" className="boton" onClick={() => setRepartir(null)}>No repartir</button>
+          </div>
+        </div>
+      )}
+      {escribe && !nuevo && (
+        <div className="casa-acciones">
+          <button type="button" className="boton" onClick={() => setNuevo(true)}>Añadir un pago</button>
+        </div>
+      )}
+      {escribe && nuevo && (
+        <form className="pago-nuevo" onSubmit={(ev) => void anadir(ev)}>
+          <div className="super-sugeridos" role="group" aria-label="Pagos comunes">
+            {SUGERIDOS.map((s) => <button key={s} type="button" className="boton super-sugerido" onClick={() => setConcepto(s)}>{s}</button>)}
+          </div>
+          <Campo etiqueta="Qué se paga" value={concepto} onChange={(e) => setConcepto(e.target.value)} maxLength={200} />
+          <Campo etiqueta="Próxima fecha de pago" type="date" value={fecha} min={hoyLocal()} onChange={(e) => setFecha(e.target.value)} />
+          <Selector etiqueta="Cada cuánto" value={cada} onChange={(e) => setCada(Number(e.target.value))}>
+            {CADA.map((c) => <option key={c.meses} value={c.meses}>{c.texto}</option>)}
+          </Selector>
+          <Campo etiqueta="Cuánto suele ser (opcional)" value={suele} onChange={(e) => setSuele(e.target.value)} placeholder="450.00" inputMode="decimal" />
+          <div className="casa-acciones">
+            <button type="submit" className="boton pri" disabled={!concepto.trim() || !fecha || ocupado}>Añadir</button>
+            <button type="button" className="boton" onClick={() => setNuevo(false)}>Cancelar</button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}

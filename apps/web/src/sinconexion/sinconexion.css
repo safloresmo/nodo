@@ -1,0 +1,22 @@
+/* La franja de conexión y la hoja «Por enviar». Solo variables de @nodo/ui. */
+
+.franja { display: flex; flex-direction: column; gap: 6px; margin: 0 4px 10px; }
+.franja-fila { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--hoja); border-radius: var(--radio-control); padding: 8px 8px 8px 14px; font-size: 14px; min-width: 0; }
+.franja-fila > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.franja-fila .boton { flex: none; }
+
+.por-enviar { list-style: none; padding: 0; display: flex; flex-direction: column; margin: 14px 0; }
+.por-enviar li { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-top: 1px solid var(--raya); }
+.por-enviar li:first-child { border-top: 0; padding-top: 0; }
+.por-enviar-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.por-enviar-cab strong { font-weight: 500; overflow-wrap: anywhere; }
+.por-enviar-cab span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.por-enviar small { color: var(--gris); font-size: 13px; }
+.por-enviar .acciones-fila { justify-content: flex-start; }
+dialog.ficha .por-enviar p.error-formulario { color: var(--rojo); }
+
+@media (pointer: coarse) {
+  .franja-fila .boton, .por-enviar .boton { min-height: 44px; }
+}
+
+.franja-fila .enlace { background: none; border: 0; padding: 0; font: inherit; color: var(--tinta); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

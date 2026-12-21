@@ -1,0 +1,391 @@
+import type { BlockData, DashboardDef } from "@nodo/blocks";
+import { Atras } from "../ui/Atras.tsx";
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Link, useLocation } from "wouter";
+import { Bloque } from "../bloques/Bloque.tsx";
+import type { BloqueDef } from "../bloques/tipos.ts";
+import { ProveedorDeCalendarios } from "../bloques/calendarios.tsx";
+import { BotonCompartir } from "../compartir/Compartir.tsx";
+import { PanelCasa } from "../casa/PanelCasa.tsx";
+import { PanelNomina } from "../trabajo/PanelNomina.tsx";
+import { PanelTrabajo } from "../trabajo/PanelTrabajo.tsx";
+import { PanelDeseados } from "../deseados/PanelDeseados.tsx";
+import { PanelFinanzas } from "../finanzas/PanelFinanzas.tsx";
+import { PanelImpuestos } from "../impuestos/PanelImpuestos.tsx";
+import { PanelProyectos } from "../proyectos/PanelProyectos.tsx";
+import { useAccion } from "../lib/api.ts";
+import { useAreas } from "../marco/areas.tsx";
+import { esSalud } from "../salud/datos.ts";
+import { useCerrarAviso } from "../ui/Aviso.tsx";
+import { Cargando, ErrorCarga } from "../ui/Estados.tsx";
+import { ProveedorDeFormas } from "../bloques/forma.tsx";
+import { EditorTablero } from "../editor/EditorTablero.tsx";
+import { MenuArea } from "../editor/MenuArea.tsx";
+import { Registros } from "../registros/Registros.tsx";
+import { CrearTablero } from "./CrearTablero.tsx";
+import { EmpezarConLista } from "./EmpezarConLista.tsx";
+import { SinInversiones } from "../finanzas/SinInversiones.tsx";
+import { type Seccion, esTableroUnido, seccionesDeInversiones } from "../finanzas/secciones.tsx";
+import { useNivel } from "./nivel.ts";
+import "./tablero.css";
+
+/** Los tableros de Finanzas que tienen su página para capturar y ver el detalle. */
+const PAGINA_DE_TABLERO: Record<string, string> = { Inversiones: "inversiones", Deudas: "deudas", Ingresos: "ingresos", Proyecciones: "proyecciones" };
+
+interface Resumen {
+  tablero: string;
+  nombre: string;
+}
+export interface Vista {
+  version: number;
+  tablero: string;
+  nombre: string;
+  definicion: DashboardDef;
+  datos: Record<string, BlockData>;
+}
+
+/** La página de un área: sus tableros como pestañas y, debajo, la rejilla de bloques del tablero elegido. */
+export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?: string }) {
+  const [, irA] = useLocation();
+  const [creando, setCreando] = useState(false);
+  const [conLista, setConLista] = useState(false);
+  const [editando, setEditando] = useState<false | "anadir" | true>(false);
+  // quien no puede definir en el área no vuelve a ver «Editar tablero»; se recuerda mientras dure la sesión de la página
+  const [sinPermiso, setSinPermiso] = useState(false);
+  // un área de Proyectos con solo proyectos (nada de tareas, hitos ni notas) no tiene qué contar en su primer tablero
+  const [proySinTrabajo, setProySinTrabajo] = useState(false);
+  const cerrarAviso = useCerrarAviso();
+  const areas = useAreas();
+  const area = areas.areas.find((a) => a.area === areaId);
+  const finanzasDelEspacio = area?.modulo === "impuestos" ? areas.areas.find((a) => a.modulo === "finanzas" && a.espacio_id === area.espacio_id) : undefined;
+  const tableros = useAccion<{ tableros: Resumen[] }>(area ? "nucleo.listar_tableros" : null, { area: areaId });
+  // en Trabajo con sueldo fijo y sin turnos, el tablero de horas de fábrica no se muestra
+  const sinHoras = useAccion<{ tableros_sin_horas?: string[] }>(area?.modulo === "trabajo" ? "trabajo.resumen_trabajo" : null, { area: areaId, campos: ["empleos"] });
+  const lista = tableros.datos?.tableros.filter((t) => t.tablero === tableroId || !sinHoras.datos?.tableros_sin_horas?.includes(t.tablero));
+  const actual = tableroId ?? lista?.[0]?.tablero;
+  const accionDeVista = actual && area ? (["finanzas", "casa", "trabajo", "proyectos", "deseados", "impuestos"].includes(area.modulo) ? `${area.modulo}.ver_tablero_${area.modulo}` : esSalud(area) ? "salud.ver_tablero_salud" : "nucleo.ver_tablero") : null;
+  const vista = useAccion<Vista>(accionDeVista, { tablero: actual });
+  const panelFinanzas = area?.modulo === "finanzas" && actual === lista?.[0]?.tablero && <PanelFinanzas area={area} />;
+  const conPatrimonio = vista.datos?.definicion.bloques.some((b) => b.id === PATRIMONIO[0]);
+  const nombreActual = lista?.find((t) => t.tablero === actual)?.nombre ?? "";
+  const nivel = useNivel(areaId);
+  const puedeDefinir = nivel.define && !sinPermiso;
+
+  useEffect(() => setEditando(false), [actual]);
+  // un aviso de lo que se hizo antes no debe quedar encima de la otra pantalla
+  // (no al montar: la página se vuelve a montar cuando se recargan las áreas y se llevaría el aviso recién emitido)
+  const anterior = useRef(editando);
+  useEffect(() => {
+    if (anterior.current !== editando) cerrarAviso();
+    anterior.current = editando;
+  }, [editando, cerrarAviso]);
+
+  const falla = tableros.error;
+  const sinArea = !area;
+
+  return (
+    <div className="pagina-area">
+      {area && esSalud(area) && <Atras a={`/a/${areaId}/salud/hoy`} nombre={area.nombre} />}
+      {area?.modulo === "impuestos" && finanzasDelEspacio && <Atras a={`/a/${finanzasDelEspacio.area}/finanzas/proyecciones`} nombre={finanzasDelEspacio.nombre} />}
+      <div className="cab-area">
+        <h1 className="titulo-pagina">{area?.nombre ?? (sinArea ? "Área" : "")}</h1>
+        {lista && lista.length > 0 && <Pestanas areaId={areaId} lista={lista} actual={actual} />}
+        {area && (
+          <div className="acciones-area">
+            {area.modulo === "finanzas" && (
+              <Link href={`/a/${areaId}/vence`} className="boton enlace-boton">
+                Lo que vence
+              </Link>
+            )}
+            <BotonCompartir areaId={areaId} />
+            <MenuArea
+              areaId={areaId}
+              nombre={area.nombre}
+              version={area.version}
+              modulo={area.modulo}
+              define={puedeDefinir}
+              alCambiar={() => {
+                areas.recargar();
+                tableros.recargar();
+                vista.recargar();
+              }}
+              antes={
+                <>
+                  {area.modulo === "finanzas" && (
+                    <Link href={`/a/${areaId}/finanzas/${PAGINA_DE_TABLERO[nombreActual] ?? "proyecciones"}`}>{PAGINA_DE_TABLERO[nombreActual] ? `Administrar ${nombreActual.toLowerCase()}` : "Más de Finanzas"}</Link>
+                  )}
+                  {area.modulo === "finanzas" && <Link href={`/a/${areaId}/finanzas/telefono`}>Pagos desde el teléfono</Link>}
+                  <Link href={`/a/${areaId}/notas`}>Notas</Link>
+                </>
+              }
+              organizar={
+                <>
+                  {actual && vista.datos && puedeDefinir && !editando && (
+                    <button type="button" onClick={() => setEditando(true)}>
+                      Editar tablero
+                    </button>
+                  )}
+                  {puedeDefinir && (
+                    <>
+                      <Link href={`/a/${areaId}/colecciones`}>Colecciones</Link>
+                      <button type="button" onClick={() => setCreando(true)}>
+                        Nuevo tablero
+                      </button>
+                    </>
+                  )}
+                </>
+              }
+            />
+          </div>
+        )}
+      </div>
+      {sinPermiso && <p className="pie aviso-permiso">No tienes permiso para editar los tableros de esta área. Pídeselo a quien administra el espacio.</p>}
+
+      {sinArea ? (
+        <div className="estado">
+          <p className="estado-titulo">Esta área no existe o no tienes acceso a ella.</p>
+          <Link href="/" className="boton enlace-boton">
+            Ir al inicio
+          </Link>
+        </div>
+      ) : falla ? (
+        <ErrorCarga que="los tableros del área" error={falla} reintentar={tableros.recargar} />
+      ) : !lista ? (
+        <Cargando que="los tableros del área" />
+      ) : lista.length === 0 && !tableroId ? (
+        // sin tableros no hay dónde abrir un registro: la búsqueda lo abre igual, en su ficha
+        <Registros recargar={tableros.recargar} escribe={nivel.escribe}>
+        <div className="estado vacio-area">
+          <p className="vacio-titulo">Esta área aún no tiene tableros.</p>
+          <p>Un tablero es una pantalla de esta área: reúne en una rejilla los datos que quieres ver, como cifras, listas, gráficas y un calendario.</p>
+          {puedeDefinir ? (
+            <div className="acciones-estado">
+              <button type="button" className="boton pri" onClick={() => setConLista(true)}>
+                Empezar con una lista
+              </button>
+              <button type="button" className="boton" onClick={() => setCreando(true)}>
+                Crear tablero en blanco
+              </button>
+            </div>
+          ) : (
+            <p>Quien administra el espacio puede armar los tableros de esta área.</p>
+          )}
+        </div>
+        </Registros>
+      ) : vista.error ? (
+        <ErrorCarga que="el tablero" error={vista.error} reintentar={vista.recargar} />
+      ) : !vista.datos ? (
+        <Cargando que="el tablero" />
+      ) : editando ? (
+        // los bloques piden el contexto de registros aunque aquí no se pueda usar: están inertes
+        <Registros recargar={vista.recargar} escribe={nivel.escribe}>
+        <EditorTablero
+          areaId={areaId}
+          vista={vista.datos}
+          colecciones={area?.colecciones ?? []}
+          recargar={vista.recargar}
+          abrirAnadir={editando === "anadir"}
+          alSalir={() => setEditando(false)}
+          alSinPermiso={() => {
+            setSinPermiso(true);
+            setEditando(false);
+          }}
+        />
+        </Registros>
+      ) : (
+        <Registros recargar={vista.recargar} escribe={nivel.escribe}>
+          {area?.modulo === "casa" && actual === lista?.[0]?.tablero && <PanelCasa areaId={areaId} alCambiar={vista.recargar} />}
+          {area?.modulo === "trabajo" && actual === lista?.[0]?.tablero && <PanelTrabajo areaId={areaId} alCambiar={() => { vista.recargar(); sinHoras.recargar(); }} alCambiarTableros={tableros.recargar} />}
+          {area?.modulo === "trabajo" && nombreActual === "Nómina" && <PanelNomina areaId={areaId} alCambiar={vista.recargar} />}
+          {area?.modulo === "proyectos" && actual === lista?.[0]?.tablero && <PanelProyectos areaId={areaId} alCambiar={vista.recargar} alSaber={setProySinTrabajo} />}
+          {area?.modulo === "deseados" && actual === lista?.[0]?.tablero && <PanelDeseados areaId={areaId} alCambiar={vista.recargar} />}
+          {!conPatrimonio && panelFinanzas}
+          {area?.modulo === "impuestos" && actual === lista?.[0]?.tablero && <PanelImpuestos areaId={areaId} alCambiar={vista.recargar} />}
+          <ProveedorDeFormas tablero={vista.datos.tablero} version={vista.datos.version} puedeDefinir={puedeDefinir} recargar={vista.recargar}>
+            {area?.modulo === "finanzas" && sinInversiones(vista.datos) ? (
+              <SinInversiones areaId={areaId} />
+            ) : area?.modulo === "proyectos" && actual === lista?.[0]?.tablero && proySinTrabajo ? null : (
+              <ProveedorDeCalendarios accion={accionDeVista} tablero={vista.datos.tablero}>
+                <Rejilla key={vista.datos.tablero} vista={vista.datos} alAnadir={!puedeDefinir ? undefined : () => setEditando("anadir")} secciones={area?.modulo === "finanzas" && esTableroUnido(vista.datos.definicion) ? seccionesDeInversiones(areaId) : undefined} trasPatrimonio={conPatrimonio ? panelFinanzas : undefined} />
+              </ProveedorDeCalendarios>
+            )}
+          </ProveedorDeFormas>
+        </Registros>
+      )}
+
+      <EmpezarConLista
+        areaId={areaId}
+        abierto={conLista}
+        alCerrar={() => setConLista(false)}
+        alCrear={(id) => {
+          setConLista(false);
+          tableros.recargar();
+          irA(`/a/${areaId}/${id}`);
+        }}
+      />
+      {creando && (
+        <CrearTablero
+          areaId={areaId}
+          alCerrar={() => setCreando(false)}
+          alCrear={(id) => {
+            setCreando(false);
+            tableros.recargar();
+            irA(`/a/${areaId}/${id}`);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** El tablero «Inversiones» de antes de juntarlo con rendimientos y retiro (uno editado que se quedó así), sin una sola posición. */
+const sinInversiones = (v: Vista) => {
+  const lista = v.datos["inv-lista"];
+  return !esTableroUnido(v.definicion) && lista?.estado === "ok" && lista.tipo === "lista" && lista.total === 0;
+};
+
+const ESCRITORIO = "(min-width: 1101px)";
+const useEscritorio = () => useSyncExternalStore(
+  (avisar) => {
+    const m = window.matchMedia(ESCRITORIO);
+    m.addEventListener("change", avisar);
+    return () => m.removeEventListener("change", avisar);
+  },
+  () => window.matchMedia(ESCRITORIO).matches,
+  () => false,
+);
+
+/**
+ * El ancho de cada pieza en escritorio: las filas que la rejilla arma al colocarlas en orden y que no suman 12 columnas
+ * reparten lo que falta entre sus piezas, para que ninguna fila deje un hueco a la derecha. No toca lo guardado.
+ */
+export function llenarFilas(anchos: number[]): number[] {
+  const salida: number[] = [];
+  let fila: number[] = [];
+  const cerrar = () => {
+    const suma = fila.reduce((a, b) => a + b, 0);
+    if (suma > 0 && suma < 12) {
+      const nuevos = fila.map((a) => Math.floor((a * 12) / suma));
+      let resto = 12 - nuevos.reduce((a, b) => a + b, 0);
+      for (let i = 0; resto > 0; i = (i + 1) % nuevos.length, resto--) nuevos[i]!++;
+      fila = nuevos;
+    }
+    salida.push(...fila);
+    fila = [];
+  };
+  for (const a of anchos) {
+    const w = Math.min(12, Math.max(1, a));
+    if (fila.reduce((x, y) => x + y, 0) + w > 12) cerrar();
+    fila.push(w);
+  }
+  cerrar();
+  return salida;
+}
+
+/** Lo que abre Finanzas: el patrimonio neto y, si va enseguida, lo que tienes y debes. El plan y lo demás de la página van después. */
+const PATRIMONIO = ["patrimonio", "desglose"];
+
+export function Rejilla({ vista, alAnadir, secciones = [], trasPatrimonio }: { vista: Vista; alAnadir?: () => void; secciones?: Seccion[]; trasPatrimonio?: ReactNode }) {
+  const { bloques, orden_movil: orden = [] } = vista.definicion;
+  const [abierto, setAbierto] = useState(false);
+  const escritorio = useEscritorio();
+  if (!bloques.length) {
+    return (
+      <div className="estado vacio-area">
+        <p className="vacio-titulo">Este tablero aún no tiene bloques.</p>
+        <p>Los bloques son las piezas que lo llenan: cifras, listas, gráficas y un calendario.</p>
+        {alAnadir && (
+          <button type="button" className="boton pri" onClick={alAnadir}>
+            Añadir el primer bloque
+          </button>
+        )}
+      </div>
+    );
+  }
+  const hayPlegados = bloques.some((b) => b.plegado);
+  // las piezas de la rejilla, en el orden de una lista de ids: cada sección pone su título y, si está vacía, su frase en lugar de sus bloques
+  const piezas = (idsEnOrden: string[]) => {
+    const vistas = new Set<string>();
+    const salida: { clave: string; bloque?: BloqueDef; seccion?: Seccion; que?: "titulo" | "vacio" | "panel" }[] = [];
+    for (const id of idsEnOrden) {
+      const bloque = bloques.find((b) => b.id === id);
+      if (!bloque) continue;
+      // un bloque de barras que sale de un resumen y no tiene ni una barra no tiene qué decir: no se dibuja
+      const d = vista.datos[id];
+      if (d?.estado === "ok" && d.tipo === "barras" && d.barras.length === 0 && (bloque.opciones as { resumen?: unknown }).resumen) continue;
+      const s = secciones.find((x) => id.startsWith(x.prefijo));
+      if (!s) {
+        salida.push({ clave: id, bloque });
+        continue;
+      }
+      const vacia = s.vacia(vista.datos);
+      if (!vistas.has(s.prefijo)) {
+        vistas.add(s.prefijo);
+        if (s.titulo && !(vacia && s.vacio === null)) salida.push({ clave: `titulo-${s.prefijo}`, seccion: s, que: "titulo" });
+        if (vacia && s.vacio) salida.push({ clave: `vacio-${s.prefijo}`, seccion: s, que: "vacio" });
+      }
+      if (!vacia) salida.push({ clave: id, bloque });
+      else if (s.conservar?.includes(id)) salida.push({ clave: id, bloque: { ...bloque, plegado: false } });
+    }
+    if (trasPatrimonio) {
+      const i = salida.findIndex((p) => p.clave === PATRIMONIO[0]);
+      salida.splice(i + (salida[i + 1]?.clave === PATRIMONIO[1] ? 2 : 1), 0, { clave: "panel", que: "panel" });
+    }
+    return salida;
+  };
+  const enPantalla = piezas(bloques.map((b) => b.id));
+  const lugarMovil = new Map(piezas([...orden, ...bloques.map((b) => b.id).filter((id) => !orden.includes(id))]).map((p, i) => [p.clave, i]));
+  const anchos = escritorio ? llenarFilas(enPantalla.map((p) => (p.que ? 12 : p.bloque!.ancho))) : [];
+  return (
+    <div className={`rejilla rejilla-area${hayPlegados && !abierto ? " cerrada" : ""}`}>
+      {enPantalla.map((p, i) => {
+        const ordenMovil = lugarMovil.get(p.clave) ?? i;
+        if (p.que === "panel") return <div key={p.clave} className="panel-en-rejilla" style={{ "--ancho": 12, "--orden-movil": ordenMovil } as CSSProperties}>{trasPatrimonio}</div>;
+        if (p.que === "titulo") return <h2 key={p.clave} className="titulo-seccion" style={{ "--ancho": 12, "--orden-movil": ordenMovil } as CSSProperties}>{p.seccion!.titulo}</h2>;
+        if (p.que === "vacio") return <div key={p.clave} style={{ "--ancho": 12, "--orden-movil": ordenMovil } as CSSProperties}>{p.seccion!.vacio}</div>;
+        const b = escritorio ? { ...p.bloque!, ancho: anchos[i]! } : p.bloque!;
+        const datos = vista.datos[b.id] ?? { estado: "error" as const, mensaje: "El servidor no devolvió datos para este bloque." };
+        return <Bloque key={`${vista.tablero}-${b.id}`} def={b} datos={datos} indice={i} ordenMovil={ordenMovil} tablero={{ defs: bloques, datos: vista.datos }} />;
+      })}
+      {hayPlegados && (
+        <div className="mas-bloques">
+          <button type="button" className="boton" aria-expanded={abierto} onClick={() => setAbierto((a) => !a)}>
+            {abierto ? "Menos gráficas" : "Más gráficas"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Los tableros del área como pestañas. En el teléfono desplazan: la activa queda a la vista y un desvanecido avisa de que hay más a cada lado. */
+function Pestanas({ areaId, lista, actual }: { areaId: string; lista: Resumen[]; actual: string | undefined }) {
+  const nav = useRef<HTMLElement>(null);
+  const [bordes, setBordes] = useState({ izq: false, der: false });
+  useEffect(() => {
+    const el = nav.current;
+    if (!el) return;
+    const medir = () => setBordes({ izq: el.scrollLeft > 4, der: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
+    const activa = el.querySelector<HTMLElement>('[aria-current="page"]');
+    if (activa) el.scrollLeft = activa.offsetLeft - (el.clientWidth - activa.offsetWidth) / 2;
+    medir();
+    el.addEventListener("scroll", medir, { passive: true });
+    const o = new ResizeObserver(medir);
+    o.observe(el);
+    return () => {
+      el.removeEventListener("scroll", medir);
+      o.disconnect();
+    };
+  }, [actual, lista.length]);
+  return (
+    <div className="pestanas-caja" data-izq={bordes.izq || undefined} data-der={bordes.der || undefined}>
+      <nav className="pestanas" aria-label="Tableros" ref={nav}>
+        {lista.map((t) => (
+          <Link key={t.tablero} replace href={`/a/${areaId}/${t.tablero}`} aria-current={t.tablero === actual ? "page" : undefined}>
+            {t.nombre}
+          </Link>
+        ))}
+      </nav>
+    </div>
+  );
+}

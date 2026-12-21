@@ -1,0 +1,273 @@
+import { type FieldDef, type Schema, centsToPesos, orderedFields } from "@nodo/core";
+import type { Tx } from "@nodo/db";
+import { exportar as definicionDelArea } from "./armar.ts";
+
+// Todo lo de una persona, en formatos abiertos: JSON por colección más CSV de los registros, JSON Lines para el libro,
+// y un índice (LEEME.md e indice.json). Corre dentro de una transacción de esa persona, así que la seguridad por filas
+// decide qué entra: sus áreas y lo que ya ve de las ajenas, nada más. Escribe por una «salida» que arma el archivo
+// en flujo: aquí nunca hay más de una página de registros en memoria.
+
+export type Escribir = (trozo: string | Uint8Array) => Promise<void>;
+export interface SalidaDeExportacion {
+  archivo(ruta: string, producir: (escribir: Escribir) => Promise<void>): Promise<void>;
+}
+/** Lo que el servidor de acceso sabe y la base de Nodo no (el correo). Opcional. */
+export interface IdentidadDeAcceso {
+  correo: string | null;
+}
+
+export const FORMATO_DE_EXPORTACION = 1;
+const PAGINA = 500;
+
+const slug = (texto: string): string =>
+  texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "sin-nombre";
+const carpeta = (nombre: string, id: string): string => `${slug(nombre)}-${id.slice(-8)}`;
+const iso = (d: unknown): string | null => (d instanceof Date ? d.toISOString() : typeof d === "string" ? d : null);
+const json = (valor: unknown): string => JSON.stringify(valor, null, 2);
+
+// ---------------------------------------------------------------- CSV
+
+/** Una celda: comillas si hace falta, y un texto nunca como fórmula (= + - @) para quien lo abra en una hoja de cálculo. Un número no es texto. */
+export function celdaCsv(valor: unknown, esTexto = true): string {
+  if (valor === null || valor === undefined) return "";
+  let texto = typeof valor === "string" ? valor : String(valor);
+  if (esTexto && typeof valor === "string" && /^[=+\-@\t\r]/.test(texto)) texto = `'${texto}`;
+  return /[",\r\n]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto;
+}
+
+function valorDeCelda(def: FieldDef, valor: unknown): unknown {
+  if (valor === null || valor === undefined) return null;
+  if (def.tipo === "dinero" && Number.isSafeInteger(valor)) return centsToPesos(valor as number);
+  if (def.tipo === "booleano") return valor ? "sí" : "no";
+  if (def.tipo === "lista" && Array.isArray(valor)) return valor.join("; ");
+  if (typeof valor === "object") return JSON.stringify(valor);
+  return valor;
+}
+
+/** Los encabezados: la etiqueta de cada campo (con la moneda fija de un dinero) y, si dos se llaman igual, su clave. */
+export function columnasCsv(schema: Schema): { clave: string; titulo: string; def: FieldDef }[] {
+  const campos = Object.entries(orderedFields(schema));
+  const vistos = new Map<string, number>();
+  for (const [k, d] of campos) vistos.set(d.etiqueta ?? k, (vistos.get(d.etiqueta ?? k) ?? 0) + 1);
+  return campos.map(([clave, def]) => {
+    const base = def.etiqueta ?? clave;
+    const nombre = (vistos.get(base) ?? 0) > 1 ? `${base} [${clave}]` : base;
+    return { clave, def, titulo: def.tipo === "dinero" && def.moneda ? `${nombre} (${def.moneda})` : nombre };
+  });
+}
+
+// ---------------------------------------------------------------- lectura por páginas
+
+async function* paginas<T>(tx: Tx, texto: string, params: unknown[]): AsyncGenerator<T[]> {
+  let ultimo: string | null = null;
+  for (;;) {
+    const { rows }: { rows: any[] } = await tx.query(texto, [...params, ultimo, PAGINA]);
+    if (rows.length === 0) return;
+    yield rows as T[];
+    ultimo = rows.at(-1)!.id as string;
+    if (rows.length < PAGINA) return;
+  }
+}
+
+const persona = (r: { by_username: string | null; by_name: string | null }) => (r.by_username ? { usuario: r.by_username, nombre: r.by_name } : null);
+
+// ---------------------------------------------------------------- una colección
+
+interface FilaDeColeccion {
+  id: string;
+  data: Record<string, unknown>;
+  version: number;
+  archived: boolean;
+  fingerprint: string | null;
+  batch: string | null;
+  created_at: Date;
+  updated_at: Date;
+  by_username: string | null;
+  by_name: string | null;
+}
+const CONSULTA_DE_REGISTROS = `select r.id, r.data, r.version, r.archived, r.fingerprint, r.batch, r.created_at, r.updated_at, p.username as by_username, p.name as by_name
+  from records r left join profiles p on p.user_id = r.created_by
+  where r.collection_id = $1 and ($2::uuid is null or r.id > $2) order by r.id limit $3`;
+
+async function colección(tx: Tx, salida: SalidaDeExportacion, base: string, c: { id: string; key: string; name: string; schema: Schema; archived: boolean; owner_module: string | null; module_writes_only: boolean }): Promise<number> {
+  let cuenta = 0;
+  await salida.archivo(`${base}/colecciones/${c.key}.json`, async (w) => {
+    await w(`{\n"coleccion": ${json({ clave: c.key, nombre: c.name, archivada: c.archived, modulo: c.owner_module, solo_modulo: c.module_writes_only, esquema: c.schema })},\n`);
+    await w(`"nota": "Los importes de dinero van en centavos. Una relación guarda el id del registro al que apunta.",\n"registros": [`);
+    let primero = true;
+    for await (const filas of paginas<FilaDeColeccion>(tx, CONSULTA_DE_REGISTROS, [c.id])) {
+      for (const r of filas) {
+        const fila = { id: r.id, datos: r.data, version: r.version, archivado: r.archived, huella: r.fingerprint, lote: r.batch, creado: iso(r.created_at), cambiado: iso(r.updated_at), creado_por: persona(r) };
+        await w(`${primero ? "\n" : ",\n"}${JSON.stringify(fila)}`);
+        primero = false;
+        cuenta++;
+      }
+    }
+    await w(`${primero ? "" : "\n"}]\n}\n`);
+  });
+  await salida.archivo(`${base}/colecciones/${c.key}.csv`, async (w) => {
+    const columnas = columnasCsv(c.schema);
+    const fijas = ["id", "creado", "cambiado", "archivado", "creado por"];
+    await w(`﻿${[...fijas, ...columnas.map((x) => x.titulo)].map((x) => celdaCsv(x)).join(",")}\r\n`);
+    for await (const filas of paginas<FilaDeColeccion>(tx, CONSULTA_DE_REGISTROS, [c.id])) {
+      for (const r of filas) {
+        const celdas = [r.id, iso(r.created_at), iso(r.updated_at), r.archived ? "sí" : "no", r.by_name ?? ""].map((v) => celdaCsv(v)).concat(columnas.map((x) => celdaCsv(valorDeCelda(x.def, r.data[x.clave]), !["dinero", "numero", "entero"].includes(x.def.tipo))));
+        await w(`${celdas.join(",")}\r\n`);
+      }
+    }
+  });
+  return cuenta;
+}
+
+// ---------------------------------------------------------------- el libro
+
+async function libro(tx: Tx, salida: SalidaDeExportacion, ruta: string, donde: "area" | "espacio", id: string): Promise<number> {
+  let cuenta = 0;
+  const filtro = donde === "area" ? "l.area_id = $1" : "l.workspace_id = $1 and l.area_id is null";
+  const texto = `select l.id, l.action, l.target_type, l.target_id, l.reason, l.batch, l.undoes, l.at, l.before, l.after, p.username as by_username, p.name as by_name, app.key_label(l.key_id) as key_name
+    from ledger l left join profiles p on p.user_id = l.actor_user_id where ${filtro} and ($2::uuid is null or l.id > $2) order by l.id limit $3`;
+  await salida.archivo(ruta, async (w) => {
+    for await (const filas of paginas<any>(tx, texto, [id])) {
+      let trozo = "";
+      for (const r of filas) {
+        trozo += `${JSON.stringify({ renglon: r.id, cuando: iso(r.at), quien: persona(r), llave: r.key_name, accion: r.action, tipo: r.target_type, objetivo: r.target_id, motivo: r.reason, lote: r.batch, deshace: r.undoes, antes: r.before, despues: r.after })}\n`;
+        cuenta++;
+      }
+      await w(trozo);
+    }
+  });
+  return cuenta;
+}
+
+// ---------------------------------------------------------------- todo
+
+const LEEME = (hecho: string, areas: { ruta: string; nombre: string; espacio: string; colecciones: { clave: string; registros: number }[] }[], correo: string | null) => `# Tus datos de Nodo
+
+Exportado el ${hecho}. Formato ${FORMATO_DE_EXPORTACION}.
+
+Todo está en formatos abiertos que cualquier programa lee: JSON, JSON Lines (un objeto por línea) y CSV (UTF-8, separado por comas; ábrelo en una hoja de cálculo).
+
+## Qué hay
+
+- \`perfil.json\`, \`preferencias.json\`, \`dispositivos.json\`, \`llaves.json\`, \`conexiones.json\`: tu cuenta. Las llaves y las conexiones van solo como datos de referencia (nombre, permisos, fechas): nunca sus secretos ni sus huellas.
+- \`espacios.json\`: tus espacios y con quién los compartes (solo lo que tú ya ves de las demás personas).
+- \`espacios/<espacio>/areas/<área>/\`: cada área que puedes leer, con
+  - \`area.json\`: nombre, módulo y tu nivel de acceso.
+  - \`definicion.json\`: la definición del área (colecciones, campos y tableros) lista para «armar_area» en otro espacio.
+  - \`colecciones/<clave>.json\` y \`.csv\`: los registros de cada colección, también los archivados. Las notas del área son la colección «notas».
+  - \`tableros.json\`: todos los tableros, tal como están guardados.
+  - \`libro.jsonl\`: el historial de cambios del área. \`historial_importado.jsonl\`, si el área trajo uno de «yo».
+- \`indice.json\`: este mismo índice, para programas.
+
+## Cómo leerlo
+
+- En el JSON el dinero va en centavos (un entero); en el CSV, en pesos con dos decimales y la moneda en el encabezado. Las fechas, en ISO 8601.
+- Una relación guarda el \`id\` del registro al que apunta, dentro del mismo área.
+- En el CSV, un texto que empezaría con \`=\`, \`+\`, \`-\` o \`@\` lleva un apóstrofo delante para que una hoja de cálculo no lo tome por fórmula.
+- Las áreas de un módulo (como Finanzas) llevan sus colecciones con su estructura propia; el CSV y el JSON las traen completas.
+
+## Volver a cargar un área
+
+1. «armar_area» con \`definicion.json\` (el campo \`definicion\`) crea las colecciones y los tableros.
+2. Con «crear_registros», carga cada \`colecciones/<clave>.json\` en el orden de \`orden_de_carga\` de \`indice.json\` (primero las colecciones a las que otras apuntan), con «unidad»: «centavos». Las relaciones apuntan a los ids de esta exportación: cámbialos por los ids nuevos que devolvió cada carga.
+
+## Lo que no incluye
+
+- Tu contraseña, tus llaves de acceso (passkeys) y tus sesiones: los guarda el servicio de acceso y no se exportan.${correo === null ? "" : `\n- Tu correo está en \`perfil.json\`.`}
+- Lo que otras personas tienen solo para ellas: las áreas que no compartieron contigo y sus datos privados.
+
+## Contenido
+
+${areas.map((a) => `- **${a.nombre}** (${a.espacio}) — \`${a.ruta}\`: ${a.colecciones.map((c) => `${c.clave} ${c.registros}`).join(", ") || "sin colecciones"}`).join("\n")}
+`;
+
+export async function exportarDatos(tx: Tx, salida: SalidaDeExportacion, identidad: IdentidadDeAcceso | null = null, ahora = new Date()): Promise<void> {
+  const yo = (await tx.query("select app.user_id() as id")).rows[0].id as string;
+  const documento = async (ruta: string, valor: unknown) => salida.archivo(ruta, async (w) => w(`${json(valor)}\n`));
+
+  // la cuenta
+  const perfil = (await tx.query("select username, name, timezone, locale, created_at from profiles where user_id = $1", [yo])).rows[0];
+  const foto = (await tx.query("select tipo, huella, octet_length(datos) as bytes, cambiada_en from fotos_de_perfil where user_id = $1", [yo])).rows[0];
+  await documento("perfil.json", { usuario: perfil.username, nombre: perfil.name, zona_horaria: perfil.timezone, idioma: perfil.locale, desde: iso(perfil.created_at), foto_de_perfil: foto ? { tipo: foto.tipo, huella_sha256: foto.huella, bytes: foto.bytes, cambiada: iso(foto.cambiada_en) } : null, ...(identidad ? { correo: identidad.correo } : {}) });
+  const aviso = (await tx.query("select to_char(hora, 'HH24:MI') as hora, apagados, con_montos, con_nombres from notification_settings where user_id = $1", [yo])).rows[0];
+  const orden = (await tx.query("select area_ids from area_order where user_id = $1", [yo])).rows[0];
+  await documento("preferencias.json", { zona_horaria: perfil.timezone, idioma: perfil.locale, orden_de_areas: orden?.area_ids ?? [], avisos: aviso ? { hora: aviso.hora, apagados: aviso.apagados, con_montos: aviso.con_montos, con_nombres: aviso.con_nombres } : null });
+  const dispositivos = (await tx.query("select id, etiqueta, created_at, last_ok_at, failures from push_subscriptions order by created_at, id")).rows;
+  await documento("dispositivos.json", { dispositivos: dispositivos.map((d) => ({ id: d.id, etiqueta: d.etiqueta, agregado: iso(d.created_at), ultimo_aviso: iso(d.last_ok_at), rechazos: d.failures })) });
+  const llaves = (await tx.query(
+    `select k.id, k.name, k.kind, k.prefix, k.created_at, k.expires_at, k.revoked_at, k.last_used_at,
+            coalesce((select json_agg(json_build_object('area', g.area_id, 'nivel', g.level) order by g.area_id) from key_grants g where g.key_id = k.id), '[]') as areas,
+            coalesce((select json_agg(s.workspace_id order by s.workspace_id) from key_space_grants s where s.key_id = k.id), '[]') as crea_areas_en,
+            coalesce((select json_agg(c.connection_id order by c.connection_id) from key_connections c where c.key_id = k.id), '[]') as conexiones
+     from agent_keys k where k.user_id = $1 and k.deleted_at is null order by k.created_at, k.id`,
+    [yo],
+  )).rows;
+  await documento("llaves.json", { nota: "Solo datos de referencia: el texto de una llave nunca se guarda, así que no se puede exportar.", llaves: llaves.map((k) => ({ id: k.id, nombre: k.name, clase: k.kind, prefijo: k.prefix, creada: iso(k.created_at), caduca: iso(k.expires_at), revocada: iso(k.revoked_at), ultimo_uso: iso(k.last_used_at), areas: k.areas, crea_areas_en: k.crea_areas_en, conexiones_permitidas: k.conexiones })) });
+  const conexiones = (await tx.query("select id, connector_id, name, area_id, status, sync_every, last_sync_at, failures, settings, created_at, disconnected_at from connections where user_id = $1 order by created_at, id", [yo])).rows;
+  await documento("conexiones.json", { nota: "Solo datos de referencia: el secreto de cada conexión no sale de Nodo.", conexiones: conexiones.map((c) => ({ id: c.id, servicio: c.connector_id, nombre: c.name, area: c.area_id, estado: c.status, cada_minutos: c.sync_every, ultima_sincronizacion: iso(c.last_sync_at), fallos: c.failures, ajustes: c.settings, creada: iso(c.created_at), desconectada: iso(c.disconnected_at) })) });
+
+  // espacios y con quién se comparten
+  const espacios = (await tx.query(
+    `select w.id, w.name, w.kind, w.created_at, app.role_in(w.id) as role, app.is_guest(w.id) as guest, o.username as owner_username, o.name as owner_name,
+            coalesce((select json_agg(json_build_object('usuario', p.username, 'nombre', p.name, 'rol', m.role, 'invitado', m.guest) order by m.since, p.username)
+                      from memberships m join profiles p on p.user_id = m.user_id where m.workspace_id = w.id), '[]') as members
+     from workspaces w join profiles o on o.user_id = w.owner_id order by w.created_at, w.id`,
+  )).rows;
+  await documento("espacios.json", { espacios: espacios.map((e) => ({ id: e.id, nombre: e.kind === "personal" ? "Personal" : e.name, tipo: e.kind, tu_rol: e.role, invitada_a_areas_sueltas: e.guest, creado: iso(e.created_at), dueno: { usuario: e.owner_username, nombre: e.owner_name }, miembros: e.members })) });
+
+  // cada espacio y cada área que se puede leer
+  const indice: { ruta: string; nombre: string; espacio: string; colecciones: { clave: string; registros: number }[] }[] = [];
+  const resumen: Record<string, unknown>[] = [];
+  for (const e of espacios) {
+    const base = `espacios/${carpeta(e.kind === "personal" ? "personal" : e.name, e.id)}`;
+    const delEspacio = await libro(tx, salida, `${base}/libro_del_espacio.jsonl`, "espacio", e.id);
+    const areas = (await tx.query("select id, name, module, module_version, archived, position, version, created_at from areas where workspace_id = $1 order by position, created_at, id", [e.id])).rows;
+    for (const a of areas) {
+      const ruta = `${base}/areas/${carpeta(a.name, a.id)}`;
+      const nivel = e.role === "owner" || e.role === "admin" ? "definicion" : (await tx.query("select level from area_grants where area_id = $1 and user_id = $2", [a.id, yo])).rows[0]?.level ?? null;
+      await documento(`${ruta}/area.json`, { id: a.id, nombre: a.name, modulo: a.module, version_del_modulo: a.module_version, archivada: a.archived, creada: iso(a.created_at), tu_acceso: nivel, espacio: e.id });
+      const def = await definicionDelArea(tx, a.id, false);
+      await documento(`${ruta}/definicion.json`, { nombre: def.nombre, definicion: def.definicion, avisos: def.avisos });
+      const cols = (await tx.query("select id, key, name, schema, archived, owner_module, module_writes_only from collections where area_id = $1 order by archived, id", [a.id])).rows;
+      const dibujo: { clave: string; registros: number }[] = [];
+      for (const c of cols) dibujo.push({ clave: c.key, registros: await colección(tx, salida, ruta, c) });
+      const tableros = (await tx.query("select id, name, definition, visible, version, created_at from dashboards where area_id = $1 order by created_at, id", [a.id])).rows;
+      await documento(`${ruta}/tableros.json`, { nota: "Los bloques nombran las colecciones por su id; la definición con claves, lista para volver a armar, está en definicion.json.", tableros: tableros.map((t) => ({ id: t.id, nombre: t.name, visible: t.visible, version: t.version, creado: iso(t.created_at), definicion: t.definition })) });
+      const delArea = await libro(tx, salida, `${ruta}/libro.jsonl`, "area", a.id);
+      let importados = 0;
+      const hay = (await tx.query("select 1 from imported_ledger where area_id = $1 limit 1", [a.id])).rowCount;
+      if (hay) {
+        await salida.archivo(`${ruta}/historial_importado.jsonl`, async (w) => {
+          for await (const filas of paginas<any>(tx, "select id, record_id, at, actor_label, target_type, action, before, after, reason, source from imported_ledger where area_id = $1 and ($2::uuid is null or id > $2) order by id limit $3", [a.id])) {
+            await w(filas.map((r) => `${JSON.stringify({ origen: r.source, registro: r.record_id, cuando: iso(r.at), quien: r.actor_label, accion: r.action, tipo: r.target_type, antes: r.before, despues: r.after, motivo: r.reason })}\n`).join(""));
+            importados += filas.length;
+          }
+        });
+      }
+      // las colecciones a las que otras apuntan, primero (para volver a cargar los registros)
+      const orden = ordenDeCarga(cols.map((c) => ({ key: c.key, schema: c.schema as Schema })));
+      indice.push({ ruta, nombre: a.name, espacio: e.kind === "personal" ? "Personal" : e.name, colecciones: dibujo });
+      resumen.push({ espacio: e.id, area: a.id, nombre: a.name, modulo: a.module, ruta, colecciones: dibujo, orden_de_carga: orden, renglones_del_libro: delArea, renglones_importados: importados, archivada: a.archived });
+    }
+    resumen.push({ espacio: e.id, libro_del_espacio: delEspacio, ruta: `${base}/libro_del_espacio.jsonl` });
+  }
+  await documento("indice.json", { formato: FORMATO_DE_EXPORTACION, exportado: ahora.toISOString(), contenido: resumen });
+  await salida.archivo("LEEME.md", async (w) => w(LEEME(ahora.toISOString().slice(0, 10), indice, identidad ? identidad.correo : null)));
+}
+
+/** Las claves de las colecciones con las que no dependen de otras primero; una relación a sí misma no cuenta. */
+export function ordenDeCarga(cols: { key: string; schema: Schema }[]): string[] {
+  const claves = new Set(cols.map((c) => c.key));
+  const falta = new Map(cols.map((c) => [c.key, new Set(Object.values(c.schema.campos).filter((d) => d.tipo === "relacion" && d.coleccion && d.coleccion !== c.key && claves.has(d.coleccion)).map((d) => d.coleccion!))]));
+  const orden: string[] = [];
+  while (falta.size) {
+    const listas = [...falta].filter(([, dep]) => [...dep].every((d) => orden.includes(d)));
+    // un ciclo entre colecciones (que el esquema no impide) se corta por la primera
+    const elegidas = listas.length ? listas : [[...falta][0]!];
+    for (const [k] of elegidas) {
+      orden.push(k);
+      falta.delete(k);
+    }
+  }
+  return orden;
+}

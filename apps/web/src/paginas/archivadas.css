@@ -1,0 +1,17 @@
+/* Áreas archivadas y su eliminación. Solo variables de @nodo/ui. */
+
+.fila-archivada { flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.fila-archivada .crece { overflow-wrap: anywhere; }
+.fila-archivada .acciones-fila { align-items: center; }
+
+/* destructivo: el rojo del sistema; el texto claro de «sobre-acento» cumple contraste en claro y en oscuro */
+.boton.peligro { background: var(--rojo); color: var(--sobre-acento); }
+.boton.peligro-suave { background: var(--suave); color: var(--rojo); }
+
+dialog.ficha.eliminar-area .advertencia { color: var(--tinta); font-weight: 500; }
+dialog.ficha.eliminar-area .consecuencias { margin: 2px 0 4px; }
+
+@media (max-width: 700px) {
+  .fila-archivada { align-items: stretch; }
+  .fila-archivada .acciones-fila { justify-content: flex-start; }
+}

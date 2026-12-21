@@ -1,0 +1,133 @@
+import { useState } from "react";
+import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
+import { type Area, useAreas } from "../marco/areas.tsx";
+import { useAviso } from "../ui/Aviso.tsx";
+import { Campo, Selector } from "../ui/Campo.tsx";
+import { Cancelada, useDinero } from "./dinero.tsx";
+import { Rendimientos } from "./Rendimientos.tsx";
+import { Retiro } from "./Retiro.tsx";
+import "./finanzas.css";
+
+/**
+ * Las acciones de Finanzas que se ofrecen sobre un registro, en su hoja: el rendimiento de una cuenta (o su retiro, si es de retiro), «Acomodar» un aviso, «Registrar» un cargo fijo
+ * y «Deshacer operación» en un movimiento que es parte de una operación. Es la convención `sobre` de las acciones.
+ */
+export function AccionesDeRegistro({ coleccion, registro, version, datos, alHecho }: { coleccion: string; registro: string; version: number; datos: Record<string, unknown>; alHecho: () => void }) {
+  const { areas } = useAreas();
+  const area = areas.find((a) => a.colecciones.some((c) => c.coleccion === coleccion));
+  const clave = area?.colecciones.find((c) => c.coleccion === coleccion)?.clave;
+  if (!area || area.modulo !== "finanzas" || area.nivel === "leer") return null;
+  const cuadrar = clave === "cuentas" && <Cuadrar area={area} cuenta={registro} moneda={String(datos.moneda ?? "MXN")} alHecho={alHecho} />;
+  if (clave === "cuentas" && datos.clase === "retiro") return <Retiro area={area} cuenta={registro} moneda={String(datos.moneda ?? "MXN")} alHecho={alHecho} />;
+  if (clave === "cuentas" && datos.clase !== "credito" && datos.clase !== "prestamo") return <>{cuadrar}<Rendimientos area={area} cuenta={registro} moneda={String(datos.moneda ?? "MXN")} alHecho={alHecho} /></>;
+  if (cuadrar) return cuadrar;
+  if (clave === "por_confirmar") return <Acomodar area={area} registro={registro} version={version} alHecho={alHecho} />;
+  if (clave === "recurrentes") return <Boton area={area} texto="Registrar este cargo" accionId="finanzas.registrar_recurrente" entrada={{ recurrente: registro, version }} alHecho={alHecho} />;
+  if (clave === "ingresos_recurrentes" && (datos.estado === "activo" || datos.estado === "estimado" || !datos.estado)) return <Boton area={area} texto="Registrar lo que cayó" accionId="finanzas.registrar_ingreso" entrada={{ ingreso: registro, version }} alHecho={alHecho} />;
+  if (clave === "movimientos" && datos.operacion) return <Boton area={area} texto="Deshacer operación" accionId="finanzas.deshacer_operacion" entrada={{ movimiento: registro }} alHecho={alHecho} />;
+  return null;
+}
+
+/** Cuadrar con el banco: el saldo real entra como un ajuste (no es gasto ni ingreso del mes). Una tarjeta que se debe va en negativo. */
+function Cuadrar({ area, cuenta, moneda, alHecho }: { area: Area; cuenta: string; moneda: string; alHecho: () => void }) {
+  const avisar = useAviso();
+  const [dinero, dialogo] = useDinero();
+  const [saldo, setSaldo] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  async function correr() {
+    setOcupado(true);
+    try {
+      const r = await dinero<{ ajuste: string }>("finanzas.ajustar_saldo", { area: area.area, cuenta, saldo_real: saldo.replace(/[$,\s]/g, ""), motivo: "cuadrar con el banco desde la web" });
+      setSaldo("");
+      alHecho();
+      avisar(`Listo: ajuste de ${r.ajuste}`);
+    } catch (e) {
+      if (!(e instanceof Cancelada)) avisar(e instanceof ErrorDeAccion ? e.message : "No se pudo.");
+    } finally {
+      setOcupado(false);
+    }
+  }
+  return (
+    <details className="acciones-registro">
+      <summary>Cuadrar con el banco</summary>
+      <Campo etiqueta={`Saldo que dice el banco (${moneda})`} inputMode="decimal" autoComplete="off" placeholder="0.00" value={saldo} onChange={(e) => setSaldo(e.target.value)} ayuda="La diferencia entra como ajuste: no cuenta como gasto ni ingreso. Si es una tarjeta, lo que debes va en negativo." />
+      <button type="button" className="boton" disabled={ocupado || !saldo.trim()} onClick={() => void correr()}>
+        Cuadrar
+      </button>
+      {dialogo}
+    </details>
+  );
+}
+
+function Boton({ area, texto, accionId, entrada, alHecho }: { area: Area; texto: string; accionId: string; entrada: Record<string, unknown>; alHecho: () => void }) {
+  const avisar = useAviso();
+  const [dinero, dialogo] = useDinero();
+  const [ocupado, setOcupado] = useState(false);
+  async function correr() {
+    setOcupado(true);
+    try {
+      await dinero(accionId, { ...(accionId === "finanzas.deshacer_operacion" ? {} : { area: area.area }), ...entrada, motivo: `${texto.toLowerCase()} desde la web` });
+      alHecho();
+      avisar("Listo");
+    } catch (e) {
+      setOcupado(false);
+      if (!(e instanceof Cancelada)) avisar(e instanceof ErrorDeAccion ? e.message : "No se pudo.");
+    }
+  }
+  return (
+    <div className="acciones-registro">
+      <button type="button" className="boton" disabled={ocupado} onClick={() => void correr()}>
+        {texto}
+      </button>
+      {dialogo}
+    </div>
+  );
+}
+
+function Acomodar({ area, registro, version, alHecho }: { area: Area; registro: string; version: number; alHecho: () => void }) {
+  const datos = useAccion<{ cuentas: { cuenta: string; nombre: string }[]; categorias_disponibles: { categoria: string; nombre: string }[]; por_confirmar: { pago: string; cuenta_sugerida: string | null }[] }>("finanzas.resumen", { area: area.area, campos: ["cuentas", "categorias_disponibles", "por_confirmar"] });
+  const avisar = useAviso();
+  const [dinero, dialogo] = useDinero();
+  const [cuenta, setCuenta] = useState("");
+  const [categoria, setCategoria] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  if (!datos.datos) return null;
+  const sugerida = datos.datos.por_confirmar.find((p) => p.pago === registro)?.cuenta_sugerida;
+  async function acomodar() {
+    setOcupado(true);
+    try {
+      await dinero("finanzas.acomodar_pago", { area: area.area, pago: registro, version, ...(cuenta || sugerida ? { cuenta: cuenta || sugerida } : {}), ...(categoria ? { categoria } : {}), motivo: "acomodado desde la web" });
+      alHecho();
+      avisar("Aviso acomodado como gasto");
+    } catch (e) {
+      setOcupado(false);
+      if (!(e instanceof Cancelada)) avisar(e instanceof ErrorDeAccion ? e.message : "No se pudo.");
+    }
+  }
+  return (
+    <div className="acomodar">
+      <Selector etiqueta="Cuenta" ayuda={sugerida ? `Sugerida por la terminación: ${sugerida}` : "No sé cuál es: elige una."} value={cuenta} onChange={(e) => setCuenta(e.target.value)}>
+        <option value="">{sugerida ?? "Elige una cuenta"}</option>
+        {datos.datos.cuentas.map((c) => (
+          <option key={c.cuenta} value={c.cuenta}>
+            {c.nombre}
+          </option>
+        ))}
+      </Selector>
+      <Selector etiqueta="Categoría" value={categoria} onChange={(e) => setCategoria(e.target.value)}>
+        <option value="">Sin categoría</option>
+        {datos.datos.categorias_disponibles.map((c) => (
+          <option key={c.categoria} value={c.categoria}>
+            {c.nombre}
+          </option>
+        ))}
+      </Selector>
+      <div className="acciones-registro">
+        <button type="button" className="boton pri" disabled={ocupado || (!cuenta && !sugerida)} onClick={() => void acomodar()}>
+          Acomodar como gasto
+        </button>
+      </div>
+      {dialogo}
+    </div>
+  );
+}

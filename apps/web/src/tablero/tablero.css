@@ -1,0 +1,66 @@
+/* La página de un área: título, pestañas y la rejilla. La rejilla, la hoja y los estados vienen de ui/base.css. */
+
+.pagina-area { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.cab-area { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 22px; padding: 2px 4px 12px; }
+.pestanas { display: flex; gap: 20px; padding-bottom: 4px; scrollbar-width: none; }
+.pestanas::-webkit-scrollbar { display: none; }
+.pestanas a { position: relative; color: var(--gris); text-decoration: none; transition: color 0.15s ease; }
+.pestanas a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -5px; height: 2px; background: var(--tinta); transform: scaleX(0); transition: transform 0.2s var(--salida); }
+.pestanas a[aria-current="page"] { color: var(--tinta); font-weight: 600; }
+.pestanas a[aria-current="page"]::after { transform: none; }
+@media (hover: hover) and (pointer: fine) {
+  .pestanas a:hover { color: var(--tinta); }
+}
+
+.acciones-area { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-bottom: 2px; }
+.cab-area .boton:not(.pri) { background: var(--hoja); }
+.cab-area .titulo-pagina { margin: 0; }
+.cab-area a.boton { display: inline-flex; align-items: center; text-decoration: none; }
+.aviso-permiso { padding: 0 4px 10px; }
+
+/* cada fila pide su altura: repartir la sobrante inflaba una tira de cifras hasta dejar un hueco enorme */
+.rejilla-area { flex: 1; align-content: start; }
+/* las hojas de la página que van dentro de la rejilla, con su mismo hueco */
+.panel-en-rejilla { display: grid; gap: var(--hueco); min-width: 0; }
+.panel-en-rejilla > * { margin-block: 0; }
+.panel-en-rejilla:empty { display: none; }
+.vacio-area { margin: 0; max-width: 46ch; background: var(--hoja); border-radius: var(--radio-hoja); padding: 22px; }
+/* el marco tiñe de hoja los botones de un estado vacío: sobre esta hoja no se verían */
+.pagina-area .vacio-area > .boton.pri { background: var(--acento); color: var(--sobre-acento); }
+.pagina-area .vacio-area > .boton:not(.pri) { background: var(--suave); }
+.vacio-ancho { max-width: none; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 48px; align-items: start; }
+.vacio-ancho > div { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.vacio-ancho > div + div { border-left: 1px solid var(--raya); padding-left: 48px; }
+.vacio-ancho .pasos-vacio { margin: 0; }
+@media (max-width: 900px) {
+  .vacio-ancho { grid-template-columns: minmax(0, 1fr); }
+  .vacio-ancho > div + div { border-left: 0; padding-left: 0; }
+}
+.pasos-vacio { margin: 4px 0 14px; padding-left: 20px; max-width: 60ch; display: grid; gap: 4px; }
+/* el rótulo de un tramo del tablero: ocupa toda la fila, más cerca de lo suyo que de lo de arriba */
+.titulo-seccion { margin: 14px 4px -2px; font-size: 18px; font-weight: 500; color: var(--tinta); }
+.vacio-titulo { color: var(--tinta); font-size: 18px; font-weight: 500; }
+.pagina-area > .gris { padding: 8px 4px; }
+.pagina-area > .estado:not(.vacio-area) { margin: 8px 4px; }
+
+@media (max-width: 700px) {
+  /* el título y lo propio del área en la primera fila; las pestañas, en la segunda y a todo el ancho */
+  .cab-area { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; padding-bottom: 10px; }
+  .cab-area .titulo-pagina { grid-area: 1 / 1; margin: 0; }
+  .acciones-area { grid-area: 1 / 2; margin: 0; position: relative; flex-wrap: nowrap; }
+  .pestanas-caja { grid-area: 2 / 1 / 3 / 3; }
+  .pestanas { overflow-x: auto; overscroll-behavior-x: contain; white-space: nowrap; padding-bottom: 10px; gap: 4px; }
+  .pestanas a { padding: 8px 12px 8px 0; min-height: 44px; display: inline-flex; align-items: center; }
+  .pestanas a::after { bottom: 2px; right: 12px; }
+  /* el desvanecido del borde dice que hay más pestañas hacia ese lado */
+  .pestanas-caja::before, .pestanas-caja::after { content: ""; position: absolute; top: 0; bottom: 0; width: 28px; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 0.2s var(--salida); }
+  .pestanas-caja::before { left: 0; background: linear-gradient(to right, var(--mesa), transparent); }
+  .pestanas-caja::after { right: 0; background: linear-gradient(to left, var(--mesa), transparent); }
+  .pestanas-caja[data-izq]::before, .pestanas-caja[data-der]::after { opacity: 1; }
+}
+.pestanas-caja { position: relative; min-width: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pestanas a, .pestanas a::after { transition: none; }
+}
+.acciones-estado { display: flex; gap: 8px; flex-wrap: wrap; }

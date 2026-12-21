@@ -1,0 +1,40 @@
+.api-busqueda { margin: 10px 0; }
+.api-lista { list-style: none; padding: 0; }
+.api-servicio { padding: 4px 0; border-top: 1px solid var(--raya); min-width: 0; }
+.api-servicio summary { display: flex; flex-direction: column; gap: 2px; min-height: 44px; justify-content: center; cursor: pointer; }
+.api-servicio details[open] > summary { margin-bottom: 6px; }
+.api-servicio details:not([open]) .api-resumen { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.api-servicio details > :not(summary) { margin-top: 4px; }
+.api-servicio h3 { font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
+.api-servicio p, .api-conexion p { overflow-wrap: anywhere; }
+.api-servicio .acciones-fila { justify-content: flex-start; margin-top: 4px; }
+.api-nota { font-size: 13px; color: var(--gris); }
+.api-conexion { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-top: 1px solid var(--raya); min-width: 0; }
+.api-conexion h3 { font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
+.api-conexion .etiqueta.con_error, .api-conexion .etiqueta.falla { color: var(--rojo); }
+.api-agentes { border: 0; padding: 0; margin: 4px 0 0; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.api-agentes legend { font-size: 13px; font-weight: 500; padding: 0; margin-bottom: 2px; }
+.api-agentes .casilla { align-items: flex-start; overflow-wrap: anywhere; }
+.api-resultado { padding: 10px 12px; border-radius: var(--radio-control); background: var(--suave); overflow-wrap: anywhere; }
+.api-resultado.falla { color: var(--rojo); }
+.api-usos { list-style: none; padding: 0; max-height: 50vh; overflow-y: auto; }
+.api-usos li { padding: 8px 0; border-top: 1px solid var(--raya); font-size: 14px; overflow-wrap: anywhere; }
+.api-ayuda a { color: var(--tinta); text-underline-offset: 3px; overflow-wrap: anywhere; }
+.api-conexion .etiqueta.desconectada { color: var(--gris); }
+.api-conexion .etiqueta.reautorizar { color: var(--rojo); }
+.api-falta { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; padding: 12px 14px; margin: 6px 0; border-radius: var(--radio-control); background: var(--suave); border-left: 4px solid var(--rojo); min-width: 0; max-width: 100%; }
+.api-falta h3 { font-size: 16px; font-weight: 500; }
+.api-falta p, .api-falta li { overflow-wrap: anywhere; }
+.api-falta .copiable { width: 100%; margin-bottom: 0; }
+.api-pasos { padding-left: 20px; display: flex; flex-direction: column; gap: 4px; max-width: 100%; }
+.api-oauth-boton { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; max-width: 100%; }
+.api-motivo { font-size: 13px; color: var(--gris); align-self: center; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.api-oauth-boton .api-motivo { align-self: flex-start; }
+.api-retorno { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 12px; margin: 10px 0; border-radius: var(--radio-control); background: var(--suave); border-left: 4px solid var(--acento); }
+.api-retorno.falla { color: var(--rojo); border-left-color: var(--rojo); }
+.api-retorno p { overflow-wrap: anywhere; min-width: 0; }
+.api-retorno .boton { flex: none; background: var(--hoja); }
+@media (max-width: 700px) {
+  .api-retorno { flex-direction: column; align-items: stretch; }
+  .api-oauth-boton, .api-oauth-boton .boton, .api-falta > .boton { width: 100%; align-items: stretch; }
+}

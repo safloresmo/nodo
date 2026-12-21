@@ -1,0 +1,187 @@
+/* Gráficas: SVG y cajas propias, sin biblioteca. Colores de las variables de @nodo/ui; al entrar se animan transform, opacity, clip-path y el trazo de los aros (desde animar.ts); cuando cambia el dato, la forma pasa de un valor al otro. */
+
+.grafica { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
+.plano { position: relative; width: 100%; border-radius: 6px; }
+.plano svg { display: block; overflow: visible; touch-action: pan-y; }
+.plano:focus-visible, .reparto:focus-visible, .mapa-cuerpo:focus-visible, .filas-barras:focus-visible, .aros:focus-visible { outline-offset: 6px; border-radius: 6px; }
+.lectura { min-height: 2.8em; font-size: 14px; color: var(--gris); }
+.lectura b { color: var(--tinta); font-weight: 500; }
+.sin-datos p { max-width: 38ch; }
+
+/* ejes y trazos */
+.eje-texto { fill: var(--gris); font-size: 12px; }
+.rejilla-y { stroke: var(--raya); stroke-width: 1; }
+.linea-cero { stroke: var(--gris); stroke-width: 1; }
+.linea-trazo { fill: none; stroke: var(--acento); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.linea-referencia { fill: none; stroke: var(--gris); stroke-width: 2; stroke-dasharray: 6 5; stroke-linecap: round; }
+.linea-meta { stroke: var(--gris); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.plano-area { fill: color-mix(in srgb, var(--acento) 22%, transparent); stroke: none; }
+.punto { fill: var(--hoja); stroke: var(--acento); stroke-width: 2; }
+.punto-final { fill: var(--acento); stroke: var(--hoja); stroke-width: 2; }
+.guia line { stroke: var(--gris); stroke-width: 1; stroke-dasharray: 3 3; }
+.guia circle { fill: var(--hoja); stroke: var(--acento); stroke-width: 2.5; }
+.guia circle.guia-ref { stroke: var(--gris); }
+.col-barra { fill: var(--acento); transition: opacity 0.15s ease, y 0.3s var(--salida), height 0.3s var(--salida); }
+.col-barra.neg { stroke: var(--acento); stroke-width: 1.5; }
+.rayado { fill: var(--acento); }
+.plano:has(.col-barra.activa) .col-barra:not(.activa) { opacity: 0.5; }
+.valor-barra { fill: var(--tinta); font-size: 12px; font-weight: 500; }
+
+.leyenda-linea { display: flex; flex-wrap: wrap; gap: 4px 18px; list-style: none; padding: 0; font-size: 13px; color: var(--gris); }
+.leyenda-linea b { color: var(--tinta); font-weight: 500; margin-left: 4px; }
+.leyenda-linea li { display: flex; align-items: center; gap: 8px; }
+.trazo-solido, .trazo-punteado { display: inline-block; width: 22px; height: 0; border-top: 3px solid var(--acento); border-radius: 2px; }
+.trazo-punteado { border-top: 2px dashed var(--gris); }
+
+/* filas de barras: etiqueta, pista y valor */
+.filas-barras { display: flex; flex-direction: column; gap: 2px; }
+/* las filas se reparten el alto que sobra, hasta un tope */
+.grafica > .filas-barras, .reparto-filas { flex: 1 1 auto; }
+.reparto-filas { display: flex; flex-direction: column; }
+.reparto-filas > .filas-barras { flex: 1 1 auto; }
+.filas-barras > .fila-barra { flex: 1 1 auto; max-height: 64px; }
+.filas-barras > .avance-fila { max-height: 104px; align-content: center; }
+.fila-barra { display: grid; grid-template-columns: minmax(64px, 30%) minmax(0, 1fr) auto auto; gap: 2px 10px; align-items: center; min-height: 34px; padding: 0 4px; margin: 0 -4px; border-radius: 6px; transition: background-color 0.15s ease; }
+.fila-barra.activa { background: color-mix(in srgb, var(--suave) 70%, transparent); }
+.fila-etiqueta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.fila-pista { position: relative; height: 12px; border-radius: 6px; background: var(--suave); overflow: hidden; }
+.fila-pista i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 6px; background: var(--acento); transition: left 0.3s var(--salida), width 0.3s var(--salida); }
+.fila-pista i.neg { background: repeating-linear-gradient(135deg, var(--acento) 0 3px, transparent 3px 6px); box-shadow: inset 0 0 0 1.5px var(--acento); }
+.fila-pista i.pasada { background: var(--rojo); }
+.fila-pista u { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--gris); }
+.fila-valor { font-size: 14px; font-weight: 500; text-align: right; white-space: nowrap; }
+.fila-pct { min-width: 4.2em; text-align: right; color: var(--gris); font-size: 13px; white-space: nowrap; }
+.avance-fila { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nombre pct" "pista pista" "detalle detalle"; gap: 4px 10px; padding-top: 8px; padding-bottom: 8px; }
+.avance-fila .fila-etiqueta { grid-area: nombre; font-weight: 500; }
+.avance-fila .fila-pista { grid-area: pista; }
+.avance-fila .fila-pct { grid-area: pct; font-weight: 500; color: var(--tinta); font-size: 14px; }
+.avance-fila .fila-detalle { grid-area: detalle; color: var(--gris); font-size: 13px; }
+.barra-propia { background: var(--acento); }
+.fila-pista i.barra-previa { background: var(--gris); }
+.fila-pista i.barra-previa-suave { background: color-mix(in srgb, var(--gris) 45%, var(--hoja)); }
+
+/* reparto: dona, filas y barra apilada con su leyenda */
+.cat-1 { background: var(--cat-1); } .cat-2 { background: var(--cat-2); } .cat-3 { background: var(--cat-3); }
+.cat-4 { background: var(--cat-4); } .cat-5 { background: var(--cat-5); } .cat-6 { background: var(--cat-6); }
+.cat-trazo-1 { stroke: var(--cat-1); } .cat-trazo-2 { stroke: var(--cat-2); } .cat-trazo-3 { stroke: var(--cat-3); }
+.cat-trazo-4 { stroke: var(--cat-4); } .cat-trazo-5 { stroke: var(--cat-5); } .cat-trazo-6 { stroke: var(--cat-6); }
+.reparto-dona { margin-block: auto; display: flex; align-items: center; gap: 12px 24px; flex-wrap: wrap; }
+.dona { position: relative; width: 168px; flex: none; }
+.dona svg { display: block; width: 100%; height: auto; overflow: visible; }
+.dona circle { fill: none; transition: opacity 0.15s ease, stroke-width 0.15s ease, stroke-dasharray 0.3s var(--salida), stroke-dashoffset 0.3s var(--salida); }
+.dona .dona-fondo { stroke: var(--suave); }
+.parte.apagada { opacity: 0.35; }
+.dona-centro { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; padding: 0 30px; line-height: 1.2; }
+.dona-centro b { font-size: 20px; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: proportional-nums; }
+.dona-centro span { font-size: 12px; color: var(--gris); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.leyenda { flex: 1 1 200px; list-style: none; padding: 0; min-width: 0; }
+.leyenda li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; min-height: 34px; padding: 0 6px; margin: 0 -6px; border-radius: 6px; font-size: 14px; transition: background-color 0.15s ease; }
+.leyenda li.activa { background: color-mix(in srgb, var(--suave) 70%, transparent); }
+.leyenda i { width: 12px; height: 12px; border-radius: 4px; }
+.leyenda-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.leyenda-valor { font-weight: 500; text-align: right; white-space: nowrap; }
+.leyenda-pct { min-width: 3.6em; text-align: right; color: var(--gris); font-size: 13px; white-space: nowrap; }
+.reparto-apilada { display: flex; flex-direction: column; gap: 12px; }
+.apilada { display: flex; gap: 2px; height: 44px; border-radius: 6px; overflow: hidden; }
+.apilada i { min-width: 3px; transition: opacity 0.15s ease; }
+.apilada i.apagada { opacity: 0.4; }
+.reparto-filas .fila-pista i { transition: opacity 0.15s ease, left 0.3s var(--salida), width 0.3s var(--salida); }
+
+/* comparación con el periodo anterior */
+.comparacion { container-type: inline-size; }
+.comparacion-cifra { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; line-height: 1; }
+.comparacion-cifra b { font-size: clamp(30px, 10cqi, 46px); font-weight: 500; letter-spacing: -0.03em; font-variant-numeric: proportional-nums; }
+.comparacion-cifra span { color: var(--gris); font-size: 14px; font-variant-numeric: proportional-nums; }
+.comparacion-frase { font-size: 14px; }
+
+/* mapa de calor por día */
+.mapa-cuerpo { display: flex; gap: 8px; align-items: stretch; }
+.mapa-dias { display: grid; grid-template-rows: repeat(7, 1fr); padding-top: 18px; font-size: 11px; color: var(--gris); line-height: 1; text-align: right; }
+.mapa-dias span { display: grid; align-items: center; }
+.mapa-malla { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.mapa-meses { display: grid; height: 14px; font-size: 11px; color: var(--gris); line-height: 14px; }
+.mapa-meses span { white-space: nowrap; }
+.mapa-celdas { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.celda-dia, .celda-vacia { display: block; aspect-ratio: 1; max-height: 30px; width: 100%; border-radius: 4px; }
+.celda-dia { background: var(--suave); }
+.celda-dia.nivel-1 { background: color-mix(in srgb, var(--acento) 35%, var(--hoja)); }
+.celda-dia.nivel-2 { background: color-mix(in srgb, var(--acento) 55%, var(--hoja)); }
+.celda-dia.nivel-3 { background: color-mix(in srgb, var(--acento) 78%, var(--hoja)); }
+.celda-dia.nivel-4 { background: var(--acento); }
+.celda-dia.hoy { box-shadow: inset 0 0 0 2px var(--tinta); }
+.celda-dia.activa { outline: 2px solid var(--tinta); outline-offset: 1px; }
+.mapa-escala { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: 12px; color: var(--gris); }
+.mapa-escala .celda-dia { width: 14px; height: 14px; aspect-ratio: auto; }
+.mapa-escala span:first-child { margin-right: 4px; } .mapa-escala span:last-child { margin-left: 4px; }
+
+/* progreso: anillo, medidor y varias metas */
+.progreso-aro { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: auto; }
+.aro { width: 100%; max-width: 150px; height: auto; display: block; overflow: visible; }
+.aro-pista { fill: none; stroke: var(--suave); stroke-width: 14; }
+.aro-valor { fill: none; stroke: var(--acento); stroke-width: 14; transition: stroke-dasharray 0.3s var(--salida); }
+.aro-texto { fill: var(--tinta); font-size: 26px; font-weight: 500; }
+.aros { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 14px 10px; }
+.grafica > .aros { flex: 1 1 auto; align-content: center; }
+.aro-celda { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; min-width: 0; padding: 6px; border-radius: 8px; }
+.aro-celda.activa { background: color-mix(in srgb, var(--suave) 70%, transparent); }
+.aro-celda .aro { max-width: 96px; }
+.aro-nombre { font-size: 14px; font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aro-detalle, .sin-meta { font-size: 12px; color: var(--gris); }
+
+/* minigráfica bajo una cifra */
+.mini { width: 100%; position: relative; }
+.mini svg { display: block; overflow: visible; position: absolute; inset: 0; }
+.mini path { fill: none; stroke: var(--acento); stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
+.mini circle { fill: var(--acento); stroke: var(--hoja); stroke-width: 2; }
+.tendencia { margin-top: auto; display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; max-height: 150px; }
+.tendencia .mini { flex: 1 1 auto; }
+.tendencia .pie { margin-top: 2px; }
+
+/* en una hoja angosta (teléfono o una columna de cuatro) la pista baja a su propio renglón y el nombre gana todo el ancho */
+.filas-barras { container-type: inline-size; }
+@container (max-width: 430px) {
+  .fila-barra:not(.avance-fila) { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "nombre valor pct" "pista pista pista"; row-gap: 4px; padding-top: 6px; padding-bottom: 6px; }
+  .fila-barra:not(.avance-fila) .fila-etiqueta { grid-area: nombre; }
+  .fila-barra:not(.avance-fila) .fila-valor { grid-area: valor; }
+  .fila-barra:not(.avance-fila) .fila-pct { grid-area: pct; min-width: 3.4em; }
+  .fila-barra:not(.avance-fila) .fila-pista { grid-area: pista; }
+}
+
+@media (max-width: 700px) {
+  .dona { width: 150px; }
+  .reparto-dona { justify-content: center; }
+  .leyenda { flex-basis: 100%; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .col-barra:hover { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .col-barra, .fila-pista i, .reparto-filas .fila-pista i, .aro-valor, .dona circle, .apilada i, .fila-barra, .leyenda li { transition: none; }
+}
+
+/* reparto sin gráfica: la lista sin el cuadro de color */
+.leyenda-lista li { grid-template-columns: minmax(0, 1fr) auto auto; }
+.grafica > .leyenda-lista { flex: 1 1 auto; display: flex; flex-direction: column; }
+.leyenda-lista li { flex: 1 1 auto; max-height: 64px; }
+
+/* mapa: escala por cuantiles; sin dato, un tono neutro de la hoja */
+.celda-dia { background: var(--raya); }
+.celda-dia.nivel-1 { background: color-mix(in srgb, var(--acento) 45%, var(--hoja)); }
+.celda-dia.nivel-2 { background: color-mix(in srgb, var(--acento) 62%, var(--hoja)); }
+.celda-dia.nivel-3 { background: color-mix(in srgb, var(--acento) 80%, var(--hoja)); }
+
+/* el texto corrido no lleva cifras tabulares: separan los dígitos («1 2»); solo las columnas que se alinean */
+.lectura, .comparacion-frase, .chips, .grafica .pie, .leyenda-nombre, .fila-etiqueta { font-variant-numeric: proportional-nums; }
+.periodos { align-self: flex-start; margin-bottom: 12px; max-width: 100%; }
+.lectura-detalle { display: block; }
+.rango-fechas { display: grid; grid-template-columns: repeat(2, minmax(0, 200px)); gap: 12px; margin-bottom: 12px; }
+
+/* una barra apilada en una hoja muy ancha: la leyenda va en dos columnas, no en renglones de punta a punta */
+.reparto-apilada { container-type: inline-size; }
+@container (min-width: 900px) {
+  .reparto-apilada .leyenda { columns: 2; column-gap: 56px; }
+  .reparto-apilada .leyenda li { break-inside: avoid; }
+}
+.periodos button { padding-inline: 7px; white-space: nowrap; }

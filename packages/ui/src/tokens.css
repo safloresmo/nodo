@@ -1,0 +1,81 @@
+/*
+ * La única fuente de colores y medidas de Nodo (docs/adr/0004-sistema-de-diseno.md).
+ * El tema va en <html data-tema="claro|oscuro">; el área, en data-area sobre lo que la envuelve.
+ */
+
+:root {
+  --mesa: #E3E6EA;
+  --hoja: #FFFFFF;
+  --tinta: #161616;
+  --gris: #555A61;
+  --raya: #E2E5E9;
+  --borde: #868B93;
+  --foco: #161616;
+  --foco-texto: #F3F5F7;
+  --rojo: #BC3218;
+  --verde: #0B7A35;
+  --blanco: #FFFFFF;
+  --nota: #FFD766;
+  --nota-texto: #161616;
+  --sobre-acento: #FFFFFF;
+  /* sobre el color de una marca (tarjetas de banco): igual en los dos temas */
+  --sobre-marca: #FFFFFF;
+  --fondo-de-marca: #000000;
+  /* área sin módulo */
+  --acento: #3F4650;
+  --suave: #E3E6EA;
+  /* categorías de una gráfica: alternan claras y oscuras para que dos contiguas se distingan sin depender del tono */
+  --cat-1: #209AB3;
+  --cat-2: #6B1F45;
+  --cat-3: #D97218;
+  --cat-4: #1F367D;
+  --cat-5: #3DA056;
+  --cat-6: #532774;
+
+  --radio-hoja: 18px;
+  --radio-control: 9px;
+  --radio-segmento: 7px;
+  --hueco: 12px;
+  --salida: cubic-bezier(.23, 1, .32, 1);
+  --letra: "Onest Variable", "Onest", system-ui, sans-serif;
+}
+
+[data-tema="oscuro"] {
+  --mesa: #0E1012;
+  --hoja: #1A1D21;
+  --tinta: #F1F3F5;
+  --gris: #A3A9B1;
+  --raya: #2A2F35;
+  --borde: #6A717A;
+  --foco: #F1F3F5;
+  --foco-texto: #111315;
+  --rojo: #F27456;
+  --verde: #5FD68A;
+  --sobre-acento: #071417;
+  --acento: #B8C0CA;
+  --suave: #2A2F35;
+  --cat-1: #1F7E90;
+  --cat-2: #F4C3DC;
+  --cat-3: #B35B0E;
+  --cat-4: #C3D1FA;
+  --cat-5: #2C8341;
+  --cat-6: #E4C7F9;
+}
+
+[data-area="finanzas"] { --acento: #0E6E7C; --suave: #D8EBEE; }
+[data-area="salud"] { --acento: #A8326B; --suave: #F4DFE9; }
+[data-area="trabajo"] { --acento: #2F5FA8; --suave: #DDE6F5; }
+[data-area="casa"] { --acento: #2A7349; --suave: #DCEDE2; }
+[data-area="proyectos"] { --acento: #8A5D0F; --suave: #F1E6CF; }
+[data-area="estudio"] { --acento: #5A47A6; --suave: #E6E1F4; }
+[data-area="viajes"] { --acento: #9A490C; --suave: #F4E3D3; }
+[data-area="deseados"] { --acento: #5F6B14; --suave: #E7EBCB; }
+
+[data-tema="oscuro"] [data-area="finanzas"] { --acento: #56BAC8; --suave: #15353B; }
+[data-tema="oscuro"] [data-area="salud"] { --acento: #E589B4; --suave: #3B1A2A; }
+[data-tema="oscuro"] [data-area="trabajo"] { --acento: #8FB2EE; --suave: #1B2B47; }
+[data-tema="oscuro"] [data-area="casa"] { --acento: #6FC492; --suave: #17341F; }
+[data-tema="oscuro"] [data-area="proyectos"] { --acento: #DDB061; --suave: #3A2C0E; }
+[data-tema="oscuro"] [data-area="estudio"] { --acento: #B3A4F0; --suave: #28224A; }
+[data-tema="oscuro"] [data-area="viajes"] { --acento: #EBA165; --suave: #3D2210; }
+[data-tema="oscuro"] [data-area="deseados"] { --acento: #BDCB5A; --suave: #2B3010; }

@@ -1,0 +1,143 @@
+/*
+ * Las piezas comunes del diseño (docs/adr/0004-sistema-de-diseno.md). Todo color y medida
+ * sale de las variables de @nodo/ui; aquí no se escribe ningún valor de color.
+ */
+
+.gris { color: var(--gris); }
+.pie { color: var(--gris); font-size: 13px; }
+.rojo { color: var(--rojo); }
+.oculto-a-la-vista { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Títulos de página */
+.titulo-pagina { font-size: 38px; font-weight: 400; letter-spacing: -0.03em; line-height: 1; }
+
+/* Hoja: el contenedor de todo bloque */
+.hoja { background: var(--hoja); border-radius: var(--radio-hoja); padding: 20px 22px; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.hoja > h2, .hoja > header { font-size: 16px; font-weight: 500; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+.hoja > h2 span, .hoja > header span { color: var(--gris); font-size: 14px; font-weight: 400; }
+.hoja.foco { background: var(--foco); color: var(--foco-texto); }
+.hoja.foco > h2 { font-weight: 400; opacity: 0.72; }
+.hoja.nota { background: var(--nota); color: var(--nota-texto); }
+
+/* Rejilla de un tablero: 12 columnas; cada bloque dice cuántas ocupa con --ancho */
+.rejilla { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: stretch; }
+.rejilla > * { grid-column: span var(--ancho, 6); }
+
+/* Botones: el principal lleva el acento; el secundario, su versión suave. Nunca gris sobre gris. */
+.boton { border: 0; border-radius: var(--radio-control); padding: 9px 15px; min-height: 36px; font-weight: 500; font-size: 14px; line-height: 1; cursor: pointer; white-space: nowrap; background: var(--suave); color: var(--acento); transition: transform 0.12s var(--salida), background-color 0.15s ease, color 0.15s ease; }
+.boton.pri { background: var(--acento); color: var(--sobre-acento); }
+.boton:active { transform: scale(0.97); }
+.boton:disabled { opacity: 0.55; cursor: default; transform: none; }
+.hoja.foco .boton.pri { background: var(--foco-texto); color: var(--foco); }
+.hoja.nota .boton, .hoja.nota .estado > .boton { background: color-mix(in srgb, var(--nota-texto) 10%, transparent); color: var(--nota-texto); }
+.hoja.nota .boton.pri { background: var(--nota-texto); color: var(--nota); }
+.boton.texto { background: none; color: inherit; text-decoration: underline; padding-inline: 6px; }
+
+/* Campos de formulario */
+.campo { display: flex; flex-direction: column; gap: 6px; }
+.campo > span { font-size: 14px; font-weight: 500; }
+.campo input, .campo select, .campo textarea { background: var(--hoja); border: 1px solid var(--borde); border-radius: var(--radio-control); padding: 10px 12px; min-height: 40px; width: 100%; }
+.campo small { color: var(--gris); font-size: 13px; }
+.campo.con-error input, .campo.con-error select { border-color: var(--rojo); }
+.campo.con-error small { color: var(--rojo); }
+
+/* Filas de una lista dentro de una hoja */
+.fila { display: flex; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid var(--raya); }
+.fila > .crece { flex: 1; min-width: 0; }
+.hoja.foco .fila, .hoja.nota .fila { border-color: color-mix(in srgb, currentColor 18%, transparent); }
+
+/* Selector de segmentos (por ejemplo, la forma de una gráfica) */
+.segmentos { display: inline-flex; gap: 2px; background: var(--mesa); border-radius: var(--radio-control); padding: 2px; }
+.segmentos button { border: 0; background: none; color: var(--gris); padding: 6px 11px; border-radius: var(--radio-segmento); font-size: 13px; cursor: pointer; }
+.segmentos button[aria-pressed="true"] { background: var(--tinta); color: var(--hoja); }
+
+/* Aviso flotante: lo único con elevación */
+.aviso { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; z-index: 20; background: var(--foco); color: var(--foco-texto); border-radius: 12px; padding: 8px 8px 8px 16px; display: flex; gap: 10px; align-items: center; white-space: nowrap; transform: translateY(calc(100% + 32px)); opacity: 0; transition: transform 0.25s var(--salida), opacity 0.25s var(--salida); }
+.aviso.ver { transform: none; opacity: 1; }
+.aviso .boton { background: none; color: inherit; text-decoration: underline; }
+
+/* Diálogo: la ficha de un registro o un formulario corto */
+dialog.ficha { border: 0; border-radius: var(--radio-hoja); background: var(--hoja); color: var(--tinta); padding: 22px; width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; overflow-y: auto; overscroll-behavior: contain; }
+dialog.ficha::backdrop { background: color-mix(in srgb, var(--tinta) 45%, transparent); }
+dialog.ficha form { display: flex; flex-direction: column; gap: 14px; }
+dialog.ficha .acciones { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+
+/* Estado vacío, de carga y de error de una hoja: siempre dicen qué pasa y qué hacer */
+.estado { color: var(--gris); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; margin: auto 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .entra { animation: entrar 0.28s var(--salida) both; animation-delay: calc(var(--i, 0) * 40ms); }
+}
+@keyframes entrar { from { opacity: 0; transform: translateY(6px); } }
+
+/* con el dedo, lo horizontal es de los gestos de la app (atrás, entre tableros); el scroll vertical y el zoom siguen del navegador */
+@media (pointer: coarse) {
+  .marco, dialog.ficha { touch-action: pan-y pinch-zoom; }
+}
+
+@media (max-width: 700px) {
+  .titulo-pagina { font-size: 32px; }
+  .rejilla { grid-template-columns: minmax(0, 1fr); }
+  .rejilla > * { grid-column: auto; order: var(--orden-movil, 0); }
+  .hoja { padding: 18px; }
+  .boton { min-height: 44px; }
+  /* en el teléfono la ficha sube desde abajo, como una hoja */
+  dialog.ficha { margin: auto 0 0; width: 100vw; max-width: 100vw; border-radius: var(--radio-hoja) var(--radio-hoja) 0 0; padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
+  dialog.ficha { max-height: calc(100dvh - env(safe-area-inset-top)); }
+  /* con el teclado abierto la hoja se pega arriba de lo visible: título, campo y botón quedan sobre el teclado */
+  html[data-teclado] dialog.ficha { margin: 0; top: var(--vv-top, 0px); bottom: auto; max-height: var(--vv-alto, 100dvh); border-radius: var(--radio-hoja); }
+  .aviso { bottom: calc(84px + env(safe-area-inset-bottom)); max-width: calc(100vw - 24px); white-space: normal; }
+}
+
+/* Con la página abierta como aplicación (pantalla táctil) */
+.abajo a, .abajo button, .barra-superior a, .barra-superior summary, .tema, .ocultar, .buscar, .boton, .segmentos button, .pestanas a, .lista-areas a, .menu-mas a { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
+@media (pointer: coarse) {
+  /* iOS amplía la página al enfocar un campo con letra menor de 16 px */
+  input, select, textarea, .campo input, .campo select, .campo textarea, .paleta-campo input, .ancho-selector select { font-size: 16px; }
+  * { scrollbar-width: none; }
+  *::-webkit-scrollbar { display: none; }
+  .boton, .segmentos button, .pestanas a, .tema, .ocultar, .buscar, .barra-superior a, .barra-superior summary, .ancho-selector select, .atajos-ancho button, .casilla, .menu-area-lista button, .menu-area-lista a { min-height: 44px; }
+  .forma-boton { min-height: 44px; margin-block: -12px; display: inline-flex; align-items: center; }
+  .tema, .ocultar { min-width: 44px; }
+  .campo input, .campo select, .campo textarea { min-height: 44px; }
+  .campo input[type="checkbox"] { min-height: 0; }
+  html:has(dialog[open]) { overflow: hidden; }
+  /* el pie de la hoja: opaco, con su borde y su espacio; el contenido termina encima de él */
+  dialog.ficha:has(.acciones) { padding-bottom: 0; }
+  dialog.ficha .acciones { position: sticky; bottom: 0; z-index: 1; margin: auto -22px 0; padding: 10px 22px calc(10px + env(safe-area-inset-bottom)); background: var(--hoja); border-top: 1px solid var(--raya); }
+  dialog.ficha form { flex: 1 0 auto; }
+}
+
+/* Con el teclado abierto: la hoja llega justo al borde del teclado, sin hueco arriba, y el velo tapa la página */
+@media (max-width: 700px) {
+  html[data-teclado] dialog.ficha { height: var(--vv-alto, auto); padding-top: 12px; }
+  html[data-teclado] dialog.ficha[open] { display: flex; flex-direction: column; }
+  html[data-teclado] dialog.ficha .ficha-titulo { margin-bottom: 8px; flex: none; }
+  html[data-teclado] dialog.ficha::backdrop { background: var(--mesa); }
+}
+
+/* la frase de la hoja principal entra un instante después de la hoja */
+@media (prefers-reduced-motion: no-preference) {
+  .frase { animation: entrar 0.3s var(--salida) 0.12s both; }
+}
+
+/* la marca: el trazo baja hasta donde crece el punto. En el arranque espera 150 ms para que una apertura rápida no parpadee */
+.logo-se-dibuja path { animation: logo-trazo 0.55s cubic-bezier(.77, 0, .175, 1) backwards; }
+.logo-se-dibuja circle { transform-box: fill-box; transform-origin: center; animation: logo-punto 0.25s 0.4s var(--salida) backwards; }
+.arranque { min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; color: var(--tinta); animation: logo-entra 0.2s 0.15s backwards; }
+.arranque svg { width: 72px; height: 72px; }
+.arranque .logo-se-dibuja path { animation-delay: 0.15s; }
+/* si sigue esperando se queda quieto, igual que la marca de LogoVivo cuando JS toma el relevo: sin salto */
+.arranque .logo-se-dibuja circle { animation: logo-punto 0.25s 0.55s var(--salida) backwards; }
+.arranque.sigue { animation: none; }
+/* el asta y el arco se trazan a la vez; 0.64 es el largo del arco, el mayor de los dos */
+@keyframes logo-trazo { from { stroke-dasharray: 0.64 1; stroke-dashoffset: 0.64; } to { stroke-dasharray: 0.64 1; stroke-dashoffset: 0; } }
+@keyframes logo-punto { from { opacity: 0; transform: scale(0.6); } }
+@keyframes logo-atenua { to { opacity: 0.45; } }
+@keyframes logo-entra { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .logo-se-dibuja path, .logo-se-dibuja circle { animation: none; }
+  .arranque .logo-se-dibuja circle { animation: none; }
+  .arranque svg { animation: logo-atenua 1.2s 1s ease-in-out infinite alternate; }
+}

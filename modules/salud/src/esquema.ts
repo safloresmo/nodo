@@ -1,0 +1,163 @@
+import type { FieldDef } from "@nodo/core";
+import type { ModuleCollection } from "@nodo/plugin-sdk";
+
+// Las colecciones de Salud. Son del módulo: sus campos propios no cambian (la base lo impide) y se les pueden añadir
+// campos; en «habitos», añadir una casilla es añadir un hábito. Unidades métricas siempre (kg, cm, kcal, g, m, min).
+// Los rangos de aquí los repite la base (migración 0018) por cualquier vía de escritura. Las claves de colección y de
+// campo parten de la plantilla de Salud (pesajes, entrenos, habitos, agenda) para que un área de hoy se pueda traer.
+
+export const ORIGENES = ["manual", "withings", "apple_salud", "hevy", "fatsecret", "yo", "otro"] as const;
+/** Los orígenes que traen sus registros de un servicio: llevan huella, para que traerlos otra vez no los duplique. */
+export const ORIGENES_DE_SERVICIO = ["withings", "apple_salud", "hevy", "fatsecret"] as const;
+export const TIPOS_DE_ENTRENO = ["Fuerza", "Cardio", "Correr", "Caminata", "Ciclismo", "Natación", "Movilidad", "Yoga", "Deporte", "Otro"] as const;
+export const TIPOS_DE_SERIE = ["normal", "calentamiento", "fallo", "descenso"] as const;
+export const GRUPOS = ["Piernas", "Pecho", "Espalda", "Brazos", "Hombros", "Core", "Otros"] as const;
+export const MOMENTOS = ["Desayuno", "Comida", "Cena", "Colación", "Día"] as const;
+export const TIPOS_DE_AGENDA = ["Cita médica", "Estudio", "Vacuna", "Medicamento"] as const;
+/** Cada tipo de meta y su unidad; la base impone el rango de cada una. */
+export const TIPOS_DE_META = { peso: "kg", calorias: "kcal", proteina: "g", carbohidratos: "g", grasa: "g", fuerza_semana: "días de fuerza por semana", pasos: "pasos por día", sueno_horas: "horas por noche" } as const;
+
+const texto = (etiqueta: string, extra: Partial<FieldDef> = {}): FieldDef => ({ tipo: "texto", etiqueta, ...extra });
+const numero = (etiqueta: string, minimo: number, maximo: number, extra: Partial<FieldDef> = {}): FieldDef => ({ tipo: "numero", etiqueta, minimo, maximo, ...extra });
+const entero = (etiqueta: string, minimo: number, maximo: number, extra: Partial<FieldDef> = {}): FieldDef => ({ tipo: "entero", etiqueta, minimo, maximo, ...extra });
+const casilla = (etiqueta: string): FieldDef => ({ tipo: "booleano", etiqueta });
+const fecha = (etiqueta: string, extra: Partial<FieldDef> = {}): FieldDef => ({ tipo: "fecha", etiqueta, ...extra });
+const relacion = (etiqueta: string, coleccion: string): FieldDef => ({ tipo: "relacion", etiqueta, coleccion, requerido: true });
+const origen = (): FieldDef => texto("Origen", { opciones: [...ORIGENES] });
+
+export const colecciones: Record<string, ModuleCollection> = {
+  pesajes: {
+    nombre: "Peso y medidas",
+    campos: {
+      fecha: fecha("Fecha", { requerido: true }),
+      kilos: numero("Peso (kg)", 20, 400, { requerido: true }),
+      // el instante de la medida, en UTC: con él, dos pesajes del mismo día no chocan y la tendencia toma el de la mañana
+      medido_en: texto("Instante de la medida (UTC)"),
+      cintura: numero("Cintura (cm)", 30, 250),
+      cadera: numero("Cadera (cm)", 30, 250),
+      pecho: numero("Pecho (cm)", 30, 250),
+      brazo: numero("Brazo (cm)", 10, 100),
+      muslo: numero("Muslo (cm)", 20, 150),
+      grasa: numero("Grasa corporal (%)", 1, 80),
+      grasa_kg: numero("Masa grasa (kg)", 0.5, 300),
+      musculo: numero("Masa muscular (kg)", 5, 200),
+      agua: numero("Agua corporal (kg)", 5, 300),
+      hueso: numero("Masa ósea (kg)", 0.5, 20),
+      origen: origen(),
+      nota: texto("Nota"),
+    },
+  },
+  entrenos: {
+    nombre: "Entrenamientos",
+    campos: {
+      fecha: fecha("Fecha", { requerido: true }),
+      actividad: texto("Actividad", { requerido: true }),
+      tipo: texto("Tipo", { opciones: [...TIPOS_DE_ENTRENO] }),
+      inicio: texto("Empezó (UTC)"),
+      minutos: entero("Minutos", 1, 1440),
+      esfuerzo: entero("Esfuerzo (1 a 10)", 1, 10),
+      km: numero("Distancia (km)", 0, 1000),
+      kcal: numero("Energía (kcal)", 0, 20000),
+      origen: origen(),
+      nota: texto("Nota"),
+    },
+  },
+  ejercicios: {
+    nombre: "Ejercicios de un entrenamiento",
+    campos: {
+      entreno: relacion("Entrenamiento", "entrenos"),
+      orden: entero("Lugar en el entrenamiento", 1, 200, { requerido: true }),
+      nombre: texto("Ejercicio", { requerido: true }),
+      // el id del ejercicio en el servicio (Hevy): une «Sentadilla» y «Squat» como el mismo
+      plantilla: texto("Id del ejercicio en el servicio"),
+      grupo: texto("Grupo muscular", { opciones: [...GRUPOS] }),
+      // lo que trae un historial que guardó el ejercicio ya sumado, sin sus series sueltas: cuenta mientras no haya series
+      resumen_series: entero("Series (resumen del historial)", 0, 1000),
+      resumen_volumen_kg: numero("Kilos movidos (resumen del historial)", 0, 10000000),
+      resumen_mejor_peso_kg: numero("Mejor peso, kg (resumen del historial)", 0, 1000),
+      resumen_mejor_reps: entero("Repeticiones de la mejor serie (resumen del historial)", 0, 1000),
+      nota: texto("Nota"),
+    },
+  },
+  series: {
+    nombre: "Series",
+    campos: {
+      ejercicio: relacion("Ejercicio", "ejercicios"),
+      orden: entero("Lugar en el ejercicio", 1, 200, { requerido: true }),
+      tipo: texto("Tipo", { opciones: [...TIPOS_DE_SERIE] }),
+      peso_kg: numero("Peso (kg)", 0, 1000),
+      repeticiones: entero("Repeticiones", 0, 1000),
+      rpe: numero("Esfuerzo percibido (RPE, 1 a 10)", 1, 10),
+      duracion_seg: entero("Duración (s)", 0, 86400),
+      distancia_m: numero("Distancia (m)", 0, 1000000),
+    },
+  },
+  comidas: {
+    nombre: "Alimentación",
+    campos: {
+      fecha: fecha("Fecha", { requerido: true }),
+      // «Día» es el total del día que trae un servicio; manda sobre las comidas sueltas del mismo día
+      momento: texto("Momento", { opciones: [...MOMENTOS] }),
+      descripcion: texto("Qué comí"),
+      calorias: numero("Calorías (kcal)", 0, 20000),
+      proteina: numero("Proteína (g)", 0, 2000),
+      carbohidratos: numero("Carbohidratos (g)", 0, 2000),
+      grasa: numero("Grasa (g)", 0, 2000),
+      // el día en curso de un servicio: no entra a los promedios
+      parcial: casilla("Día sin terminar"),
+      origen: origen(),
+    },
+  },
+  metricas: {
+    nombre: "Medidas del reloj",
+    campos: {
+      fecha: fecha("Fecha", { requerido: true }),
+      pasos: entero("Pasos", 0, 200000),
+      sueno_min: entero("Sueño (min)", 0, 1440),
+      pulso_reposo: numero("Pulso en reposo (lpm)", 25, 220),
+      hrv: numero("HRV (ms)", 1, 500),
+      energia_activa: numero("Energía activa (kcal)", 0, 20000),
+      vo2max: numero("VO₂ máx (ml/kg/min)", 10, 90),
+      parcial: casilla("Día sin terminar"),
+      // un sueño de menos de 4 horas casi siempre es un reloj mal puesto, y no entra a los promedios si nadie lo confirma
+      confirmado: casilla("Confirmo estos datos"),
+      origen: origen(),
+    },
+  },
+  habitos: {
+    nombre: "Hábitos",
+    campos: {
+      dia: fecha("Día", { requerido: true }),
+      agua: casilla("Tomé agua"),
+      sueno: casilla("Dormí bien"),
+      movimiento: casilla("Me moví"),
+      comida: casilla("Comí bien"),
+      nota: texto("Nota del día"),
+    },
+  },
+  agenda: {
+    nombre: "Citas y medicamentos",
+    campos: {
+      fecha: fecha("Fecha", { requerido: true }),
+      que: texto("Qué", { requerido: true }),
+      tipo: texto("Tipo", { opciones: [...TIPOS_DE_AGENDA] }),
+      hora: texto("Hora (HH:MM)"),
+      detalle: texto("Dosis, lugar o indicaciones"),
+      hecho: casilla("Hecho"),
+      // un medicamento o un chequeo que se repite: al marcarlo hecho se agenda el siguiente
+      cada_dias: entero("Se repite cada (días)", 1, 366),
+    },
+  },
+  metas: {
+    nombre: "Metas",
+    campos: {
+      tipo: texto("Qué", { requerido: true, opciones: Object.keys(TIPOS_DE_META) }),
+      valor: { tipo: "numero", etiqueta: "Meta", requerido: true },
+      // de dónde se parte (el peso con el que empezaste); sin él, se toma el primer pesaje desde «desde»
+      inicio: { tipo: "numero", etiqueta: "Punto de partida" },
+      desde: fecha("Rige desde"),
+      hasta: fecha("Fecha límite"),
+      nota: texto("Nota"),
+    },
+  },
+};

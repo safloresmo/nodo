@@ -1,0 +1,199 @@
+/* Finanzas: lo que vence y la captura de un gasto. Solo variables de @nodo/ui; las cifras van tabulares. */
+
+.vence { list-style: none; padding: 0; margin: 0 0 8px; }
+.vence li { display: grid; grid-template-columns: 4.5em minmax(0, 1fr) auto auto; gap: 4px 12px; align-items: center; min-height: 44px; border-bottom: 1px solid var(--raya); }
+.vence li:last-child { border-bottom: 0; }
+.vence time { color: var(--gris); font-size: 14px; white-space: nowrap; }
+.vence .concepto { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vence .concepto .logo-marca { margin-right: 10px; }
+.vence .concepto em { color: var(--rojo); font-style: normal; font-size: 13px; }
+.vence .dinero { text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+.vence li.vencido time { color: var(--rojo); }
+.vence .boton { min-height: 40px; }
+.subtitulo { font-size: 15px; font-weight: 500; color: var(--gris); margin: 18px 0 6px; }
+.hoy .enlace-texto { display: inline-block; margin-top: 8px; }
+
+input.monto-gasto { font-size: 28px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+.acciones-registro { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+
+/* El rendimiento de una cuenta en su ficha: condiciones, lo estimado y el formulario de cambio de tasa */
+.rend { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--raya); display: grid; gap: 8px; }
+.rend h3 { font-size: 15px; font-weight: 500; color: var(--gris); margin: 0; }
+.rend .fin-datos { margin: 0; }
+.rend .pie { font-size: 13px; margin: 4px 0 0; }
+.rend-forma { display: grid; gap: 10px; margin-top: 6px; }
+.rend-tramo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+.rend-tramo .boton { margin-top: 22px; min-height: 40px; }
+@media (max-width: 560px) {
+  .rend-tramo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .rend-tramo .boton { grid-column: 1 / -1; margin-top: 0; justify-self: start; }
+}
+
+/* en un teléfono: concepto y monto arriba; fecha y «Registrar» debajo, con su propio espacio antes de la raya */
+@media (max-width: 560px) {
+  .vence li { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "concepto dinero" "fecha boton"; padding: 10px 0; row-gap: 6px; }
+  .vence li .concepto { grid-area: concepto; }
+  .vence li .dinero { grid-area: dinero; }
+  .vence li time { grid-area: fecha; }
+  .vence li .boton { grid-area: boton; justify-self: end; }
+  .vence li > span:empty { display: none; }
+}
+
+/* Las páginas de Finanzas: proyecciones, deudas, ingresos, inversiones e historial */
+.fin-pestanas { display: flex; gap: 4px 18px; flex-wrap: wrap; }
+.fin-pestanas a { color: var(--gris); text-decoration: none; padding: 6px 0; min-height: 36px; display: inline-flex; align-items: center; border-bottom: 2px solid transparent; }
+.fin-pestanas a[aria-current="page"] { color: var(--tinta); font-weight: 600; border-bottom-color: var(--tinta); }
+.fin-tabla { overflow-x: auto; max-width: 100%; margin: 0 0 8px; }
+.fin-tabla table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.fin-tabla th, .fin-tabla td { padding: 8px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--raya); }
+.fin-tabla th:first-child, .fin-tabla td:first-child { text-align: left; padding-left: 0; position: sticky; left: 0; background: var(--hoja); }
+.fin-tabla th { color: var(--gris); font-size: 13px; font-weight: 500; }
+.fin-tabla tr:last-child td { border-bottom: 0; }
+.neg { color: var(--rojo); }
+.fin-lista { list-style: none; padding: 0; margin: 0; }
+.fin-lista > li { padding: 14px 0; border-bottom: 1px solid var(--raya); display: grid; gap: 6px; }
+.fin-lista > li:last-child { border-bottom: 0; }
+.fin-renglon { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.fin-nombre { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.fin-renglon strong { font-weight: 500; }
+.fin-cifra { font-variant-numeric: tabular-nums; font-weight: 500; }
+.fin-datos { display: flex; gap: 4px 18px; flex-wrap: wrap; color: var(--gris); font-size: 14px; font-variant-numeric: tabular-nums; }
+.fin-aviso { background: var(--mesa); border-radius: var(--radio-control); padding: 10px 12px; margin: 0 0 12px; }
+.fin-filtros { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) auto; gap: 10px; align-items: end; margin-bottom: 14px; }
+.fin-cambios { font-size: 13px; color: var(--gris); overflow-wrap: anywhere; }
+.fin-cambios div { margin-top: 4px; }
+.fin-pagina { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-top: 14px; flex-wrap: wrap; }
+.fin-select-meses { display: flex; gap: 8px; align-items: center; }
+.fin-formulario-simula { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; margin: 8px 0; }
+.fin-formulario-simula .campo { flex: 1 1 160px; }
+details.fin-eventos summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; }
+
+@media (max-width: 700px) {
+  .fin-filtros { grid-template-columns: minmax(0, 1fr); }
+  .fin-tabla th, .fin-tabla td { padding: 8px 8px; }
+}
+
+@media (pointer: coarse) {
+  .fin-pestanas a, .fin-lista summary, details.fin-eventos summary { min-height: 44px; }
+}
+.rend-proy td:first-child { white-space: normal; max-width: 150px; }
+
+/* Pagos desde el teléfono */
+.telefono-pagos { display: flex; flex-direction: column; gap: 14px; max-width: 640px; }
+.telefono-pagos .subtitulo { margin-top: 10px; }
+.telefono-pagos .pasos { margin: 0; overflow-wrap: anywhere; }
+.telefono-pagos .segmentos { align-self: flex-start; }
+
+/* «Cuánto te conviene gastar»: la cifra de hasta el próximo ingreso y su desglose */
+.fin-puedes { margin-bottom: 14px; display: grid; gap: 4px; }
+.fin-puedes > * { min-width: 0; }
+.fin-puedes-titulo { margin: 0; font-size: 14px; color: var(--gris); overflow-wrap: anywhere; }
+.fin-puedes-cifra { margin: 0; font-size: 40px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.fin-puedes-cifra.neg { font-size: 24px; line-height: 1.25; letter-spacing: 0; }
+.fin-puedes-lado { display: grid; gap: 4px; align-content: start; }
+.fin-puedes-linea { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+.fin-puedes > .boton { justify-self: start; align-self: start; margin-top: 8px; min-height: 44px; background: var(--suave); color: var(--acento); }
+.fin-conviene { margin: 6px 0 0; overflow-wrap: anywhere; }
+.fin-conviene > div { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 4px 12px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--raya); }
+.fin-conviene dt, .fin-conviene dd { margin: 0; overflow-wrap: anywhere; }
+.fin-conviene dd { text-align: right; font-variant-numeric: tabular-nums; }
+.fin-puedes-desglose { margin-top: 6px; }
+.fin-desglose { list-style: none; margin: 0; padding: 0; }
+.fin-desglose > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--raya); }
+.fin-desglose small { color: var(--gris); font-size: 13px; }
+.fin-desglose .dinero { text-align: right; font-variant-numeric: tabular-nums; }
+.fin-desglose-total { font-weight: 600; }
+
+/* «Parece que esto se repite»: cada cargo con sus dos botones */
+.fin-repite { margin-bottom: 14px; }
+.fin-repite h2:not(:first-child) { margin-top: 18px; }
+.fin-repite-lista { list-style: none; margin: 0; padding: 0; }
+.fin-repite-lista > li { padding: 12px 0; border-top: 1px solid var(--raya); display: grid; gap: 4px; }
+.fin-repite-lista p { margin: 0; font-size: 14px; }
+.fin-repite .boton:not(.pri) { background: var(--suave); color: var(--acento); min-height: 44px; }
+
+/* El plan para tu dinero: una tarjeta con barras, y sus listas dentro de una ficha */
+.fin-plan { margin-bottom: 14px; display: grid; gap: 8px; }
+.fin-plan h2 { margin: 0; }
+.fin-plan p { margin: 0; }
+.fin-plan .boton:not(.pri), .ficha .fin-plan-opciones .boton:not(.pri), .fin-plan-categorias .boton, .fin-plan-como .boton { background: var(--suave); color: var(--acento); min-height: 44px; }
+.fin-plan-como .boton[aria-pressed="true"], .fin-plan .fin-plan-como .boton[aria-pressed="true"] { background-color: var(--acento); color: var(--sobre-acento); }
+.fin-plan-clasificar { border-top: 1px solid var(--raya); padding-top: 8px; display: grid; gap: 4px; }
+.fin-plan-recordar { background: var(--suave); border-radius: var(--radio-control); padding: 10px 12px; }
+.fin-plan-detalle { flex-basis: 100%; }
+.fin-plan-opciones, .fin-plan-categorias { list-style: none; margin: 0; padding: 0; }
+.fin-plan-opciones > li, .fin-plan-categorias > li { padding: 12px 0; border-top: 1px solid var(--raya); display: grid; gap: 4px; justify-items: start; }
+.fin-plan-categorias > li { justify-items: stretch; }
+.fin-plan-opciones p, .fin-plan-categorias p { margin: 0; }
+.fin-plan-como { display: flex; gap: 8px; flex-wrap: wrap; }
+.fin-plan-como .boton { flex: 1 1 120px; }
+.fin-plan-parte { display: grid; gap: 4px; }
+.fin-plan-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.fin-plan-cab > :last-child { font-variant-numeric: tabular-nums; font-size: 15px; }
+.fin-plan-det { font-size: 14px; font-variant-numeric: tabular-nums; }
+.fin-plan-menu { display: grid; gap: 6px; }
+.fin-plan-menu .boton { width: 100%; text-align: left; }
+.fin-plan-opciones > li { padding: 0; border-top: 1px solid var(--raya); }
+.fin-plan-fila { display: grid; gap: 2px; width: 100%; min-height: 44px; padding: 10px 0; border: 0; background: none; color: var(--tinta); text-align: left; font: inherit; cursor: pointer; }
+.fin-plan-fila > span { font-size: 14px; }
+.fin-plan-fila[aria-current="true"] { background: var(--suave); margin: 0 -8px; padding: 10px 8px; border-radius: var(--radio-control); }
+.fin-plan-marca { color: var(--acento); font-weight: 600; }
+.fin-plan-fila:disabled { opacity: 0.6; }
+.fin-plan-mas { display: grid; gap: 8px; }
+.fin-plan-mas > summary { min-height: 44px; display: flex; align-items: center; color: var(--acento); cursor: pointer; }
+.fin-plan-mas > :not(summary) { margin-top: 8px; }
+.fin-plan-fila[aria-pressed="true"] { background: var(--suave); margin: 0 -8px; padding: 10px 8px; border-radius: var(--radio-control); }
+.fin-plan-ordenadas { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.fin-plan-ordenadas > li { display: grid; gap: 2px; }
+.fin-plan-ordenadas p { margin: 0; }
+.fin-plan-termina { font-weight: 600; margin: 0; }
+
+/* Formas del plan: anillos, plan y real, meses anteriores. Los colores son los de las gráficas. */
+.fin-c1 { background: var(--cat-1); } .fin-c2 { background: var(--cat-2); } .fin-c3 { background: var(--cat-3); }
+.fin-c4 { background: var(--cat-4); } .fin-c5 { background: var(--cat-5); }
+.fin-t1 { stroke: var(--cat-1); } .fin-t2 { stroke: var(--cat-2); } .fin-t3 { stroke: var(--cat-3); }
+.fin-t4 { stroke: var(--cat-4); } .fin-t5 { stroke: var(--cat-5); }
+.fin-sc { background: repeating-linear-gradient(135deg, var(--gris) 0 3px, transparent 3px 6px); box-shadow: inset 0 0 0 1.5px var(--gris); }
+.fin-su { background: var(--suave); box-shadow: inset 0 0 0 1px var(--raya); }
+.fin-marca { display: inline-block; width: 12px; height: 12px; border-radius: 4px; flex: none; }
+.fin-plan > .segmentos { justify-self: start; max-width: 100%; }
+.fin-anillos { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px 28px; }
+.fin-anillos-lienzo { position: relative; width: 220px; flex: none; }
+.fin-anillos-lienzo svg { display: block; width: 100%; height: auto; }
+.fin-anillos circle { fill: none; }
+.fin-anillo-pista { stroke: var(--suave); }
+.fin-anillo.pasado { stroke: var(--rojo); }
+.fin-anillos-centro { position: absolute; inset: 27%; display: grid; place-content: center; text-align: center; line-height: 1.2; margin: 0; }
+.fin-anillos-centro span { font-size: 12px; color: var(--gris); }
+.fin-anillos-centro b { font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.fin-leyenda { flex: 1 1 240px; min-width: 0; list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.fin-leyenda > li { display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 10px; align-items: start; }
+.fin-leyenda .fin-marca { margin-top: 4px; }
+.fin-plan-y-real { display: grid; gap: 10px; }
+.fin-apilada-fila { display: flex; align-items: center; gap: 10px; }
+.fin-apilada-etiqueta { width: 3em; font-size: 14px; color: var(--gris); }
+.fin-apilada { flex: 1; min-width: 0; display: flex; gap: 2px; height: 28px; border-radius: 6px; overflow: hidden; }
+.fin-apilada > i { min-width: 3px; }
+.fin-tabla-real { width: 100%; border-collapse: collapse; font-size: 14px; }
+.fin-tabla-real th, .fin-tabla-real td { padding: 8px 0; border-top: 1px solid var(--raya); text-align: left; font-weight: 400; }
+.fin-tabla-real th[scope="row"] { font-weight: 500; }
+.fin-tabla-real th[scope="row"] .fin-marca { vertical-align: -1px; margin-right: 8px; }
+.fin-tabla-real thead th { border-top: 0; color: var(--gris); font-size: 13px; }
+.fin-tabla-real td, .fin-tabla-real thead th:not(:first-child) { text-align: right; padding-left: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fin-meses { list-style: none; margin: 0; padding: 0; }
+.fin-mes { display: grid; gap: 6px; padding: 14px 0; border-top: 1px solid var(--raya); }
+.fin-mes p { margin: 0; }
+.fin-mes-partes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; }
+.fin-mes-partes > li { display: inline-flex; align-items: center; gap: 6px; }
+
+/* en escritorio estas hojas son tan anchas como la pantalla: lo que dicen va en dos columnas y no se queda en una esquina */
+@media (min-width: 1101px) {
+  .fin-puedes { grid-template-columns: minmax(280px, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 48px; align-content: start; }
+  .fin-puedes > .fin-puedes-titulo, .fin-puedes > .fin-puedes-cifra, .fin-puedes > .boton { grid-column: 1; }
+  .fin-puedes > .fin-puedes-lado { grid-column: 2; grid-row: 1 / span 3; }
+  .fin-puedes > .fin-puedes-desglose { grid-column: 1 / -1; }
+  .fin-plan:has(> .acciones-registro) { grid-template-columns: minmax(0, 1fr) auto; column-gap: 48px; align-items: center; }
+  .fin-plan:has(> .acciones-registro) > .acciones-registro { grid-column: 2; grid-row: 1 / span 2; }
+  .fin-lista:has(> li:nth-child(2)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; align-content: start; }
+}

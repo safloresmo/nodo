@@ -1,0 +1,15 @@
+/* La foto de un registro: la caja reserva su proporción antes de que llegue la imagen, así nada salta. */
+.foto { position: relative; width: 100%; overflow: hidden; border-radius: var(--radio-control); background: var(--suave); }
+.foto img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.foto.cover img { object-fit: cover; }
+.foto.contain img { object-fit: contain; }
+.foto.sin-foto { background: color-mix(in srgb, var(--tinta) 5%, var(--hoja)); }
+/* sin foto: el motivo, en texto, y lo que se puede hacer; la tinta de la hoja sobre el fondo suave del área se lee bien en los dos temas */
+.foto-aviso { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 8px; padding: 12px; overflow: auto; color: var(--tinta); }
+.foto-aviso p { margin: 0; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+/* el botón, teñido con el color del área, para que se vea como botón sobre el fondo del aviso */
+/* en una miniatura (Deseados, Valor) no cabe el texto: queda en el tooltip y el botón se achica */
+.des-foto .foto-aviso p, .foto-mini .foto-aviso p { display: none; }
+.des-foto .foto-aviso, .foto-mini .foto-aviso { align-items: center; padding: 4px; }
+.des-foto .foto-aviso .boton, .foto-mini .foto-aviso .boton { padding: 0 4px; font-size: 11px; }
+.foto-aviso .boton { position: relative; z-index: 2; background: color-mix(in srgb, var(--acento) 16%, transparent); }

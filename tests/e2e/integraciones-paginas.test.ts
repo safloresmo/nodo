@@ -1,0 +1,192 @@
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { type Entorno, accion, espacioPersonal, levantar, registrarse, usuarioNuevo } from "./entorno.ts";
+
+let entorno: Entorno;
+before(async () => {
+  entorno = await levantar();
+});
+after(() => entorno?.parar());
+
+const movil = { viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true } as const;
+const capturas = process.env.CAPTURAS;
+const sinDesborde = (page: import("playwright-core").Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+const alto = (page: import("playwright-core").Page) => page.locator(".pagina").evaluate((e) => Math.round(e.getBoundingClientRect().height));
+
+test("el índice lleva a cada página y atrás vuelve", async () => {
+  const ctx = await entorno.contexto();
+  const page = await ctx.newPage();
+  await registrarse(page, usuarioNuevo("ana"));
+  await page.waitForURL("**/");
+  await page.goto("/integraciones");
+  await page.getByRole("heading", { name: "Integraciones", level: 1 }).waitFor();
+  await page.getByRole("button", { name: "Crear llave" }).waitFor();
+  await page.getByRole("link", { name: /Mis llaves \(0\)/ }).waitFor();
+
+  // los tres grupos y el buscador
+  for (const [grupo, h1] of [["Asistentes", "Asistentes"], ["Programación", "Programación"], ["Aplicaciones", "Aplicaciones"]]) {
+    await page.goto("/integraciones");
+    await page.getByRole("link", { name: new RegExp(`^${grupo}`) }).click();
+    await page.getByRole("heading", { name: h1!, level: 1 }).waitFor();
+    await page.locator("#contenido").getByRole("link", { name: "Volver a Integraciones" }).click();
+    await page.getByRole("heading", { name: "Integraciones", level: 1 }).waitFor();
+  }
+  await page.getByLabel("Buscar por nombre").fill("cursor");
+  await page.getByRole("link", { name: /^Cursor/ }).click();
+  await page.getByRole("heading", { name: "Cursor", level: 1 }).waitFor();
+
+  const paginas: [string, string][] = [
+    ["/integraciones/asistentes/claude", "Claude y Claude Duet"],
+    ["/integraciones/asistentes/muse", "Muse (Meta)"],
+    ["/integraciones/programacion/codex", "Codex"],
+    ["/integraciones/widgets", "Widgets"],
+    ["/integraciones/enlaces", "Enlaces públicos"],
+    ["/integraciones/webhooks", "Webhooks"],
+    ["/integraciones/extensiones", "Extensiones"],
+    ["/integraciones/servicios", "Librería de APIs"],
+    ["/integraciones/api", "API y servidor"],
+    ["/integraciones/llaves", "Mis llaves"],
+  ];
+  for (const [ruta, h1] of paginas) {
+    await page.goto(ruta);
+    await page.getByRole("heading", { name: h1, level: 1 }).waitFor();
+    assert.equal(await page.title(), `${h1} · nodo`, ruta);
+    await page.locator("#contenido").getByRole("link", { name: "Volver a Integraciones" }).click();
+    await page.waitForURL("**/integraciones");
+  }
+  await ctx.close();
+});
+
+test("las direcciones viejas siguen funcionando y un id desconocido lo dice", async () => {
+  const ctx = await entorno.contexto();
+  const page = await ctx.newPage();
+  await registrarse(page, usuarioNuevo("beto"));
+  await page.waitForURL("**/");
+
+  await page.goto("/integraciones#avanzado");
+  await page.waitForURL("**/integraciones/llaves");
+  for (const ancla of ["asistentes", "programacion", "aplicaciones"]) {
+    await page.goto(`/integraciones#${ancla}`);
+    await page.getByRole("heading", { name: "Integraciones", level: 1 }).waitFor();
+    assert.equal(new URL(page.url()).pathname, "/integraciones");
+  }
+  await page.goto("/integraciones?conexion=error&servicio=hevy&mensaje=" + encodeURIComponent("Hevy no concedió la autorización (access_denied)."));
+  await page.waitForURL("**/integraciones/servicios**");
+  await page.getByRole("alert").filter({ hasText: "Hevy no concedió la autorización" }).waitFor();
+
+  for (const ruta of ["/integraciones/asistentes/no-existe", "/integraciones/programacion/no-existe"]) {
+    await page.goto(ruta);
+    await page.getByRole("heading", { name: "No encontramos esa integración", level: 1 }).waitFor();
+    await page.getByRole("link", { name: "Ver todas las integraciones" }).click();
+    await page.getByRole("heading", { name: "Integraciones", level: 1 }).waitFor();
+  }
+  await ctx.close();
+});
+
+test("Muse: el mensaje se copia sin llave y la llave se crea con su nombre puesto", async () => {
+  const ctx = await entorno.contexto();
+  await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: entorno.url });
+  const page = await ctx.newPage();
+  await registrarse(page, usuarioNuevo("carla"));
+  await page.waitForURL("**/");
+  await accion(page, "nucleo.crear_area", { espacio: await espacioPersonal(page), nombre: "Casa", motivo: "prueba" });
+  await page.goto("/integraciones/asistentes/muse");
+  await page.getByText("Aún no se ha probado con Nodo").waitFor();
+  assert.ok((await page.getByRole("link", { name: /Ayuda de Meta/ }).getAttribute("href"))!.startsWith("https://www.meta.com/help/superintelligence/"));
+
+  await page.getByRole("button", { name: "Copiar mensaje para Muse" }).click();
+  await page.getByText("Mensaje copiado").waitFor();
+  const mensaje = await page.evaluate(() => navigator.clipboard.readText());
+  for (const texto of [`${entorno.url}/mcp`, "Nodo", "Streamable HTTP", "OAuth", "Authorization: Bearer", "quien_soy", "ventana segura"]) assert.ok(mensaje.includes(texto), texto);
+  assert.ok(!/nodo_[A-Za-z0-9]{10}/.test(mensaje), "el mensaje no lleva ninguna llave");
+
+  // la llave: nombre puesto, ninguna área elegida
+  await page.getByRole("button", { name: "Crear llave para Muse" }).click();
+  const ficha = page.getByRole("dialog");
+  assert.equal(await ficha.getByLabel("Nombre").inputValue(), "Muse");
+  assert.equal(await ficha.getByLabel("Casa · ").inputValue(), "", "ninguna área viene elegida");
+  assert.equal(await ficha.getByRole("button", { name: "Crear llave" }).isDisabled(), true);
+  await ficha.getByLabel("Casa · ").selectOption("leer");
+  await ficha.getByRole("button", { name: "Crear llave" }).click();
+  const token = await ficha.getByLabel("Llave «Muse»").inputValue();
+  assert.match(token, /^nodo_/);
+  await ficha.getByText("nunca en el chat").waitFor();
+  await page.mouse.click(2, 2);
+  assert.equal(await ficha.isVisible(), true, "tocar fuera no cierra la llave sin confirmar");
+  await ficha.getByRole("button", { name: "Ya la guardé" }).click();
+  assert.equal(await page.getByLabel(/Llave «Muse»/).count(), 0, "la llave no se vuelve a mostrar");
+
+  // comprobar: aún sin usar; después de usarla, la página lo ve
+  await page.getByText("Todavía no se ha usado.").waitFor();
+  const res = await fetch(`${entorno.url}/api/v1/acciones/nucleo.quien_soy`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: "{}" });
+  assert.equal(res.status, 200);
+  await page.getByRole("button", { name: "Revisar de nuevo" }).click();
+  await page.getByText(/Se usó por última vez/).waitFor();
+  await ctx.close();
+});
+
+test("a 390 px, desde el índice se crea una llave en un solo diálogo, se copia y se encuentra; se abre, se cambia y se guarda", async () => {
+  const ctx = await entorno.contexto(movil);
+  await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: entorno.url });
+  const page = await ctx.newPage();
+  await registrarse(page, usuarioNuevo("dora"));
+  await page.waitForURL("**/");
+  const { area } = await accion(page, "nucleo.crear_area", { espacio: await espacioPersonal(page), nombre: "Casa", motivo: "prueba" });
+  for (const n of ["uno", "dos", "tres", "cuatro"]) await accion(page, "nucleo.crear_llave", { nombre: n, areas: [{ area, nivel: "leer" }] });
+
+  await page.goto("/integraciones");
+  await page.getByRole("link", { name: /Mis llaves \(4\)/ }).waitFor();
+  assert.ok(await sinDesborde(page), "el índice no desborda");
+  const botones = await page.locator(".botones-llaves .boton").evaluateAll((bs) => bs.map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)]; }));
+  assert.deepEqual(botones[0], botones[1], "los dos botones, en la misma fila y del mismo alto");
+  assert.ok(botones[0]![1]! >= 44);
+  const altoIndice = await alto(page);
+
+  await page.getByRole("button", { name: "Crear llave" }).click();
+  const ficha = page.getByRole("dialog");
+  await ficha.getByLabel("Nombre").fill("quinta");
+  await ficha.getByLabel("Casa · ").selectOption("leer");
+  assert.equal(await ficha.getByLabel("Días que vale").isVisible(), false, "caducidad y crear áreas van plegados");
+  await ficha.getByRole("button", { name: "Crear llave" }).click();
+  const token = await ficha.getByLabel("Llave «quinta»").inputValue();
+  await ficha.getByRole("button", { name: "Copiar llave" }).click();
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), token);
+  await ficha.getByRole("heading", { name: "Siguiente paso" }).waitFor();
+  assert.ok(await sinDesborde(page), "la llave creada no desborda");
+  await ficha.getByRole("button", { name: "Ya la guardé" }).click();
+
+  await page.getByRole("link", { name: /Mis llaves \(5\)/ }).click();
+  await page.getByRole("link", { name: "Abrir «quinta»" }).waitFor();
+  assert.ok(await sinDesborde(page), "Mis llaves no desborda");
+  const altoLlaves = await alto(page);
+
+  // abrirla, cambiar su nivel, guardar y volver
+  await page.getByRole("link", { name: "Abrir «quinta»" }).click();
+  await page.getByLabel("Casa · ").selectOption("datos");
+  await Promise.all([page.waitForResponse((r) => r.url().includes("/acciones/nucleo.editar_llave") && r.ok()), page.getByRole("button", { name: "Guardar", exact: true }).click()]);
+  await page.getByText("Cambios guardados", { exact: false }).waitFor();
+  assert.equal(await page.getByLabel("Casa · ").inputValue(), "datos");
+  await page.getByRole("link", { name: "Volver a Mis llaves" }).first().click();
+  await page.getByRole("link", { name: "Abrir «quinta»" }).waitFor();
+  if (capturas) await import("node:fs/promises").then((fs) => fs.writeFile(`${capturas}/alturas.txt`, `indice ${altoIndice}px\nmis llaves (5) ${altoLlaves}px\n`));
+  await ctx.close();
+});
+
+for (const esquema of ["light", "dark"] as const) {
+  test(`a 390 px y con tema ${esquema === "light" ? "claro" : "oscuro"} el índice, Muse y una página caben`, async () => {
+    const ctx = await entorno.contexto({ ...movil, colorScheme: esquema });
+    const page = await ctx.newPage();
+    await registrarse(page, usuarioNuevo(`tema${esquema}`));
+    await page.waitForURL("**/");
+    for (const [ruta, h1, nombre] of [["/integraciones", "Integraciones", "indice"], ["/integraciones/asistentes/muse", "Muse (Meta)", "muse"], ["/integraciones/asistentes/grok", "Grok y Grok Bot", "grok"], ["/integraciones/llaves", "Mis llaves", "llaves"]] as const) {
+      await page.goto(ruta);
+      await page.getByRole("heading", { name: h1, level: 1 }).waitFor();
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.tema), esquema === "light" ? "claro" : "oscuro");
+      assert.ok(await sinDesborde(page), `${ruta} no desborda`);
+      const chicos = await page.locator("#contenido a.boton, #contenido button.boton, #contenido .renglon-enlace").evaluateAll((es) => es.filter((e) => e.getBoundingClientRect().height < 44 && e.getBoundingClientRect().height > 0).length);
+      assert.equal(chicos, 0, `${ruta}: controles de menos de 44 px`);
+      if (capturas) await page.screenshot({ path: `${capturas}/${nombre}-${esquema}.png`, fullPage: true });
+    }
+    await ctx.close();
+  });
+}

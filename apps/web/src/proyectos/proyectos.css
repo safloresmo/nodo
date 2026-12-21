@@ -1,0 +1,52 @@
+/* Proyectos: tarjetas con portada, por etapa. Solo variables de @nodo/ui. */
+
+.proy-rapido { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 12px; min-width: 0; }
+.proy-bloque { min-width: 0; }
+.proy-filas { list-style: none; margin: 0; padding: 0; }
+.proy-filas li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 6px 0; border-top: 1px solid var(--raya); }
+.proy-filas li.hecha .proy-texto { color: var(--gris); text-decoration: line-through; }
+.proy-texto { min-width: 0; overflow-wrap: anywhere; }
+.proy-texto small { display: block; color: var(--gris); font-size: 13px; }
+.proy-texto.rojo small { color: var(--rojo); }
+
+/* grupos y rejilla */
+.proy-grupo { display: grid; gap: 4px; justify-items: start; min-width: 0; }
+.proy-grupo-titulo { display: flex; align-items: baseline; gap: 10px; min-height: 44px; width: 100%; padding: 0; border: 0; background: none; color: var(--tinta); font: inherit; font-size: 16px; font-weight: 500; text-align: left; cursor: pointer; }
+.proy-flecha { display: inline-block; width: 1.2em; font-size: 20px; line-height: 1; color: var(--gris); transition: transform 0.15s var(--salida); }
+.proy-grupo-titulo[aria-expanded="true"] .proy-flecha { transform: rotate(90deg); }
+.proy-rejilla { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 700px) { .proy-rejilla { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); } }
+.proy-tarjeta { display: grid; gap: 2px; align-content: start; width: 100%; min-height: 44px; padding: 6px 6px 8px; border: 0; border-radius: var(--radio-hoja); background: var(--hoja); color: var(--tinta); font: inherit; text-align: left; cursor: pointer; }
+.proy-tarjeta:active { transform: scale(0.98); }
+.proy-nombre { font-weight: 500; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-inline: 2px; }
+.proy-meta { color: var(--gris); font-size: 13px; padding-inline: 2px; min-height: 1.2em; }
+
+/* la portada: su imagen o su inicial sobre un color del nombre */
+.proy-portada { display: block; width: 100%; }
+.proy-marcador { display: grid; place-items: center; border-radius: var(--radio-control); background: color-mix(in srgb, var(--c) 20%, var(--hoja)); color: color-mix(in srgb, var(--c) 75%, var(--tinta)); }
+.proy-marcador > span { font-size: 30px; font-weight: 600; line-height: 1; }
+.proy-ficha .proy-marcador > span { font-size: 64px; }
+
+/* la ficha */
+.proy-ficha h3 { font-size: 15px; font-weight: 500; margin: 18px 0 8px; }
+.proy-actividad { margin: 8px 0 0; color: var(--gris); font-size: 14px; }
+.proy-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.proy-chips .boton { min-height: 44px; }
+.proy-titulo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.proy-titulo .boton { flex: none; min-height: 44px; }
+.proy-nuevo { display: flex; gap: 8px; align-items: end; }
+.proy-nuevo .campo { flex: 1; min-width: 0; }
+dialog.ficha .proy-datos { display: grid; gap: 10px; }
+.proy-datos .boton { justify-self: start; }
+a.proy-enlace { display: flex; align-items: center; min-height: 44px; color: var(--acento); text-decoration: underline; overflow-wrap: anywhere; }
+dialog.ficha .proy-anadir { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; margin-top: 8px; }
+dialog.ficha .proy-hito { grid-template-columns: minmax(0, 1fr) minmax(0, 10.5em); }
+dialog.ficha .proy-hito > .boton { grid-column: 1 / -1; justify-self: start; }
+.proy-anadir .campo { min-width: 0; }
+.proy-ficha .acciones { margin-top: 18px; }
+.proy-nuevo-boton { justify-self: start; min-height: 44px; }
+.proy-barra { display: flex; gap: 8px; align-items: end; }
+.proy-barra .campo { flex: 1; min-width: 0; }
+.proy-barra .boton { flex: none; min-height: 44px; }
+.proy-barra > .campo > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.proy-barra > .campo { position: relative; }

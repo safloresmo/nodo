@@ -1,0 +1,11 @@
+{
+  "name": "@nodo/importar-yo",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@nodo/blocks": "*",
+    "@nodo/core": "*",
+    "@nodo/db": "*"
+  }
+}

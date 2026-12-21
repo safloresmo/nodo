@@ -1,0 +1,17 @@
+{
+  "name": "@nodo/db",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./test/base.ts"
+  },
+  "dependencies": {
+    "@nodo/core": "*",
+    "pg": "^8.23.0"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.11.0",
+    "embedded-postgres": "18.7.0-beta.19"
+  }
+}

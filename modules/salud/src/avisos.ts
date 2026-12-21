@@ -1,0 +1,69 @@
+import { DomainError } from "@nodo/core";
+import type { AvisosDeModulo, Pendiente } from "@nodo/plugin-sdk";
+import { cumplimientoDeHabitos, lunesDe, rachaDeFuerza, sumarDias } from "./calculos.ts";
+import { type Datos, entrenosCompletos, leer } from "./leer.ts";
+import { calcularResumen } from "./resumen.ts";
+
+// Lo que Salud aporta al resumen de la mañana: la cita o la toma de hoy o de mañana (y lo que se quedó sin marcar en la
+// última semana) y una racha a punto de romperse. El texto no lleva cifras; la cuenta va en `monto`, que solo se muestra
+// si la persona activó las cifras en el aviso. Para el resumen del Inicio (`completo`) suma lo que falta de hoy (el peso, los
+// hábitos) y lo entrenado en la semana.
+
+const ATRASO_MAXIMO = 7;
+const RACHA_MINIMA = 3;
+
+export const avisosSalud: AvisosDeModulo = {
+  tipos: [
+    { id: "cita", nombre: "Citas y medicamentos", cosa: ["cita", "citas"] },
+    { id: "racha", nombre: "Rachas por romperse", cosa: ["racha", "rachas"] },
+    { id: "conexion", nombre: "Conexiones por volver a autorizar", cosa: ["conexión", "conexiones"] },
+  ],
+
+  async hoy({ tx, area, hoy, completo }) {
+    // una conexión de esta área cuya autorización ya no sirve: hasta que la persona vuelva a autorizar no llega nada
+    const { rows: porAutorizar } = await tx.query("select id, name from connections where area_id = $1 and status = 'reautorizar' order by name", [area]);
+    const conexiones: Pendiente[] = porAutorizar.map((c) => ({ clave: `salud:conexion:${c.id}`, tipo: "conexion", fecha: hoy, texto: `${c.name} necesita volver a autorizarse` }));
+    // un área de módulo «salud» que aún es genérica (la que dejó una importación) no tiene nada que avisar; las comidas y las
+    // métricas del reloj no las usa ningún aviso, así que no se leen
+    const datos = await leer(tx, area, hoy, ["pesajes", "entrenos", "habitos", "agenda", "metas"]).catch((e: unknown) => {
+      if (e instanceof DomainError && e.code === "invalido") return null;
+      throw e;
+    });
+    if (!datos) return conexiones;
+    const manana = sumarDias(hoy, 1);
+    const pendientes: Pendiente[] = [...conexiones];
+
+    for (const a of datos.agenda) {
+      if (a.d.hecho === true || a.d.fecha > manana || a.d.fecha < sumarDias(hoy, -ATRASO_MAXIMO)) continue;
+      pendientes.push({ clave: `salud:cita:${a.id}:${a.d.fecha}`, tipo: "cita", fecha: a.d.fecha, texto: a.d.hora ? `${a.d.que} a las ${a.d.hora}` : a.d.que });
+    }
+
+    // un hábito con 3 días seguidos que hoy aún no se marca: todavía se salva
+    const habitos = cumplimientoDeHabitos(datos.habitos.map((h) => ({ ...h.d })), datos.habitosDefinidos, hoy);
+    for (const h of habitos) {
+      if (h.en_riesgo && h.racha >= RACHA_MINIMA) pendientes.push({ clave: `salud:racha:${h.clave}:${hoy}`, tipo: "racha", fecha: hoy, texto: `Tu racha de «${h.etiqueta}» está por romperse`, monto: `${h.racha} días` });
+    }
+
+    // el domingo, si la racha semanal de fuerza aún se puede salvar
+    const racha = rachaDeFuerza(entrenosCompletos(datos), hoy, datos.metas.filter((m) => m.d.tipo === "fuerza_semana" && (!m.d.desde || m.d.desde <= hoy)).sort((a, b) => ((a.d.desde ?? "") < (b.d.desde ?? "") ? 1 : -1))[0]?.d.valor ?? 2);
+    if (racha && racha.seguidas >= 2 && racha.estado === "en_curso" && lunesDe(hoy) === sumarDias(hoy, -6)) {
+      pendientes.push({ clave: `salud:racha:fuerza:${lunesDe(hoy)}`, tipo: "racha", fecha: hoy, texto: "Hoy cierra la semana: aún te falta fuerza para mantener tu racha", monto: `${racha.faltan} ${racha.faltan === 1 ? "día" : "días"}` });
+    }
+    if (completo) pendientes.push(...delDia(datos, area, hoy, pendientes));
+    return pendientes;
+  },
+};
+
+function delDia(datos: Datos, area: string, hoy: string, ya: Pendiente[]): Pendiente[] {
+  const r = calcularResumen(datos, hoy);
+  const info = (clave: string, texto: string, ir: string, extra: Partial<Pendiente> = {}): Pendiente => ({ clave: `salud:${clave}:${area}`, tipo: clave, fecha: hoy, texto, urgencia: "info", ir: `/a/${area}/salud/${ir}`, ...extra });
+  const salida: Pendiente[] = [];
+  // quien se pesa de vez en cuando no necesita el recordatorio cada día
+  if (r.peso.pesajes_28_dias >= 3 && r.peso.ultimo?.fecha !== hoy) salida.push(info("peso", "Te falta pesarte hoy", "peso", { urgencia: "hoy", ...(r.peso.dias_desde_ultimo ? { detalle: `Tu último peso fue hace ${r.peso.dias_desde_ultimo} ${r.peso.dias_desde_ultimo === 1 ? "día" : "días"}` } : {}) }));
+  // los de una racha por romperse ya tienen su propio renglón
+  const faltan = r.habitos.filter((h) => h.marcado_hoy !== true && h.hechos_28 > 0 && !ya.some((p) => p.clave === `salud:racha:${h.clave}:${hoy}`));
+  if (faltan.length) salida.push(info("habitos", faltan.length === 1 ? "Te falta marcar un hábito hoy" : `Te faltan ${faltan.length} hábitos por marcar hoy`, "habitos", { urgencia: "hoy", detalle: faltan.slice(0, 3).map((h) => h.etiqueta).join(", ") + (faltan.length > 3 ? " y más" : "") }));
+  const { minutos, sesiones } = r.entrenamiento.esta_semana;
+  if (minutos > 0) salida.push(info("entreno", `Llevas ${minutos >= 60 ? `${Math.floor(minutos / 60)} h${minutos % 60 ? ` ${minutos % 60} min` : ""}` : `${minutos} min`} entrenados esta semana`, "entrenos", { detalle: `${sesiones} ${sesiones === 1 ? "sesión" : "sesiones"}` }));
+  return salida;
+}

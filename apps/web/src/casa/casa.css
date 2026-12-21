@@ -1,0 +1,98 @@
+/* Lo de hoy en casa, con un toque: solo variables de @nodo/ui. */
+
+.casa-rapida { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; margin-bottom: 12px; min-width: 0; }
+.casa-bloque { min-width: 0; }
+.casa-empezar { grid-column: 1 / -1; background: var(--suave); }
+.casa-empezar ul { margin: 0; padding-left: 1.2em; }
+.casa-empezar li + li { margin-top: 4px; }
+.casa-personas { grid-column: 1 / -1; }
+.casa-personas-titulo { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.casa-personas .casa-filas li { justify-content: start; }
+.casa-anotaciones { padding: 10px 12px; background: var(--suave); color: var(--acento); border-radius: var(--radio-hoja); }
+.casa-filas { list-style: none; margin: 0; padding: 0; }
+.casa-filas li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 6px 0; border-top: 1px solid var(--raya); }
+.casa-texto { min-width: 0; overflow-wrap: anywhere; }
+.casa-texto small { display: block; color: var(--gris); font-size: 13px; }
+.casa-texto.rojo small { color: var(--rojo); }
+.casa-anadir { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; margin-bottom: 8px; }
+.casa-anadir .campo { min-width: 0; }
+.casa-gasto { grid-template-columns: minmax(0, 1fr) minmax(0, 7em) auto; }
+.casa-confirmar { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--raya); }
+.casa-confirmar p { margin-bottom: 8px; }
+.casa-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+.casa-rapida .boton:not(.pri) { background: var(--suave); color: var(--acento); }
+@media (max-width: 700px) {
+  .casa-gasto { grid-template-columns: minmax(0, 1fr) minmax(0, 6em); }
+  .casa-gasto .boton { grid-column: 1 / -1; }
+}
+
+/* La lista del súper: tachar con transform y opacity, sin que el renglón salte. */
+.casa-super { grid-column: 1 / -1; }
+.super-grupo h3 { margin: 14px 0 2px; font-size: 13px; font-weight: 600; color: var(--gris); text-transform: uppercase; letter-spacing: .04em; }
+.super-grupo .casa-filas li, .super-comprados .casa-filas li { padding: 0; }
+.super-marca { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 6px 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.super-marca:disabled { cursor: default; opacity: 1; }
+.super-casilla { flex: none; width: 22px; height: 22px; border: 2px solid var(--acento); border-radius: 50%; position: relative; }
+.super-casilla::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--acento); transform: scale(0); transition: transform .16s ease-out; }
+.super-nombre { position: relative; display: inline-block; max-width: 100%; transition: opacity .2s ease-out; }
+.super-nombre::after { content: ""; position: absolute; left: 0; right: 0; top: 52%; height: 2px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .2s ease-out; }
+.super-fila.hecha .super-casilla::after { transform: scale(1); }
+.super-fila.hecha .super-nombre { opacity: .5; }
+.super-fila.hecha .super-nombre::after { transform: scaleX(1); }
+.super-fila.hecha small { opacity: .5; }
+.super-sugeridos { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.super-sugerido { min-height: 44px; }
+.super-comprados { margin-top: 12px; border-top: 1px solid var(--raya); }
+.super-comprados summary { display: flex; align-items: center; min-height: 44px; color: var(--gris); cursor: pointer; }
+.super-comprados .casa-acciones { margin-top: 8px; }
+.casa-gasto-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 8px; margin-bottom: 8px; }
+.casa-gasto-campos .campo { min-width: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .super-casilla::after, .super-nombre, .super-nombre::after { transition: none; }
+}
+
+/* Precio y lugar de cada renglón, y la despensa con − y +: zonas de 44 px. */
+.super-fila { flex-wrap: wrap; }
+.super-fila .super-marca { flex: 1 1 0; min-width: 0; }
+.super-extras { display: flex; gap: 6px; flex: none; }
+.super-extra { min-height: 44px; min-width: 44px; padding: 0 10px; font-size: 13px; background: var(--suave); color: var(--acento); }
+.super-precio { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; width: 100%; padding-bottom: 8px; }
+.super-total { margin: 0 0 8px; }
+.super-sugerido small { color: var(--gris); font-size: 12px; }
+.despensa-ajuste { display: flex; gap: 6px; flex: none; }
+.despensa-boton { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; font-size: 20px; line-height: 1; background: var(--suave); color: var(--acento); }
+.despensa-todo { margin-top: 12px; border-top: 1px solid var(--raya); }
+.despensa-todo summary { display: flex; align-items: center; min-height: 44px; color: var(--gris); cursor: pointer; }
+
+/* Fotos chicas: sin cuadro teñido; fondo claro propio para que las de fondo transparente se lean también en oscuro. */
+.miniatura { flex: none; width: 40px; height: 40px; object-fit: contain; border-radius: 10px; background: white; }
+.super-foto { flex: none; display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.super-foto:disabled { cursor: default; }
+.super-fotomenu { display: flex; gap: 8px; width: 100%; padding-bottom: 8px; }
+.super-creditos { margin: 12px 0 0; font-size: 12px; }
+.super-creditos a { color: inherit; text-decoration: underline; }
+.despensa-nombre { flex: 1 1 0; }
+.casa-filas li > .miniatura { margin-right: -4px; }
+.oculta { position: absolute; width: 0; height: 0; overflow: hidden; opacity: 0; pointer-events: none; }
+.miniatura-caja { flex: none; display: inline-flex; }
+.miniatura-caja.oculta { display: block; }
+
+/* Armar la casa: cada fila marcada abre sus opciones debajo. */
+.armar-fila { flex-wrap: wrap; }
+.armar-fila .super-marca { flex: 1 1 100%; }
+.armar-opciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px; width: 100%; padding: 0 0 10px 34px; }
+.casa-armar .casa-acciones { margin-top: 10px; }
+
+/* Pagos de la casa. */
+.pago-fila { flex-wrap: wrap; }
+.pago-form, .pago-nuevo { display: grid; gap: 8px; width: 100%; padding: 4px 0 10px; }
+.pago-form { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.pago-nuevo { border-top: 1px solid var(--raya); margin-top: 8px; padding-top: 10px; }
+
+/* Quién vive aquí: al final y compacto. */
+.casa-compacta { padding-block: 12px; }
+.casa-gente-titulo { margin: 0; font-size: 15px; }
+.casa-gente { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 0; padding: 0; }
+.casa-gente li { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.pago-fila .casa-texto { flex: 1 1 0; }
+.pago-fila > .boton { flex: none; }

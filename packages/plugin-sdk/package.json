@@ -1,0 +1,11 @@
+{
+  "name": "@nodo/plugin-sdk",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@nodo/core": "*",
+    "@nodo/db": "*",
+    "zod": "^4.0.0"
+  }
+}

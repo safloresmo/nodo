@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Nodo">
+  <!-- Icono de la app: fondo tinta, símbolo claro a la mitad del ancho del cuadro. Las esquinas las recorta cada sistema. -->
+  <rect width="512" height="512" fill="#161616"/>
+  <g transform="translate(51.2 51.2) scale(6.4) translate(-1.5 -2)" color="#F3F5F7">
+    <path d="M18 52V16M18 30a14 14 0 0 1 28 0v18" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
+    <circle cx="46" cy="49.5" r="7.5" fill="currentColor"/>
+  </g>
+</svg>

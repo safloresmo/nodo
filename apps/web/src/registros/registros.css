@@ -1,0 +1,63 @@
+/* La ficha de un registro. Lo común (dialog.ficha, .campo) está en ui/base.css y el aviso en ui/ui.css. */
+
+.ficha-registro { overflow-y: auto; }
+.ficha-registro .ficha-titulo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.ficha-registro .ficha-titulo span { color: var(--gris); font-size: 14px; font-weight: 400; }
+.campos-ficha { display: flex; flex-direction: column; gap: 14px; }
+.ficha-registro .opcional { color: var(--gris); font-size: 13px; font-weight: 400; font-style: normal; margin-left: 8px; }
+.ficha-registro .campo input:not([type="checkbox"]), .ficha-registro .campo select { font-size: 16px; }
+.ficha-registro .campo input[type="date"] { appearance: none; text-align: left; }
+.ficha-registro .campo input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+
+/* Lo demás del esquema, plegado: summary nativo (teclado y lector de pantalla ya lo anuncian) */
+.mas-detalles summary { display: flex; align-items: center; gap: 10px; min-height: 44px; width: fit-content; color: var(--acento); font-weight: 500; font-size: 14px; cursor: pointer; list-style: none; border-radius: var(--radio-control); }
+.mas-detalles summary::-webkit-details-marker { display: none; }
+.mas-detalles summary::before { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 0.2s var(--salida); }
+.mas-detalles[open] summary::before { transform: rotate(45deg); }
+.mas-detalles .campos-ficha { margin-top: 6px; }
+@media (prefers-reduced-motion: no-preference) {
+  .mas-detalles[open] .campos-ficha { animation: aparece-campos 0.2s var(--salida) both; }
+}
+@keyframes aparece-campos { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .mas-detalles summary::before { transition: none; }
+}
+.ficha-registro .campo small:empty { display: none; }
+.ficha-registro .campo small { min-height: 0; }
+.campo.casilla label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; font-weight: 500; font-size: 14px; }
+.campo.casilla input { width: 20px; height: 20px; min-height: 0; padding: 0; accent-color: var(--acento); }
+.campos-lectura { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+.campos-lectura dt { color: var(--gris); font-size: 13px; }
+.campos-lectura dd { margin: 2px 0 0; font-size: 15px; overflow-wrap: anywhere; }
+.aviso-forma { color: var(--rojo); font-weight: 500; font-size: 14px; margin-bottom: 4px; }
+.ficha-registro .acciones { align-items: center; }
+/* Archivar destruye: texto rojo a la izquierda, lejos de Cancelar y Guardar */
+.ficha-registro .acciones .archivar { margin-right: auto; background: none; color: var(--rojo); padding-inline: 4px; }
+.ficha-registro .acciones .archivar:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
+.ficha-registro .acciones .archivar:focus-visible { outline-color: var(--rojo); }
+.campo.con-error input, .campo.con-error select { border-width: 2px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .ficha-registro .boton:not(.archivar):hover:not(:disabled) { background: color-mix(in srgb, var(--acento) 16%, var(--suave)); }
+  .ficha-registro .boton.pri:hover:not(:disabled) { background: color-mix(in srgb, var(--tinta) 14%, var(--acento)); }
+}
+
+.historial { margin-top: 18px; border-top: 1px solid var(--raya); padding-top: 12px; font-size: 14px; }
+.historial summary { cursor: pointer; font-weight: 500; min-height: 32px; display: flex; align-items: center; }
+.historial ul { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 8px; }
+.historial li { display: flex; flex-direction: column; gap: 1px; }
+.historial li .gris { font-size: 13px; }
+
+/* En computadora la ficha es ancha, con los campos en dos columnas, y sus botones quedan a la vista aunque haya muchos campos */
+@media (min-width: 701px) {
+  dialog.ficha.ficha-registro { width: min(880px, calc(100vw - 48px)); padding-bottom: 0; }
+  .ficha-registro .campos-ficha { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 22px; align-items: start; }
+  .ficha-registro .acciones { position: sticky; bottom: 0; z-index: 1; margin: auto -22px 0; padding: 12px 22px; background: var(--hoja); border-top: 1px solid var(--raya); }
+  .ficha-registro form { flex: 1 0 auto; }
+}
+.foto-ficha { max-width: 360px; margin-bottom: 8px; }
+.campo-foto { display: flex; flex-direction: column; gap: 4px; }
+.foto-del-enlace { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.foto-del-enlace p { margin: 0; font-size: 13px; color: var(--gris); }
+.foto-del-enlace p:empty { display: none; }
+.foto-del-enlace p.error { color: var(--rojo); }

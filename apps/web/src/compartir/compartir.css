@@ -1,0 +1,40 @@
+/* Compartir un área, la bandeja de invitaciones y mover un área. Solo variables de @nodo/ui; los colores no se escriben aquí. */
+
+@media (min-width: 701px) {
+  dialog.ficha.compartir { width: min(640px, calc(100vw - 24px)); }
+}
+.panel-compartir { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.panel-compartir section { display: flex; flex-direction: column; gap: 10px; padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--raya); min-width: 0; }
+.panel-compartir section:first-child { padding-top: 0; margin-top: 0; border-top: 0; }
+.panel-compartir h3 { font-size: 15px; font-weight: 500; }
+.panel-compartir .filas { margin: 0; }
+.panel-compartir .enlace-nuevo { margin-top: 4px; }
+dialog.ficha.compartir .acciones { margin-top: 18px; }
+
+.fila-acceso { flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.fila-acceso .detalle { font-size: 13px; overflow-wrap: anywhere; }
+.fila-acceso .acciones-fila { flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+.nivel-select { min-width: 0; }
+.nivel-select select { width: auto; max-width: 100%; }
+
+.consecuencias { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--gris); font-size: 14px; }
+dialog.ficha .consecuencias { margin: 2px 0 4px; }
+
+/* la franja que avisa de invitaciones pendientes: sobre la mesa, teñida, nunca gris */
+.aviso-invitaciones { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 14px; margin: 0 4px 12px; padding: 12px 16px; border-radius: var(--radio-hoja); background: var(--suave); color: var(--acento); text-decoration: none; min-height: 44px; overflow-wrap: anywhere; }
+.aviso-invitaciones span { text-decoration: underline; text-underline-offset: 3px; }
+.aviso-invitaciones:active { transform: scale(0.99); }
+
+.bandeja { list-style: none; padding: 0; display: flex; flex-direction: column; gap: var(--hueco); max-width: 640px; }
+.invitacion-recibida { gap: 8px; }
+.invitacion-recibida h2 { font-size: 20px; font-weight: 500; letter-spacing: -0.01em; display: block; margin-bottom: 0; }
+.acciones-tarjeta { justify-content: flex-start; margin-top: 6px; }
+.invitacion-recibida .boton:not(.pri) { background: var(--suave); }
+
+@media (max-width: 700px) {
+  .fila-acceso .acciones-fila { justify-content: flex-start; }
+  .fila-acceso .nivel-select, .fila-acceso .nivel-select select { width: 100%; }
+}
+
+/* en un área compartida, la lista dice quién añadió cada cosa */
+.autor-fila { color: var(--gris); font-size: 13px; flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

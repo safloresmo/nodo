@@ -1,0 +1,58 @@
+/* Lo de hoy en deseados, con un toque: solo variables de @nodo/ui. */
+
+.des-rapido { display: grid; gap: 12px; margin-bottom: 12px; min-width: 0; }
+.des-bloque { min-width: 0; }
+.des-filas { list-style: none; margin: 0; padding: 0; }
+.des-grupo h3 { margin: 16px 0 4px; font-size: 14px; font-weight: 600; }
+
+/* lo de arriba, en tres segundos */
+.des-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px 12px; margin: 0 0 12px; }
+.des-resumen div { min-width: 0; padding: 8px 10px; border-radius: var(--radio-control); background: var(--suave); }
+.des-resumen dt { font-size: 12px; color: var(--gris); }
+.des-resumen dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+
+.des-fila { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--raya); }
+.des-cabeza { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 12px; align-items: start; }
+/* la foto: cuadrada, entera y sobre fondo claro, porque los productos traen su fondo blanco */
+.des-foto { display: block; width: 88px; height: 88px; }
+.des-foto .foto { height: 100%; background: var(--blanco); border: 1px solid var(--raya); }
+.des-foto .foto img { padding: 4px; box-sizing: border-box; }
+.des-sin-foto { display: grid; place-items: center; border: 1px dashed var(--borde); border-radius: var(--radio-control); background: transparent; color: var(--acento); font: inherit; font-size: 13px; font-weight: 500; text-align: center; padding: 4px; cursor: pointer; }
+span.des-sin-foto { color: var(--gris); cursor: default; }
+.des-texto { min-width: 0; overflow-wrap: anywhere; display: grid; gap: 2px; }
+.des-nombre { font-weight: 600; font-size: 15px; line-height: 1.3; }
+.des-precio { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.des-precio b { font-size: 17px; }
+.des-desc { color: var(--verde); font-weight: 700; font-size: 14px; }
+.des-tienda { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.des-texto .aviso-precio { color: var(--rojo); font-size: 13px; }
+.des-acciones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.des-fila .boton, .des-agrupar .boton { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.des-agrupar { display: flex; gap: 6px; flex-wrap: wrap; }
+.des-agrupar { margin: 4px 0 0; }
+.des-agrupar .boton[aria-pressed="true"] { background: var(--acento); color: var(--sobre-acento); }
+
+.des-anadir { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; margin-bottom: 8px; }
+.des-anadir .campo { min-width: 0; }
+.des-anadir > .boton { min-height: 44px; }
+.des-anadir .des-ancho { grid-column: 1 / -1; }
+.des-nota-enlace { margin: 0; font-size: 13px; color: var(--gris); }
+.des-nota-enlace:empty { display: none; }
+.des-nota-enlace.des-error { color: var(--rojo); }
+.des-mas summary { min-height: 44px; display: flex; align-items: center; color: var(--acento); font-weight: 500; cursor: pointer; }
+.des-mas-campos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: end; }
+.des-mas-campos .campo { min-width: 0; }
+.des-editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: end; }
+.des-editor .campo { min-width: 0; }
+.des-editor .des-acciones, .des-editor > .campo:only-child { grid-column: 1 / -1; }
+.des-oferta { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--raya); display: grid; gap: 8px; }
+.des-foto a { display: block; height: 100%; }
+.des-info { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.des-ver { display: inline-flex; align-items: center; min-height: 44px; color: var(--acento); font-size: 14px; font-weight: 500; text-decoration: underline; }
+.des-prio { min-height: 44px; padding: 0 28px 0 12px; border: 0; border-radius: var(--radio-control); background-color: var(--suave); color: var(--acento); font: inherit; font-size: 16px; font-weight: 500; }
+
+/* en una hoja ancha, la prioridad y los botones van a la derecha de cada deseo, no debajo */
+@media (min-width: 900px) {
+  .des-fila { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 16px; }
+  .des-fila > :not(.des-cabeza, .des-info, .des-acciones) { grid-column: 1 / -1; }
+}

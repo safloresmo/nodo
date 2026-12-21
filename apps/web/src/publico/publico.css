@@ -1,0 +1,15 @@
+/* Las páginas sin sesión que no son de acceso: un enlace público a un tablero y el aviso de privacidad. */
+
+.cab-publico { padding: 2px 4px 12px; display: flex; flex-direction: column; gap: 2px; }
+.rejilla-publica { align-content: start; }
+.pie-publico { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: space-between; padding: 22px 4px 6px; color: var(--gris); font-size: 13px; }
+.pie-publico a { color: var(--tinta); text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 44px; }
+
+.texto-largo { max-width: 72ch; margin: 0 auto; padding: 12px 0 32px; display: flex; flex-direction: column; gap: 14px; line-height: 1.55; }
+.texto-largo h2 { font-size: 18px; font-weight: 600; margin-top: 14px; }
+.texto-largo ul { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.texto-largo a { color: var(--tinta); text-underline-offset: 3px; }
+.texto-largo .nota { background: var(--hoja); border-radius: var(--radio-hoja); padding: 14px 18px; }
+.texto-largo table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.texto-largo th, .texto-largo td { text-align: left; vertical-align: top; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--raya); }
+.texto-largo .tabla-desplazable { overflow-x: auto; }

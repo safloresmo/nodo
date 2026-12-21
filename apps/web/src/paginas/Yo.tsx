@@ -1,0 +1,161 @@
+import { useState } from "react";
+import { Link, useLocation } from "wouter";
+import { Atras } from "../ui/Atras.tsx";
+import { useSesion, useYo } from "../sesion/SesionProvider.tsx";
+import { Avisos } from "../avisos/Avisos.tsx";
+import { ErrorDeAccion } from "../lib/api.ts";
+import { MisDatos } from "../cuenta/MisDatos.tsx";
+import { Seguridad } from "../cuenta/Seguridad.tsx";
+import { RecetasReportadas } from "../recetario/Reportadas.tsx";
+import { PanelDeUso } from "../cuenta/PanelDeUso.tsx";
+import { SoporteDeOperador } from "../cuenta/SoporteDeOperador.tsx";
+import { useComparte } from "../compartir/comparte.ts";
+import { SolicitudesDeAcceso } from "./SolicitudesDeAcceso.tsx";
+import { InvitarANodo } from "./InvitarANodo.tsx";
+import { useAviso } from "../ui/Aviso.tsx";
+import { NovedadesDialogo } from "../NovedadesDialogo.tsx";
+import { useSinConexion } from "../sinconexion/motor.ts";
+import { SoporteDeDueno } from "../cuenta/SoporteDeDueno.tsx";
+import { ZonaHoraria } from "../cuenta/PerfilEditable.tsx";
+import { FotoDePerfil } from "../cuenta/FotoDePerfil.tsx";
+import "../cuenta/cuenta.css";
+import "./paginas.css";
+
+type Seccion = "perfil" | "seguridad" | "datos" | "operador";
+const SECCIONES: { clave: Seccion; texto: string; ruta: string }[] = [
+  { clave: "perfil", texto: "Perfil", ruta: "/yo" },
+  { clave: "seguridad", texto: "Seguridad", ruta: "/yo/seguridad" },
+  { clave: "datos", texto: "Mis datos", ruta: "/yo/datos" },
+  { clave: "operador", texto: "Administrar", ruta: "/yo/operador" },
+];
+
+function TemaDeLaApp() {
+  const [tema, setTema] = useState(document.documentElement.dataset.tema === "oscuro" ? "oscuro" : "claro");
+  const poner = (t: string) => {
+    document.documentElement.dataset.tema = t;
+    try {
+      localStorage.setItem("tema", t);
+    } catch {
+      // sin almacenamiento, el tema solo dura esta visita
+    }
+    setTema(t);
+  };
+  return (
+    <div className="fila">
+      <span className="crece gris">Tema</span>
+      <button type="button" className={tema === "claro" ? "boton pri" : "boton"} aria-pressed={tema === "claro"} onClick={() => poner("claro")}>Claro</button>
+      <button type="button" className={tema === "oscuro" ? "boton pri" : "boton"} aria-pressed={tema === "oscuro"} onClick={() => poner("oscuro")}>Oscuro</button>
+    </div>
+  );
+}
+
+function Perfil() {
+  const { cerrarSesion } = useSesion();
+  const yo = useYo();
+  const [, ir] = useLocation();
+  const avisar = useAviso();
+  const comparte = useComparte();
+  const { versionNueva } = useSinConexion();
+  const [novedades, setNovedades] = useState(false);
+  return (
+    <div className="dos-columnas">
+      <div className="columna">
+        <section className="hoja">
+          <h2>Tu cuenta</h2>
+          <FotoDePerfil />
+          {yo.nombre !== yo.nombre_de_usuario && (
+            <div className="fila">
+              <span className="crece gris">Usuario</span>
+              <span>{yo.nombre_de_usuario}</span>
+            </div>
+          )}
+          <ZonaHoraria />
+          <TemaDeLaApp />
+          <div className="pie-hoja">
+            <button type="button" className="boton" onClick={() => setNovedades(true)} aria-haspopup="dialog">
+              Qué hay de nuevo
+            </button>
+            {novedades && <NovedadesDialogo abierto deLaNueva={versionNueva} onCerrar={() => setNovedades(false)} />}
+            <button
+              type="button"
+              className="boton"
+              onClick={async () => {
+                try {
+                  await cerrarSesion();
+                  ir("/entrar");
+                } catch (e) {
+                  // con envíos pendientes se abre la hoja «Por enviar» en lugar de un mensaje
+                  if (!(e instanceof ErrorDeAccion && e.codigo === "pendientes")) avisar(e instanceof Error ? e.message : "No se pudo cerrar la sesión.");
+                }
+              }}
+            >
+              Cerrar sesión
+            </button>
+          </div>
+        </section>
+        {comparte ? (
+          <section className="hoja">
+            <h2>Espacios</h2>
+            <p className="gris">Comparte áreas con otras personas, o revisa a qué espacios perteneces.</p>
+            <div className="pie-hoja">
+              <Link href="/espacios" className="boton enlace-boton">
+                Mis espacios
+              </Link>
+            </div>
+          </section>
+        ) : (
+          <Link href="/espacios" className="gris enlace-texto">
+            Compartir con alguien
+          </Link>
+        )}
+      </div>
+      <div className="columna">
+        <Avisos />
+        <section className="hoja">
+          <h2>Avanzado</h2>
+          <Link href="/integraciones" className="renglon-enlace">
+            <span>
+              Integraciones
+              <small className="gris">Llaves y enlaces para conectar otras apps y scripts</small>
+            </span>
+            <span aria-hidden="true">›</span>
+          </Link>
+          <SoporteDeDueno />
+        </section>
+      </div>
+    </div>
+  );
+}
+
+export function Yo({ seccion }: { seccion?: string }) {
+  const yo = useYo();
+  const visibles = SECCIONES.filter((s) => s.clave !== "operador" || yo.operador);
+  const actual = visibles.find((s) => s.clave === seccion)?.clave ?? "perfil";
+  return (
+    <div className="pagina">
+      {actual !== "perfil" && <Atras a="/yo" nombre="Yo" />}
+      <h1 className="titulo-pagina">Yo</h1>
+      <nav className="secciones-yo" aria-label="Secciones de tu cuenta">
+        {visibles.map((s) => (
+          <Link key={s.clave} href={s.ruta} aria-current={s.clave === actual ? "page" : undefined}>
+            {s.texto}
+          </Link>
+        ))}
+      </nav>
+      {actual === "perfil" && <Perfil />}
+      {actual === "seguridad" && <Seguridad />}
+      {actual === "datos" && <MisDatos />}
+      {actual === "operador" && (
+        <>
+          <SolicitudesDeAcceso />
+          <PanelDeUso />
+          <div className="dos-columnas">
+            <InvitarANodo />
+            <SoporteDeOperador />
+            <RecetasReportadas />
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

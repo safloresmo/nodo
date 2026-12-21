@@ -1,0 +1,12 @@
+.pagina-acceso { max-width: 440px; margin: 0 auto; padding: 32px 0 48px; display: flex; flex-direction: column; gap: 22px; }
+.pagina-acceso .logo-vivo { width: 72px; height: 72px; margin-inline-start: -10px; }
+.pagina-acceso .hoja { gap: 0; padding: 24px; }
+.pagina-acceso .formulario { gap: 16px; }
+.pagina-acceso .boton { width: 100%; min-height: 44px; }
+.pagina-acceso .alterno { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--raya); }
+.pagina-acceso .pie a { color: var(--tinta); text-underline-offset: 3px; }
+.pagina-acceso .intro { color: var(--gris); max-width: 40ch; }
+@media (max-width: 700px) {
+  .pagina-acceso { padding-top: 16px; }
+}
+.enlace-boton { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }

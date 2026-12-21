@@ -1,0 +1,349 @@
+import { type ReactNode, Suspense, lazy } from "react";
+import { Redirect, Route, Switch, useRoute, useSearch } from "wouter";
+import { GuardiaDeBorrado } from "./cuenta/EnBorrado.tsx";
+import { FranjaDeSoporte } from "./cuenta/FranjaDeSoporte.tsx";
+import { LogoVivo } from "./marco/LogoVivo.tsx";
+import { Marco, MarcoPublico } from "./marco/Marco.tsx";
+import { Inicio } from "./paginas/Inicio.tsx";
+import { rutaSegura } from "./sesion/ruta.ts";
+import { SesionProvider, useSesion } from "./sesion/SesionProvider.tsx";
+import { useOculto } from "./lib/useOculto.ts";
+import { AvisoProvider } from "./ui/Aviso.tsx";
+import { Cargando, ErrorCarga, EsperaDeTope } from "./ui/Estados.tsx";
+import { esTopeDeMinuto } from "./lib/reintento.ts";
+
+/** Cada pantalla se baja al visitarla: el guion inicial lleva solo el marco y el inicio. */
+const PaginaInvitaciones = lazy(() => import("./compartir/Bandeja.tsx").then((m) => ({ default: m.PaginaInvitaciones })));
+const Actividad = lazy(() => import("./integraciones/Actividad.tsx").then((m) => ({ default: m.Actividad })));
+const Autorizar = lazy(() => import("./integraciones/Autorizar.tsx").then((m) => ({ default: m.Autorizar })));
+const Integraciones = lazy(() => import("./integraciones/Integraciones.tsx").then((m) => ({ default: m.Integraciones })));
+const PaginaGrupo = lazy(() => import("./integraciones/Integraciones.tsx").then((m) => ({ default: m.PaginaGrupo })));
+const PaginaAsistente = lazy(() => import("./integraciones/Conectar.tsx").then((m) => ({ default: m.PaginaAsistente })));
+const PaginaHerramienta = lazy(() => import("./integraciones/Conectar.tsx").then((m) => ({ default: m.PaginaHerramienta })));
+const PaginaMuse = lazy(() => import("./integraciones/Muse.tsx").then((m) => ({ default: m.PaginaMuse })));
+const PaginaWidgets = lazy(() => import("./integraciones/Widgets.tsx").then((m) => ({ default: m.PaginaWidgets })));
+const PaginaEnlaces = lazy(() => import("./integraciones/EnlacesPublicos.tsx").then((m) => ({ default: m.PaginaEnlaces })));
+const PaginaWebhooks = lazy(() => import("./integraciones/Webhooks.tsx").then((m) => ({ default: m.PaginaWebhooks })));
+const PaginaExtensiones = lazy(() => import("./extensiones/Extensiones.tsx").then((m) => ({ default: m.PaginaExtensiones })));
+const PaginaServicios = lazy(() => import("./integraciones/Biblioteca.tsx").then((m) => ({ default: m.PaginaServicios })));
+const PaginaApi = lazy(() => import("./integraciones/Api.tsx").then((m) => ({ default: m.PaginaApi })));
+const PaginaLlaves = lazy(() => import("./integraciones/Llaves.tsx").then((m) => ({ default: m.PaginaLlaves })));
+const Colecciones = lazy(() => import("./editor/Colecciones.tsx").then((m) => ({ default: m.Colecciones })));
+const PaginaDeFinanzas = lazy(() => import("./finanzas/PaginaDeFinanzas.tsx").then((m) => ({ default: m.PaginaDeFinanzas })));
+const VenceDeArea = lazy(() => import("./finanzas/VenceDeArea.tsx").then((m) => ({ default: m.VenceDeArea })));
+const PaginaDeRecetario = lazy(() => import("./recetario/PaginaDeRecetario.tsx").then((m) => ({ default: m.PaginaDeRecetario })));
+const PaginaDeSalud = lazy(() => import("./salud/PaginaDeSalud.tsx").then((m) => ({ default: m.PaginaDeSalud })));
+const RaizDeArea = lazy(() => import("./salud/PaginaDeSalud.tsx").then((m) => ({ default: m.RaizDeArea })));
+const Notas = lazy(() => import("./notas/Notas.tsx").then((m) => ({ default: m.Notas })));
+const Espacio = lazy(() => import("./paginas/Espacio.tsx").then((m) => ({ default: m.Espacio })));
+const Espacios = lazy(() => import("./paginas/Espacios.tsx").then((m) => ({ default: m.Espacios })));
+const Recibir = lazy(() => import("./recibir/Recibir.tsx").then((m) => ({ default: m.Recibir })));
+const Yo = lazy(() => import("./paginas/Yo.tsx").then((m) => ({ default: m.Yo })));
+const Entrar = lazy(() => import("./sesion/Entrar.tsx").then((m) => ({ default: m.Entrar })));
+const SolicitarAcceso = lazy(() => import("./sesion/SolicitarAcceso.tsx").then((m) => ({ default: m.SolicitarAcceso })));
+const Invitacion = lazy(() => import("./sesion/Invitacion.tsx").then((m) => ({ default: m.Invitacion })));
+const Registro = lazy(() => import("./sesion/Registro.tsx").then((m) => ({ default: m.Registro })));
+const EnlacePublico = lazy(() => import("./publico/EnlacePublico.tsx").then((m) => ({ default: m.EnlacePublico })));
+const Privacidad = lazy(() => import("./publico/Privacidad.tsx").then((m) => ({ default: m.Privacidad })));
+const PaginaDeArea = lazy(() => import("./tablero/PaginaDeArea.tsx").then((m) => ({ default: m.PaginaDeArea })));
+const VisorDeSoporte = lazy(() => import("./cuenta/VisorDeSoporte.tsx").then((m) => ({ default: m.VisorDeSoporte })));
+
+/** Sigue al dibujo de index.html, ya trazado: al montar React no vuelve a empezar. */
+function Arranque() {
+  return (
+    <div className="arranque sigue">
+      <LogoVivo espera />
+      <span className="oculto-a-la-vista" role="status">Cargando tu sesión…</span>
+    </div>
+  );
+}
+
+/** Rutas con sesión: sin ella llevan a /entrar y, al entrar, de vuelta a donde se iba. */
+function Privada({ children }: { children: ReactNode }) {
+  const { sesion, recargar, reintentarAhora } = useSesion();
+  if (sesion.estado === "cargando") return <Arranque />;
+  if (sesion.estado === "esperando")
+    return (
+      <MarcoPublico>
+        <EsperaDeTope segundos={sesion.segundos} ahora={reintentarAhora} />
+      </MarcoPublico>
+    );
+  if (sesion.estado === "error")
+    return (
+      <MarcoPublico>
+        <ErrorCarga que="tu sesión" error={sesion.error} reintentar={() => void recargar()} />
+      </MarcoPublico>
+    );
+  if (sesion.estado === "fuera") return <Redirect to={`/entrar?volver=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+  return (
+    <Marco>
+      <Suspense fallback={<Cargando que="la pantalla" />}>{children}</Suspense>
+    </Marco>
+  );
+}
+
+/** Entrar con sesión abierta no tiene sentido: lleva a donde se iba (`?volver=`) o al inicio. */
+function Publica({ children }: { children: ReactNode }) {
+  const { sesion, recargar, reintentarAhora } = useSesion();
+  const volver = new URLSearchParams(useSearch()).get("volver");
+  if (sesion.estado === "dentro") return <Redirect to={rutaSegura(volver)} replace />;
+  if (sesion.estado === "esperando")
+    return (
+      <MarcoPublico>
+        <EsperaDeTope segundos={sesion.segundos} ahora={reintentarAhora} />
+      </MarcoPublico>
+    );
+  if (sesion.estado === "error" && esTopeDeMinuto(sesion.error.message))
+    return (
+      <MarcoPublico>
+        <ErrorCarga que="tu sesión" error={sesion.error} reintentar={() => void recargar()} />
+      </MarcoPublico>
+    );
+  return (
+    <MarcoPublico>
+      <Suspense fallback={<Cargando que="la pantalla" />}>{children}</Suspense>
+    </MarcoPublico>
+  );
+}
+
+function Rutas() {
+  return (
+    <Suspense fallback={<Cargando que="la pantalla" />}>
+    <Switch>
+      <Route path="/entrar">
+        <Publica>
+          <Entrar />
+        </Publica>
+      </Route>
+      <Route path="/registro">
+        <MarcoPublico>
+          <Registro />
+        </MarcoPublico>
+      </Route>
+      <Route path="/solicitar-acceso">
+        <MarcoPublico>
+          <SolicitarAcceso />
+        </MarcoPublico>
+      </Route>
+      <Route path="/privacidad">
+        <MarcoPublico>
+          <Privacidad />
+        </MarcoPublico>
+      </Route>
+      <Route path="/invitacion/:token">
+        {({ token }) => (
+          <MarcoPublico>
+            <Invitacion token={token} />
+          </MarcoPublico>
+        )}
+      </Route>
+      <Route path="/a/:area/colecciones">
+        {({ area }) => (
+          <Privada>
+            <Colecciones areaId={area} />
+          </Privada>
+        )}
+      </Route>
+      <Route path="/a/:area/vence">
+        {({ area }) => (
+          <Privada>
+            <VenceDeArea areaId={area} />
+          </Privada>
+        )}
+      </Route>
+      <Route path="/a/:area/finanzas/:pagina">
+        {({ area, pagina }) => (
+          <Privada>
+            <PaginaDeFinanzas areaId={area} pagina={pagina} />
+          </Privada>
+        )}
+      </Route>
+      <Route path="/a/:area/salud/:pagina">
+        {({ area, pagina }) => (
+          <Privada>
+            <PaginaDeSalud areaId={area} pagina={pagina} />
+          </Privada>
+        )}
+      </Route>
+      <Route path="/a/:area/recetario/*?">
+        {(p) => (
+          <Privada>
+            <PaginaDeRecetario areaId={p.area!} resto={p["*"] ?? ""} />
+          </Privada>
+        )}
+      </Route>
+      <Route path="/a/:area/notas">
+        {({ area }) => (
+          <Privada>
+            <Notas areaId={area} />
+          </Privada>
+        )}
+      </Route>
+      <Route path="/a/:area/:tablero">
+        {({ area, tablero }) => (
+          <Privada>
+            <PaginaDeArea areaId={area} tableroId={tablero} />
+          </Privada>
+        )}
+      </Route>
+      <Route path="/a/:area">
+        {({ area }) => (
+          <Privada>
+            <RaizDeArea areaId={area} />
+          </Privada>
+        )}
+      </Route>
+      <Route path="/invitaciones">
+        <Privada>
+          <PaginaInvitaciones />
+        </Privada>
+      </Route>
+      <Route path="/espacios/:espacio">
+        {({ espacio }) => (
+          <Privada>
+            <Espacio id={espacio} />
+          </Privada>
+        )}
+      </Route>
+      <Route path="/espacios">
+        <Privada>
+          <Espacios />
+        </Privada>
+      </Route>
+      <Route path="/integraciones/autorizar">
+        <Privada>
+          <Autorizar />
+        </Privada>
+      </Route>
+      <Route path="/integraciones/asistentes">
+        <Privada>
+          <PaginaGrupo grupo="asistentes" />
+        </Privada>
+      </Route>
+      <Route path="/integraciones/programacion">
+        <Privada>
+          <PaginaGrupo grupo="programacion" />
+        </Privada>
+      </Route>
+      <Route path="/integraciones/aplicaciones">
+        <Privada>
+          <PaginaGrupo grupo="aplicaciones" />
+        </Privada>
+      </Route>
+      <Route path="/integraciones/asistentes/muse">
+        <Privada>
+          <PaginaMuse />
+        </Privada>
+      </Route>
+      <Route path="/integraciones/asistentes/:id">
+        {({ id }) => (
+          <Privada>
+            <PaginaAsistente id={id} />
+          </Privada>
+        )}
+      </Route>
+      <Route path="/integraciones/programacion/:id">
+        {({ id }) => (
+          <Privada>
+            <PaginaHerramienta id={id} />
+          </Privada>
+        )}
+      </Route>
+      <Route path="/integraciones/widgets">
+        <Privada>
+          <PaginaWidgets />
+        </Privada>
+      </Route>
+      <Route path="/integraciones/enlaces">
+        <Privada>
+          <PaginaEnlaces />
+        </Privada>
+      </Route>
+      <Route path="/integraciones/webhooks">
+        <Privada>
+          <PaginaWebhooks />
+        </Privada>
+      </Route>
+      <Route path="/integraciones/extensiones">
+        <Privada>
+          <PaginaExtensiones />
+        </Privada>
+      </Route>
+      <Route path="/integraciones/servicios">
+        <Privada>
+          <PaginaServicios />
+        </Privada>
+      </Route>
+      <Route path="/integraciones/api">
+        <Privada>
+          <PaginaApi />
+        </Privada>
+      </Route>
+      <Route path="/integraciones/llaves">
+        <Privada>
+          <PaginaLlaves />
+        </Privada>
+      </Route>
+      <Route path="/integraciones/llaves/:llave">
+        {({ llave }) => (
+          <Privada>
+            <Actividad llave={llave} />
+          </Privada>
+        )}
+      </Route>
+      <Route path="/integraciones">
+        <Privada>
+          <Integraciones />
+        </Privada>
+      </Route>
+      <Route path="/compartir">
+        <Privada>
+          <Recibir />
+        </Privada>
+      </Route>
+      <Route path="/yo/:seccion?">
+        {({ seccion }) => (
+          <Privada>
+            <Yo seccion={seccion} />
+          </Privada>
+        )}
+      </Route>
+      <Route path="/soporte">
+        <Privada>
+          <VisorDeSoporte />
+        </Privada>
+      </Route>
+      <Route path="/">
+        <Privada>
+          <Inicio />
+        </Privada>
+      </Route>
+      <Route>
+        <Redirect to="/" replace />
+      </Route>
+    </Switch>
+    </Suspense>
+  );
+}
+
+export function App() {
+  // un enlace público se abre sin sesión: ni se pregunta por ella ni se pone ninguna cookie
+  const [esEnlace, enlace] = useRoute("/e/:token");
+  // antes del return: si no, al tapar no se vuelven a pintar las cifras
+  useOculto();
+  if (esEnlace && enlace) return (
+      <Suspense fallback={<Cargando que="el enlace" />}>
+        <EnlacePublico token={enlace.token} />
+      </Suspense>
+    );
+  return (
+    <SesionProvider>
+      <AvisoProvider>
+        <FranjaDeSoporte />
+        <GuardiaDeBorrado>
+          <Rutas />
+        </GuardiaDeBorrado>
+      </AvisoProvider>
+    </SesionProvider>
+  );
+}

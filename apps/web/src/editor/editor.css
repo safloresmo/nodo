@@ -1,0 +1,119 @@
+/* Editores de colecciones y de tablero. Solo variables de @nodo/ui; los colores no se escriben aquí. */
+
+.pagina-editor { display: flex; flex-direction: column; gap: 16px; padding: 2px 4px 28px; }
+.pagina-editor .cab-area { padding: 0 0 4px; }
+.pagina-editor .migas a { color: var(--gris); text-underline-offset: 3px; }
+/* sobre la mesa el secundario toma la hoja: --suave sin módulo es del mismo color que la mesa */
+.pagina-editor .boton:not(.pri), .barra-tablero .boton:not(.pri) { background: var(--hoja); }
+.pagina-editor .hoja .boton:not(.pri), .barra-bloque .boton:not(.pri), dialog.ficha .boton:not(.pri) { background: var(--suave); }
+
+.lista-colecciones { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--hueco); }
+.fila-coleccion { flex-direction: row; align-items: center; gap: 14px; }
+.fila-coleccion h2 { font-size: 18px; font-weight: 500; }
+.crece { flex: 1; min-width: 0; }
+.vacio-editor { max-width: 52ch; gap: 6px; }
+.vacio-editor .vacio-titulo { color: var(--tinta); font-size: 18px; font-weight: 500; }
+
+.siguiente-paso { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 14px 24px; }
+.siguiente-paso .vacio-titulo { color: var(--tinta); font-size: 18px; font-weight: 500; }
+.siguiente-paso .boton { white-space: normal; text-align: left; line-height: 1.25; }
+
+.editor-coleccion { display: flex; flex-direction: column; gap: 14px; max-width: 780px; }
+.editor-nombre { gap: 10px; }
+.pagina-editor section { display: flex; flex-direction: column; gap: 8px; }
+.subtitulo { font-size: 16px; font-weight: 500; }
+.clave { color: var(--gris); font-size: 13px; }
+.clave code { font: inherit; font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; color: var(--gris); }
+.campos-editor, .campos-retirados { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.campo-editor { gap: 12px; }
+.campo-editor-fila { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; align-items: start; }
+.orden-campo { display: flex; gap: 6px; flex-wrap: wrap; }
+.orden-campo .boton:first-child { cursor: grab; }
+.campo-editor.arrastrado { opacity: 0.5; }
+.solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.campo-editor-pie { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.casillas { display: flex; gap: 6px 20px; flex-wrap: wrap; }
+.casilla { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; }
+.casilla input { width: 18px; height: 18px; accent-color: var(--acento); flex: none; }
+.campos-retirados li { flex-direction: row; align-items: center; gap: 12px; padding-block: 12px; }
+.acciones-editor { display: flex; gap: 8px; justify-content: flex-end; padding-top: 4px; }
+
+/* edición del tablero */
+.barra-tablero { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 4px 12px; }
+.barra-tablero .listo { margin-left: auto; }
+.rejilla-edicion { align-items: stretch; }
+.bloque-edicion { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.barra-bloque { background: var(--hoja); border-radius: var(--radio-control); padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+.barra-bloque-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.barra-nombre { font-weight: 500; flex: 1 1 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 4px; }
+.ancho-selector { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+.ancho-selector select { background: var(--hoja); border: 1px solid var(--borde); border-radius: var(--radio-control); padding: 6px 8px; min-height: 36px; }
+.atajos-ancho button { min-height: 32px; }
+.atajos-ancho button:disabled { opacity: 0.55; cursor: default; }
+.vista-bloque { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.vista-bloque > .hoja { flex: 1; outline: 1px dashed var(--borde); outline-offset: 3px; }
+
+/* diálogos de edición */
+dialog.ficha:has(.form-bloque), dialog.ficha:has(.paso-tipo), dialog.ficha:has(.orden-movil) { width: min(660px, calc(100vw - 24px)); overflow-y: auto; }
+.form-bloque, .paso-tipo { display: flex; flex-direction: column; gap: 14px; }
+.tipos-bloque { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tipos-bloque button { width: 100%; height: 100%; text-align: left; display: flex; flex-direction: column; gap: 3px; background: var(--hoja); border: 1px solid var(--borde); border-radius: var(--radio-control); padding: 12px 14px; min-height: 40px; cursor: pointer; transition: transform 0.12s var(--salida); }
+.tipos-bloque button:active { transform: scale(0.98); }
+.tipos-bloque strong { font-weight: 500; }
+.tipos-bloque span { color: var(--gris); font-size: 13px; }
+.grupo { border: 1px solid var(--raya); border-radius: var(--radio-control); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.grupo legend { font-size: 14px; font-weight: 500; padding: 0 4px; }
+.orden-columna { margin-left: auto; font-size: 13px; }
+.dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.condicion { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: start; padding-top: 10px; border-top: 1px solid var(--raya); }
+.condicion > .boton { grid-column: 1 / -1; justify-self: start; }
+.condicion-valor { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cifra-de-tira .boton { align-self: flex-start; }
+.orden-movil { list-style: none; padding: 0; margin: 8px 0 14px; counter-reset: lugar; }
+.orden-movil li { counter-increment: lugar; display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--raya); }
+.orden-movil li::before { content: counter(lugar); color: var(--gris); width: 22px; font-variant-numeric: tabular-nums; }
+
+/* menú «Área» */
+.menu-area { position: relative; }
+.menu-area summary { list-style: none; display: inline-flex; align-items: center; }
+.menu-area .puntos { justify-content: center; width: 40px; height: 40px; border-radius: var(--radio-control); font-size: 26px; line-height: 1; cursor: pointer; color: var(--tinta); user-select: none; -webkit-user-select: none; }
+.menu-area .puntos:focus-visible { outline: 2px solid var(--tinta); }
+.menu-area-lista a { display: flex; align-items: center; text-decoration: none; background: none; border: 0; text-align: left; padding: 10px 12px; min-height: 40px; border-radius: 7px; cursor: pointer; color: var(--tinta); }
+.menu-area-lista hr { border: 0; border-top: 1px solid var(--raya); margin: 4px 0; }
+.menu-area summary::-webkit-details-marker { display: none; }
+.menu-area-lista { position: absolute; top: calc(100% + 6px); right: 0; z-index: 10; width: max-content; max-width: min(280px, calc(100vw - 24px)); background: var(--hoja); border: 1px solid var(--borde); border-radius: var(--radio-control); padding: 6px; min-width: 180px; display: flex; flex-direction: column; }
+.menu-area-lista button.peligro { color: color-mix(in srgb, var(--rojo) 80%, var(--tinta)); }
+.menu-area-lista button { background: none; border: 0; text-align: left; padding: 10px 12px; min-height: 40px; border-radius: 7px; cursor: pointer; width: 100%; }
+.menu-area[open] .menu-area-lista { animation: aparece-menu 0.18s var(--salida); }
+/* en el teléfono el menú es una hoja inferior: la lista ocupa su ancho, sin flotar */
+dialog.hoja-menu .menu-area-lista { position: static; width: auto; max-width: none; border: 0; padding: 0; animation: none; }
+@keyframes aparece-menu { from { opacity: 0; transform: translateY(-4px); } }
+@media (hover: hover) and (pointer: fine) {
+  .menu-area-lista button:hover, .menu-area-lista a:hover, .tipos-bloque button:hover { background: var(--mesa); }
+  .menu-area .puntos:hover { background: var(--hoja); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-area[open] .menu-area-lista, .tipos-bloque button { animation: none; transition: none; }
+}
+
+@media (max-width: 700px) {
+  .pagina-editor { padding-inline: 0; }
+  .campo-editor-fila, .dos, .tipos-bloque { grid-template-columns: minmax(0, 1fr); }
+  .casilla { min-height: 40px; }
+  .orden-campo .boton { min-height: 44px; }
+  .barra-tablero .boton { flex: 1 1 auto; }
+  /* con una sola columna el ancho no cambia nada: solo se ofrece el orden */
+  .barra-bloque-fila + .barra-bloque-fila { display: none; }
+  .barra-bloque-fila .boton { flex: 1 1 auto; }
+  /* el menú se alinea al ancho de la fila de acciones, no al botón: así nunca sale de la pantalla */
+  .menu-area { position: static; }
+  .menu-area-lista { left: auto; right: 0; }
+  .menu-area .puntos { width: 44px; height: 44px; }
+  dialog.ficha:has(.form-bloque), dialog.ficha:has(.paso-tipo), dialog.ficha:has(.orden-movil) { width: 100vw; max-width: 100vw; }
+  .acciones-editor .boton { flex: 1; }
+}
+
+@media (pointer: coarse) {
+  .menu-area .puntos { width: 44px; height: 44px; }
+  .menu-area-lista a, .menu-area-lista button { min-height: 44px; }
+}

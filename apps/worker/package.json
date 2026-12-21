@@ -1,0 +1,17 @@
+{
+  "name": "@nodo/worker",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./test/leer-zip.ts"
+  },
+  "scripts": {
+    "vapid": "node vapid.ts"
+  },
+  "dependencies": {
+    "@nodo/core": "*",
+    "@nodo/db": "*",
+    "@nodo/plugin-sdk": "*"
+  }
+}

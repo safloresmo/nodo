@@ -1,0 +1,12 @@
+Iconos de marcas de una sola tinta, tomados sin cambios de Simple Icons 16.41.0
+(https://github.com/simple-icons/simple-icons, paquete npm "simple-icons").
+
+Licencia de los iconos: CC0 1.0 Universal (dominio público), sin obligación de atribuir.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Las marcas y logotipos que representan pertenecen a sus dueños. Se usan solo para reconocer
+una cuenta, tarjeta o suscripción dentro de Nodo, no para sugerir respaldo de ninguna marca.
+
+Para añadir uno: descargar icons/<id>.svg de esa versión, comprobar en data/simple-icons.json que no traiga un
+campo "license" distinto de CC0, guardarlo aquí con el id de la marca y poner su color en
+packages/core/src/marcas-datos.ts.

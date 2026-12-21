@@ -1,0 +1,14 @@
+.guia-clientes { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
+.guia-clientes h3 { font-size: 16px; font-weight: 500; }
+.cliente-guia { border: 1px solid var(--raya); border-radius: var(--radio-control); padding: 0 12px; }
+.cliente-guia[open] { padding-bottom: 12px; }
+.cliente-guia summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-height: 44px; padding: 10px 0; cursor: pointer; }
+.cliente-nombre { font-weight: 500; }
+.cliente-vias { font-size: 13px; color: var(--gris); }
+.cliente-datos { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 14px; margin-bottom: 8px; }
+.cliente-datos dt { color: var(--gris); }
+.cliente-datos dd { min-width: 0; overflow-wrap: anywhere; }
+.cliente-metodo h4 { font-size: 14px; font-weight: 500; margin: 10px 0 6px; }
+.cliente-metodo .pasos { margin-bottom: 8px; overflow-wrap: anywhere; }
+.cliente-fuente a { color: var(--acento); }
+@media (max-width: 480px) { .cliente-datos { grid-template-columns: minmax(0, 1fr); } }

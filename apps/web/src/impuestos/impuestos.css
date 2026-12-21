@@ -1,0 +1,49 @@
+/* Impuestos: la captura de una deducción y el estimado con su desglose; solo variables de @nodo/ui. */
+
+.imp-rapido { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; margin-bottom: 12px; min-width: 0; }
+.imp-bloque { min-width: 0; }
+.imp-aviso { color: var(--gris); font-size: 13px; margin: 4px 0 8px; }
+.imp-filas { list-style: none; margin: 0; padding: 0; }
+.imp-filas > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--raya); }
+.imp-filas small { grid-column: 1 / -1; color: var(--gris); font-size: 13px; overflow-wrap: anywhere; }
+.imp-filas .imp-monto { text-align: right; font-variant-numeric: tabular-nums; }
+.imp-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: end; }
+.imp-form .campo { min-width: 0; }
+.imp-form .imp-ancho { grid-column: 1 / -1; }
+.imp-casilla { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.imp-casilla input { width: 20px; height: 20px; flex: none; accent-color: var(--acento); }
+.imp-regimenes { border: 0; margin: 0; padding: 0; display: grid; gap: 4px; min-width: 0; }
+.imp-regimenes legend { padding: 0; margin-bottom: 4px; color: var(--gris); font-size: 13px; }
+.imp-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 700px) {
+  .imp-form { grid-template-columns: minmax(0, 1fr); }
+}
+.imp-anios { display: flex; gap: 8px; margin-bottom: 12px; }
+.imp-anios .boton { flex: 1; min-height: 44px; background: var(--suave); color: var(--acento); }
+.imp-anios .boton[aria-pressed="true"] { background: var(--acento); color: var(--sobre-acento); }
+.imp-saldo { margin: 4px 0 8px; }
+.imp-etiqueta { margin: 0; font-size: 14px; color: var(--gris); }
+.imp-grande { margin: 2px 0 4px; font-size: 44px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.imp-sin { font-size: 26px; color: var(--gris); }
+.imp-saldo.a_favor .imp-grande { color: var(--verde); }
+.imp-saldo.a_cargo .imp-grande { color: var(--rojo); }
+.imp-linea { margin: 0; font-size: 15px; }
+.imp-alerta { margin: 12px 0 4px; padding: 10px 12px; border-radius: var(--radio-control); background: var(--suave); font-size: 14px; }
+.imp-sub { margin: 16px 0 4px; font-size: 15px; font-weight: 600; }
+.imp-faltan { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.imp-resolver { margin-top: 12px; min-height: 44px; background: var(--suave); color: var(--acento); }
+.imp-form .boton:not(.pri), .imp-acciones .boton:not(.pri), .imp-bloque > .boton:not(.pri) { background: var(--suave); color: var(--acento); min-height: 44px; }
+.imp-desglose { margin-top: 12px; border-top: 1px solid var(--raya); }
+.imp-desglose summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.imp-desglose table { width: 100%; border-collapse: collapse; }
+.imp-desglose tr + tr > * { border-top: 1px solid var(--raya); }
+.imp-desglose th { text-align: left; font-weight: 500; padding: 8px 12px 8px 0; font-size: 14px; }
+.imp-desglose th small { display: block; margin-top: 2px; font-weight: 400; font-size: 12px; color: var(--gris); overflow-wrap: anywhere; }
+.imp-desglose td { text-align: right; white-space: nowrap; vertical-align: top; padding: 8px 0; font-variant-numeric: tabular-nums; }
+.imp-desglose .imp-total { font-weight: 700; }
+.imp-desglose .imp-total th { font-weight: 700; }
+.imp-legal { margin: 12px 0 0; font-size: 12px; color: var(--gris); }
+.imp-regimenes-vigentes { margin: 4px 0 0; font-size: 16px; overflow-wrap: anywhere; }
+.imp-registrar > summary { min-height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: 600; border-radius: var(--radio-control); background: var(--suave); color: var(--acento); list-style: none; }
+.imp-registrar > summary::-webkit-details-marker { display: none; }
+.imp-registrar[open] > summary { margin-bottom: 12px; }

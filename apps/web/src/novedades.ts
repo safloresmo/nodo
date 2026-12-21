@@ -1,0 +1,91 @@
+/** Lo nuevo de Nodo en palabras de quien lo usa. A mano, siempre arriba lo más nuevo, también dentro del día: cada despliegue
+ * con cambios visibles agrega su punto. No se borran puntos: lo visto se cuenta por cuántos hay. */
+export type Novedad = { fecha: string; puntos: string[] };
+
+export const NOVEDADES: Novedad[] = [
+  {
+    fecha: "2026-12-21",
+    puntos: [
+      "Quien no tiene invitación puede pedir una cuenta en «Solicitar acceso», desde la pantalla de entrar.",
+      "En Trabajo, la tarjeta de hoy junta tu turno, tu próximo día y cuándo te pagan. Ya no dice «no te toca» un día que sí trabajas.",
+      "Finanzas abre con tu patrimonio neto; después vienen tu plan, cuánto gastar y lo demás.",
+      "La tarjeta de arriba de Finanzas ahora dice cuánto te conviene gastar según tu plan, cuánto te falta ahorrar y qué pagos vienen. Antes apartaba lo de tus tarjetas; ahora, además, no te invita a gastar lo que hace falta para pagarlas.",
+      "Nodo abre al instante con lo último que viste y se pone al día solo. Si la red está lenta, te dice de cuándo son los datos.",
+      "Nodo tiene logotipo nuevo: la «n» ahora llega hasta su punto. Al entrar a tu cuenta, o si algo tarda en cargar, se arma pasando por barras, línea y dona.",
+      "Las tarjetas de una lista, como «Lo que quiero», llenan el ancho, muestran el nombre completo y ya no repiten «Sin registrar».",
+      "Las gráficas se trazan cuando llegas a ellas y se mueven cuando cambia un dato.",
+      "En Inversiones, tus cuentas se ven como tarjetas, una por banco, con lo que tienes y lo que debes ahí. Toca una para ver en grande qué hay en cada cuenta.",
+      "Proyecciones dibuja tu dinero día por día: sube cuando te pagan y baja el día de cada tarjeta, préstamo o suscripción, además de tu gasto de siempre. Toca un punto para ver qué entra o sale, y elige de 1 a 6 meses o las fechas que quieras.",
+      "Proyecciones ya no hace parecer tuyo lo que debes: la cifra grande es lo que te queda libre, y cada gráfica explica qué suma y qué resta.",
+      "En Inicio, la tarjeta de Finanzas muestra primero lo que te queda libre después de tus deudas, y abajo cuánto tienes y cuánto debes.",
+      "Las tarjetas de Inicio dicen más y ya no dejan huecos: tus cuentas y lo que viene en Finanzas, cuándo te pagan en Trabajo, las etapas en Proyectos y el desglose en Impuestos.",
+      "Tu plan de dinero en Finanzas se puede ver en barras, en anillos o comparando el plan con lo real. También dice cuánto puedes gastar al día y cómo te fue en los meses anteriores.",
+      "El Recetario se ordena en tres pestañas: Recetas para ver, Crear y Mías. Crear va por pasos, guarda tu borrador y también puedes pegar una receta completa.",
+      "En cada receta, «Agregar al súper» manda a tu lista lo que te falta, y «Cocinar» muestra un paso a la vez en grande.",
+      "En Inicio, la tarjeta de cada área dice cómo va y qué sigue. La de Recetario muestra las fotos de las últimas recetas.",
+      "El aviso de privacidad cambió: quien administra Nodo ahora ve qué cuentas hay y cuánto se usan, nunca lo que guardas.",
+      "En el Recetario, cada receta puede decir de dónde salió, con su enlace. Las cantidades se leen mejor y la lista muestra las recetas más arriba.",
+      "En Ingresos eliges el periodo de «De dónde viene»: 7, 30, 60 o 90 días.",
+      "En Deudas puedes elegir en qué orden pagar, la más chica o la de mayor interés primero, y ver cuándo terminas y cuánto te ahorras.",
+      "Dos planes más para tu dinero en Finanzas: base cero y sobres, con los topes de tus categorías en una sola ventana.",
+      "«Qué hay de nuevo» ya muestra lo de la versión nueva antes de actualizar, con lo más reciente arriba. También puedes abrirlo desde Yo.",
+      "Integraciones es más simple: «Crear llave» y «Mis llaves» están arriba, y cada asistente o app tiene su propia página.",
+      "Si quieres, elige un plan para tu dinero en Finanzas: 50/30/20, 70/20/10, 80/20, a tu medida o págate primero. Puedes cambiarlo o dejarlo cuando quieras.",
+      "Finanzas te dice cuánto puedes gastar hasta tu próximo ingreso, sin contar tu ahorro.",
+      "Finanzas detecta los cobros que se repiten cada mes y avisa cuando uno sube de precio.",
+      "Casa se arma en un minuto: eliges los quehaceres y lo básico de la despensa de una lista.",
+      "Casa lleva los pagos: anotas lo que costó, lo compara con el recibo anterior y programa el siguiente.",
+      "Casa recuerda el mantenimiento y cuándo vence la garantía de tus aparatos.",
+      "La lista del súper pone sola la foto de muchos productos y suma cuánto vas a gastar. Lo comprado entra a la despensa si ya lo tienes ahí.",
+      "Si tu Casa ya existía, toca ⋯ y «Poner al día los tableros» para activar precios, fotos y pagos.",
+      "Impuestos también se abre desde Finanzas.",
+      "En Yo puedes cambiar tu nombre y tu zona horaria.",
+    ],
+  },
+  {
+    fecha: "2026-12-20",
+    puntos: [
+      "En el teléfono puedes deslizar desde el borde izquierdo para volver, deslizar de lado para pasar de un tablero a otro y bajar una ficha para cerrarla.",
+      "Trabajo cuenta solos los días de tu horario; solo avisas si faltaste, llegaste tarde o hiciste extra.",
+      "Trabajo calcula el sueldo fijo por periodo con su bono por día trabajado, además de las tarifas por hora.",
+      "Nuevo: el Recetario, un área pública que puedes agregar para subir tus recetas, ver las de todos, guardar tus favoritas, ajustar las porciones y mandar ingredientes a tu lista del súper. Actívalo con «Activar Recetario», en Inicio o en la lista de Áreas.",
+      "Integraciones, ordenada en Asistentes, Programación y Aplicaciones: donde se puede, un botón abre el formulario del asistente con Nodo ya puesto; en los demás, su pantalla de conectores y los pasos.",
+      "Las casas nuevas se ubican solas en el mapa, con su parada más cercana y la distancia a pie.",
+      "Las fotos guardadas como enlace ahora se ven como imágenes en listas, fichas y Deseados.",
+      "Los enlaces muestran una vista previa con imagen, título y sitio.",
+      "Deudas muestra el próximo pago de cada tarjeta y ya coincide con Proyecciones.",
+      "Las compras a meses sin intereses ya no se cuentan con interés.",
+      "El dinero de familia y regalos se muestra aparte del ingreso del mes.",
+      "Los ingresos se agrupan por su origen en vez de «Sin categoría».",
+      "Nodo te avisa cuando un movimiento parece repetido.",
+      "En Salud, un día con 7,000 pasos o más cuenta como activo y el peso se muestra con un decimal.",
+      "Los hábitos sin marcas muestran un botón para marcar hoy.",
+      "La marca «Nueva» se quita en cuanto abres el registro.",
+      "En el teléfono, el buscador queda solo en la pestaña de abajo.",
+    ],
+  },
+];
+
+/** Cuántos puntos hay en total: es lo que se guarda como «visto», así lo añadido más tarde el mismo día también se anuncia. */
+export const totalDePuntos = (lista: Novedad[]): number => lista.reduce((a, n) => a + n.puntos.length, 0);
+
+/** Lo guardado como visto. Antes se guardaba la fecha de la última entrada: ese día pudo crecer después, así que se cuenta como visto solo lo anterior. */
+export function leerVistas(lista: Novedad[], guardado: string | null): number | null {
+  if (guardado === null) return null;
+  if (/^\d+$/.test(guardado)) return Number(guardado);
+  return totalDePuntos(lista.filter((n) => n.fecha < guardado));
+}
+
+/** ¿Hay algún punto que la persona aún no vio? Sin registro previo, se avisa lo más reciente. */
+export const hayNovedadSinVer = (lista: Novedad[], vistas: number | null): boolean => lista.length > 0 && (vistas === null || totalDePuntos(lista) > vistas);
+
+/** Los puntos sin ver, los más nuevos primero y agrupados por día; si no hay (o es la primera vez), los `max` días más recientes. */
+export function novedadesParaMostrar(lista: Novedad[], vistas: number | null, max = 3): Novedad[] {
+  if (vistas === null || !hayNovedadSinVer(lista, vistas)) return lista.slice(0, max);
+  let faltan = totalDePuntos(lista) - vistas;
+  return lista.flatMap((n) => {
+    const puntos = n.puntos.slice(0, Math.max(0, faltan));
+    faltan -= puntos.length;
+    return puntos.length ? [{ ...n, puntos }] : [];
+  });
+}

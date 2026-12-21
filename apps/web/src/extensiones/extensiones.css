@@ -1,0 +1,29 @@
+/* Extensiones: plantillas de archivo, permisos de agentes y archivados. Solo variables de @nodo/ui. */
+
+.vista-previa.problemas h3 { color: var(--rojo); font-size: 14px; margin-top: 0; }
+.vista-previa code { background: var(--hoja); border-radius: 5px; padding: 1px 5px; font-size: 13px; overflow-wrap: anywhere; align-self: flex-start; max-width: 100%; }
+.vista-previa li { overflow-wrap: anywhere; }
+
+.interruptor { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; cursor: pointer; font-size: 16px; }
+.interruptor input { margin-top: 2px; width: 22px; height: 22px; flex: none; accent-color: var(--acento); }
+.interruptor span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.interruptor small { color: var(--gris); font-size: 13px; }
+.interruptor:has(input:focus-visible) { outline: 2px solid var(--foco); outline-offset: 2px; border-radius: var(--radio-control); }
+.permiso-crear { border: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.permiso-crear legend { font-size: 14px; font-weight: 500; padding: 0; margin-bottom: 8px; }
+.permiso-crear .aviso-permiso { font-size: 13px; color: var(--gris); }
+
+.lista-archivados { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lista-archivados li { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.lista-archivados li > span { min-width: 0; overflow-wrap: anywhere; }
+dialog.ficha.ficha-ancha { width: min(560px, calc(100vw - 24px)); }
+@media (max-width: 700px) {
+  dialog.ficha.ficha-ancha { width: 100vw; }
+  .lista-archivados li { align-items: stretch; flex-direction: column; }
+}
+
+.vista-previa-tablero { display: flex; flex-direction: column; gap: 10px; }
+.vista-previa-tablero .rejilla { max-width: 100%; }
+
+.sub-hoja { font-size: 14px; font-weight: 600; margin: 18px 0 6px; }
+.lista-plantillas .fila { align-items: flex-start; }

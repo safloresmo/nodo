@@ -1,0 +1,21 @@
+/* Logotipo de marca: una caja de tamaño fijo; la inicial va debajo y el logotipo la cubre al cargar. */
+.logo-marca { --lado: 28px; position: relative; display: inline-grid; place-items: center; flex: none; width: var(--lado); height: var(--lado); border-radius: 6px; overflow: hidden; vertical-align: middle; }
+.logo-chico { --lado: 20px; border-radius: 4px; }
+.logo-grande { --lado: 40px; }
+.logo-inicial { width: 100%; height: 100%; display: grid; place-items: center; background: var(--acento); color: var(--sobre-acento); font-size: calc(var(--lado) * 0.5); font-weight: 600; line-height: 1; }
+/* sin recuadro: el logotipo ocupa la caja entera y, mientras no llega, no se ve; las imágenes con fondo propio llenan, las transparentes se apoyan en la hoja */
+.logo-marca img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--hoja); opacity: 0; transition: opacity 0.2s var(--salida); }
+.logo-marca img.listo { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .logo-marca img { transition: none; }
+}
+
+/* selector de marca de una ficha */
+.campo-marca { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.campo-marca legend { padding: 0; margin-bottom: 6px; }
+.marca-actual { display: flex; align-items: center; gap: 12px; }
+.marca-opciones { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border: 1px solid var(--borde); border-radius: var(--radio-control); overflow: hidden; }
+.marca-opciones button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 4px 12px; background: var(--hoja); color: var(--tinta); border: 0; text-align: left; font: inherit; cursor: pointer; }
+.marca-opciones li + li button { border-top: 1px solid var(--raya); }
+.marca-opciones button:focus-visible { outline: 2px solid var(--tinta); outline-offset: -2px; }
+.marca-acciones { display: flex; flex-wrap: wrap; gap: 8px; }

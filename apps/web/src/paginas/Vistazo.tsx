@@ -1,0 +1,603 @@
+import type { BlockData, DashboardDef } from "@nodo/blocks";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
+import { Link } from "wouter";
+import { Bloque } from "../bloques/Bloque.tsx";
+import { Mini } from "../bloques/Mini.tsx";
+import { type Lectura, useAccion } from "../lib/api.ts";
+import { centsToPesos, pesosToCents } from "@nodo/core";
+import { conMenos, fechaCorta, montoTexto } from "../lib/formato.ts";
+import { Mascara } from "../lib/Mascara.tsx";
+import { taparKilosEnTexto } from "../lib/oculto.ts";
+import { useOculto } from "../lib/useOculto.ts";
+import { type Area, acentoDe } from "../marco/areas.tsx";
+import { rutas } from "../recetario/datos.ts";
+import { FotoDeReceta } from "../recetario/Tarjeta.tsx";
+import type { Resumen as Receta } from "../recetario/tipos.ts";
+import { Registros } from "../registros/Registros.tsx";
+import { cambioDePeso, esSalud, hace, pesoTexto } from "../salud/datos.ts";
+import { FotoDeRegistro } from "../ui/FotoDeRegistro.tsx";
+import "../recetario/recetario.css";
+
+// Cómo va un área de un vistazo: una cosa principal, a lo más dos más y, si ayuda, algo pequeño que ver.
+// Cada módulo pide a su acción de resumen solo los campos que usa; lo que se calcula (y todo el dinero) viene ya hecho del servidor.
+
+const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+const dinero = (monto: string, moneda: string) => <Mascara texto={montoTexto(monto, moneda)} />;
+const mayuscula = (t: string) => t.charAt(0).toLocaleUpperCase("es-MX") + t.slice(1);
+const dentroDe = (dias: number) => (dias === 0 ? "hoy" : dias === 1 ? "mañana" : dias === -1 ? "ayer" : dias < 0 ? `hace ${-dias} días` : `en ${dias} días`);
+const horaLocal = (instante: string) => new Date(instante).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", hour12: false });
+
+const PRIMER_PASO: Record<string, string> = {
+  casa: "Agrega a quienes viven contigo y anota el primer quehacer o pendiente del hogar.",
+  finanzas: "Agrega una cuenta y registra tu primer movimiento.",
+  salud: "Conecta una fuente de salud o registra tu primer peso.",
+  trabajo: "Agrega un empleo y define tu horario.",
+  proyectos: "Crea un proyecto y anota el siguiente paso.",
+  deseados: "Agrega algo que quieras y cuándo te gustaría tenerlo.",
+};
+const PASO_GENERICO = "Agrega el primer dato que quieras consultar aquí.";
+
+/** Rótulo, valor y, si hace falta, dónde se ve: `vz-amplio` (no en el teléfono) o `vz-telefono` (solo ahí). */
+type Fila = [string, ReactNode, string?] | false | null;
+function Filas({ filas }: { filas: Fila[] }) {
+  const hay = filas.filter((f): f is [string, ReactNode, string?] => Boolean(f));
+  return hay.length === 0 ? null : (
+    <dl className="vz-filas">
+      {hay.map(([k, v, donde], i) => (
+        <div key={i} className={donde}>
+          <dt>{k}</dt>
+          <dd>{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function PrimerPaso({ area, texto, boton = "Empezar" }: { area: Area; texto: string; boton?: string }) {
+  return (
+    <>
+      <p className="vz-principal vz-largo">{texto}</p>
+      <Link className="boton vz-paso" href={`/a/${area.area}`}>
+        {boton}
+      </Link>
+    </>
+  );
+}
+
+/** La hoja de una tarjeta: mientras se lee, dice que carga; si falla, que no se pudo leer, con «Reintentar». */
+function Hoja({ error, espera, cargando, recargar, children }: { error: unknown; espera?: number | undefined; cargando: boolean; recargar: () => void; children: ReactNode }) {
+  return (
+    <div className="hoja vz-cuerpo">
+      {error ? (
+        <>
+          <p role="alert">No se pudo leer esta área ahora.</p>
+          <button type="button" className="boton vz-paso" onClick={recargar}>
+            Reintentar
+          </button>
+        </>
+      ) : espera != null ? (
+        <p className="gris" role="status">Hay muchas peticiones a la vez. Reintentando…</p>
+      ) : cargando ? (
+        <p className="gris" role="status">Cargando…</p>
+      ) : (
+        children
+      )}
+    </div>
+  );
+}
+
+/** Una lectura en su hoja; un área que aún no es del módulo (la acción dice «inválido») se ve como cualquier otra. */
+function Lee<T>({ lectura, area, children }: { lectura: Lectura<T>; area: Area; children: (d: T) => ReactNode }) {
+  if (lectura.error?.codigo === "invalido") return <Generica area={area} />;
+  return (
+    <Hoja error={lectura.error} espera={lectura.espera} cargando={!lectura.datos} recargar={lectura.recargar}>
+      {lectura.datos && children(lectura.datos)}
+    </Hoja>
+  );
+}
+
+// Recetario ---------------------------------------------------------------------------------------------------------
+
+function DeRecetario({ area }: { area: Area }) {
+  const lectura = useAccion<{ recetas: Receta[]; siguiente: string | null }>("recetario.buscar_recetas", {});
+  return (
+    <Lee lectura={lectura} area={area}>
+      {({ recetas, siguiente }) =>
+        recetas.length === 0 ? (
+          <PrimerPaso area={area} texto="Aún no hay recetas. Sube la primera." boton="Subir una receta" />
+        ) : (
+          <>
+            <p className="vz-principal">{siguiente ? `Más de ${recetas.length} recetas` : plural(recetas.length, "receta", "recetas")}</p>
+            <ul className="vz-fotos">
+              {recetas.slice(0, 4).map((r) => (
+                <li key={r.id}>
+                  <Link href={rutas(area.area).ficha(r.id)}>
+                    <FotoDeReceta r={r} />
+                    <span className={r.con_foto ? undefined : "oculto-a-la-vista"}>{r.nombre}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        )
+      }
+    </Lee>
+  );
+}
+
+// Trabajo -----------------------------------------------------------------------------------------------------------
+
+interface ResTrabajo {
+  hoy: string;
+  sin_horas?: boolean;
+  moneda_principal: string;
+  totales: { total_periodo: string; proyectado_periodo: string; te_deben: string };
+  empleos: { nombre: string; moneda: string; pago_esperado: { fecha: string; monto: string } | null }[];
+  festivos_proximos: { fecha: string; nombre: string }[];
+  en_curso: { empleo_nombre: string; desde: string } | null;
+  proximo: { empleo_nombre: string; hora_entrada: string; hora_salida: string; cuando: string } | null;
+}
+
+function DeTrabajo({ area }: { area: Area }) {
+  const lectura = useAccion<ResTrabajo>("trabajo.resumen_trabajo", { area: area.area, campos: ["totales", "en_curso", "proximo", "empleos", "festivos_proximos"] });
+  return (
+    <Lee lectura={lectura} area={area}>
+      {(r) => {
+        if (r.empleos.length === 0) return <PrimerPaso area={area} texto={PRIMER_PASO.trabajo!} />;
+        const varios = r.empleos.length > 1;
+        const periodo = Number(r.totales.total_periodo) > 0;
+        const debe = Number(r.totales.te_deben) > 0;
+        const paga = r.empleos.filter((e) => e.pago_esperado).sort((a, b) => a.pago_esperado!.fecha.localeCompare(b.pago_esperado!.fecha))[0];
+        const proyectado = Number(r.totales.proyectado_periodo) > Number(r.totales.total_periodo);
+        const festivo = r.festivos_proximos[0];
+        return (
+          <>
+            {r.en_curso ? (
+              <>
+                <p className="vz-etiqueta">En turno{varios ? `, ${r.en_curso.empleo_nombre}` : ""}</p>
+                <p className="vz-principal">Desde las {horaLocal(r.en_curso.desde)}</p>
+              </>
+            ) : r.proximo ? (
+              <>
+                <p className="vz-etiqueta">Próximo turno{varios ? `, ${r.proximo.empleo_nombre}` : ""}</p>
+                <p className="vz-principal">{mayuscula(r.proximo.cuando)}, {r.proximo.hora_entrada} a {r.proximo.hora_salida}</p>
+              </>
+            ) : periodo ? (
+              <>
+                <p className="vz-etiqueta">Llevas este periodo (estimado)</p>
+                <p className="vz-principal">{dinero(r.totales.total_periodo, r.moneda_principal)}</p>
+              </>
+            ) : (
+              <p className="vz-principal gris">Sin turnos próximos</p>
+            )}
+            <Filas
+              filas={[
+                periodo && (r.en_curso || r.proximo) ? ["Este periodo (estimado)", dinero(r.totales.total_periodo, r.moneda_principal)] : null,
+                proyectado ? ["Al cerrar el periodo (estimado)", dinero(r.totales.proyectado_periodo, r.moneda_principal)] : null,
+                paga ? ["Te pagan (estimado)", <>{fechaCorta(paga.pago_esperado!.fecha, r.hoy)}, {dinero(paga.pago_esperado!.monto, paga.moneda)}</>] : null,
+                debe ? ["Te deben", dinero(r.totales.te_deben, r.moneda_principal)] : null,
+                festivo ? ["Próximo festivo", `${festivo.nombre}, ${fechaCorta(festivo.fecha, r.hoy)}`] : null,
+              ]}
+            />
+          </>
+        );
+      }}
+    </Lee>
+  );
+}
+
+// Finanzas ----------------------------------------------------------------------------------------------------------
+
+interface ResFinanzas {
+  hoy: string;
+  cuentas: { cuenta: string; nombre: string; clase: string; moneda: string; saldo: string }[];
+  por_moneda: Record<string, { disponible: string; deuda: string; gasto_mes: string }>;
+  vence: { fecha: string; concepto: string; monto: string; moneda: string; vencido: boolean }[];
+}
+
+const DISPONIBLES = ["efectivo", "corriente", "ahorro"];
+
+function DeFinanzas({ area, lectura, conGrafica }: { area: Area; lectura: Lectura<ResFinanzas>; conGrafica: boolean }) {
+  return (
+    <Lee lectura={lectura} area={area}>
+      {(r) => {
+        const moneda = "MXN" in r.por_moneda ? "MXN" : (Object.keys(r.por_moneda)[0] ?? "MXN");
+        const m = r.por_moneda[moneda];
+        if (!m || r.cuentas.length === 0) return <PrimerPaso area={area} texto={PRIMER_PASO.finanzas!} />;
+        const conSaldo = r.cuentas.filter((x) => DISPONIBLES.includes(x.clase) && x.moneda === moneda && Number(x.saldo) > 0).sort((a, b) => Number(b.saldo) - Number(a.saldo));
+        const [sigue, ...despues] = r.vence.slice(0, 3);
+        // la misma cuenta que «Libre después de deudas» del tablero: lo que tienes no es todo para gastar si debes
+        const debe = Number(m.deuda) > 0;
+        const libre = (pesosToCents(m.disponible) ?? 0) - (pesosToCents(m.deuda) ?? 0);
+        return (
+          <>
+            <p className="vz-etiqueta">{debe ? "Libre después de deudas" : "Disponible"}</p>
+            <p className={libre < 0 ? "vz-principal neg" : "vz-principal"}><Mascara texto={conMenos(montoTexto(centsToPesos(libre), moneda))} /></p>
+            <Filas
+              filas={[
+                debe ? ["Tienes", dinero(m.disponible, moneda)] : null,
+                debe ? ["Debes", dinero(m.deuda, moneda)] : null,
+                ...(conSaldo.length > 1 ? conSaldo.slice(0, 3) : []).map((x): Fila => [x.nombre, dinero(x.saldo, moneda), "vz-amplio"]),
+                // la gráfica de al lado ya lo dice; en el teléfono la gráfica no se ve
+                Number(m.gasto_mes) > 0 ? ["Gastado este mes", dinero(m.gasto_mes, moneda), conGrafica ? "vz-telefono" : undefined] : null,
+                sigue ? [sigue.vencido ? "Venció" : "Sigue", <Link key="v" className="vz-enlace" href={`/a/${area.area}/vence`}>{sigue.concepto}, {fechaCorta(sigue.fecha, r.hoy)}, {dinero(sigue.monto, sigue.moneda)}</Link>] : null,
+                ...despues.map((v): Fila => [v.vencido ? "Venció" : "Después", <>{v.concepto}, {fechaCorta(v.fecha, r.hoy)}, {dinero(v.monto, v.moneda)}</>, "vz-amplio"]),
+              ]}
+            />
+          </>
+        );
+      }}
+    </Lee>
+  );
+}
+
+// Salud -------------------------------------------------------------------------------------------------------------
+
+interface ResSalud {
+  peso: {
+    ultimo: { fecha: string; kg: number } | null;
+    cambio_semanal_kg: number | null;
+    dias_desde_ultimo: number | null;
+    puntos: { fecha: string; kg: number }[];
+    meta: { nombre: string; avance: number | null } | null;
+  };
+  metas: { nombre: string; avance: number | null }[];
+  agenda: { fecha: string; hora: string | null; que: string; vencido: boolean }[];
+}
+
+function DeSalud({ area }: { area: Area }) {
+  const lectura = useAccion<ResSalud>("salud.resumen_salud", { area: area.area, campos: ["peso", "metas", "agenda"] });
+  return (
+    <Lee lectura={lectura} area={area}>
+      {({ peso, metas, agenda }) => {
+        const meta = peso.meta ?? metas.find((m) => m.avance !== null);
+        const cita = agenda.find((a) => !a.vencido);
+        if (!peso.ultimo && !meta && !cita) return <PrimerPaso area={area} texto={PRIMER_PASO.salud!} />;
+        return (
+          <>
+            {peso.ultimo && (
+              <>
+                <p className="vz-etiqueta">Tu último peso</p>
+                <p className="vz-principal">
+                  <Mascara texto={pesoTexto(peso.ultimo.kg)} /> kg
+                  <small>{peso.cambio_semanal_kg !== null ? <> · <Mascara texto={cambioDePeso(peso.cambio_semanal_kg)} /> kg por semana</> : ` · ${hace(peso.dias_desde_ultimo)}`}</small>
+                </p>
+                <Mini puntos={peso.puntos.slice(-30).map((p) => ({ fecha: p.fecha, valor: p.kg }))} descripcion="Tus últimos pesajes" alto={40} />
+              </>
+            )}
+            {meta && (
+              <div className="vz-meta">
+                <span>{taparKilosEnTexto(meta.nombre)}{meta.avance !== null && `: ${meta.avance} %`}</span>
+                {meta.avance !== null && (
+                  <div className="vz-barra" role="img" aria-label={`${meta.avance} por ciento de tu meta`}>
+                    <span style={{ transform: `scaleX(${Math.min(1, Math.max(0, meta.avance / 100))})` }} />
+                  </div>
+                )}
+              </div>
+            )}
+            <Filas filas={[cita ? ["Próxima cita", `${cita.que}, ${fechaCorta(cita.fecha)}${cita.hora ? `, ${cita.hora}` : ""}`] : null]} />
+          </>
+        );
+      }}
+    </Lee>
+  );
+}
+
+// Proyectos ---------------------------------------------------------------------------------------------------------
+
+interface ResProyectos {
+  hoy: string;
+  proyectos: { nombre: string; etapa: string; actividad_real: string | null }[];
+  proximas: { que: string; proyecto: string; vence: string | null }[];
+  atrasado: { tareas: unknown[]; hitos: unknown[] };
+  por_etapa: Record<string, number>;
+}
+
+/** Cuántos proyectos hay en cada etapa: una barra repartida y sus cuentas en texto. */
+function Etapas({ por }: { por: Record<string, number> }) {
+  const hay = Object.entries(por).filter(([, n]) => n > 0);
+  return (
+    <div className="vz-etapas">
+      <div aria-hidden="true">
+        {hay.map(([etapa, n], i) => <i key={etapa} className={`cat-${i + 1}`} style={{ flexGrow: n }} />)}
+      </div>
+      <ul>
+        {hay.map(([etapa, n], i) => (
+          <li key={etapa}>
+            <i className={`cat-${i + 1}`} aria-hidden="true" />
+            {etapa} {n}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function DeProyectos({ area }: { area: Area }) {
+  const lectura = useAccion<ResProyectos>("proyectos.resumen_proyectos", { area: area.area, campos: ["proyectos", "proximas", "atrasado", "por_etapa"] });
+  return (
+    <Lee lectura={lectura} area={area}>
+      {(r) => {
+        if (r.proyectos.length === 0) return <PrimerPaso area={area} texto={PRIMER_PASO.proyectos!} />;
+        const vivos = r.proyectos.filter((p) => p.etapa !== "Lanzado" && p.etapa !== "En pausa");
+        const activos = vivos.length;
+        const atrasadas = r.atrasado.tareas.length + r.atrasado.hitos.length;
+        const sigue = r.proximas[0];
+        const recientes = [...(activos > 0 ? vivos : r.proyectos)].sort((a, b) => (b.actividad_real ?? "").localeCompare(a.actividad_real ?? "") || a.nombre.localeCompare(b.nombre, "es")).slice(0, 3);
+        return (
+          <>
+            <p className="vz-principal">{activos > 0 ? plural(activos, "proyecto activo", "proyectos activos") : plural(r.proyectos.length, "proyecto", "proyectos")}</p>
+            <Etapas por={r.por_etapa} />
+            <Filas
+              filas={[
+                atrasadas > 0 ? ["Atrasado", <span key="a" className="rojo">{plural(atrasadas, "pendiente", "pendientes")}</span>] : null,
+                sigue ? ["Sigue", `${sigue.que}, ${sigue.proyecto}${sigue.vence ? `, ${fechaCorta(sigue.vence, r.hoy)}` : ""}`] : null,
+                ...recientes.map((p): Fila => [p.nombre.replace(/[-_]+/g, " "), p.etapa]),
+              ]}
+            />
+          </>
+        );
+      }}
+    </Lee>
+  );
+}
+
+// Deseados ----------------------------------------------------------------------------------------------------------
+
+interface ResDeseados {
+  moneda_principal: string;
+  deseados: { deseado: string; version: number; cosa: string; estado: string; cuando: string | null; con_foto: boolean }[];
+  pendientes: Record<string, { n: number; total: string }>;
+  ahorro: Record<string, { ahorrado: string; falta: string }>;
+}
+
+function DeDeseados({ area }: { area: Area }) {
+  const lectura = useAccion<ResDeseados>("deseados.resumen_deseados", { area: area.area, campos: ["deseados", "pendientes", "ahorro"] });
+  return (
+    <Lee lectura={lectura} area={area}>
+      {(r) => {
+        const pend = r.pendientes[r.moneda_principal];
+        if (!pend || pend.n === 0) return <PrimerPaso area={area} texto={PRIMER_PASO.deseados!} />;
+        const ahorro = r.ahorro[r.moneda_principal];
+        const proximos = r.deseados.filter((d) => d.estado === "Deseado").sort((a, b) => (a.cuando ?? "9999").localeCompare(b.cuando ?? "9999")).slice(0, 4);
+        return (
+          <>
+            <p className="vz-principal">
+              {plural(pend.n, "deseado", "deseados")}
+              {Number(pend.total) > 0 && <small> · {dinero(pend.total, r.moneda_principal)}</small>}
+            </p>
+            <ul className="vz-fotos">
+              {proximos.map((d) => (
+                <li key={d.deseado}>
+                  <div className="rec-foto sin-foto">{d.con_foto ? <FotoDeRegistro registro={d.deseado} campo="foto" alt="" version={d.version} puedeReintentar={false} proporcion="4 / 3" /> : <span aria-hidden="true">{d.cosa}</span>}</div>
+                  <span className={d.con_foto ? undefined : "oculto-a-la-vista"}>{d.cosa}</span>
+                </li>
+              ))}
+            </ul>
+            <Filas filas={[ahorro && Number(ahorro.ahorrado) > 0 && Number(ahorro.falta) > 0 ? ["Falta ahorrar", dinero(ahorro.falta, r.moneda_principal)] : null]} />
+          </>
+        );
+      }}
+    </Lee>
+  );
+}
+
+// Impuestos ---------------------------------------------------------------------------------------------------------
+
+interface ResImpuestos {
+  ejercicio: number;
+  ingresos: { gravado: string };
+  estimado: { faltan: { que: string }[]; saldo: { impuesto: string; retenido: string; pagos: string; neto: string; sentido: "a_cargo" | "a_favor" | "sin_saldo" } | null };
+  deducciones: { registradas: number; aplicado: string };
+}
+const SENTIDO = { a_cargo: "Saldo a cargo (estimado)", a_favor: "Saldo a favor (estimado)", sin_saldo: "Sin saldo (estimado)" };
+
+function DeImpuestos({ area }: { area: Area }) {
+  const lectura = useAccion<ResImpuestos>("impuestos.resumen_impuestos", { area: area.area, campos: ["estimado", "deducciones", "ingresos"] });
+  return (
+    <Lee lectura={lectura} area={area}>
+      {({ estimado: e, deducciones, ingresos, ejercicio }) =>
+        e.saldo ? (
+          <>
+            <p className="vz-etiqueta">{SENTIDO[e.saldo.sentido]}</p>
+            <p className="vz-principal">{dinero(String(Math.abs(Number(e.saldo.neto))), "MXN")}</p>
+            <Filas
+              filas={[
+                [`Impuesto de ${ejercicio} (estimado)`, dinero(e.saldo.impuesto, "MXN")],
+                Number(e.saldo.retenido) > 0 ? ["Ya te retuvieron", dinero(e.saldo.retenido, "MXN")] : null,
+                Number(e.saldo.pagos) > 0 ? ["Ya pagaste", dinero(e.saldo.pagos, "MXN")] : null,
+                Number(ingresos.gravado) > 0 ? ["Ingresos que pagan impuesto", dinero(ingresos.gravado, "MXN")] : null,
+                Number(deducciones.aplicado) > 0 ? ["Deducciones aplicadas", dinero(deducciones.aplicado, "MXN")] : null,
+              ]}
+            />
+          </>
+        ) : (
+          <>
+            <p className="vz-etiqueta">Estimado</p>
+            <p className="vz-principal">Todavía sin estimado</p>
+            <Filas filas={[e.faltan[0] ? ["Falta", `${e.faltan[0].que}${e.faltan.length > 1 ? ` y ${plural(e.faltan.length - 1, "dato más", "datos más")}` : ""}`] : null, deducciones.registradas > 0 ? ["Deducciones", plural(deducciones.registradas, "registrada", "registradas")] : null]} />
+          </>
+        )
+      }
+    </Lee>
+  );
+}
+
+// Casa --------------------------------------------------------------------------------------------------------------
+
+interface ResCasa {
+  yo: { persona: string };
+  para_empezar: string[];
+  te_toca: { tarea: string }[];
+  super: { pendientes: unknown[] };
+  vence: { concepto: string; dias: number }[];
+  saldos: { moneda_principal: string; por_moneda: Record<string, { pagos: { de: string; a: string; de_nombre: string; a_nombre: string; monto: string }[] }> };
+}
+
+function DeCasa({ area }: { area: Area }) {
+  const lectura = useAccion<ResCasa>("casa.resumen_casa", { area: area.area, campos: ["te_toca", "super", "vence", "saldos", "para_empezar"] });
+  return (
+    <Lee lectura={lectura} area={area}>
+      {(r) => {
+        const pago = (r.saldos.por_moneda[r.saldos.moneda_principal]?.pagos ?? []).find((p) => p.de === r.yo.persona || p.a === r.yo.persona);
+        const sigue = r.vence[0];
+        const toca = r.te_toca[0];
+        const pendientes = r.super.pendientes.length;
+        if (!toca && !pendientes && !sigue && !pago) return <PrimerPaso area={area} texto={r.para_empezar[0] ?? PRIMER_PASO.casa!} />;
+        return (
+          <Filas
+            filas={[
+              toca ? ["Te toca", `${toca.tarea}${r.te_toca.length > 1 ? ` y ${r.te_toca.length - 1} más` : ""}`] : null,
+              pendientes > 0 ? ["Súper pendiente", String(pendientes)] : null,
+              sigue ? [sigue.dias < 0 ? "Venció" : "Vence", `${sigue.concepto}, ${dentroDe(sigue.dias)}`] : null,
+              pago ? ["Cuentas", <>{pago.de === r.yo.persona ? `Le debes a ${pago.a_nombre}` : `${pago.de_nombre} te debe`} {dinero(pago.monto, r.saldos.moneda_principal)}</>] : null,
+            ]}
+          />
+        );
+      }}
+    </Lee>
+  );
+}
+
+// Cualquier otra área, y las de un módulo que todavía no lo son --------------------------------------------------------
+
+interface Vista {
+  definicion: DashboardDef;
+  datos: Record<string, BlockData>;
+}
+type Bloques = Vista["definicion"]["bloques"];
+
+const GRAFICAS = ["composicion", "linea", "barras", "comparacion", "mapa", "progreso"];
+/** Un bloque sin nada que mostrar (un reparto sin partes, una serie sin puntos) no merece un lugar en el Inicio. */
+function conAlgo(d: BlockData | undefined): boolean {
+  if (d?.estado !== "ok") return false;
+  switch (d.tipo) {
+    case "cifra": return d.valor !== null;
+    case "composicion": return d.partes.length > 0;
+    case "barras": return d.barras.length > 0;
+    case "linea": return d.puntos.length > 0;
+    case "comparacion": return [...d.actual, ...d.anterior].some(Boolean);
+    case "mapa": return d.valores.some(Boolean);
+    case "progreso": return d.meta > 0;
+    default: return true;
+  }
+}
+
+/** Lo de hoy del primer tablero del área: su cifra principal y una gráfica, tal como se ven allí. */
+function useDelTablero(area: Area) {
+  const tableros = useAccion<{ tableros: { tablero: string }[] }>("nucleo.listar_tableros", { area: area.area });
+  const primero = tableros.datos?.tableros[0]?.tablero;
+  const vista = useAccion<Vista>(primero ? (["finanzas", "trabajo", "proyectos", "deseados", "impuestos"].includes(area.modulo) ? `${area.modulo}.ver_tablero_${area.modulo}` : esSalud(area) ? "salud.ver_tablero_salud" : "nucleo.ver_tablero") : null, { tablero: primero });
+  let escogidos: Bloques = [];
+  if (vista.datos) {
+    const { bloques } = vista.datos.definicion;
+    const bien = (id: string) => conAlgo(vista.datos!.datos[id]);
+    const principal = bloques.find((b) => b.opciones.foco && bien(b.id)) ?? bloques.find((b) => ["cifra", ...GRAFICAS].includes(b.tipo) && bien(b.id));
+    const grafica = bloques.find((b) => b !== principal && GRAFICAS.includes(b.tipo) && bien(b.id));
+    escogidos = [principal, grafica].filter((b): b is Bloques[number] => Boolean(b));
+  }
+  return { escogidos, vista, tableros, listo: Boolean(tableros.datos) && (!primero || Boolean(vista.datos)) };
+}
+type DelTablero = ReturnType<typeof useDelTablero>;
+
+function Bloquecitos({ g, bloques }: { g: DelTablero; bloques: Bloques }) {
+  return (
+    <Registros recargar={g.vista.recargar} escribe={false}>
+      {bloques.map((b, i) => (
+        <Bloque key={b.id} def={{ ...b, ancho: 12 }} datos={g.vista.datos!.datos[b.id]!} indice={i} ordenMovil={i} selector="ninguno" tablero={{ defs: g.vista.datos!.definicion.bloques, datos: g.vista.datos!.datos }} />
+      ))}
+    </Registros>
+  );
+}
+
+/** Sin nada en el tablero: la última nota del área y, si no hay, cuántos registros tiene su primera colección. */
+function Respaldo({ area }: { area: Area }) {
+  const notas = useAccion<{ areas: { notas: { texto: string | null }[] }[] }>("nucleo.leer_notas", { area: area.area });
+  const ultima = notas.datos?.areas[0]?.notas.find((n) => n.texto)?.texto;
+  const propia = area.colecciones.find((c) => c.clave !== "notas");
+  const registros = useAccion<{ registros: unknown[]; siguiente: string | null }>(notas.datos && !ultima && propia ? "nucleo.leer_registros" : null, { coleccion: propia?.coleccion, limite: 100, campos: [] });
+  const lectura = ultima || !propia ? notas : registros;
+  return (
+    <Hoja error={lectura.error} espera={lectura.espera} cargando={!lectura.datos} recargar={lectura.recargar}>
+      {ultima ? (
+        <>
+          <p className="vz-etiqueta">Última nota</p>
+          <p className="vz-nota">{ultima}</p>
+        </>
+      ) : registros.datos && registros.datos.registros.length > 0 ? (
+        <>
+          <p className="vz-etiqueta">{propia!.nombre}</p>
+          <p className="vz-principal">{registros.datos.siguiente ? "Más de 100 registros" : plural(registros.datos.registros.length, "registro", "registros")}</p>
+        </>
+      ) : (
+        <PrimerPaso area={area} texto={PRIMER_PASO[area.modulo] ?? PASO_GENERICO} />
+      )}
+    </Hoja>
+  );
+}
+
+function Generica({ area }: { area: Area }) {
+  const g = useDelTablero(area);
+  if (g.escogidos.length > 0) return <Bloquecitos g={g} bloques={g.escogidos} />;
+  if (g.listo && !g.tableros.error && !g.vista.error) return <Respaldo area={area} />;
+  const { error, recargar } = g.tableros.error ? g.tableros : g.vista;
+  return <Hoja error={error} cargando recargar={recargar}>{null}</Hoja>;
+}
+
+/** Finanzas conserva, junto a su resumen, una gráfica de su primer tablero; con una sola cuenta nueva y sin movimientos no hay nada que graficar. */
+function ConGrafica({ area }: { area: Area }) {
+  const lectura = useAccion<ResFinanzas>("finanzas.resumen", { area: area.area, campos: ["cuentas", "por_moneda", "vence"] });
+  const g = useDelTablero(area);
+  const grafica = g.escogidos.filter((b) => {
+    const d = g.vista.datos?.datos[b.id];
+    return GRAFICAS.includes(b.tipo) && !(d?.estado === "ok" && d.tipo === "linea" && d.puntos.length < 2);
+  }).slice(0, 1);
+  const conGrafica = (lectura.datos?.cuentas.length ?? 0) > 0 && grafica.length > 0;
+  return (
+    <>
+      <DeFinanzas area={area} lectura={lectura} conGrafica={conGrafica} />
+      {conGrafica && <Bloquecitos g={g} bloques={grafica} />}
+    </>
+  );
+}
+
+const PIEZAS: Record<string, (p: { area: Area }) => ReactNode> = {
+  recetario: DeRecetario,
+  trabajo: DeTrabajo,
+  finanzas: ConGrafica,
+  proyectos: DeProyectos,
+  deseados: DeDeseados,
+  impuestos: DeImpuestos,
+  casa: DeCasa,
+};
+
+/** La tarjeta de un área en el Inicio: el título la lleva al área y cada módulo pone lo suyo debajo. */
+export function Vistazo({ area }: { area: Area }) {
+  useOculto();
+  const Pieza = area.modulo === "salud" && esSalud(area) ? DeSalud : (PIEZAS[area.modulo] ?? Generica);
+  // en dos columnas cada tarjeta mide lo suyo y ocupa los renglones de 1 px que necesita: una corta no se estira junto a una alta
+  const caja = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = caja.current!;
+    const medir = () => el.style.setProperty("--alto", String(Math.ceil(el.getBoundingClientRect().height)));
+    medir();
+    const o = new ResizeObserver(medir);
+    o.observe(el);
+    return () => o.disconnect();
+  }, []);
+  return (
+    <section ref={caja} className="vistazo" data-area={acentoDe(area.modulo)} aria-label={`${area.nombre}, de un vistazo`}>
+      <header>
+        <h2>
+          <Link className="vistazo-enlace" href={`/a/${area.area}`}>
+            {area.nombre}
+          </Link>
+        </h2>
+        {!area.personal && <span className="gris">{area.espacio}</span>}
+      </header>
+      <div className="vistazo-hojas">
+        <Pieza area={area} />
+      </div>
+    </section>
+  );
+}

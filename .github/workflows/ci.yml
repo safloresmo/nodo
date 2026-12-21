@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run typecheck
+      # levanta un Postgres 18 temporal por archivo de pruebas; no hace falta servicio aparte
+      - run: npm test
+
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Navegador
+        run: |
+          ruta="$(which chromium chromium-browser google-chrome 2>/dev/null | head -n 1 || true)"
+          if [ -z "$ruta" ]; then
+            npx playwright-core install --with-deps chromium
+            ruta="$(node -e 'console.log(require("playwright-core").chromium.executablePath())')"
+          fi
+          echo "Navegador: $ruta"
+          echo "CHROMIUM=$ruta" >> "$GITHUB_ENV"
+      - run: npm run build
+      - run: npm run test:e2e

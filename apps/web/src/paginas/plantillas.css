@@ -1,0 +1,42 @@
+/* Elegir plantilla: tarjetas con el acento de su área y una vista previa de lo que trae. Solo variables de @nodo/ui. */
+
+.elige-plantilla { border: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.elige-plantilla legend { font-size: 14px; font-weight: 500; padding: 0; margin-bottom: 8px; }
+.rejilla-plantillas { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.opcion-plantilla { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 10px 12px; border: 1px solid var(--borde); border-radius: var(--radio-control); background: var(--hoja); cursor: pointer; height: 100%; }
+.opcion-plantilla input { margin-top: 2px; width: 18px; height: 18px; flex: none; accent-color: var(--acento); }
+.opcion-plantilla span { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-weight: 500; font-size: 14px; }
+.opcion-plantilla small { color: var(--gris); font-weight: 400; font-size: 13px; line-height: 1.3; }
+.opcion-plantilla:has(input:checked) { border-color: var(--acento); background: var(--suave); }
+.opcion-plantilla:has(input:focus-visible) { outline: 2px solid var(--foco); outline-offset: 2px; }
+
+.vista-previa { background: var(--mesa); border-radius: var(--radio-control); padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+dialog.ficha .vista-previa p { color: var(--tinta); }
+dialog.ficha .vista-previa p.gris { color: var(--gris); }
+.vista-previa h3 { font-size: 13px; font-weight: 600; margin-top: 8px; }
+.vista-previa ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.vista-previa li { display: flex; flex-direction: column; gap: 1px; font-size: 14px; }
+.vista-previa li span { color: var(--gris); }
+.vista-previa li small { color: var(--gris); font-size: 13px; }
+
+.con-ejemplos { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; cursor: pointer; font-size: 14px; }
+.con-ejemplos input { margin-top: 2px; width: 20px; height: 20px; flex: none; accent-color: var(--acento); }
+.con-ejemplos small { display: block; color: var(--gris); font-size: 13px; }
+
+dialog.ficha.ficha-plantillas { width: min(680px, calc(100vw - 24px)); }
+
+/* primer paso de una cuenta nueva: las plantillas a la vista */
+.bienvenida.con-plantillas { max-width: 760px; }
+.plantillas-inicio { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin-top: 6px; }
+.plantillas-inicio button { width: 100%; height: 100%; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; min-height: 44px; border: 1px solid var(--borde); border-radius: var(--radio-control); background: var(--hoja); color: var(--tinta); cursor: pointer; font-size: 15px; font-weight: 500; }
+.plantillas-inicio button:hover { border-color: var(--acento); }
+.plantillas-inicio button:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.plantillas-inicio button span { color: var(--gris); font-size: 13px; font-weight: 400; line-height: 1.3; }
+.plantillas-inicio button::before { content: ""; width: 24px; height: 4px; border-radius: 2px; background: var(--acento); margin-bottom: 8px; }
+.bienvenida .plantillas-inicio + .boton { margin-top: 10px; }
+
+@media (max-width: 700px) {
+  .rejilla-plantillas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plantillas-inicio { grid-template-columns: minmax(0, 1fr); }
+  dialog.ficha.ficha-plantillas { width: 100vw; }
+}

@@ -1,0 +1,40 @@
+/* Lo de hoy en el trabajo, con un toque: solo variables de @nodo/ui. */
+
+.trabajo-rapido { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; margin-bottom: 12px; min-width: 0; }
+.trabajo-bloque { min-width: 0; }
+.trabajo-bloque h2 { overflow-wrap: anywhere; }
+.trabajo-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 8px; margin-bottom: 8px; }
+.trabajo-campos .campo { min-width: 0; }
+.trabajo-campos .campo input { min-width: 0; width: 100%; }
+.trabajo-cobro { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.trabajo-grande { width: 100%; min-height: 56px; font-size: 18px; margin: 4px 0 8px; }
+.trabajo-confirmar { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--raya); }
+.trabajo-confirmar p { margin-bottom: 8px; }
+.trabajo-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+.trabajo-lista { margin: 0 0 10px; padding-left: 18px; }
+.trabajo-lista li { overflow-wrap: anywhere; }
+@media (pointer: coarse) {
+  .trabajo-rapido .boton { min-height: 44px; }
+}
+
+/* Nómina: recibos con su desglose y el formulario de captura. */
+.nomina-lista { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 4px; }
+.nomina-lista summary { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; cursor: pointer; padding: 8px 0; min-height: 44px; }
+.nomina-lista li { border-top: 1px solid var(--raya); }
+.nomina-tabla { width: 100%; border-collapse: collapse; margin: 6px 0 10px; }
+.nomina-tabla td { padding: 4px 0; vertical-align: top; overflow-wrap: anywhere; }
+.nomina-tabla td + td { text-align: right; white-space: nowrap; padding-left: 12px; }
+.nomina-resta { color: var(--gris); }
+.nomina-aviso { margin-top: 8px; font-size: 13px; }
+.nomina-forma { display: grid; gap: 10px; margin-top: 12px; min-width: 0; }
+.nomina-linea { border: 1px solid var(--raya); border-radius: 8px; padding: 8px; min-width: 0; display: grid; gap: 8px; }
+.nomina-linea legend { padding: 0 6px; font-size: 13px; color: var(--gris); }
+.nomina-total { font-weight: 500; }
+.nomina-error { color: var(--error, inherit); }
+.nomina-archivo { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.boton.desactivado { opacity: .5; pointer-events: none; }
+label.boton { position: relative; display: inline-flex; align-items: center; cursor: pointer; }
+label.boton:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
+.trabajo-dia .boton { white-space: normal; flex: 1 1 auto; }
+.trabajo-otro-dia summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--acento, inherit); }
+.trabajo-otro-dia[open] { display: grid; gap: 8px; }

@@ -1,0 +1,72 @@
+/* Piezas compartidas sin clase común en base.css. Solo variables de @nodo/ui. */
+
+.estado-titulo { color: var(--tinta); font-weight: 500; }
+.estado p { max-width: 46ch; }
+
+/* Sobre la mesa, --suave es el mismo color que el fondo: el botón de la espera se tiñe para verse. */
+.contenido .estado.espera-tope > .boton { background: color-mix(in srgb, var(--acento) 18%, var(--hoja)); color: var(--acento); }
+
+.ficha-titulo { font-size: 20px; font-weight: 500; letter-spacing: -0.01em; margin-bottom: 14px; }
+dialog.ficha p { color: var(--gris); }
+
+/* La ficha entra con opacity y transform; en teléfono sube desde abajo. Sin @starting-style (Safari < 17.5) solo aparece. */
+dialog.ficha { opacity: 0; transform: translateY(8px); transition: opacity 0.24s var(--salida), transform 0.24s var(--salida); }
+dialog.ficha[open] { opacity: 1; transform: none; }
+dialog.ficha::backdrop { opacity: 0; transition: opacity 0.24s var(--salida); }
+dialog.ficha[open]::backdrop { opacity: 1; }
+@starting-style {
+  dialog.ficha[open] { opacity: 0; transform: translateY(8px); }
+  dialog.ficha[open]::backdrop { opacity: 0; }
+}
+/* al cerrar, la ficha sigue pintada mientras sale (display y overlay discretos); sin soporte se quita de golpe */
+@supports (transition-behavior: allow-discrete) {
+  dialog.ficha { transition: opacity 0.24s var(--salida), transform 0.24s var(--salida), display 0.24s allow-discrete, overlay 0.24s allow-discrete; }
+  dialog.ficha::backdrop { transition: opacity 0.24s var(--salida), display 0.24s allow-discrete, overlay 0.24s allow-discrete; }
+}
+/* en teléfono es una hoja que sube desde abajo y baja al cerrar */
+@media (max-width: 700px) {
+  dialog.ficha { transform: translateY(100%); }
+  @starting-style {
+    dialog.ficha[open] { transform: translateY(100%); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.ficha, dialog.ficha::backdrop { transition: none; }
+  dialog.ficha { transform: none; }
+}
+
+/* esqueleto de «Cargando…»: barras que pulsan, tras 150 ms para que una carga rápida no parpadee */
+.estado.cargando { width: 100%; }
+.estado.cargando::after { content: ""; display: block; width: min(360px, 100%); height: 64px; border-radius: 6px; background: linear-gradient(var(--raya), var(--raya)) 0 0 / 100% 14px no-repeat, linear-gradient(var(--raya), var(--raya)) 0 25px / 70% 14px no-repeat, linear-gradient(var(--raya), var(--raya)) 0 50px / 45% 14px no-repeat; animation: esqueleto-entra 0.2s 0.15s both, esqueleto-pulso 1.2s 0.35s ease-in-out infinite alternate; }
+@keyframes esqueleto-entra { from { opacity: 0; } }
+@keyframes esqueleto-pulso { from { opacity: 1; } to { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) {
+  .estado.cargando::after { animation: esqueleto-entra 0.2s 0.15s both; }
+}
+
+/* Selector propio: sin flecha del sistema; la flecha son dos degradados de --gris */
+.campo select { appearance: none; background-color: var(--hoja); background-image: linear-gradient(45deg, transparent 50%, var(--gris) 50%), linear-gradient(135deg, var(--gris) 50%, transparent 50%); background-position: calc(100% - 19px) 50%, calc(100% - 13px) 50%; background-size: 6px 6px; background-repeat: no-repeat; border: 1px solid var(--borde); border-radius: var(--radio-control); padding: 10px 36px 10px 12px; width: 100%; }
+@media (pointer: coarse) {
+  .campo select { min-height: 44px; }
+}
+.campo input:disabled { opacity: 0.6; }
+.campo input[readonly] { background: var(--mesa); }
+
+.error-formulario { color: var(--rojo); font-size: 14px; }
+.formulario { display: flex; flex-direction: column; gap: 14px; }
+.formulario .acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.enlace-texto { color: var(--tinta); text-underline-offset: 3px; }
+
+/* el aviso no debe poder tocarse mientras está fuera de pantalla */
+.aviso:not(.ver) { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .aviso { transition: none; }
+}
+.atras { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; min-height: 44px; padding-right: 12px; color: var(--gris); text-decoration: none; }
+.atras:hover { color: var(--tinta); }
+.atras span { font-size: 1.4em; line-height: 1; }
+/* un enlace de texto suelto: en el teléfono, su zona táctil llega a 44 px sin mover el texto */
+@media (max-width: 700px) {
+  .enlace-texto { padding-block: 12px; }
+}

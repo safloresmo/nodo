@@ -1,0 +1,16 @@
+// Un certificado autofirmado de mentira para el receptor de prueba de los webhooks (solo para pruebas; la prueba apaga la verificación en su propio proceso).
+export const LLAVE_TLS = `-----BEGIN PRIVATE KEY-----
+MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgBGq33aDc879eH1Qp
+vLPbOg97r2RMg9hGinxV6UKzTZqhRANCAAScf1bdld03frF5xogH2jRALaNcjPsd
+UWZaLQzAERUymYsEj7tERJun5lqmgYRYLbqMkQsYOYBj8CyBdh02CbhM
+-----END PRIVATE KEY-----`;
+export const CERTIFICADO_TLS = `-----BEGIN CERTIFICATE-----
+MIIBbjCCARSgAwIBAgIUO3NwKU3fv0YkjrsDq3oACOCBH9kwCgYIKoZIzj0EAwIw
+HDEaMBgGA1UEAwwRaG9vay5lamVtcGxvLnRlc3QwIBcNMjYxMjE0MTAzMDM0WhgP
+MjEyNjExMjAxMDMwMzRaMBwxGjAYBgNVBAMMEWhvb2suZWplbXBsby50ZXN0MFkw
+EwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEnH9W3ZXdN36xecaIB9o0QC2jXIz7HVFm
+Wi0MwBEVMpmLBI+7RESbp+ZapoGEWC26jJELGDmAY/AsgXYdNgm4TKMyMDAwHQYD
+VR0OBBYEFAiem1H61g1LhB5V1K7jTDk3ZJ1dMA8GA1UdEwEB/wQFMAMBAf8wCgYI
+KoZIzj0EAwIDSAAwRQIgfjSfswwwaDBytS3Oc1pnRbQ7n99HH+odGFHFgKs/bkgC
+IQCt4yDUzsCQ/Pj7utyQTF6dNvSmNV987w2l+AKKRSsYwg==
+-----END CERTIFICATE-----`;

@@ -1,0 +1,162 @@
+/*
+ * Salud: tarjetas suaves, anillos y barras que crecen. Su carácter frente a Finanzas (hojas planas y cifras en fila) es la
+ * redondez y el tinte del acento. Solo variables de @nodo/ui; se anima únicamente transform y opacity, con la curva del proyecto.
+ */
+
+.sal-pagina { --sal-radio: 22px; }
+.sal-contenido { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.sal-contenido > * { min-width: 0; }
+
+/* entrada: cada bloque sube un poco y aparece, en cascada */
+@keyframes sal-entra { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes sal-crece { from { transform: scaleX(0); } }
+@keyframes sal-aparece { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
+.sal-contenido > *, .sal-hoy > * { animation: sal-entra 0.42s var(--salida) both; animation-delay: calc(var(--i, 0) * 45ms); }
+.sal-contenido > :nth-child(2) { --i: 1; }
+.sal-contenido > :nth-child(3) { --i: 2; }
+.sal-contenido > :nth-child(n+4) { --i: 3; }
+.sal-hoy > :nth-child(2) { --i: 1; }
+.sal-hoy > :nth-child(3) { --i: 2; }
+.sal-hoy > :nth-child(4) { --i: 3; }
+
+/* las cuatro cifras del día */
+.sal-hoy { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hueco); }
+.sal-tarjeta { background: var(--suave); border-radius: var(--sal-radio); padding: 16px 16px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; min-width: 0; }
+.sal-tarjeta.sal-grande { grid-column: 1 / -1; }
+.sal-tarjeta .boton:not(.pri) { background: var(--hoja); }
+.sal-tarjeta .boton { align-self: flex-start; min-height: 44px; }
+.sal-con-anillo { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.sal-cifra { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sal-cifra strong { font-size: 32px; font-weight: 500; letter-spacing: -0.03em; line-height: 1.05; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.sal-unidad { font-size: 15px; font-weight: 400; color: var(--gris); letter-spacing: 0; }
+.sal-etiqueta { font-size: 13px; font-weight: 500; color: var(--acento); }
+.sal-cifra small { font-size: 13px; color: var(--gris); }
+.sal-cifra[data-tono="aviso"] small { color: var(--rojo); }
+
+/* anillo de avance: el color acompaña, el texto de en medio dice la cifra */
+.sal-anillo { position: relative; display: inline-grid; place-items: center; width: 64px; height: 64px; flex: none; animation: sal-aparece 0.5s var(--salida) both; }
+.sal-anillo svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.sal-anillo circle { fill: none; stroke-width: 7; }
+.sal-anillo-fondo { stroke: color-mix(in srgb, var(--acento) 20%, transparent); }
+.sal-anillo-trazo { stroke: var(--acento); stroke-linecap: round; }
+.sal-anillo-centro { position: absolute; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* lo que no sabemos se dice, no se dibuja */
+.sal-honesto { background: var(--hoja); border-radius: var(--sal-radio); padding: 14px 16px; color: var(--gris); border-left: 4px solid var(--acento); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; max-width: 70ch; }
+.sal-honesto strong { color: var(--tinta); font-weight: 500; }
+.sal-pasos { list-style: none; padding: 0; display: flex; gap: 8px; }
+.sal-pasos li { width: 28px; height: 8px; border-radius: 4px; background: var(--raya); }
+.sal-pasos li[data-hecho] { background: var(--acento); }
+
+.sal-siguiente { display: flex; flex-direction: column; gap: 2px; background: var(--hoja); border-radius: var(--sal-radio); padding: 14px 16px; text-decoration: none; color: var(--tinta); min-height: 44px; }
+.sal-siguiente small { color: var(--gris); }
+.sal-siguiente[data-vencido] small { color: var(--rojo); }
+
+.sal-seccion { background: var(--hoja); border-radius: var(--sal-radio); padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.sal-seccion > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.sal-seccion h2 { font-size: 17px; font-weight: 500; }
+.sal-seccion .estado { padding: 4px 0; }
+.sal-seccion .boton, .sal-contenido .boton { min-height: 44px; }
+.sal-seccion .boton:not(.pri) { background: var(--suave); }
+.sal-seccion .boton, .sal-honesto .boton { align-self: flex-start; }
+.sal-fila-botones { display: flex; flex-wrap: wrap; gap: 8px; }
+.sal-fila-botones .boton { white-space: normal; text-align: left; }
+
+/* barras de avance */
+.sal-barra { height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--acento) 20%, transparent); overflow: hidden; }
+.sal-barra span { display: block; height: 100%; background: var(--acento); border-radius: 5px; transform-origin: left; animation: sal-crece 0.7s var(--salida) both; }
+.sal-metas { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.sal-metas li { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.sal-metas .sal-barra { align-self: stretch; }
+.sal-meta-cab { display: flex; justify-content: space-between; align-items: center; gap: 12px; align-self: stretch; }
+.sal-meta-cab strong { flex: 1; min-width: 0; }
+
+/* historial */
+.sal-historial { list-style: none; padding: 0; }
+.sal-historial li { display: grid; grid-template-columns: 4.2em minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; min-height: 52px; border-top: 1px solid var(--raya); padding: 6px 0; }
+.sal-historial li:first-child { border-top: 0; }
+.sal-fecha { color: var(--gris); font-size: 14px; white-space: nowrap; }
+.sal-historial-texto { display: flex; flex-direction: column; min-width: 0; }
+.sal-historial-texto strong { font-weight: 500; overflow-wrap: anywhere; }
+.sal-historial-texto small { color: var(--gris); font-size: 13px; overflow-wrap: anywhere; }
+
+/* hábitos y agenda */
+.sal-habitos, .sal-agenda, .sal-proximos { list-style: none; padding: 0; display: flex; flex-direction: column; }
+.sal-habitos li, .sal-agenda li, .sal-proximos li { display: flex; align-items: center; gap: 12px; min-height: 64px; border-top: 1px solid var(--raya); padding: 8px 0; }
+.sal-habitos li:first-child, .sal-agenda li:first-child, .sal-proximos li:first-child { border-top: 0; }
+.sal-habito-texto, .sal-agenda-texto, .sal-proximos li > span:first-child { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.sal-habito-texto small, .sal-agenda-texto small, .sal-proximos small { color: var(--gris); font-size: 13px; }
+.sal-habitos li[data-riesgo] small, .sal-agenda li[data-vencido] small { color: var(--rojo); }
+.sal-agenda .boton { flex: none; }
+.sal-habitos .sal-anillo { width: 52px; height: 52px; }
+.sal-habitos .sal-anillo-centro { font-size: 13px; }
+
+/* conexiones */
+.sal-conexion { background: var(--suave); border-radius: var(--sal-radio); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.sal-conexion .boton:not(.pri) { background: var(--hoja); }
+.sal-conexion-cab { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.sal-estado { font-size: 13px; font-weight: 500; color: var(--acento); background: var(--hoja); border-radius: 999px; padding: 3px 10px; }
+.sal-conexion[data-estado="con_error"] .sal-estado, .sal-conexion[data-estado="reautorizar"] .sal-estado { color: var(--rojo); }
+.sal-conectar { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+
+/* traer desde otra área */
+.sal-informe { background: var(--suave); border-radius: var(--sal-radio); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.sal-informe h3 { font-size: 15px; font-weight: 500; }
+.sal-informe ul { padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.sal-informe table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.sal-informe th, .sal-informe td { padding: 8px 0; border-bottom: 1px solid var(--raya); text-align: right; font-weight: 400; }
+.sal-informe th[scope="row"], .sal-informe th:first-child { text-align: left; }
+.sal-informe thead th { color: var(--gris); font-size: 13px; }
+.sal-informe .boton:not(.pri) { background: var(--hoja); }
+
+/* la captura rápida: hojas con el acento de Salud */
+dialog.captura-salud .sal-mas { align-self: flex-start; min-height: 44px; }
+dialog.captura-salud .boton { min-height: 44px; }
+dialog.captura-salud input.sal-gigante { font-size: 32px; font-weight: 500; font-variant-numeric: tabular-nums; min-height: 60px; }
+.sal-rejilla-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.sal-rejilla-campos > .campo:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+.sal-casillas { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.sal-casilla { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 14px; border-radius: 16px; background: var(--mesa); cursor: pointer; position: relative; transition: background-color 0.18s ease; }
+.sal-casilla input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.sal-casilla[data-marcada] { background: var(--suave); }
+.sal-tilde { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--borde); display: grid; place-items: center; transition: transform 0.2s var(--salida), background-color 0.18s ease, border-color 0.18s ease; }
+.sal-tilde::after { content: ""; width: 10px; height: 16px; margin-top: -3px; border: solid var(--sobre-acento); border-width: 0 3px 3px 0; transform: rotate(45deg) scale(0); opacity: 0; transition: transform 0.22s var(--salida), opacity 0.15s ease; }
+.sal-casilla input:checked ~ .sal-tilde { background: var(--acento); border-color: var(--acento); transform: scale(1.06); }
+.sal-casilla input:checked ~ .sal-tilde::after { transform: rotate(45deg) scale(1); opacity: 1; }
+.sal-casilla input:focus-visible ~ .sal-tilde { outline: 3px solid var(--foco); outline-offset: 2px; }
+.sal-casilla-texto { display: flex; flex-direction: column; font-size: 17px; min-width: 0; overflow-wrap: anywhere; }
+.sal-casilla-texto small { color: var(--gris); font-size: 13px; }
+
+.sal-ejercicio { border: 1px solid var(--raya); border-radius: 16px; padding: 12px 12px 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.sal-ejercicio legend { font-size: 13px; font-weight: 500; color: var(--acento); padding: 0 6px; }
+.sal-ejercicio .boton { white-space: normal; text-align: left; height: auto; line-height: 1.25; }
+.sal-series { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.sal-series li { display: grid; grid-template-columns: 1.6em minmax(0, 1fr) 1em minmax(0, 1fr) 44px; gap: 8px; align-items: center; }
+.sal-series input { background: var(--hoja); border: 1px solid var(--borde); border-radius: var(--radio-control); padding: 8px 10px; min-height: 44px; width: 100%; min-width: 0; font-variant-numeric: tabular-nums; }
+.sal-n { color: var(--gris); font-size: 14px; text-align: center; }
+.sal-quitar { min-width: 44px; min-height: 44px; border: 0; border-radius: var(--radio-control); background: var(--suave); color: var(--acento); font-size: 22px; line-height: 1; cursor: pointer; }
+.sal-quitar:disabled { opacity: 0.4; cursor: default; }
+
+@media (max-width: 700px) {
+  .sal-hoy .sal-con-anillo { flex-direction: column; align-items: flex-start; gap: 8px; }
+}
+@media (min-width: 701px) {
+  .sal-hoy { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .sal-tarjeta.sal-grande { grid-column: span 2; }
+  .sal-peso-cab { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (pointer: fine) {
+  .sal-casilla:hover { background: var(--suave); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sal-contenido > *, .sal-hoy > *, .sal-anillo, .sal-barra span { animation: none; }
+  .sal-tilde, .sal-tilde::after, .sal-casilla { transition: none; }
+}
+.sal-habitos-rapido { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; }
+.sal-habitos-rapido li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; border-top: 1px solid var(--raya); }
+.sal-habitos-rapido li:first-child { border-top: 0; }
+
+.sal-empezar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; font-size: 0.9rem; }
+.sal-empezar .boton { min-height: 44px; }

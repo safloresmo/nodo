@@ -1,0 +1,449 @@
+import { randomUUID } from "node:crypto";
+import { type Summaries, bloquesDelPedido, coleccionesDelTablero, validateDashboard, mismoTablero, comprobarRespuesta, computeBlock, pedidoDeCalendario, presupuestoDeLectura, type Source, ventanaDelPedido } from "@nodo/blocks";
+import { DomainError, type Schema } from "@nodo/core";
+import { applyChange, createArea, createDashboard, updateDashboard } from "@nodo/db";
+import { type ActionContext, type ActionDef, camposDeDinero, defineAction, seedModule } from "@nodo/plugin-sdk";
+import { z } from "zod";
+import { alimentacion, cumplimientoDeHabitos, sumarDias, tendenciaDelPeso, volumenDe } from "./calculos.ts";
+import { alta, area, aInstante, cambio, delArea, fecha, habitoDe, hora, huella, id, instante, motivo, zonaDe } from "./comun.ts";
+import { colecciones as definicionDeColecciones, GRUPOS, MOMENTOS, ORIGENES, ORIGENES_DE_SERVICIO, TIPOS_DE_ENTRENO, TIPOS_DE_SERIE } from "./esquema.ts";
+import { hoyDe, leer } from "./leer.ts";
+import { calcularResumen, paraAgentes, paraBloques } from "./resumen.ts";
+import { tablerosDeSalud } from "./tableros.ts";
+import { trasladarDeArea } from "./traer-area.ts";
+import { validarSalud } from "./validar.ts";
+
+// Las acciones de Salud. Cada una escribe por la puerta de siempre (applyChange): motivo, versión, huella y libro, en una
+// sola transacción y con un lote que `deshacer_carga` revierte entero. Las reglas que no pueden fallar (rangos, un pesaje por
+// instante, calorías contra macros, ejercicios sin entrenamiento) las impone la base; aquí se arma la operación y se explica el error.
+// Nada de esto da consejos médicos.
+
+export const base = { id: "salud", version: 1, colecciones: definicionDeColecciones, tableros: tablerosDeSalud };
+
+const texto = (max: number, que: string) => z.string().trim().min(1).max(max).describe(que);
+const origen = z.enum(ORIGENES).default("manual").describe("De dónde viene el dato. Lo que trae un servicio (withings, apple_salud, hevy, fatsecret) lleva huella.");
+const kg = (que: string) => z.number().min(0).max(1000).describe(que);
+
+function exigirHuellaDeServicio(origenDe: string, h: string | undefined): void {
+  if ((ORIGENES_DE_SERVICIO as readonly string[]).includes(origenDe) && !h) throw new DomainError("invalido", `un dato que viene de «${origenDe}» lleva «huella» (por ejemplo ${origenDe}|<id o fecha>): así traerlo otra vez no lo duplica`);
+}
+
+const serie = z.strictObject({
+  tipo: z.enum(TIPOS_DE_SERIE).default("normal").describe("«calentamiento» no cuenta para el volumen ni las marcas."),
+  peso_kg: kg("Kilos de la serie; 0 en una serie con peso corporal.").optional(),
+  repeticiones: z.number().int().min(0).max(1000).optional(),
+  rpe: z.number().min(1).max(10).multipleOf(0.5).optional().describe("Esfuerzo percibido, de 1 a 10 en pasos de medio punto."),
+  duracion_seg: z.number().int().min(0).max(86400).optional(),
+  distancia_m: z.number().min(0).max(1_000_000).optional(),
+});
+const ejercicio = z.strictObject({
+  nombre: texto(120, "El ejercicio: «Sentadilla»."),
+  plantilla: z.string().trim().min(1).max(64).optional().describe("Su id en el servicio (Hevy), si lo tiene: une el mismo ejercicio con nombres distintos."),
+  grupo: z.enum(GRUPOS).optional().describe("Sin él, el grupo muscular se deduce del nombre."),
+  nota: texto(500, "Una nota.").optional(),
+  series: z.array(serie).min(1).max(60),
+});
+
+const comida = z.strictObject({
+  fecha: fecha.optional(),
+  momento: z.enum(MOMENTOS).optional().describe("«Día» es el total del día que trae un servicio: manda sobre las comidas sueltas de ese día."),
+  descripcion: texto(300, "Qué se comió.").optional(),
+  calorias: z.number().min(0).max(20000).optional().describe("kcal."),
+  proteina: z.number().min(0).max(2000).optional().describe("Gramos."),
+  carbohidratos: z.number().min(0).max(2000).optional().describe("Gramos."),
+  grasa: z.number().min(0).max(2000).optional().describe("Gramos."),
+  parcial: z.boolean().optional().describe("El día aún no termina: no entra a los promedios."),
+  origen,
+  huella,
+});
+
+const ver = z.enum(["peso", "entrenamiento", "habitos", "alimentacion", "reloj", "agenda", "metas"]);
+
+/** El peso en pantalla tras escribir: la tendencia ya con el pesaje nuevo. */
+async function pesoAhora(ctx: ActionContext, areaId: string, hoy: string) {
+  const datos = await leer(ctx.tx, areaId, hoy, ["pesajes"]);
+  const t = tendenciaDelPeso(datos.pesajes.map((p) => ({ fecha: p.d.fecha, kilos: p.d.kilos, medido_en: p.d.medido_en })), hoy);
+  return { estado: t.estado, tendencia_kg: t.tendencia_kg, cambio_semanal_kg: t.cambio_semanal_kg, nota: t.nota };
+}
+
+export const acciones: ActionDef[] = [
+  defineAction({
+    id: "salud.crear_salud",
+    descripcion: "Crea un área de Salud en un espacio, con sus colecciones (peso y medidas, entrenamientos con ejercicios y series, alimentación, hábitos, agenda, metas) y sus cinco tableros. Solo quien administra el espacio.",
+    permiso: "definicion",
+    agentes: false,
+    entrada: z.strictObject({ espacio: id, nombre: z.string().trim().min(1).max(80).default("Salud"), motivo }),
+    salida: z.object({ area: id, colecciones: z.record(z.string(), id), tableros: z.array(id) }),
+    espacio: async (_, e) => e.espacio,
+    ejemplo: (e) => ({ espacio: e.espacio, nombre: "Salud", motivo: "ejemplo" }),
+    async ejecutar({ tx }, e) {
+      const nueva = await createArea(tx, { workspaceId: e.espacio, name: e.nombre, module: base.id, reason: e.motivo });
+      const sembrado = await seedModule(tx, base, nueva.id, e.motivo);
+      return { area: nueva.id, colecciones: sembrado.colecciones, tableros: sembrado.tableros };
+    },
+  }),
+
+  defineAction({
+    id: "salud.actualizar_salud",
+    descripcion: "Pone al día los tableros de un área de Salud con los del módulo: los que nadie editó se reemplazan, de los editados se deja el suyo y el nuevo se añade aparte como «(nuevo)», y los que faltan se crean. No toca datos; repetirla no cambia nada.",
+    permiso: "definicion",
+    agentes: false,
+    entrada: z.strictObject({ area, motivo }),
+    salida: z.object({ tableros_cambiados: z.array(z.string()).describe("Los tableros que se reemplazaron o se añadieron.") }),
+    area: delArea,
+    ejemplo: (e) => ({ area: e.area, motivo: "ejemplo" }),
+    async ejecutar({ tx }, e) {
+      const cols = (await tx.query("select key, id from collections where area_id = $1 and owner_module = $2 and not archived", [e.area, base.id])).rows;
+      if (cols.length === 0) throw new DomainError("invalido", "esa área no es de Salud");
+      const existentes = (await tx.query("select id, name, version, definition from dashboards where area_id = $1 and visible order by id", [e.area])).rows;
+      const cambiados: string[] = [];
+      for (const t of base.tableros(Object.fromEntries(cols.map((c) => [c.key as string, c.id as string])))) {
+        const actual = existentes.find((x) => x.name === t.nombre);
+        // la guardada ya pasó por el validador: se compara con la nueva después de pasarla también
+        const definicion = validateDashboard(t.definicion);
+        if (actual && mismoTablero(actual.definition, definicion)) continue;
+        if (!actual) {
+          await createDashboard(tx, { areaId: e.area, name: t.nombre, definition: definicion, reason: e.motivo });
+          cambiados.push(t.nombre);
+        } else if (actual.version === 1) {
+          await updateDashboard(tx, { dashboardId: actual.id, version: actual.version, reason: e.motivo, definition: definicion });
+          cambiados.push(t.nombre);
+        } else {
+          const aparte = `${t.nombre} (nuevo)`;
+          if (existentes.some((x) => x.name === aparte)) continue;
+          await createDashboard(tx, { areaId: e.area, name: aparte, definition: definicion, reason: e.motivo });
+          cambiados.push(aparte);
+        }
+      }
+      return { tableros_cambiados: cambiados };
+    },
+  }),
+
+  defineAction({
+    id: "salud.resumen_salud",
+    descripcion: "Lo que la página muestra, ya calculado: la tendencia del peso (media móvil, con su cambio por semana y por mes), las semanas de entrenamiento (sesiones, minutos, volumen, esfuerzo), la racha de fuerza, las marcas, el cumplimiento de hábitos, las calorías de hoy contra el objetivo, sueño y pasos, lo que viene en la agenda y el avance de las metas. Con «campos», solo esas partes. Todo es estimado y no es un consejo médico.",
+    permiso: "leer",
+    entrada: z.strictObject({ area, campos: z.array(ver).optional().describe("Solo estas partes: cuesta menos."), hoy: fecha.optional().describe("Ver el resumen como si hoy fuera esta fecha.") }),
+    salida: z.record(z.string(), z.unknown()),
+    area: delArea,
+    ejemplo: (e) => ({ area: e.area }),
+    async ejecutar({ tx }, e) {
+      const hoy = e.hoy ?? (await hoyDe(tx));
+      const r = paraAgentes(calcularResumen(await leer(tx, e.area, hoy), hoy));
+      return e.campos ? { hoy, ...Object.fromEntries(e.campos.map((c) => [c, r[c]])) } : r;
+    },
+  }),
+
+  defineAction({
+    id: "salud.validar_salud",
+    descripcion: "Revisa Salud y avisa de lo raro: un salto de peso entre pesajes cercanos, un día con total y comidas sueltas, un sueño muy corto sin confirmar, una cita que sigue sin marcarse. No cambia nada.",
+    permiso: "leer",
+    entrada: z.strictObject({ area, hoy: fecha.optional() }),
+    salida: z.object({ errores: z.array(z.object({ mensaje: z.string(), registro: id.optional() })), avisos: z.array(z.object({ mensaje: z.string(), registro: id.optional() })) }),
+    area: delArea,
+    ejemplo: (e) => ({ area: e.area }),
+    async ejecutar({ tx }, e) {
+      const hoy = e.hoy ?? (await hoyDe(tx));
+      const h = validarSalud(await leer(tx, e.area, hoy), hoy);
+      const sin = ({ nivel: _, ...resto }: (typeof h)[number]) => resto;
+      return { errores: h.filter((x) => x.nivel === "error").map(sin), avisos: h.filter((x) => x.nivel === "aviso").map(sin) };
+    },
+  }),
+
+  defineAction({
+    id: "salud.ver_tablero_salud",
+    descripcion: "Un tablero de Salud con lo que pinta cada bloque, calculado en el momento (incluye los bloques que leen el resumen).",
+    permiso: "leer",
+    entrada: z.strictObject({ tablero: id, hoy: fecha.optional(), calendario: pedidoDeCalendario.optional() }),
+    salida: z.object({ tablero: id, nombre: z.string(), version: z.number().int(), definicion: z.record(z.string(), z.unknown()), datos: z.record(z.string(), z.looseObject({ estado: z.string() })) }),
+    area: async ({ tx }, e) => (await tx.query("select area_id from dashboards where id = $1", [e.tablero])).rows[0]?.area_id ?? null,
+    ejemplo: (e) => ({ tablero: e.tablero }),
+    async ejecutar({ tx }, e) {
+      const t = (await tx.query("select id, area_id, name, version, definition from dashboards where id = $1", [e.tablero])).rows[0];
+      const bloques = bloquesDelPedido((t.definition as { bloques: { id: string; tipo: string; opciones: Record<string, any> }[] }).bloques, e.calendario);
+      const hoy = e.hoy ?? (await hoyDe(tx));
+      const datos = await leer(tx, t.area_id, hoy);
+      const propios = paraBloques(calcularResumen(datos, hoy), datos);
+      // un resumen de otra área no se lee aquí: ese bloque sale «sin acceso»
+      const resumenes: Summaries = (clave, otra) => (otra && otra !== t.area_id ? undefined : propios(clave));
+      const lectura = presupuestoDeLectura();
+      const { rows: cols } = await tx.query("select id, schema from collections where id = any($1::uuid[]) and not archived", [coleccionesDelTablero(bloques)]);
+      const fuentes = new Map<string, Source>();
+      for (const c of cols) {
+        const pedidos = lectura.siguiente();
+        const { rows } = await tx.query("select id, version, data, created_at from records where collection_id = $1 and not archived order by id desc limit $2", [c.id, pedidos]);
+        lectura.leidos(rows.length, pedidos);
+        // el texto de lo apuntado por cada campo «relacion» (su primer campo)
+        const etiquetas: Record<string, string> = {};
+        const ids = new Set<string>();
+        for (const [k, def] of Object.entries((c.schema as Schema).campos)) if (def.tipo === "relacion") for (const r of rows) if (typeof r.data[k] === "string") ids.add(r.data[k]);
+        if (ids.size) {
+          const { rows: apuntados } = await tx.query("select r.id, r.data, c.schema from records r join collections c on c.id = r.collection_id where r.id = any($1::uuid[])", [[...ids]]);
+          for (const p of apuntados) etiquetas[p.id] = String(p.data[((p.schema as Schema).orden ?? Object.keys((p.schema as Schema).campos))[0]!] ?? "");
+        }
+        fuentes.set(c.id, { esquema: c.schema, etiquetas, registros: rows.map((x) => ({ id: x.id, version: x.version, datos: x.data, creado: x.created_at.toISOString() })) });
+      }
+      const datosDeBloques = Object.fromEntries(bloques.map((b) => [b.id, computeBlock(b, (c) => fuentes.get(c), hoy, resumenes, ventanaDelPedido(e.calendario, b.id))]));
+      comprobarRespuesta(datosDeBloques);
+      return { tablero: t.id, nombre: t.name, version: t.version, definicion: t.definition, datos: datosDeBloques } as never;
+    },
+  }),
+
+  defineAction({
+    id: "salud.registrar_peso",
+    descripcion: "Registra un pesaje, con sus medidas si las hay: composición (grasa, músculo, agua, hueso) y cinta (cintura, cadera…), todo en kg o cm. Responde la tendencia ya con este pesaje. Un pesaje por instante y origen: con «hora» (local) o «medido_en» (UTC) se distinguen los de un mismo día; la tendencia toma el primero de la mañana. Lo que viene de un servicio lleva «huella».",
+    permiso: "datos",
+    prueba: true,
+    entrada: z.strictObject({
+      area,
+      kilos: z.number().min(20).max(400).describe("Kilos, entre 20 y 400."),
+      fecha: fecha.optional(),
+      hora: hora.optional(),
+      medido_en: instante.optional(),
+      grasa: z.number().min(1).max(80).optional().describe("Grasa corporal, por ciento."),
+      grasa_kg: z.number().min(0.5).max(300).optional().describe("Masa grasa, kg."),
+      musculo: z.number().min(5).max(200).optional().describe("Masa muscular, kg."),
+      agua: z.number().min(5).max(300).optional().describe("Agua corporal, kg."),
+      hueso: z.number().min(0.5).max(20).optional().describe("Masa ósea, kg."),
+      cintura: z.number().min(30).max(250).optional().describe("cm."),
+      cadera: z.number().min(30).max(250).optional().describe("cm."),
+      pecho: z.number().min(30).max(250).optional().describe("cm."),
+      brazo: z.number().min(10).max(100).optional().describe("cm."),
+      muslo: z.number().min(20).max(150).optional().describe("cm."),
+      nota: texto(300, "Una nota.").optional(),
+      origen,
+      huella,
+      motivo,
+      ...camposDeDinero,
+    }),
+    salida: z.object({ pesaje: id, version: z.number().int(), repetido: z.boolean(), renglon: id.nullable(), medido_en: z.string().nullable(), tendencia: z.object({ estado: z.string(), tendencia_kg: z.number().nullable(), cambio_semanal_kg: z.number().nullable(), nota: z.string().nullable() }), prueba: z.literal(true).optional() }),
+    area: delArea,
+    ejemplo: (e) => ({ area: e.area, kilos: 80, fecha: "2026-12-10", hora: "07:30", motivo: "ejemplo" }),
+    async ejecutar(ctx, e) {
+      if (e.hora && e.medido_en) throw new DomainError("invalido", "manda «hora» (local) o «medido_en» (UTC), no las dos");
+      exigirHuellaDeServicio(e.origen, e.huella);
+      const hoy = await hoyDe(ctx.tx);
+      const dia = e.fecha ?? hoy;
+      // sin hora ni instante, hoy se anota con la hora de ahora; un día anterior queda sin hora
+      const medido = e.medido_en ?? (e.hora ? aInstante(dia, e.hora, await zonaDe(ctx.tx)) : dia === hoy ? new Date().toISOString().replace(/\.\d{3}Z$/, "Z") : null);
+      const datos = await leer(ctx.tx, e.area, hoy, ["pesajes"]);
+      const { area: _a, fecha: _f, hora: _h, medido_en: _m, huella: _hu, motivo: _mo, prueba: _p, confirmacion: _c, ...medidas } = e;
+      const hecho = await alta(ctx.tx, datos, "pesajes", { ...medidas, fecha: dia, medido_en: medido }, e.motivo, { huella: e.huella });
+      return { pesaje: hecho.recordId, version: hecho.record.version, repetido: hecho.repeated, renglon: hecho.ledgerId, medido_en: medido, tendencia: await pesoAhora(ctx, e.area, dia > hoy ? dia : hoy) };
+    },
+  }),
+
+  defineAction({
+    id: "salud.registrar_entreno",
+    descripcion: "Registra un entrenamiento con sus ejercicios y series en una sola operación (un lote que «deshacer_carga» revierte entero). Peso en kg, distancia en m, duración en s. Las series de «calentamiento» no cuentan para el volumen. Responde el volumen calculado. Con «huella», repetir la llamada no lo duplica.",
+    permiso: "datos",
+    prueba: true,
+    entrada: z.strictObject({
+      area,
+      fecha: fecha.optional(),
+      actividad: texto(120, "Cómo se llama: «Pierna y espalda»."),
+      tipo: z.enum(TIPOS_DE_ENTRENO).optional(),
+      inicio: instante.optional().describe("Cuándo empezó, en UTC."),
+      minutos: z.number().int().min(1).max(1440).optional(),
+      esfuerzo: z.number().int().min(1).max(10).optional().describe("Qué tan fuerte fue, de 1 a 10."),
+      nota: texto(500, "Una nota.").optional(),
+      origen: z.enum(ORIGENES).default("manual"),
+      ejercicios: z.array(ejercicio).max(40).default([]),
+      huella,
+      motivo,
+      ...camposDeDinero,
+    }),
+    salida: z.object({ entreno: id, version: z.number().int(), repetido: z.boolean(), ejercicios: z.number().int(), series: z.number().int(), volumen_kg: z.number(), lote: id, renglon: id.nullable(), prueba: z.literal(true).optional() }),
+    area: delArea,
+    ejemplo: (e) => ({ area: e.area, fecha: "2026-12-10", actividad: "Pierna", tipo: "Fuerza" as const, minutos: 50, ejercicios: [{ nombre: "Sentadilla", series: [{ peso_kg: 100, repeticiones: 5 }] }], motivo: "ejemplo" }),
+    async ejecutar(ctx, e) {
+      exigirHuellaDeServicio(e.origen, e.huella);
+      const hoy = await hoyDe(ctx.tx);
+      const datos = await leer(ctx.tx, e.area, hoy, ["metas"]);
+      const lote = randomUUID();
+      const { ejercicios, area: _a, huella: _h, motivo: _m, prueba: _p, confirmacion: _c, ...entreno } = e;
+      const hecho = await alta(ctx.tx, datos, "entrenos", { ...entreno, fecha: e.fecha ?? hoy }, e.motivo, { huella: e.huella, lote });
+      if (hecho.repeated) return { entreno: hecho.recordId, version: hecho.record.version, repetido: true, ejercicios: 0, series: 0, volumen_kg: 0, lote, renglon: null };
+      let nSeries = 0;
+      const todas: { tipo?: string | null; peso_kg?: number | null; repeticiones?: number | null }[] = [];
+      for (const [i, x] of ejercicios.entries()) {
+        const ej = await alta(ctx.tx, datos, "ejercicios", { entreno: hecho.recordId, orden: i + 1, nombre: x.nombre, plantilla: x.plantilla, grupo: x.grupo, nota: x.nota }, e.motivo, { lote });
+        for (const [j, s] of x.series.entries()) {
+          await alta(ctx.tx, datos, "series", { ejercicio: ej.recordId, orden: j + 1, ...s }, e.motivo, { lote });
+          todas.push(s);
+          nSeries++;
+        }
+      }
+      return { entreno: hecho.recordId, version: hecho.record.version, repetido: false, ejercicios: ejercicios.length, series: nSeries, volumen_kg: volumenDe(todas), lote, renglon: hecho.ledgerId };
+    },
+  }),
+
+  defineAction({
+    id: "salud.registrar_comidas",
+    descripcion: "Registra una o varias comidas del día (calorías en kcal, macros en gramos; lo que no sepas, sin mandar). Responde lo comido hoy contra el objetivo. «Día» como momento es el total del día de un servicio y manda sobre las comidas sueltas. La base rechaza calorías que no cuadran con los macros (¿kJ en vez de kcal?).",
+    permiso: "datos",
+    prueba: true,
+    entrada: z.strictObject({ area, fecha: fecha.optional().describe("El día de las comidas que no traen el suyo."), comidas: z.array(comida).min(1).max(20), motivo, ...camposDeDinero }),
+    salida: z.object({
+      comidas: z.array(z.object({ comida: id, version: z.number().int(), repetido: z.boolean() })),
+      lote: id,
+      dia: z.object({ fecha: z.string(), consumido: z.record(z.string(), z.number().nullable()), objetivo: z.record(z.string(), z.number().nullable()), restante_calorias: z.number().nullable() }),
+      prueba: z.literal(true).optional(),
+    }),
+    area: delArea,
+    ejemplo: (e) => ({ area: e.area, fecha: "2026-12-10", comidas: [{ momento: "Desayuno" as const, calorias: 400, proteina: 20, carbohidratos: 50, grasa: 10 }], motivo: "ejemplo" }),
+    async ejecutar(ctx, e) {
+      const hoy = await hoyDe(ctx.tx);
+      const dia = e.fecha ?? hoy;
+      const datos = await leer(ctx.tx, e.area, hoy, ["metas"]);
+      const lote = randomUUID();
+      const hechas: { comida: string; version: number; repetido: boolean }[] = [];
+      for (const c of e.comidas) {
+        exigirHuellaDeServicio(c.origen, c.huella);
+        const { huella: h, ...resto } = c;
+        const r = await alta(ctx.tx, datos, "comidas", { ...resto, fecha: c.fecha ?? dia }, e.motivo, { huella: h, lote });
+        hechas.push({ comida: r.recordId, version: r.record.version, repetido: r.repeated });
+      }
+      const ahora = await leer(ctx.tx, e.area, hoy, ["comidas", "metas"]);
+      const a = alimentacion(ahora.comidas.map((c) => ({ fecha: c.d.fecha, momento: c.d.momento, calorias: c.d.calorias, proteina: c.d.proteina, carbohidratos: c.d.carbohidratos, grasa: c.d.grasa, parcial: c.d.parcial })), ahora.metas.map((m) => ({ tipo: m.d.tipo, valor: m.d.valor, desde: m.d.desde })), dia);
+      return { comidas: hechas, lote, dia: { fecha: dia, consumido: { ...(a.hoy?.consumido ?? { calorias: null, proteina: null, carbohidratos: null, grasa: null }) }, objetivo: { ...(a.hoy?.objetivo ?? { calorias: null, proteina: null, carbohidratos: null, grasa: null }) }, restante_calorias: a.hoy?.restante_calorias ?? null } };
+    },
+  }),
+
+  defineAction({
+    id: "salud.marcar_habitos",
+    descripcion: "Marca los hábitos de un día (hoy, si no mandas «dia»): «habitos» es un objeto con el nombre del hábito (su etiqueta o su clave) y true o false. Crea el renglón del día o lo corrige; un hábito no mencionado se queda como estaba. Responde la racha de cada uno.",
+    permiso: "datos",
+    prueba: true,
+    entrada: z.strictObject({ area, dia: fecha.optional(), habitos: z.record(z.string(), z.boolean()).refine((o) => Object.keys(o).length >= 1 && Object.keys(o).length <= 30, "manda de 1 a 30 hábitos"), nota: texto(300, "Una nota del día.").optional(), huella, motivo, ...camposDeDinero }),
+    salida: z.object({ dia: z.string(), registro: id, version: z.number().int(), creado: z.boolean(), rachas: z.array(z.object({ habito: z.string(), racha: z.number().int(), hechos_7: z.number().int() })), prueba: z.literal(true).optional() }),
+    area: delArea,
+    ejemplo: (e) => ({ area: e.area, dia: "2026-12-10", habitos: { agua: true }, motivo: "ejemplo" }),
+    async ejecutar(ctx, e) {
+      const hoy = await hoyDe(ctx.tx);
+      const dia = e.dia ?? hoy;
+      const datos = await leer(ctx.tx, e.area, hoy, ["habitos"]);
+      const marcas = Object.fromEntries(Object.entries(e.habitos).map(([nombre, v]) => [habitoDe(datos, nombre), v]));
+      const hay = datos.habitos.find((h) => h.d.dia === dia);
+      const nota = e.nota === undefined ? {} : { nota: e.nota };
+      // marcar es idempotente: repetir lo mismo (un reintento sin conexión con su huella) no escribe otra vez
+      const igual = hay && Object.entries(marcas).every(([k, v]) => hay.d[k] === v) && (e.nota === undefined || hay.d.nota === e.nota);
+      const r = igual
+        ? { recordId: hay.id, record: { version: hay.version } }
+        : hay
+          ? await cambio(ctx.tx, datos, "habitos", hay, { ...marcas, ...nota }, e.motivo)
+          : await alta(ctx.tx, datos, "habitos", { dia, ...marcas, ...nota }, e.motivo, { huella: e.huella });
+      const filas = [...datos.habitos.filter((h) => h.d.dia !== dia).map((h) => ({ ...h.d })), { ...(hay?.d ?? { dia }), ...marcas }] as { dia: string }[];
+      const rachas = cumplimientoDeHabitos(filas, datos.habitosDefinidos.filter((h) => h.clave in marcas), dia).map((h) => ({ habito: h.etiqueta, racha: h.racha, hechos_7: h.hechos_7 }));
+      return { dia, registro: r.recordId, version: r.record.version, creado: !hay, rachas };
+    },
+  }),
+
+  defineAction({
+    id: "salud.registrar_metricas",
+    descripcion: "Registra las medidas de un día que da un reloj o la app de salud: pasos, sueño (min), pulso en reposo (lpm), HRV (ms), energía activa (kcal), VO₂ máx. Un renglón por día y origen: repetir el día lo corrige, no lo duplica (el día en curso se manda con «parcial»: true y no entra a los promedios). Un sueño de menos de 4 horas no entra a los promedios si no se confirma.",
+    permiso: "datos",
+    prueba: true,
+    entrada: z.strictObject({
+      area,
+      fecha: fecha.optional(),
+      pasos: z.number().int().min(0).max(200000).optional(),
+      sueno_min: z.number().int().min(0).max(1440).optional(),
+      pulso_reposo: z.number().min(25).max(220).optional(),
+      hrv: z.number().min(1).max(500).optional(),
+      energia_activa: z.number().min(0).max(20000).optional(),
+      vo2max: z.number().min(10).max(90).optional(),
+      parcial: z.boolean().optional(),
+      confirmado: z.boolean().optional(),
+      origen,
+      motivo,
+      ...camposDeDinero,
+    }),
+    salida: z.object({ fecha: z.string(), registro: id, version: z.number().int(), actualizado: z.boolean(), prueba: z.literal(true).optional() }),
+    area: delArea,
+    ejemplo: (e) => ({ area: e.area, fecha: "2026-12-10", pasos: 8000, sueno_min: 420, motivo: "ejemplo" }),
+    async ejecutar(ctx, e) {
+      const hoy = await hoyDe(ctx.tx);
+      const dia = e.fecha ?? hoy;
+      const datos = await leer(ctx.tx, e.area, hoy, ["metricas"]);
+      const { area: _a, fecha: _f, motivo: _m, prueba: _p, confirmacion: _c, origen: o, ...medidas } = e;
+      const hay = datos.metricas.find((m) => m.d.fecha === dia && (m.d.origen ?? "manual") === o);
+      if (hay) {
+        const patch = Object.fromEntries(Object.entries(medidas).filter(([, v]) => v !== undefined));
+        const r = await cambio(ctx.tx, datos, "metricas", hay, patch, e.motivo);
+        return { fecha: dia, registro: r.recordId, version: r.record.version, actualizado: true };
+      }
+      const r = await alta(ctx.tx, datos, "metricas", { ...medidas, fecha: dia, origen: o }, e.motivo, { huella: (ORIGENES_DE_SERVICIO as readonly string[]).includes(o) ? `metricas|${dia}|${o}` : undefined });
+      return { fecha: dia, registro: r.recordId, version: r.record.version, actualizado: false };
+    },
+  }),
+
+  defineAction({
+    id: "salud.marcar_agenda",
+    descripcion: "Marca una cita o una toma de medicamento como hecha. Si se repite (campo «cada_dias»), agenda la siguiente: desde la fecha prevista, o desde hoy si ya se pasó. Manda la «version» que leíste.",
+    permiso: "datos",
+    prueba: true,
+    entrada: z.strictObject({ area, registro: id.describe("El renglón de la agenda."), version: z.number().int().min(1), motivo, ...camposDeDinero }),
+    salida: z.object({ registro: id, version: z.number().int(), siguiente: id.nullable(), siguiente_fecha: z.string().nullable(), lote: id, prueba: z.literal(true).optional() }),
+    area: delArea,
+    ejemplo: (e) => ({ area: e.area, registro: e.registro, version: e.version, motivo: "ejemplo" }),
+    async ejecutar(ctx, e) {
+      const hoy = await hoyDe(ctx.tx);
+      const datos = await leer(ctx.tx, e.area, hoy, ["agenda"]);
+      const hay = datos.agenda.find((a) => a.id === e.registro);
+      if (!hay) throw new DomainError("no_existe", "ese renglón de la agenda no existe en esta área, o ya está archivado");
+      if (hay.d.hecho === true) throw new DomainError("invalido", "ya estaba marcado como hecho");
+      const lote = randomUUID();
+      const hecho = await cambio(ctx.tx, datos, "agenda", { id: hay.id, version: e.version }, { hecho: true }, e.motivo, lote);
+      if (!hay.d.cada_dias) return { registro: hay.id, version: hecho.record.version, siguiente: null, siguiente_fecha: null, lote };
+      const proxima = sumarDias(hay.d.fecha < hoy ? hoy : hay.d.fecha, hay.d.cada_dias);
+      const siguiente = await alta(ctx.tx, datos, "agenda", { fecha: proxima, que: hay.d.que, tipo: hay.d.tipo, hora: hay.d.hora, detalle: hay.d.detalle, hecho: false, cada_dias: hay.d.cada_dias }, e.motivo, { lote });
+      return { registro: hay.id, version: hecho.record.version, siguiente: siguiente.recordId, siguiente_fecha: proxima, lote };
+    },
+  }),
+
+  defineAction({
+    id: "salud.archivar_entreno",
+    descripcion: "Archiva un entrenamiento con todos sus ejercicios y series, en un solo lote que «deshacer_carga» restaura entero. Manda la «version» del entrenamiento que leíste.",
+    permiso: "datos",
+    prueba: true,
+    entrada: z.strictObject({ area, entreno: id, version: z.number().int().min(1), motivo, ...camposDeDinero }),
+    salida: z.object({ entreno: id, ejercicios: z.number().int(), series: z.number().int(), lote: id, prueba: z.literal(true).optional() }),
+    area: delArea,
+    ejemplo: (e) => ({ area: e.area, entreno: e.registro, version: e.version, motivo: "ejemplo" }),
+    async ejecutar({ tx }, e) {
+      const colecciones = (await tx.query("select key, id from collections where area_id = $1 and owner_module = 'salud' and key in ('entrenos','ejercicios','series') and not archived", [e.area])).rows;
+      const col = (k: string): string => colecciones.find((c) => c.key === k)?.id ?? "";
+      if (!col("entrenos")) throw new DomainError("invalido", "esa área no es de Salud");
+      const hay = (await tx.query("select version from records where id = $1 and collection_id = $2 and not archived", [e.entreno, col("entrenos")])).rows[0];
+      if (!hay) throw new DomainError("no_existe", "ese entrenamiento no existe en esta área, o ya está archivado");
+      const ejercicios = (await tx.query("select id, version from records where collection_id = $1 and not archived and data->>'entreno' = $2 order by id", [col("ejercicios"), e.entreno])).rows;
+      const series = ejercicios.length ? (await tx.query("select id, version from records where collection_id = $1 and not archived and data->>'ejercicio' = any($2::text[]) order by id", [col("series"), ejercicios.map((x) => x.id)])).rows : [];
+      const lote = randomUUID();
+      const archivar = (coleccion: string, fila: { id: string; version: number }) => applyChange(tx, { collectionId: coleccion, recordId: fila.id, change: { kind: "archive", version: fila.version }, reason: e.motivo, batch: lote });
+      for (const s of series) await archivar(col("series"), s);
+      for (const x of ejercicios) await archivar(col("ejercicios"), x);
+      await applyChange(tx, { collectionId: col("entrenos"), recordId: e.entreno, change: { kind: "archive", version: e.version }, reason: e.motivo, batch: lote });
+      return { entreno: e.entreno, ejercicios: ejercicios.length, series: series.length, lote };
+    },
+  }),
+
+  defineAction({
+    id: "salud.traer_de_area",
+    descripcion: "Convierte un área genérica en el área de Salud: trae a esta área de Salud lo que otra área (por ejemplo la que dejó la importación de «yo», o la hecha con la plantilla) tiene de peso, entrenamientos, comidas, medidas del reloj, hábitos, agenda y metas, con sus huellas de origen. Con «prueba»: true solo cuenta lo que traería. Repetirla no duplica nada y se deshace por sus lotes con «deshacer_carga». No toca el área de origen. Pide leer el origen y datos en el destino.",
+    permiso: "datos",
+    agentes: false,
+    prueba: true,
+    entrada: z.strictObject({ area, origen: id.describe("El área genérica de la que se trae."), zona: z.string().trim().min(1).max(60).optional().describe("Zona horaria de las horas del origen (America/Mexico_City); sin ella, la de quien actúa."), motivo, ...camposDeDinero }),
+    salida: z.object({
+      lotes: z.array(id).describe("Con cada uno, «deshacer_carga» archiva lo que trajo."),
+      traidos: z.record(z.string(), z.object({ nuevos: z.number().int(), repetidos: z.number().int() })),
+      omitidos: z.array(z.object({ coleccion: z.string(), motivo: z.string(), n: z.number().int() })),
+      avisos: z.array(z.string()),
+      prueba: z.literal(true).optional(),
+    }),
+    area: delArea,
+    ejemplo: (e) => ({ area: e.area, origen: e.area, motivo: "ejemplo" }),
+    ejecutar: (ctx, e) => trasladarDeArea(ctx, e),
+  }),
+];

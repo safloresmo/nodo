@@ -1,0 +1,14 @@
+.avisos .pasos { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.avisos .bloque { display: block; }
+.avisos .filas { margin-top: 14px; }
+.avisos .fila-aviso { align-items: flex-start; }
+.avisos-hora { margin-top: 14px; align-items: flex-start; }
+.avisos-tipos { border: 0; padding: 0; margin-top: 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.avisos-tipos legend { font-size: 14px; font-weight: 500; margin-bottom: 6px; padding: 0; }
+.avisos-casilla { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 8px 0; }
+.avisos-casilla input { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: var(--acento); }
+.avisos-casilla span { min-width: 0; overflow-wrap: anywhere; }
+.avisos .boton { max-width: 100%; white-space: normal; }
+@media (pointer: coarse) {
+  .avisos .boton { min-height: 44px; }
+}
