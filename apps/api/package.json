@@ -26,7 +26,7 @@
     "@nodo/salud": "*",
     "@nodo/trabajo": "*",
     "@nodo/worker": "*",
-    "better-auth": "1.7.30",
+    "better-auth": "1.7.31",
     "hono": "^5.0.0",
     "pg": "^8.23.0"
   },
