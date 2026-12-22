@@ -28,6 +28,9 @@ import { createApp } from "../../apps/api/src/app.ts";
 import { authPool, createAuth, migrateAuth } from "../../apps/api/src/auth.ts";
 import { serveWeb } from "../../apps/api/src/web.ts";
 
+// la zona de las cuentas nuevas: en una máquina en UTC, de noche el navegador ya iría en el día siguiente
+process.env.TZ = "America/Mexico_City";
+
 const RAIZ = join(import.meta.dirname, "..", "..");
 const WEB = join(RAIZ, "apps", "web");
 const DIST = join(WEB, "dist");
