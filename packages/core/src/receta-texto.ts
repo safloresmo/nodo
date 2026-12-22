@@ -102,6 +102,16 @@ export function minutosDeTexto(texto: string): number | null {
   return hay && total > 0 && total <= 1440 ? Math.round(total) : null;
 }
 
+/** El tiempo que pide un paso («cuece 20 minutos», «1 h 30 min», «de 10 a 15 minutos» → 10): el primero que aparece, o null. */
+export function minutosDePaso(texto: string): number | null {
+  const N = "\\d{1,4}(?:[.,]\\d)?";
+  const H = "(?:horas?|hrs?|h)(?![a-z])";
+  const M = "(?:minutos?|mins?|m)(?![a-z])";
+  const t = sinAcentos(texto).replace(new RegExp(`(${N})\\s*(?:a|-|y)\\s*${N}(\\s*(?:${H}|${M}))`), "$1$2");
+  const g = t.match(new RegExp(`${N}\\s*${H}(?:\\s*(?:y\\s*)?${N}\\s*${M})?|${N}\\s*${M}`));
+  return g ? minutosDeTexto(g[0]) : null;
+}
+
 type Seccion = "ingredientes" | "pasos";
 const ENCABEZADOS: Record<string, Seccion> = {
   ingredientes: "ingredientes",

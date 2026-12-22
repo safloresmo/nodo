@@ -6,6 +6,10 @@ export const NOVEDADES: Novedad[] = [
   {
     fecha: "2026-12-21",
     puntos: [
+      "En Finanzas puedes guardar la foto del ticket de un movimiento: al anotar un gasto, con «Agregar foto del ticket», o después, desde el movimiento, donde también la ves en grande, la cambias o la quitas.",
+      "En Finanzas, bajo tus cargos que se repiten y en «Lo que vence», ahora dice cuánto te cuestan tus cargos fijos al mes y al año, cada moneda aparte. No cuenta los pausados ni los cancelados.",
+      "En la computadora, «Buscar o hacer algo» (Ctrl+K) ofrece «Anotar gasto o ingreso» aunque no escribas nada: abre la hoja vacía, igual que el botón «+» del teléfono.",
+      "En Recetario, al cocinar, un paso que dice «20 minutos» te ofrece «Iniciar 20 min»: un reloj grande que sigue corriendo al cambiar de paso, se puede pausar y avisa con sonido al terminar. Puedes tener varios a la vez.",
       "En Salud, un hábito puede ser de «1 a 6 veces por semana» en lugar de todos los días: la racha se cuenta en semanas y solo te avisa cuando ya hay que hacerlo hoy.",
       "En Recetario, al crear una receta puedes pegar el enlace de una que viste en internet: se llenan el nombre, los ingredientes y los pasos, y tú revisas y guardas. La foto no se copia.",
       "En Finanzas puedes anotar un gasto o un ingreso escribiendo una frase, como «súper 350 nu»: se llena la hoja y tú confirmas. Si ya usaste una categoría con ese comercio, la propone; y al corregir la categoría de un movimiento, te ofrece cambiar también los otros del mismo comercio.",

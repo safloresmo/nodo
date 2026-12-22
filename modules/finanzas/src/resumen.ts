@@ -3,6 +3,7 @@ import type { Summaries, SummarySource } from "@nodo/blocks";
 import { DE_INVERSION, type EstadoDeCuenta, type Vence, aPesos, apoyoDelMes, estadoDeCuenta, gastoPorCategoria, ingresoDelMes, loQueVence, mesDe, proximoPago, saldos, sumarDias, tipoDeCambioVigente, valorDeCuenta } from "./calculos.ts";
 import type { Datos } from "./leer.ts";
 import { type CargosRepetidos, cargosRepetidos } from "./cargos-repetidos.ts";
+import { type CostoDeFijos, costoDeFijos } from "./costo-de-fijos.ts";
 import { type LecturaDePlan, lecturaDePlan } from "./plan-de-gasto.ts";
 import { type PuedesGastar, puedesGastar } from "./puedes-gastar.ts";
 import { type RendimientoDeCuenta, rendimientosDelArea } from "./rendimientos.ts";
@@ -49,6 +50,8 @@ export interface Resumen {
   puedes_gastar: PuedesGastar | null;
   /** Cargos que se repiten cada mes sin ser cargo fijo, y cargos fijos que subieron de precio. Solo sugerencias. */
   cargos_repetidos: CargosRepetidos;
+  /** Lo que cuestan al mes y al año los cargos fijos activos, una cifra por moneda. */
+  costo_de_fijos: CostoDeFijos;
   /** El plan para tu dinero que se eligió (o ninguno) y su lectura del mes, en pesos. */
   plan: LecturaDePlan;
 }
@@ -159,12 +162,13 @@ export function calcularResumen(datos: Datos, hoy: string): Resumen {
     retiro: lecturaDeRetiro(datos, hoy),
     puedes_gastar: puedesGastar(datos, hoy),
     cargos_repetidos: cargosRepetidos(datos, hoy),
+    costo_de_fijos: costoDeFijos(datos),
     plan: lecturaDePlan(datos, hoy),
   };
 }
 
 /** Los centavos de un resumen pasan a pesos exactos, como los reciben y devuelven las acciones. */
-const DINERO = new Set(["saldo", "valor", "disponible", "inversiones", "tienes", "deuda", "a_favor", "neto", "gasto_mes", "ingreso_mes", "apoyo_mes", "tope_mensual", "restante", "monto", "objetivo", "guardado", "a_pagar", "cuotas", "cargos", "pagos", "limite", "bruto", "retencion", "queda", "aportado", "tope", "tope_aportacion", "exento_hasta", "hasta", "diferencia", "saldo_que_rinde", "todo", "propio", "terceros", "obligatoria", "patronal", "gobierno", "rendimiento", "base", "importe", "uma", "anterior", "despues_del_corte", "ahorro", "puedes", "por_dia", "faltarian", "total_mes", "antes", "ahora", "meta", "llevas", "recibido", "esperado", "traspasos", "sin_categoria", "compras_con_credito", "bajo", "apartar", "apartado", "falta", "importe", "ahorro_previsto", "topes", "por_asignar", "mes_pasado", "gasto", "sin_sobre", "pago_minimo", "extra", "pago", "pago_extra", "intereses", "intereses_ahorrados"]);
+const DINERO = new Set(["saldo", "valor", "disponible", "inversiones", "tienes", "deuda", "a_favor", "neto", "gasto_mes", "ingreso_mes", "apoyo_mes", "tope_mensual", "restante", "monto", "objetivo", "guardado", "a_pagar", "cuotas", "cargos", "pagos", "limite", "bruto", "retencion", "queda", "aportado", "tope", "tope_aportacion", "exento_hasta", "hasta", "diferencia", "saldo_que_rinde", "todo", "propio", "terceros", "obligatoria", "patronal", "gobierno", "rendimiento", "base", "importe", "uma", "anterior", "despues_del_corte", "ahorro", "puedes", "por_dia", "faltarian", "total_mes", "al_mes", "al_anio", "antes", "ahora", "meta", "llevas", "recibido", "esperado", "traspasos", "sin_categoria", "compras_con_credito", "bajo", "apartar", "apartado", "falta", "importe", "ahorro_previsto", "topes", "por_asignar", "mes_pasado", "gasto", "sin_sobre", "pago_minimo", "extra", "pago", "pago_extra", "intereses", "intereses_ahorrados"]);
 export function enPesos(valor: unknown, clave = "", dinero: ReadonlySet<string> = DINERO): unknown {
   if (Array.isArray(valor)) return valor.map((v) => enPesos(v, clave, dinero));
   if (valor && typeof valor === "object") return Object.fromEntries(Object.entries(valor).map(([k, v]) => [k, enPesos(v, k, dinero)]));

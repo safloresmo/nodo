@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { centsToPesos } from "@nodo/core";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
 import { hoyLocal } from "../lib/formato.ts";
+import { reducirFoto, subirTicket, vistaPrevia } from "../lib/fotoDeTicket.ts";
 import { PALABRA, estaOculto } from "../lib/oculto.ts";
 import { type Area } from "../marco/areas.tsx";
 import { type FraseLeida, categoriaAprendida, leerFrase } from "@nodo/finanzas/frase";
@@ -64,9 +65,27 @@ function Formulario({ area, datos, concepto: inicial, frase: fraseInicial, previ
   const [fecha, setFecha] = useState(leida?.fecha ?? hoyLocal());
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [ticket, setTicket] = useState<{ foto: Blob; nombre: string; vista: string } | null>(null);
+  const [leyendoTicket, setLeyendoTicket] = useState(false);
+  const entradaTicket = useRef<HTMLInputElement>(null);
   // un mismo toque dos veces no duplica el gasto: la huella viaja con el formulario
   const huella = useRef(`web|${crypto.randomUUID()}`);
   const monedaDe = cuentas.find((c) => c.cuenta === cuenta)?.moneda;
+
+  async function elegirTicket(archivo: File | undefined) {
+    if (!archivo) return;
+    setLeyendoTicket(true);
+    setError(null);
+    try {
+      const foto = await reducirFoto(archivo);
+      setTicket({ foto, nombre: archivo.name, vista: await vistaPrevia(foto) });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo abrir esa imagen.");
+    } finally {
+      setLeyendoTicket(false);
+      if (entradaTicket.current) entradaTicket.current.value = "";
+    }
+  }
 
   useEffect(() => {
     if (elegidaAMano || !concepto.trim()) return;
@@ -108,11 +127,21 @@ function Formulario({ area, datos, concepto: inicial, frase: fraseInicial, previ
     try {
       const r = await dinero<{ movimiento: string; saldo: string; posible_repetido: boolean; renglon: string | null }>("finanzas.registrar_movimiento", entrada);
       localStorage.setItem(ULTIMA, cuenta);
+      // la foto sube después de registrar, con el id del movimiento; si falla, el gasto ya quedó guardado
+      let foto = "";
+      if (ticket) {
+        try {
+          await subirTicket(r.movimiento, ticket.foto);
+          foto = ". Foto del ticket guardada";
+        } catch (x) {
+          foto = `. Pero la foto del ticket no se guardó (${(x as Error).message}): ábrelo y agrégala de nuevo`;
+        }
+      }
       alCerrar();
       alGuardar();
       const renglon = r.renglon;
       avisar(
-        `${clase === "ingreso" ? "Ingreso" : "Gasto"} registrado. Saldo de ${cuentas.find((c) => c.cuenta === cuenta)?.nombre}: ${estaOculto() ? PALABRA : r.saldo}${r.posible_repetido ? ". Ojo: ya había uno igual" : ""}`,
+        `${clase === "ingreso" ? "Ingreso" : "Gasto"} registrado. Saldo de ${cuentas.find((c) => c.cuenta === cuenta)?.nombre}: ${estaOculto() ? PALABRA : r.saldo}${r.posible_repetido ? ". Ojo: ya había uno igual" : ""}${foto}`,
         renglon
           ? async () => {
               try {
@@ -135,7 +164,7 @@ function Formulario({ area, datos, concepto: inicial, frase: fraseInicial, previ
           await dejarParaDespues("finanzas.registrar_movimiento", entrada, { titulo: concepto.trim(), detalle: cuentas.find((c) => c.cuenta === cuenta)?.nombre, ...(Number.isFinite(centavos) && centavos ? { monto: clase === "ingreso" ? Math.abs(centavos) : -Math.abs(centavos) } : {}) });
           localStorage.setItem(ULTIMA, cuenta);
           alCerrar();
-          return avisar(`Sin conexión: el ${clase} se enviará cuando vuelva la señal`);
+          return avisar(`Sin conexión: el ${clase} se enviará cuando vuelva la señal${ticket ? ". La foto del ticket no se guardó: agrégala después desde el movimiento" : ""}`);
         } catch (x) {
           return setError((x as Error).message);
         }
@@ -175,6 +204,25 @@ function Formulario({ area, datos, concepto: inicial, frase: fraseInicial, previ
         ))}
       </Selector>
       <Campo etiqueta="Fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+      <div className="ticket-foto">
+        {ticket && (
+          <div className="ticket-elegido">
+            <img src={ticket.vista} alt="" />
+            <span>{ticket.nombre}</span>
+          </div>
+        )}
+        <div className="acciones-registro">
+          <button type="button" className="boton ticket-boton" disabled={leyendoTicket || enviando} onClick={() => entradaTicket.current?.click()}>
+            {leyendoTicket ? "Preparando la foto…" : ticket ? "Cambiar la foto del ticket" : "Agregar foto del ticket"}
+          </button>
+          {ticket && (
+            <button type="button" className="boton ticket-boton" disabled={enviando} onClick={() => setTicket(null)}>
+              Quitar la foto
+            </button>
+          )}
+          <input ref={entradaTicket} type="file" accept="image/*" hidden onChange={(e) => void elegirTicket(e.currentTarget.files?.[0])} />
+        </div>
+      </div>
       <div className="acciones">
         <button type="button" className="boton" onClick={alCerrar}>
           Cancelar

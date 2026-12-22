@@ -32,7 +32,7 @@ test("con la red lenta abre al instante con lo último visto, lo dice, y despué
   // cambia en el servidor sin que esta pantalla se entere
   const otra = await contexto.newPage();
   await otra.goto("/privacidad");
-  await accion(otra, "finanzas.registrar_movimiento", { area: f.area, cuenta: "Efectivo", clase: "gasto", monto: "120.00", concepto: "Tacos", fecha: new Date().toISOString().slice(0, 10), motivo: "gasto" });
+  await accion(otra, "finanzas.registrar_movimiento", { area: f.area, cuenta: "Efectivo", clase: "gasto", monto: "120.00", concepto: "Tacos", fecha: new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date()), motivo: "gasto" });
   await otra.close();
 
   await conRedLenta(page);

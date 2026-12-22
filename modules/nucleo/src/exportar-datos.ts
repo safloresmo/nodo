@@ -18,6 +18,7 @@ export interface IdentidadDeAcceso {
 
 export const FORMATO_DE_EXPORTACION = 1;
 const PAGINA = 500;
+const EXTENSION_DE_FOTO: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif" };
 
 const slug = (texto: string): string =>
   texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "sin-nombre";
@@ -155,6 +156,7 @@ Todo está en formatos abiertos que cualquier programa lee: JSON, JSON Lines (un
   - \`area.json\`: nombre, módulo y tu nivel de acceso.
   - \`definicion.json\`: la definición del área (colecciones, campos y tableros) lista para «armar_area» en otro espacio.
   - \`colecciones/<clave>.json\` y \`.csv\`: los registros de cada colección, también los archivados. Las notas del área son la colección «notas».
+  - \`tickets/<id del movimiento>.<extensión>\`: la foto del ticket de cada movimiento de Finanzas que la tiene.
   - \`tableros.json\`: todos los tableros, tal como están guardados.
   - \`libro.jsonl\`: el historial de cambios del área. \`historial_importado.jsonl\`, si el área trajo uno de «yo».
 - \`indice.json\`: este mismo índice, para programas.
@@ -231,6 +233,11 @@ export async function exportarDatos(tx: Tx, salida: SalidaDeExportacion, identid
       const cols = (await tx.query("select id, key, name, schema, archived, owner_module, module_writes_only from collections where area_id = $1 order by archived, id", [a.id])).rows;
       const dibujo: { clave: string; registros: number }[] = [];
       for (const c of cols) dibujo.push({ clave: c.key, registros: await colección(tx, salida, ruta, c) });
+      // la foto del ticket de cada movimiento: aquí sí van los bytes, porque no hay otra copia en ningún sitio
+      for (const t of (await tx.query("select registro_id, tipo from app.tickets_del_area($1)", [a.id])).rows) {
+        const foto = (await tx.query("select datos from app.ticket_de($1)", [t.registro_id])).rows[0];
+        if (foto) await salida.archivo(`${ruta}/tickets/${t.registro_id}.${EXTENSION_DE_FOTO[t.tipo as string] ?? "bin"}`, async (w) => w(new Uint8Array(foto.datos as Buffer)));
+      }
       const tableros = (await tx.query("select id, name, definition, visible, version, created_at from dashboards where area_id = $1 order by created_at, id", [a.id])).rows;
       await documento(`${ruta}/tableros.json`, { nota: "Los bloques nombran las colecciones por su id; la definición con claves, lista para volver a armar, está en definicion.json.", tableros: tableros.map((t) => ({ id: t.id, nombre: t.name, visible: t.visible, version: t.version, creado: iso(t.created_at), definicion: t.definition })) });
       const delArea = await libro(tx, salida, `${ruta}/libro.jsonl`, "area", a.id);

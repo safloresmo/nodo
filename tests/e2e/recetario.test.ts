@@ -462,3 +462,51 @@ for (const esquema of ["light", "dark"] as const) {
     await contexto.close();
   });
 }
+
+test("Cocinar: temporizador por paso con reloj falso, sigue al cambiar de paso, pausa y avisa", async () => {
+  const { contexto, page, area } = await persona("reloj");
+  await page.addInitScript(() => {
+    (window as any).__pitidos = 0;
+    (window as any).AudioContext = class {
+      currentTime = 0;
+      destination = {};
+      resume = async () => {};
+      close = async () => {};
+      createGain = () => ({ gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (x: unknown) => x });
+      createOscillator = () => ({ frequency: {}, connect: (x: unknown) => x, start: () => (window as any).__pitidos++, stop() {} });
+    };
+  });
+  const r = await subir(page, "Receta con reloj", { pasos: ["Cuece el arroz 20 minutos.", "Deja reposar de 10 a 15 minutos.", "Sirve caliente."] });
+  await page.goto(`${entorno.url}/a/${area}/recetario/receta/${r.id}`);
+  const inicio = new Date("2026-12-21T12:00:00");
+  await page.clock.install({ time: inicio });
+  await page.getByRole("link", { name: "Cocinar", exact: true }).click();
+  const dlg = page.getByRole("dialog", { name: "Cocinar: Receta con reloj" });
+  await dlg.getByText("Paso 1 de 3").waitFor();
+  // el reloj de la página se detiene: solo avanza con runFor
+  await page.clock.pauseAt(new Date(inicio.getTime() + 600_000));
+  await dlg.getByRole("button", { name: "Iniciar 20 min" }).click();
+  await dlg.getByRole("timer", { name: "Paso 1" }).filter({ hasText: "20:00" }).waitFor();
+  await page.clock.runFor(5000);
+  await dlg.getByRole("timer", { name: "Paso 1" }).filter({ hasText: "19:55" }).waitFor();
+  if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/cocinar-reloj.png` });
+  // sigue corriendo al cambiar de paso, y un segundo reloj usa el menor del rango
+  await dlg.getByRole("button", { name: "Siguiente" }).click();
+  await dlg.getByRole("button", { name: "Iniciar 10 min" }).click();
+  await dlg.getByRole("button", { name: "Pausar" }).nth(1).click();
+  await page.clock.runFor(60000);
+  await dlg.getByRole("timer", { name: "Paso 1" }).filter({ hasText: "18:55" }).waitFor();
+  await dlg.getByRole("timer", { name: "Paso 2" }).filter({ hasText: "10:00" }).waitFor();
+  await dlg.getByRole("button", { name: "Seguir" }).click();
+  await dlg.getByRole("button", { name: "Quitar" }).nth(1).click();
+  assert.equal(await dlg.getByRole("timer").count(), 1);
+  // al terminar el primero: aviso visible y sonido
+  await page.clock.runFor(19 * 60000);
+  await dlg.getByRole("alert").getByText("Terminó el tiempo del paso 1 (20 min).").waitFor();
+  assert.ok((await page.evaluate(() => (window as any).__pitidos)) > 0, "sonó");
+  // salir con uno corriendo no pregunta nada
+  await dlg.getByRole("button", { name: "Cerrar" }).click();
+  await page.waitForURL(/\/receta\/[^/]+$/);
+  assert.equal(await page.getByRole("dialog").count(), 0);
+  await contexto.close();
+});

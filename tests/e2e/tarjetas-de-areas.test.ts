@@ -14,7 +14,7 @@ after(() => entorno?.parar());
 
 const TELEFONO = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } as const;
 const COMPUTADORA = { viewport: { width: 1280, height: 900 } } as const;
-const dia = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const dia = (n: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date(Date.now() + n * 86_400_000));
 const carta = (page: Page, nombre: string) => page.getByRole("region", { name: `${nombre}, de un vistazo` });
 
 /** Repite una operación de dinero con el código de confirmación que pide el servidor. */

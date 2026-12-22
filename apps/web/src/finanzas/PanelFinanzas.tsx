@@ -349,6 +349,40 @@ export function CargosQueSeRepiten({ area }: { area: Area }) {
   );
 }
 
+interface CostoDeFijos {
+  costo_de_fijos: { por_moneda: { moneda: string; cuantos: number; al_mes: string; al_anio: string }[]; sin_monto: number };
+}
+
+/** Cuánto cuestan al mes y al año los cargos fijos activos, una línea por moneda; sin cargos no sale nada. */
+export function CostoDeSuscripciones({ area }: { area: Area }) {
+  const lectura = useAccion<CostoDeFijos>("finanzas.resumen", { area: area.area, campos: ["costo_de_fijos"] });
+  const c = lectura.datos?.costo_de_fijos;
+  if (!c || c.por_moneda.length === 0) return null;
+  const cifra = (monto: string, moneda: string) => {
+    const centavos = pesosToCents(monto) ?? 0;
+    return moneda === "MXN" ? pesos(centavos) : `${pesos(centavos)} ${moneda}`;
+  };
+  return (
+    <section className="hoja fin-repite" data-area="finanzas" aria-label="Cuánto cuestan tus cargos fijos">
+      <h2>Tus cargos fijos cuestan</h2>
+      <ul className="fin-repite-lista">
+        {c.por_moneda.map((m) => (
+          <li key={m.moneda}>
+            <div className="fin-renglon">
+              <strong>{m.cuantos === 1 ? "1 cargo" : `${m.cuantos} cargos`}</strong>
+              <Mascara className="fin-cifra" texto={`${cifra(m.al_mes, m.moneda)} al mes · ${cifra(m.al_anio, m.moneda)} al año`} />
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="pie">
+        Suma tus cargos fijos activos según cada frecuencia (la semana cuenta 52 veces al año y la quincena 24), cada moneda aparte. No suma los pausados ni los cancelados, ni lo que solo parece repetirse y aún no es un cargo fijo.
+        {c.sin_monto > 0 && ` ${c.sin_monto === 1 ? "Un cargo sin monto no entra" : `${c.sin_monto} cargos sin monto no entran`}.`}
+      </p>
+    </section>
+  );
+}
+
 /** Lo que Finanzas pone en su tablero principal, después del patrimonio neto: el plan, cuánto gastar y lo que se repite. */
 export function PanelFinanzas({ area }: { area: Area }) {
   return (
@@ -356,6 +390,7 @@ export function PanelFinanzas({ area }: { area: Area }) {
       <PlanDeDinero area={area} />
       <PuedesGastar areaId={area.area} />
       <CargosQueSeRepiten area={area} />
+      <CostoDeSuscripciones area={area} />
     </>
   );
 }

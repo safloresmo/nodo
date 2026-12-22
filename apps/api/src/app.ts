@@ -28,6 +28,7 @@ import { montarImagenes } from "./imagenes.ts";
 import { montarLogos } from "./logos.ts";
 import { montarPerfil } from "./perfil.ts";
 import { montarRecetas } from "./recetas.ts";
+import { montarTickets } from "./tickets.ts";
 import { montarSolicitudes } from "./solicitudes.ts";
 import { politicaDeContenido } from "./politica.ts";
 import { openapi } from "./openapi.ts";
@@ -295,6 +296,16 @@ export function createApp(config: AppConfig): Hono {
   });
   app.use("/api/receta/:id/foto", bodyLimit({ maxSize: FOTO_MAX_BYTES, onError: (c) => c.json({ error: "La foto pesa más de 5 MB." }, 413) }));
   montarRecetas(app, {
+    pool: config.pool,
+    sesion: async (headers) => (await config.auth.api.getSession({ headers }))?.user.id ?? null,
+    limite: (clave, tope) => {
+      if (!cuentas.has(tope)) cuentas.set(tope, limiter(tope));
+      return cuentas.get(tope)!(clave);
+    },
+    revisar: (userId) => cuenta.revisar({ userId }, { id: "nucleo.imagen" } as ActionDef, null),
+  });
+  app.use("/api/ticket/:registro", bodyLimit({ maxSize: FOTO_MAX_BYTES, onError: (c) => c.json({ error: "La foto pesa más de 5 MB." }, 413) }));
+  montarTickets(app, {
     pool: config.pool,
     sesion: async (headers) => (await config.auth.api.getSession({ headers }))?.user.id ?? null,
     limite: (clave, tope) => {

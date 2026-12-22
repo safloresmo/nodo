@@ -197,3 +197,15 @@ details.fin-eventos summary { cursor: pointer; min-height: 36px; display: flex; 
   .fin-plan:has(> .acciones-registro) > .acciones-registro { grid-column: 2; grid-row: 1 / span 2; }
   .fin-lista:has(> li:nth-child(2)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; align-content: start; }
 }
+
+/* La foto del ticket en la ficha de un movimiento y en la hoja de gasto */
+.ticket-foto { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--raya); display: grid; gap: 8px; }
+.ticket-foto h3 { font-size: 15px; font-weight: 500; color: var(--gris); margin: 0; }
+.ticket-foto .acciones-registro { margin: 0; }
+.ticket-boton { min-height: 44px; }
+.ticket-miniatura { display: block; width: 100%; max-width: 160px; padding: 0; border: 1px solid var(--raya); border-radius: var(--radio-control); background: var(--suave); overflow: hidden; cursor: zoom-in; }
+.ticket-miniatura img { display: block; width: 100%; max-height: 200px; object-fit: cover; }
+.ticket-grande img { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; object-fit: contain; }
+.ticket-elegido { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ticket-elegido img { width: 48px; height: 48px; object-fit: cover; border-radius: var(--radio-control); flex: none; }
+.ticket-elegido span { min-width: 0; overflow-wrap: anywhere; font-size: 14px; }

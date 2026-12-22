@@ -9,7 +9,7 @@ before(async () => {
 });
 after(() => entorno?.parar());
 
-const hoy = new Date().toISOString().slice(0, 10);
+const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 
 /** Los campos que abren el teclado y miden menos de 16 px: iOS amplía la página al enfocarlos. */
 const camposChicos = (page: Page) =>

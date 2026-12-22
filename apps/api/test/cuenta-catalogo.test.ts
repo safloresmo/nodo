@@ -66,6 +66,11 @@ const REGISTRO: Record<string, Entrada> = {
     const registro = (await sql("select id from records where created_by = $1 limit 1", [yo]))[0].id;
     await sql("insert into vistas_de_enlace (registro_id, campo, user_id, url, estado) values ($1, 'enlace', $2, 'https://tienda.ejemplo.com/a', 'pendiente')", [registro, yo]);
   } },
+  "public.tickets.user_id": { que: "cascada", sembrar: async ({ sql, yo }) => {
+    const registro = (await sql("select id from records where created_by = $1 limit 1", [yo]))[0].id;
+    await sql("insert into imagenes (huella, tipo, ancho, alto, tamano, datos) values ($1, 'image/png', 1, 1, 1, '\\x01') on conflict do nothing", ["b".repeat(64)]);
+    await sql("insert into tickets (registro_id, user_id, huella) values ($1, $2, $3)", [registro, yo, "b".repeat(64)]);
+  } },
   "public.ubicaciones_cache.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into ubicaciones_cache (user_id, consulta, hallada) values ($1, 'x', false)", [yo]) },
   "public.ubicar_pedidas.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into ubicar_pedidas (user_id) values ($1)", [yo]) },
   "public.fotos_de_perfil.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into fotos_de_perfil(user_id,tipo,huella,datos) values($1,'image/jpeg',$2,$3)", [yo, "a".repeat(64), Buffer.from([1])]) },

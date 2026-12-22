@@ -28,9 +28,11 @@ jobs:
       # levanta un Postgres 18 temporal por archivo de pruebas; no hace falta servicio aparte
       - run: npm test
 
+  # la máquina de los repositorios privados es más lenta y sus minutos se acaban: los recorridos corren en el público
   e2e:
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

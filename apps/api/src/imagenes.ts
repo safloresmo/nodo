@@ -24,7 +24,7 @@ export interface OpcionesImagenes {
 }
 
 /** Las cabeceras de toda imagen servida: sin cookies que sirvan a otro, sin que ejecute nada aunque se abra suelta y solo para este origen; privada: depende de quien mira. */
-function cabecerasDeImagen(tipo: string, etag: string): Record<string, string> {
+export function cabecerasDeImagen(tipo: string, etag: string): Record<string, string> {
   return {
     "content-type": tipo,
     "cache-control": "private, max-age=300",

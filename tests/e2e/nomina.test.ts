@@ -45,7 +45,7 @@ test("desde el teléfono: el tablero Nómina dice cómo empezar, se captura un r
   const anio = Number((await accion<{ hoy: string }>(page, "trabajo.resumen_trabajo", { area, campos: ["totales"] })).hoy.slice(0, 4));
   // capturarlo a mano: el recibo semanal de ejemplo
   await panel(page).getByRole("button", { name: "Capturarlo a mano" }).click();
-  const hace = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+  const hace = (n: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date(Date.now() - n * 86_400_000));
   await panel(page).getByLabel("Periodo: del").fill(hace(14));
   await panel(page).getByLabel("Periodo: al").fill(hace(8));
   await panel(page).getByLabel("Fecha de pago").fill(`${anio}-03-01`);

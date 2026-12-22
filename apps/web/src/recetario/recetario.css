@@ -112,6 +112,15 @@ dialog.rec-cocinar[open] { display: flex; flex-direction: column; gap: 12px; }
 .rec-cocinar-pie { display: grid; gap: 10px; }
 .rec-cocinar-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .rec-cocinar-nav .boton { min-height: 56px; font-size: 18px; }
+.rec-cocinar-iniciar { align-self: flex-start; min-height: 44px; }
+.rec-cocinar .boton { min-height: 44px; }
+.rec-relojes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rec-reloj { display: grid; grid-template-columns: auto auto 1fr; align-items: center; justify-items: start; gap: 4px 8px; padding: 10px 12px; border-radius: var(--radio-control); background: color-mix(in srgb, var(--acento) 10%, var(--hoja)); }
+.rec-reloj-de { grid-column: 1 / -1; color: var(--gris); }
+.rec-reloj-cuenta { grid-column: 1 / -1; font-size: clamp(40px, 14vw, 64px); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.rec-relojes-ayuda { margin: 6px 0 0; color: var(--gris); font-size: 14px; }
+.rec-cocinar-aviso:empty { display: none; }
+.rec-cocinar-aviso p { margin: 0; padding: 10px 12px; border-radius: var(--radio-control); background: color-mix(in srgb, var(--acento) 22%, var(--hoja)); font-weight: 600; }
 
 /* crear */
 .rec-armador { display: grid; gap: 14px; min-width: 0; }

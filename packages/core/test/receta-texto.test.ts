@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dividirIngredientes, dividirPasos, entenderIngrediente as e, entenderReceta, minutosDeTexto } from "../src/index.ts";
+import { dividirIngredientes, dividirPasos, entenderIngrediente as e, entenderReceta, minutosDePaso, minutosDeTexto } from "../src/index.ts";
 
 const i = (cantidad: number | null, unidad: string | null, nombre: string) => ({ cantidad, unidad, nombre });
 
@@ -131,4 +131,14 @@ test("texto enorme o raro no se cuelga", () => {
   dividirPasos("\n".repeat(40000));
   assert.ok(performance.now() - t0 < 2000);
   assert.equal(entenderReceta("😀😀\n🍳").nombre, "😀😀");
+});
+
+test("el tiempo de un paso: el primero que aparece, y el menor de un rango", () => {
+  assert.equal(minutosDePaso("Cuece 20 minutos a fuego bajo."), 20);
+  assert.equal(minutosDePaso("Hornea 1 h 30 min."), 90);
+  assert.equal(minutosDePaso("Deja reposar de 10 a 15 minutos."), 10);
+  assert.equal(minutosDePaso("Cocina entre 1 y 2 horas."), 60);
+  assert.equal(minutosDePaso("Hornea 20 min y deja reposar 5 min."), 20);
+  assert.equal(minutosDePaso("Mezcla 2 tazas de harina."), null);
+  assert.equal(minutosDePaso("Sirve caliente."), null);
 });

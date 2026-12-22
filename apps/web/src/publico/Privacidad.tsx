@@ -43,7 +43,7 @@ export function Privacidad() {
           <strong>Tu cuenta</strong>: nombre, nombre de usuario y correo. La contraseña se guarda transformada con una función de hash, nunca en claro. Si usas passkeys o verificación en dos pasos, se guarda lo que esos mecanismos necesitan.
         </li>
         <li>
-          <strong>Tu contenido</strong>: tus espacios, áreas, colecciones, registros, tableros y notas, tal como los escribes (en claro dentro de la base, para poder sumarlos y calcular tus tableros), y el libro de cambios: quién cambió qué, cuándo, el valor anterior y el nuevo, y el motivo.
+          <strong>Tu contenido</strong>: tus espacios, áreas, colecciones, registros, tableros y notas, tal como los escribes (en claro dentro de la base, para poder sumarlos y calcular tus tableros), y el libro de cambios: quién cambió qué, cuándo, el valor anterior y el nuevo, y el motivo. También las fotos que agregas (de perfil, recetas, registros y tickets de compra); la de un ticket la ve quien tenga acceso a esa área de Finanzas.
         </li>
         <li>
           <strong>Tus sesiones</strong>: por cada una, el navegador y la dirección IP con la que llegó la petición (la que reenvía el túnel), mientras la sesión exista. Para frenar intentos repetidos, la librería de acceso guarda también en la base una cuenta por dirección y ruta; Nodo no define cuánto tiempo se conserva y no lo afirmo aquí.

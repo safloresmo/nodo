@@ -91,7 +91,7 @@ export function PaletaProvider({ alGuardar, children }: { alGuardar: () => void;
   );
 }
 
-function Paleta({ abierta, cerrar, anadir, gasto, nuevaArea, salud }: { abierta: boolean; cerrar: () => void; anadir: (coleccion: string) => void; gasto: (area: string, frase: string) => void; nuevaArea: () => void; salud: (area: string, tipo: TipoDeCaptura) => void }) {
+function Paleta({ abierta, cerrar, anadir, gasto, nuevaArea, salud }: { abierta: boolean; cerrar: () => void; anadir: (coleccion: string) => void; gasto: (area: string, frase?: string) => void; nuevaArea: () => void; salud: (area: string, tipo: TipoDeCaptura) => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const idLista = useId();
   const [, irA] = useLocation();
@@ -166,6 +166,9 @@ function Paleta({ abierta, cerrar, anadir, gasto, nuevaArea, salud }: { abierta:
       { clave: "ocultar", titulo: oculto ? "Mostrar datos sensibles" : "Ocultar datos sensibles", tipo: "Acción", ir: () => setTimeout(() => document.querySelector<HTMLButtonElement>("button.ocultar")?.click(), 0) },
       { clave: "salir", titulo: "Cerrar sesión", tipo: "Acción", ir: () => void cerrarSesion().then(() => irA("/entrar")) },
     );
+    // la misma hoja del botón «+», vacía, para quien está en computadora y no tiene ese botón
+    const deFinanzas = areas.filter((a) => a.modulo === "finanzas" && a.nivel !== "leer");
+    for (const a of deFinanzas) todas.push({ clave: `g:${a.area}`, titulo: deFinanzas.length > 1 ? `Anotar gasto o ingreso en ${a.nombre}` : "Anotar gasto o ingreso", detalle: a.nombre, tipo: "Acción", ir: () => gasto(a.area) });
     // la captura rápida de Salud va por su nombre, sin pasar por las colecciones
     const dePersona = areas.filter((a) => esSalud(a) && a.nivel !== "leer");
     for (const a of dePersona) for (const c of CAPTURAS) todas.push({ clave: `s:${a.area}:${c.tipo}`, titulo: dePersona.length > 1 ? `${c.nombre} en ${a.nombre}` : c.nombre, detalle: a.nombre, tipo: "Acción", ir: () => salud(a.area, c.tipo) });
