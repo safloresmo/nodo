@@ -80,11 +80,11 @@ test("una galería en un enlace público no lleva ids de registro ni fotos, y re
 });
 
 test("un reparto con periodos comparte solo el que muestra de entrada", () => {
-  const reparto = { partes: [{ etiqueta: "Sueldo", valor: 100 }], total: 100, descartadas: 0 };
+  const reparto = { partes: [{ etiqueta: "Sueldo", valor: 100, enlace: "/a/x/movimientos?categoria=s" }], total: 100, descartadas: 0 };
   const d: BlockData = { estado: "ok", tipo: "composicion", ...reparto, formato: "dinero", moneda: "MXN", periodos: [{ etiqueta: "7 días", ...reparto }] };
   const v = vistaPublica("Finanzas", { bloques: [{ id: "r", tipo: "composicion", ancho: 6, opciones: { titulo: "De dónde viene" } }] }, { r: d }, ["r"], { montos: true, autores: false }, ahora);
   assert.match(JSON.stringify(v), /Sueldo/);
-  assert.doesNotMatch(JSON.stringify(v), /periodos|7 días/);
+  assert.doesNotMatch(JSON.stringify(v), /periodos|7 días|movimientos/);
 });
 
 test("la línea compartida no lleva el detalle de cada día", () => {

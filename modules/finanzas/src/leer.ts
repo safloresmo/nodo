@@ -36,6 +36,7 @@ export interface Movimiento extends Mov {
   origen: string | null;
   procedencia?: string | null;
   nota?: string | null;
+  meses?: number | null;
   tipo_cambio: number | null;
   fuente: string | null;
   esperado: number | null;

@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { Link } from "wouter";
 import type { Ok } from "./tipos.ts";
 import { animar, useAlEntrar } from "./animar.ts";
 import { Lectura, SinDatos, TablaAccesible, useActivo } from "./graficas/Comunes.tsx";
@@ -8,6 +9,15 @@ import "./graficas.css";
 const R = 62;
 const ANCHO_ANILLO = 22;
 const CIRCUNFERENCIA = 2 * Math.PI * R;
+
+type Parte = Ok<"composicion">["partes"][number];
+/** El nombre de una parte; si el resumen le dio una ruta, lleva a ella. */
+const Nombre = ({ p, clase }: { p: Parte; clase: string }) =>
+  p.enlace ? (
+    <Link href={p.enlace} className={`${clase} enlace-parte`} title={p.etiqueta}>{p.etiqueta}</Link>
+  ) : (
+    <span className={clase} title={p.etiqueta}>{p.etiqueta}</span>
+  );
 
 export function Composicion({ d, titulo, coleccion, forma }: { d: Ok<"composicion">; titulo: string; coleccion: string; forma: string }) {
   if (!d.partes.length) {
@@ -43,7 +53,7 @@ function Resumen({ d, titulo }: { d: Ok<"composicion">; titulo: string }) {
         <ul className="leyenda leyenda-lista">
           {d.partes.map((p) => (
             <li key={p.etiqueta}>
-              <span className="leyenda-nombre">{p.etiqueta}</span>
+              <Nombre p={p} clase="leyenda-nombre" />
               <span className="leyenda-valor">{texto(p.valor)}</span>
               <span className="leyenda-pct">{porciento(p.valor, d.total)}</span>
             </li>
@@ -83,7 +93,7 @@ function Reparto({ d, titulo, forma }: { d: Ok<"composicion">; titulo: string; f
       {d.partes.map((p, i) => (
         <li key={p.etiqueta} className={activo === i ? "activa" : undefined} {...sobre(i)}>
           <i className={`cat cat-${i + 1}`} />
-          <span className="leyenda-nombre" title={p.etiqueta}>{p.etiqueta}</span>
+          <Nombre p={p} clase="leyenda-nombre" />
           <span className="leyenda-valor">{texto(p.valor)}</span>
           <span className="leyenda-pct">{porciento(p.valor, suma)}</span>
         </li>
@@ -141,7 +151,7 @@ function Reparto({ d, titulo, forma }: { d: Ok<"composicion">; titulo: string; f
           <div className="filas-barras">
             {d.partes.map((p, i) => (
               <div key={p.etiqueta} className={`fila-barra${activo === i ? " activa" : ""}`} {...sobre(i)}>
-                <span className="fila-etiqueta" title={p.etiqueta}>{p.etiqueta}</span>
+                <Nombre p={p} clase="fila-etiqueta" />
                 <span className="fila-pista">
                   <i className={`cat-${i + 1}`} style={{ width: `${(p.valor / d.partes[0]!.valor) * 100}%`, transformOrigin: "left" }} />
                 </span>

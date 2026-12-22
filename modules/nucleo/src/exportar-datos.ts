@@ -1,4 +1,4 @@
-import { type FieldDef, type Schema, centsToPesos, orderedFields } from "@nodo/core";
+import { type FieldDef, type Schema, celdaCsv, centsToPesos, orderedFields } from "@nodo/core";
 import type { Tx } from "@nodo/db";
 import { exportar as definicionDelArea } from "./armar.ts";
 
@@ -27,14 +27,6 @@ const iso = (d: unknown): string | null => (d instanceof Date ? d.toISOString() 
 const json = (valor: unknown): string => JSON.stringify(valor, null, 2);
 
 // ---------------------------------------------------------------- CSV
-
-/** Una celda: comillas si hace falta, y un texto nunca como fórmula (= + - @) para quien lo abra en una hoja de cálculo. Un número no es texto. */
-export function celdaCsv(valor: unknown, esTexto = true): string {
-  if (valor === null || valor === undefined) return "";
-  let texto = typeof valor === "string" ? valor : String(valor);
-  if (esTexto && typeof valor === "string" && /^[=+\-@\t\r]/.test(texto)) texto = `'${texto}`;
-  return /[",\r\n]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto;
-}
 
 function valorDeCelda(def: FieldDef, valor: unknown): unknown {
   if (valor === null || valor === undefined) return null;

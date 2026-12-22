@@ -98,11 +98,14 @@ export function saldos(movs: Pick<Mov, "cuenta" | "importe">[]): Map<string, num
 
 export const mesDe = (f: string): string => f.slice(0, 7);
 
+/** Las clases que cuentan como gasto (los reembolsos restan); traspasos, pagos de tarjeta y ajustes no. */
+export const CLASES_DE_GASTO: readonly ClaseMovimiento[] = ["gasto", "compra_meses", "reembolso"];
+
 /** Lo gastado en el mes hasta `hasta` (hoy) por categoría (null: sin categoría), en positivo. Cuenta gastos y compras a meses; los reembolsos restan. Lo de fecha futura aún no cuenta. */
 export function gastoPorCategoria(movs: Mov[], mes: string, moneda: string, hasta: string): Map<string | null, number> {
   const mapa = new Map<string | null, number>();
   for (const m of movs) {
-    if (m.moneda !== moneda || mesDe(m.fecha) !== mes || m.fecha > hasta || !["gasto", "compra_meses", "reembolso"].includes(m.clase)) continue;
+    if (m.moneda !== moneda || mesDe(m.fecha) !== mes || m.fecha > hasta || !CLASES_DE_GASTO.includes(m.clase)) continue;
     mapa.set(m.categoria ?? null, (mapa.get(m.categoria ?? null) ?? 0) - m.importe);
   }
   return mapa;

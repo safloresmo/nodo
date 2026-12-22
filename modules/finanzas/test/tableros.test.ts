@@ -74,6 +74,7 @@ test("con cinco meses de datos, cada gráfica trae lo que dice", async () => {
   assert.deepEqual(f.desglose.cifras.map((c: any) => c.valor), [disponible + 230000, 300000, disponible - 300000]);
   assert.equal(f.patrimonio.serie.at(-1).valor, f.patrimonio.valor);
   assert.deepEqual(f.categorias.partes.map((p: any) => p.etiqueta), ["Casa", "Comida"]);
+  assert.deepEqual(f.categorias.partes.map((p: any) => p.enlace), [`/a/${area}/movimientos?periodo=mes&categoria=${casa}`, `/a/${area}/movimientos?periodo=mes&categoria=${comida}`]);
   assert.equal(f["gasto-vs"].dia, 13);
   assert.equal(f["gasto-vs"].actual.at(-1), 150000 + 50000 + 20000 + 300000);
   assert.equal(f["gasto-vs"].anterior.at(-1), 100000);

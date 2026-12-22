@@ -184,7 +184,7 @@ const pesosTexto = (n: number) => `$${n.toFixed(2)}`;
 const columna = (campo: string, etiqueta: string, tipo: "texto" | "dinero" | "fecha" | "numero") => ({ campo, etiqueta, tipo });
 
 /** Lo que leen los bloques con «resumen»: las cifras en pesos de la moneda base y las tablas del tablero. */
-export function paraBloques(r: Resumen, datos?: Datos): Summaries {
+export function paraBloques(r: Resumen, datos?: Datos, area?: string): Summaries {
   const mxn = r.por_moneda.MXN ?? vacio();
   // las series se calculan de los movimientos, no del resumen: sin los datos del área no hay serie
   const necesita = (): Datos => {
@@ -281,7 +281,7 @@ export function paraBloques(r: Resumen, datos?: Datos): Summaries {
     saldos: () => ({ tabla: { columnas: [columna("nombre", "Cuenta", "texto"), columna("clase", "Clase", "texto"), columna("saldo", "Saldo", "dinero")], filas: r.cuentas.map((c) => ({ registro: c.cuenta, version: c.version, valores: { nombre: c.nombre, clase: c.clase, saldo: c.saldo, moneda: c.moneda, logo: c.logo } })) } }),
     vence_30: () => ({ tabla: { columnas: [columna("concepto", "Concepto", "texto"), columna("fecha", "Fecha", "fecha"), columna("monto", "Monto", "dinero")], filas: filasDeVence(r.vence) } }),
     vence_7: () => ({ tabla: { columnas: [columna("concepto", "Concepto", "texto"), columna("fecha", "Fecha", "fecha"), columna("monto", "Monto", "dinero")], filas: filasDeVence(r.vence.filter((v) => v.fecha <= sumarDias(r.hoy, 7))) } }),
-    categorias: () => ({ tabla: { columnas: [columna("nombre", "Categoría", "texto"), columna("gasto_mes", "Gastado", "dinero"), columna("tope_mensual", "Tope", "dinero"), columna("restante", "Queda", "dinero")], filas: r.categorias.map((c) => ({ registro: c.categoria ?? "sin", version: 1, valores: { ...c, moneda: "MXN" } })) } }),
+    categorias: () => ({ tabla: { columnas: [columna("nombre", "Categoría", "texto"), columna("gasto_mes", "Gastado", "dinero"), columna("tope_mensual", "Tope", "dinero"), columna("restante", "Queda", "dinero")], filas: r.categorias.map((c) => ({ registro: c.categoria ?? "sin", version: 1, valores: { ...c, moneda: "MXN", ...(area ? { enlace: `/a/${area}/movimientos?periodo=mes&categoria=${encodeURIComponent(c.categoria ?? "sin categoría")}` } : {}) } })) } }),
     saldo_serie: () => serie(saldoPorSemana(necesita().cuentas.map((c) => ({ id: c.id, clase: c.d.clase, moneda: c.d.moneda })), necesita().movimientos.map((m) => m.d), r.hoy)),
     gasto_dia: () => serie(gastoPorDia(necesita().movimientos.map((m) => m.d), sumarDias(r.hoy, -182), r.hoy)),
     gasto_mensual: () => serie(gastoPorMes(necesita().movimientos.map((m) => m.d), r.hoy)),

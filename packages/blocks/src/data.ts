@@ -33,6 +33,8 @@ interface FilaDeResumen {
   version: number;
   valores: Record<string, unknown>;
 }
+/** Una ruta interna de la app («/a/…»): lo único que un resumen puede ofrecer como enlace de una parte. */
+const rutaInterna = (v: unknown): string | undefined => (typeof v === "string" && /^\/a\/[^/\s]+\/[^\s:]*$/.test(v) && !v.includes("//") ? v : undefined);
 export interface Point {
   fecha: string;
   valor: number;
@@ -61,7 +63,7 @@ export interface Column {
 }
 
 interface Reparto {
-  partes: { etiqueta: string; valor: number }[];
+  partes: { etiqueta: string; valor: number; enlace?: string }[];
   total: number;
   descartadas: number;
 }
@@ -247,7 +249,7 @@ function tableFormat(t: Table, key: string): { formato: Format; moneda?: string 
 const number = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 /** Las partes de un reparto: de mayor a menor, sin las que no suman (cero o negativas) y con el resto junto en «Otros». */
-function split(items: { etiqueta: string; valor: number }[], partes: number): Reparto {
+function split(items: { etiqueta: string; valor: number; enlace?: string }[], partes: number): Reparto {
   const validas = items.filter((p) => p.valor > 0).sort((a, b) => b.valor - a.valor || compare(a.etiqueta, b.etiqueta));
   const visibles = validas.length > partes ? [...validas.slice(0, partes - 1), { etiqueta: "Otros", valor: validas.slice(partes - 1).reduce((a, p) => a + p.valor, 0) }] : validas;
   return { partes: visibles, total: validas.reduce((a, p) => a + p.valor, 0), descartadas: items.length - validas.length };
@@ -326,7 +328,9 @@ function buildFromSummary(b: Block, resumenes: Summaries | undefined, hoy: strin
     case "composicion": {
       const t = summaryTable(o, resumenes);
       const { formato, moneda } = tableFormat(t, o.campo_valor);
-      const reparto = (x: Pick<Table, "filas">) => split(rows(x, o.campo_etiqueta, o.campo_valor), o.partes ?? 6);
+      // el enlace de cada parte lo ofrece el resumen del módulo; «Otros» junta varias y no lleva
+      const conEnlace = (x: Pick<Table, "filas">) => rows(x, o.campo_etiqueta, o.campo_valor).map((p, i) => { const enlace = rutaInterna(x.filas[i]!.valores.enlace); return enlace ? { ...p, enlace } : p; });
+      const reparto = (x: Pick<Table, "filas">) => split(conEnlace(x), o.partes ?? 6);
       return { estado: "ok", tipo: "composicion", ...reparto(t), formato, ...withCurrency(formato, moneda), ...(t.periodos ? { periodos: t.periodos.map((p) => ({ etiqueta: p.etiqueta, ...reparto(p) })) } : {}) };
     }
     default: {

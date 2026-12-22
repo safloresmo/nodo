@@ -115,6 +115,7 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
               }}
               antes={
                 <>
+                  {area.modulo === "finanzas" && <Link href={`/a/${areaId}/movimientos`}>Movimientos</Link>}
                   {area.modulo === "finanzas" && (
                     <Link href={`/a/${areaId}/finanzas/${PAGINA_DE_TABLERO[nombreActual] ?? "proyecciones"}`}>{PAGINA_DE_TABLERO[nombreActual] ? `Administrar ${nombreActual.toLowerCase()}` : "Más de Finanzas"}</Link>
                   )}

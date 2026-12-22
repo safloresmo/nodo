@@ -35,6 +35,18 @@ const ETIQUETA = (clave: string, def: FieldDef) => def.etiqueta ?? clave;
 
 /** Busca un registro por su id: la API lee por páginas de 100, del más nuevo al más viejo. */
 async function buscar(coleccion: string, registro: string): Promise<Hallado | null> {
+  // los ids van por orden de alta: pedir una página que empiece justo antes del buscado lo trae primero, esté donde esté
+  const justoDespues = (id: string) => {
+    const n = BigInt(`0x${id.replace(/-/g, "")}`) + 1n;
+    const h = n.toString(16).padStart(32, "0");
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  };
+  try {
+    const r = await accion<{ registros: { registro: string; version: number; datos: Record<string, unknown> }[] }>("nucleo.leer_registros", { coleccion, limite: 1, siguiente: justoDespues(registro) });
+    if (r.registros[0]?.registro === registro) return { version: r.registros[0].version, datos: r.registros[0].datos };
+  } catch {
+    // un id que no se pudo calcular: se busca página por página, como antes
+  }
   let siguiente: string | undefined;
   for (let pagina = 0; pagina < 10; pagina++) {
     const r = await accion<{ registros: { registro: string; version: number; datos: Record<string, unknown> }[]; siguiente: string | null }>("nucleo.leer_registros", { coleccion, siguiente });

@@ -1,3 +1,4 @@
+import { Link } from "wouter";
 import { pesosToCents } from "@nodo/core";
 import { useState } from "react";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
@@ -153,9 +154,14 @@ export function PuedesGastar({ areaId }: { areaId: string }) {
           </dl>
         )}
       </div>
-      <button type="button" className="boton" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
-        {abierto ? "Ocultar" : "¿De dónde sale?"}
-      </button>
+      <div className="fin-puedes-botones">
+        <button type="button" className="boton" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
+          {abierto ? "Ocultar" : "¿De dónde sale?"}
+        </button>
+        <Link href={`/a/${areaId}/movimientos`} className="boton enlace-boton">
+          Ver movimientos
+        </Link>
+      </div>
       {abierto && (c ? (
         <div className="fin-puedes-desglose">
           <ul className="fin-desglose">

@@ -10,6 +10,8 @@ import { colecciones as definicionDeColecciones } from "./esquema.ts";
 import { accionesDeCorreccion } from "./correcciones.ts";
 import { importarDeYo } from "./importar.ts";
 import { accionesDePlaneacion } from "./planeacion-acciones.ts";
+import { accionesDeCierre } from "./cierre-de-mes.ts";
+import { accionesDeMovimientos } from "./movimientos-acciones.ts";
 import { accionesDeRendimientos } from "./rendimientos-acciones.ts";
 import { accionesDeRetiro } from "./retiro-acciones.ts";
 import { type Cuenta, type Datos, type Reg, categoriaDe, cuentaDe, hoyDe, leer, metaDe } from "./leer.ts";
@@ -227,14 +229,14 @@ export const acciones: ActionDef[] = [
       const hoy = e.hoy ?? (await hoyDe(tx));
       const datos = await leer(tx, t.area_id);
       const resumen = calcularResumen(datos, hoy);
-      const propios = paraBloques(resumen, datos);
+      const propios = paraBloques(resumen, datos, t.area_id);
       // «area» distinta de la del tablero: otro tablero de Finanzas que se lee con sus propios permisos
       const ajenos = new Map<string, Summaries | undefined>();
       const deLaOtra = async (a: string) => {
         if (!ajenos.has(a)) {
           try {
             const otra = await leer(tx, a);
-            ajenos.set(a, paraBloques(calcularResumen(otra, hoy), otra));
+            ajenos.set(a, paraBloques(calcularResumen(otra, hoy), otra, a));
           } catch {
             ajenos.set(a, undefined);
           }
@@ -744,6 +746,8 @@ export const acciones: ActionDef[] = [
   ...accionesDePlan,
   ...accionesDeCorreccion,
   ...accionesDePlaneacion,
+  ...accionesDeMovimientos,
+  ...accionesDeCierre,
   ...accionesDeRendimientos,
   ...accionesDeRetiro(dosLados),
 ];

@@ -75,7 +75,7 @@
 .cal-evento { display: flex; align-items: flex-start; gap: 8px; width: 100%; text-align: left; font: inherit; font-size: 13px; color: var(--tinta); background: color-mix(in srgb, var(--c) 14%, var(--hoja)); border: 0; border-left: 3px solid var(--c); border-radius: 6px; padding: 6px 8px; min-width: 0; }
 button.cal-evento { cursor: pointer; }
 .cal-evento .cal-marca { margin-top: 4px; }
-.cal-fila-texto { min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.cal-fila-texto { min-width: 0; display: flex; flex-direction: column; overflow-wrap: break-word; hyphens: auto; }
 .cal-fila-texto small { color: var(--gris); font-size: 12px; }
 
 /* agenda */

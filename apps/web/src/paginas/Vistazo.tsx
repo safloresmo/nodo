@@ -219,7 +219,8 @@ function DeFinanzas({ area, lectura, conGrafica }: { area: Area; lectura: Lectur
                 debe ? ["Debes", dinero(m.deuda, moneda)] : null,
                 ...(conSaldo.length > 1 ? conSaldo.slice(0, 3) : []).map((x): Fila => [x.nombre, dinero(x.saldo, moneda), "vz-amplio"]),
                 // la gráfica de al lado ya lo dice; en el teléfono la gráfica no se ve
-                Number(m.gasto_mes) > 0 ? ["Gastado este mes", dinero(m.gasto_mes, moneda), conGrafica ? "vz-telefono" : undefined] : null,
+                Number(m.gasto_mes) > 0 ? ["Gastado este mes", <>{dinero(m.gasto_mes, moneda)} · <Link className="vz-enlace" href={`/a/${area.area}/mes`}>Ver el mes</Link></>, conGrafica ? "vz-telefono" : undefined] : null,
+                Number(m.gasto_mes) > 0 && conGrafica ? ["Cierre de mes", <Link key="mes" className="vz-enlace" href={`/a/${area.area}/mes`}>Ver el mes</Link>, "vz-amplio"] : null,
                 sigue ? [sigue.vencido ? "Venció" : "Sigue", <Link key="v" className="vz-enlace" href={`/a/${area.area}/vence`}>{sigue.concepto}, {fechaCorta(sigue.fecha, r.hoy)}, {dinero(sigue.monto, sigue.moneda)}</Link>] : null,
                 ...despues.map((v): Fila => [v.vencido ? "Venció" : "Después", <>{v.concepto}, {fechaCorta(v.fecha, r.hoy)}, {dinero(v.monto, v.moneda)}</>, "vz-amplio"]),
               ]}

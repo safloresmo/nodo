@@ -59,7 +59,9 @@ export function limpiarDatos(d: BlockData, ver: QueMostrar): DatosPublicos {
       return !ver.montos && dinero(d.formato) ? MONTOS : { ...d, puntos: d.puntos.map(({ detalle: _, ...p }) => p) };
     case "composicion": {
       // solo lo que el bloque muestra de entrada: los otros periodos no se eligieron al compartir
-      const { periodos: _, ...visible } = d;
+      const { periodos: _, ...resto } = d;
+      // los enlaces llevan a páginas de la cuenta: no salen
+      const visible = { ...resto, partes: d.partes.map(({ enlace: __, ...p }) => p) };
       return !ver.montos && dinero(d.formato) ? MONTOS : visible;
     }
     case "tira": {

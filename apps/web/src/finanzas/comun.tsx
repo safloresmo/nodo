@@ -36,7 +36,9 @@ export function Pestanas({ area, actual }: { area: Area; actual: string }) {
   const impuestos = useAreas().areas.find((a) => a.modulo === "impuestos" && a.espacio_id === area.espacio_id);
   return (
     <nav className="fin-pestanas" aria-label="Finanzas">
+      <Link replace href={`/a/${area.area}/movimientos`}>Movimientos</Link>
       <Link replace href={`/a/${area.area}/vence`}>Lo que vence</Link>
+      <Link replace href={`/a/${area.area}/mes`}>Cierre de mes</Link>
       {paginas.map(([id, nombre]) => (
         <Link key={id} replace href={`/a/${area.area}/finanzas/${id}`} aria-current={id === actual ? "page" : undefined}>
           {nombre}

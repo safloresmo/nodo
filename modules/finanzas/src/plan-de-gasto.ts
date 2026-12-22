@@ -187,7 +187,7 @@ export interface LecturaDePlan {
 }
 
 /** Traspasos netos del mes hacia ahorro, inversión o retiro desde efectivo o cuenta corriente (lo que se saca resta). */
-function ahorroPorTraspasos(datos: Datos, mes: string, hoy: string): { neto: number; sin_pareja: number; pagos_desde_ahorro: number } {
+export function ahorroPorTraspasos(datos: Datos, mes: string, hoy: string): { neto: number; sin_pareja: number; pagos_desde_ahorro: number } {
   const clase = new Map(datos.cuentas.map((c) => [c.id, c.d.clase]));
   const lados = datos.movimientos.map((m) => m.d).filter((m): m is Movimiento => m.clase === "traspaso" && m.moneda === BASE && mesDe(m.fecha) === mes && m.fecha <= hoy);
   const porOperacion = new Map<string, Movimiento[]>();
@@ -224,7 +224,7 @@ function ahorroPorTraspasos(datos: Datos, mes: string, hoy: string): { neto: num
  * solo si queda positivo. Una compra a meses es un solo cargo por el total en el mes de la compra: ya contó como gasto y aquí resta completa; sus cuotas
  * se ven después como pagos de tarjeta. Los intereses y comisiones de la tarjeta no se pueden separar de lo comprado.
  */
-function deudaBajada(datos: Datos, mes: string, hoy: string): { pagos: number; compras_con_credito: number; bajo: number } {
+export function deudaBajada(datos: Datos, mes: string, hoy: string): { pagos: number; compras_con_credito: number; bajo: number } {
   const deuda = new Set(datos.cuentas.filter((c) => DE_DEUDA.includes(c.d.clase) && c.d.moneda === BASE).map((c) => c.id));
   const delMes = datos.movimientos.map((m) => m.d).filter((m) => deuda.has(m.cuenta) && m.moneda === BASE && mesDe(m.fecha) === mes && m.fecha <= hoy);
   const pagos = delMes.filter((m) => m.clase === "pago_tarjeta" && m.importe > 0).reduce((a, m) => a + m.importe, 0);
