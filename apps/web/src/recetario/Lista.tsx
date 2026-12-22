@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Campo, Selector } from "../ui/Campo.tsx";
+import { useAreas } from "../marco/areas.tsx";
 import { Dialogo } from "../ui/Dialogo.tsx";
 import { ORDENES, SIN_FILTROS, TIEMPOS, TIPOS, type Filtros, entradaDeBusqueda } from "./datos.ts";
+import { ConLoQueTengo } from "./ConLoQueTengo.tsx";
 import { Rejilla, useListado } from "./Rejilla.tsx";
 
 /** «Recetas»: solo ver. Chips por tipo de comida, buscador, filtros y las tarjetas, de 24 en 24. */
@@ -9,6 +11,8 @@ export function Lista({ area, filtros, cambiar }: { area: string; filtros: Filtr
   const [texto, setTexto] = useState(filtros.texto);
   const [ingrediente, setIngrediente] = useState("");
   const [filtrando, setFiltrando] = useState(false);
+  const [enCasa, setEnCasa] = useState(false);
+  const casas = useAreas().areas.filter((a) => a.modulo === "casa").map((a) => ({ area: a.area, nombre: a.nombre }));
   const f = useRef(filtros);
   f.current = filtros;
   const listado = useListado(entradaDeBusqueda({ ...filtros, pestana: "todas" }));
@@ -44,6 +48,13 @@ export function Lista({ area, filtros, cambiar }: { area: string; filtros: Filtr
           </button>
         ))}
       </div>
+      {casas.length > 0 && (
+        <div className="rec-chips" role="group" aria-label="Con lo que tengo">
+          <button type="button" aria-pressed={enCasa} onClick={() => setEnCasa(!enCasa)}>
+            Con lo que tengo
+          </button>
+        </div>
+      )}
       <Dialogo abierto={filtrando} onCerrar={() => setFiltrando(false)} titulo="Filtros">
         <div className="rec-filtros-campos">
           <Selector etiqueta="Orden" value={filtros.orden} onChange={(e) => poner({ orden: e.target.value })}>
@@ -96,7 +107,11 @@ export function Lista({ area, filtros, cambiar }: { area: string; filtros: Filtr
           </button>
         </div>
       </Dialogo>
+      {enCasa && casas.length > 0 ? (
+        <ConLoQueTengo area={area} entrada={entradaDeBusqueda({ ...filtros, pestana: "todas" })} casas={casas} />
+      ) : (
       <Rejilla area={area} listado={listado} vacio={<p className="gris">{filtrada ? "No hay recetas con esos filtros." : "Todavía no hay recetas. Las que se suban aparecerán aquí."}</p>} />
+      )}
     </>
   );
 }

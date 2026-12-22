@@ -5,7 +5,7 @@ import { Avance, Numero } from "./Cifra.tsx";
 import { Riel } from "./Riel.tsx";
 import { Lectura, SinDatos, TablaAccesible, useActivo } from "./graficas/Comunes.tsx";
 import { cifraTexto } from "../lib/formato.ts";
-import { taparKilosEnTexto } from "../lib/oculto.ts";
+import { taparImportes, taparKilosEnTexto } from "../lib/oculto.ts";
 import { corto } from "./graficas/util.ts";
 import "./graficas.css";
 
@@ -95,6 +95,7 @@ function Varias({ d, titulo, forma }: { d: Ok<"progreso">; titulo: string; forma
                 {p === null ? <span className="sin-meta">Sin meta</span> : <Aro proporcion={f.valor / f.meta!} pasado={pasado} medidor={forma === "medidor"} texto={`${p} %`} etiqueta={nombre(f.etiqueta)} />}
                 <span className="aro-nombre" title={nombre(f.etiqueta)}>{nombre(f.etiqueta)}</span>
                 <span className="aro-detalle">{textoDe(f.valor, f.etiqueta)}{f.meta ? ` de ${textoDe(f.meta, f.etiqueta)}` : ""}</span>
+                {f.nota && <span className="fila-nota">{taparImportes(f.nota)}</span>}
               </div>
             ) : (
               <div key={f.etiqueta} className={`fila-barra avance-fila${activo === i ? " activa" : ""}`} {...sobre(i)}>
@@ -103,6 +104,7 @@ function Varias({ d, titulo, forma }: { d: Ok<"progreso">; titulo: string; forma
                 <span className="fila-pct">{p === null ? "—" : p === 0 ? "sin avance" : `${p} %`}</span>
                 {/* sobre una meta de 100 el valor ya es el porcentaje: no se repite */}
                 {!(f.meta === 100 && d.formato === "numero") && <span className="fila-detalle">{textoDe(f.valor, f.etiqueta)}{f.meta ? ` de ${textoDe(f.meta, f.etiqueta)}` : " · sin meta"}</span>}
+                {f.nota && <span className="fila-nota">{taparImportes(f.nota)}</span>}
               </div>
             );
           })}

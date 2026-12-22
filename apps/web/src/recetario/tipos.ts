@@ -14,6 +14,8 @@ export interface Resumen {
   con_foto: boolean;
   archivada: boolean;
   version: number;
+  /** Solo con «Con lo que tengo»: las frases que lleva la tarjeta. */
+  extra?: string[];
 }
 export interface Ingrediente {
   cantidad?: number | null;

@@ -126,6 +126,7 @@ export const colecciones: Record<string, ModuleCollection> = {
       estado: texto("Estado", { opciones: ["activo", "pausado", "cancelado"] }),
       como_cancelar: texto("Cómo cancelar"),
       marca: texto("Marca del logotipo"),
+      termina: { tipo: "fecha", etiqueta: "Termina el" },
     },
   },
   metas: {

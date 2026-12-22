@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { estadoDeCuenta } from "../src/calculos.ts";
-import { amortizar, apartadoDeMeta, ingresosPorMes, ocurrencias, posicion, primerPago, proyectar } from "../src/planeacion.ts";
+import { amortizar, apartadoDeMeta, apartadoMensual, ingresosPorMes, ocurrencias, posicion, primerPago, proyectar } from "../src/planeacion.ts";
 import type { EntradaProyeccion } from "../src/planeacion.ts";
 
 // Cálculos a mano, todo en centavos. El préstamo de las pruebas: 12,000.00 al 12 % anual (1 % al mes) con pagos de 2,000.00.
@@ -64,6 +64,25 @@ test("metas: lo que falta se reparte por mes hasta la fecha límite, el resto en
   assert.deepEqual(apartadoDeMeta(100_000, "2026-12", "2026-12-31"), [100_000]);
   assert.deepEqual(apartadoDeMeta(100_000, "2026-12", "2026-11-30"), []);
   assert.deepEqual(apartadoDeMeta(0, "2026-12", "2027-02-28"), []);
+});
+
+test("apartado mensual: lo que falta entre los meses que quedan, hacia arriba, y casos límite", () => {
+  const meta = (o: Partial<Parameters<typeof apartadoMensual>[0]>) => ({ objetivo: 600_000, limite: "2027-05-31", guardado: 100_000, moneda: "MXN", ...o });
+  // de dic a may son 6 meses: 5,000.00 / 6 = 833.33 y sobra, sube a 833.34
+  assert.deepEqual(apartadoMensual(meta({}), "2026-12-21"), { aparta_al_mes: 83_334, nota: "Aparta $833.34 al mes para llegar el 31 de mayo de 2027" });
+  assert.equal(apartadoMensual(meta({ objetivo: 700_000 }), "2026-12-21")?.aparta_al_mes, 100_000);
+  assert.equal(apartadoMensual(meta({ limite: null }), "2026-12-21"), null);
+  assert.equal(apartadoMensual(meta({ objetivo: null }), "2026-12-21"), null);
+  assert.deepEqual(apartadoMensual(meta({ guardado: 600_000, limite: null }), "2026-12-21"), { aparta_al_mes: null, nota: "Lista" });
+  assert.deepEqual(apartadoMensual(meta({ guardado: 900_000 }), "2026-12-21"), { aparta_al_mes: null, nota: "Lista" });
+  // vence este mes: todo lo que falta, también el último día
+  assert.equal(apartadoMensual(meta({ limite: "2026-12-31" }), "2026-12-31")?.aparta_al_mes, 500_000);
+  // vencida sin cumplir: lo dice y no divide
+  assert.deepEqual(apartadoMensual(meta({ limite: "2026-11-30" }), "2026-12-21"), { aparta_al_mes: null, nota: "Venció el 30 de noviembre y aún faltan $5,000.00" });
+  // cambio de año: dic y ene son 2 meses
+  assert.equal(apartadoMensual(meta({ limite: "2027-01-15" }), "2026-12-31")?.aparta_al_mes, 250_000);
+  // otra moneda: se dice con su clave y no se mezcla
+  assert.equal(apartadoMensual(meta({ moneda: "USD", limite: "2026-12-31" }), "2026-12-21")?.nota, "Aparta $5,000.00 USD al mes para llegar el 31 de diciembre");
 });
 
 test("inversión: lo aportado es la suma de sus movimientos y el rendimiento se mide contra el último valor", () => {

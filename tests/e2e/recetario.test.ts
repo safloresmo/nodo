@@ -510,3 +510,33 @@ test("Cocinar: temporizador por paso con reloj falso, sigue al cambiar de paso, 
   assert.equal(await page.getByRole("dialog").count(), 0);
   await contexto.close();
 });
+
+test("«Con lo que tengo»: ordena por lo que caduca pronto y por lo que ya hay, sin ocultar recetas, y se apaga", async () => {
+  const { contexto, page, area } = await persona("encasa", { viewport: { width: 1440, height: 900 } });
+  const casa = await accion<{ area: string }>(page, "nucleo.crear_area_desde_plantilla", { espacio: await espacioPersonal(page), plantilla: "casa", nombre: "Casa", ejemplos: false, motivo: "prueba" });
+  await accion(page, "casa.convertir_area", { area: casa.area, motivo: "prueba" });
+  const en2 = new Date(Date.now() + 2 * 86_400_000);
+  const caduca = `${en2.getFullYear()}-${String(en2.getMonth() + 1).padStart(2, "0")}-${String(en2.getDate()).padStart(2, "0")}`;
+  await accion(page, "casa.ajustar_despensa", { area: casa.area, producto: "arroz", cantidad: 3, motivo: "prueba" });
+  await accion(page, "casa.ajustar_despensa", { area: casa.area, producto: "cajeta", cantidad: 1, caduca, motivo: "prueba" });
+  await subir(page, "Arroz solo", { ingredientes: [{ nombre: "arroz" }] });
+  await subir(page, "Arroz con papa", { ingredientes: [{ nombre: "arroz" }, { nombre: "papa" }] });
+  await subir(page, "Atole", { ingredientes: [{ nombre: "cajeta" }, { nombre: "maíz" }, { nombre: "canela" }] });
+  await subir(page, "Nada de casa", { ingredientes: [{ nombre: "trufa" }] });
+
+  await page.goto(`${entorno.url}/a/${area}/recetario/recetas`);
+  await page.getByRole("button", { name: "Con lo que tengo" }).click();
+  const tarjetas = page.locator(".rec-item");
+  await tarjetas.first().waitFor();
+  // primero la que usa la cajeta que caduca; luego la mayor proporción; ninguna se oculta (hay además recetas de otras pruebas)
+  assert.match((await tarjetas.first().textContent()) ?? "", /Atole.*Tienes 1 de 3.*Usa tu cajeta, caduca/);
+  for (const nombre of ["Arroz solo", "Arroz con papa", "Nada de casa"]) assert.equal(await tarjetas.filter({ hasText: nombre }).count(), 1, nombre);
+  assert.match((await tarjetas.nth(1).textContent()) ?? "", /Tienes 1 de 1/);
+  await page.getByText(/no sirve para alergias/i).waitFor();
+  if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/con-lo-que-tengo.png` });
+
+  // apagado, la lista vuelve a como estaba: sin frases de la despensa
+  await page.getByRole("button", { name: "Con lo que tengo" }).click();
+  await page.getByText(/Tienes \d+ de \d+/).first().waitFor({ state: "detached" });
+  await contexto.close();
+});

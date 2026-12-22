@@ -4,7 +4,7 @@ import { DomainError, type Schema, pesosToCents } from "@nodo/core";
 import { applyChange, createArea, createCollection, createDashboard, undo, undoBatch, updateCollection, updateDashboard } from "@nodo/db";
 import { type ActionContext, type ActionDef, camposDeDinero, defineAction, seedModule } from "@nodo/plugin-sdk";
 import { z } from "zod";
-import { diaPorFijar, fechaDePago, fechasDeCuotas, repartirCuotas, siguienteFecha } from "./calculos.ts";
+import { cargoVigente, diaPorFijar, fechaDePago, fechasDeCuotas, repartirCuotas, siguienteFecha } from "./calculos.ts";
 import { alta, area, centavos, movimiento, centavosOCero, delArea, fecha, huella, id, monto, motivo, pesos, saldoAhora } from "./comun.ts";
 import { colecciones as definicionDeColecciones } from "./esquema.ts";
 import { accionesDeCorreccion } from "./correcciones.ts";
@@ -534,6 +534,7 @@ export const acciones: ActionDef[] = [
       const r = datos.recurrentes.find((x) => x.id === e.recurrente);
       if (!r) throw new DomainError("no_existe", "ese cargo fijo no existe o no es de esta área");
       if ((r.d.estado ?? "activo") !== "activo") throw new DomainError("invalido", `«${r.d.nombre}» está ${r.d.estado}`);
+      if (!cargoVigente(r.d)) throw new DomainError("invalido", `«${r.d.nombre}» ya terminó el ${r.d.termina}: no hay más cobros`);
       if (!r.d.monto || !r.d.cuenta) throw new DomainError("invalido", `«${r.d.nombre}» necesita monto y cuenta para poder registrarse`);
       const cuenta = datos.cuentas.find((c) => c.id === r.d.cuenta);
       if (!cuenta) throw new DomainError("invalido", "la cuenta del cargo fijo está archivada");

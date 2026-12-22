@@ -198,7 +198,7 @@ test("una versión nueva espera: la franja la anuncia y «Actualizar» la aplica
   const contexto = await entorno.contexto(MOVIL);
   const page = await contexto.newPage();
   await persona(page, "version");
-  await page.goto("/");
+  // sin recargar: también la pestaña de la primera visita, que cargó antes de tener trabajador, debe poder actualizarse
   await conTrabajador(page);
   const version = () =>
     page.evaluate(

@@ -183,6 +183,12 @@ export function siguienteFecha(actual: string, frecuencia: Frecuencia, dia?: num
   return mesesDespues(actual, 1, 15);
 }
 
+/** La regla única de «Termina el»: un cobro posterior a `termina` no existe; el del mismo día sí. Sin `termina`, siempre cobra. */
+export const cobraEn = (termina: string | null | undefined, fecha: string): boolean => !termina || fecha <= termina;
+
+/** Un cargo fijo que cuenta: activo y con un cobro por delante. Si su siguiente fecha pasó de `termina`, ya terminó (sigue guardado, sin contar ni avisar). */
+export const cargoVigente = (r: { estado?: string | null; siguiente_fecha: string; termina?: string | null }): boolean => (r.estado ?? "activo") === "activo" && cobraEn(r.termina, r.siguiente_fecha);
+
 export interface Vence {
   tipo: "cuota" | "recurrente";
   fecha: string;
@@ -194,11 +200,11 @@ export interface Vence {
 }
 
 /** Lo que vence hasta `hoy + dias`: cuotas desde hoy y recurrentes activos (los atrasados también, marcados). */
-export function loQueVence(cuotas: { registro: string; fecha: string; monto: number; moneda: string; concepto: string }[], recurrentes: { registro: string; nombre: string; siguiente_fecha: string; monto: number | null; moneda: string | null; estado: string | null }[], hoy: string, dias: number): Vence[] {
+export function loQueVence(cuotas: { registro: string; fecha: string; monto: number; moneda: string; concepto: string }[], recurrentes: { registro: string; nombre: string; siguiente_fecha: string; monto: number | null; moneda: string | null; estado: string | null; termina?: string | null }[], hoy: string, dias: number): Vence[] {
   const hasta = sumarDias(hoy, dias);
   const lista: Vence[] = [
     ...cuotas.filter((c) => c.fecha >= hoy && c.fecha <= hasta).map((c): Vence => ({ tipo: "cuota", fecha: c.fecha, concepto: c.concepto, monto: c.monto, moneda: c.moneda, registro: c.registro, vencido: false })),
-    ...recurrentes.filter((r) => (r.estado ?? "activo") === "activo" && r.siguiente_fecha <= hasta).map((r): Vence => ({ tipo: "recurrente", fecha: r.siguiente_fecha, concepto: r.nombre, monto: r.monto, moneda: r.moneda, registro: r.registro, vencido: r.siguiente_fecha < hoy })),
+    ...recurrentes.filter((r) => cargoVigente(r) && r.siguiente_fecha <= hasta).map((r): Vence => ({ tipo: "recurrente", fecha: r.siguiente_fecha, concepto: r.nombre, monto: r.monto, moneda: r.moneda, registro: r.registro, vencido: r.siguiente_fecha < hoy })),
   ];
   return lista.sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : a.concepto < b.concepto ? -1 : 1));
 }

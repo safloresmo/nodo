@@ -76,7 +76,7 @@ export type BlockData =
   | { estado: "ok"; tipo: "galeria"; campo_imagen: string; campo_enlace?: string; tarjetas: TarjetaDeGaleria[]; total: number }
   | { estado: "ok"; tipo: "linea"; puntos: Point[]; formato: Format; moneda?: string; meta?: number; nombre?: string; referencia?: { nombre: string; puntos: Point[] }; nota?: string }
   | { estado: "ok"; tipo: "barras"; barras: { etiqueta: string; valor: number }[]; formato: Format; moneda?: string; nota?: string }
-  | { estado: "ok"; tipo: "progreso"; valor: number; meta: number; formato: Format; moneda?: string; filas?: { etiqueta: string; valor: number; meta: number | null }[] }
+  | { estado: "ok"; tipo: "progreso"; valor: number; meta: number; formato: Format; moneda?: string; filas?: { etiqueta: string; valor: number; meta: number | null; nota?: string }[] }
   | { estado: "ok"; tipo: "composicion"; formato: Format; moneda?: string; periodos?: ({ etiqueta: string } & Reparto)[] } & Reparto
   | { estado: "ok"; tipo: "comparacion"; periodo: "semana" | "mes"; desde: string; desde_anterior: string; actual: number[]; anterior: number[]; dia: number; formato: Format; moneda?: string }
   | { estado: "ok"; tipo: "mapa"; desde: string; hasta: string; valores: number[]; formato: Format; moneda?: string; unidad?: string }
@@ -337,7 +337,8 @@ function buildFromSummary(b: Block, resumenes: Summaries | undefined, hoy: strin
       }
       const t = summaryTable(o, resumenes);
       const { formato, moneda } = tableFormat(t, o.campo_valor);
-      const filas = t.filas.map((f) => ({ etiqueta: String(f.valores[o.campo_etiqueta] ?? ""), valor: number(f.valores[o.campo_valor]) ?? 0, meta: number(f.valores[o.campo_meta]) }));
+      // la frase puede llevar importes: solo va con cifras de dinero, que un enlace público sin montos oculta enteras
+      const filas = t.filas.map((f) => ({ etiqueta: String(f.valores[o.campo_etiqueta] ?? ""), valor: number(f.valores[o.campo_valor]) ?? 0, meta: number(f.valores[o.campo_meta]), ...(formato === "dinero" && typeof f.valores.nota_de_avance === "string" ? { nota: f.valores.nota_de_avance } : {}) }));
       const conMeta = filas.filter((f) => f.meta !== null && f.meta > 0);
       // la suma de metas de monedas distintas no significa nada: se falla, como con una colección
       const monedas = new Set(t.filas.filter((f) => (number(f.valores[o.campo_meta]) ?? 0) > 0).map((f) => f.valores.moneda).filter((m): m is string => typeof m === "string"));

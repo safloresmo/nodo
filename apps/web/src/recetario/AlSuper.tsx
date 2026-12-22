@@ -6,10 +6,11 @@ import { useAreas } from "../marco/areas.tsx";
 import { CrearArea } from "../paginas/CrearArea.tsx";
 import { Selector } from "../ui/Campo.tsx";
 import { Dialogo } from "../ui/Dialogo.tsx";
+import { type DespensaLeida, nombresEnCasa } from "./despensa.ts";
 
 interface Casa {
   super: { pendientes: { cosa: string }[] };
-  despensa: { falta: { registro: string }[]; todos: { registro: string; producto: string; cantidad: number }[] };
+  despensa: DespensaLeida;
 }
 export interface Renglon {
   nombre: string;
@@ -62,8 +63,7 @@ function Falta({ receta, porciones, renglones, casas, cerrar }: { receta: string
 
   // solo se da por hecho lo que coincide con el nombre completo: nada de suponer
   const enLista = new Set((lectura.datos?.super.pendientes ?? []).map((p) => normalizeConcept(p.cosa)));
-  const falta = new Set((lectura.datos?.despensa.falta ?? []).map((x) => x.registro));
-  const hayEnDespensa = new Set((lectura.datos?.despensa.todos ?? []).filter((x) => x.cantidad > 0 && !falta.has(x.registro)).map((x) => normalizeConcept(x.producto)));
+  const hayEnDespensa = lectura.datos ? nombresEnCasa(lectura.datos.despensa) : new Set<string>();
   const estado = (n: number) => (enLista.has(normalizeConcept(renglones[n]!.nombre)) ? "Ya está en tu lista" : hayEnDespensa.has(normalizeConcept(renglones[n]!.nombre)) ? "Tienes en la despensa" : null);
 
   // cuando llega la lectura (o se cambia de Casa), vienen marcados los que de verdad faltan

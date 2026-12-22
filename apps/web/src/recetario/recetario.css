@@ -184,3 +184,4 @@ ol.rec-renglones-lista { list-style: decimal; padding-left: 1.6em; }
 .rec-falta input { width: 20px; height: 20px; flex: none; accent-color: var(--acento); }
 .rec-falta small { display: block; }
 .rec-marcar-todo { justify-self: start; }
+.rec-tarjeta .rec-casa-nota { color: var(--acento); }

@@ -11,11 +11,15 @@ export function registrarTrabajador(): void {
   if (!("serviceWorker" in navigator) || !import.meta.env.PROD) return;
   const sw = navigator.serviceWorker;
   // la primera instalación toma el control sin que haya nada que recargar
-  const habiaControl = !!sw.controller;
+  let habiaControl = !!sw.controller;
   let recargando = false;
 
   sw.addEventListener("controllerchange", () => {
-    if (!habiaControl || recargando) return;
+    if (!habiaControl) {
+      habiaControl = true; // desde aquí, el siguiente cambio ya es una versión nueva
+      return;
+    }
+    if (recargando) return;
     // otra pestaña con algo escrito no se recarga sola: sigue con su versión hasta que se cierre o la persona la recargue
     if (hayAlgoSinGuardar()) return;
     recargando = true;

@@ -118,3 +118,14 @@ test("tu dinero por día resta el gasto de siempre sin contar dos veces los carg
   assert.equal(gastoDeSiempre(proyeccion([m("2026-11-20", -999_999)]), HOY), null);
   assert.equal(gastoDeSiempre(proyeccion([]), HOY), null);
 });
+
+test("el gasto de siempre descuenta un cargo terminado solo por los días en que corrió", () => {
+  // historial del 2 de octubre al 13 de diciembre: 73 días
+  const base = proyeccion([m("2026-10-02", -365_000), m("2026-12-01", -365_000)]);
+  const con = (termina: string | null) => gastoDeSiempre({ ...base, recurrentes: base.recurrentes.map((r) => ({ ...r, d: { ...r.d, termina } })) }, HOY)!.al_dia;
+  const renta = (300_000 * 12) / 365;
+  assert.equal(con(null), 10_000 - renta);
+  assert.ok(Math.abs(con("2026-12-01") - (10_000 - (renta * 61) / 73)) < 0.001, "corrió 61 de los 73 días");
+  assert.equal(con("2026-09-01"), 10_000, "terminó antes del historial");
+  assert.equal(con("2026-12-19"), 10_000 - renta, "termina antes del siguiente cobro, pero corrió todo el historial");
+});

@@ -39,7 +39,7 @@ export const avisosFinanzas: AvisosDeModulo = {
     const desde = sumarDias(hoy, -ATRASO_MAXIMO);
     const vence = loQueVence(
       datos.cuotas.filter((q) => !enTarjeta.has(`${q.d.cuenta}|${q.d.fecha}`)).map((q) => ({ registro: q.id, fecha: q.d.fecha, monto: q.d.monto, moneda: q.d.moneda, concepto: q.d.concepto ?? "Cuota" })),
-      datos.recurrentes.map((r) => ({ registro: r.id, nombre: r.d.nombre, siguiente_fecha: r.d.siguiente_fecha, monto: r.d.monto, moneda: r.d.moneda, estado: r.d.estado })),
+      datos.recurrentes.map((r) => ({ registro: r.id, nombre: r.d.nombre, siguiente_fecha: r.d.siguiente_fecha, monto: r.d.monto, moneda: r.d.moneda, estado: r.d.estado, termina: r.d.termina })),
       hoy,
       1,
     );

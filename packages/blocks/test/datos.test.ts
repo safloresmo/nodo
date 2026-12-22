@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Schema } from "@nodo/core";
-import { type Source, type SourceRecord, computeBlock } from "../src/index.ts";
+import { type Source, type SourceRecord, computeBlock, limpiarDatos } from "../src/index.ts";
 
 const C = "00000000-0000-7000-8000-000000000001";
 const D = "00000000-0000-7000-8000-000000000002";
@@ -233,4 +233,12 @@ test("galería: una tarjeta por registro con su título, sus datos, su enlace y 
   // un campo oculto no se muestra, ni como foto
   assert.equal(g({ campos: ["viejo"] }).estado, "error");
   assert.equal(computeBlock({ id: "g", tipo: "galeria", opciones: { coleccion: C, campo_imagen: "cosa", campo_titulo: "cosa", campos: [] } }, f, HOY).estado, "error");
+});
+
+test("progreso: la frase de cada fila solo viaja con cifras de dinero, y un enlace público sin montos no la deja ver", () => {
+  const resumen = (clave: string) => (clave === "metas" ? { tabla: { columnas: [{ campo: "nombre", etiqueta: "Meta", tipo: "texto" }, { campo: "guardado", etiqueta: "Guardado", tipo: "dinero" }, { campo: "avance", etiqueta: "Avance", tipo: "numero" }], filas: [{ registro: "m", version: 1, valores: { nombre: "Viaje", moneda: "MXN", guardado: 100_00, objetivo: 600_00, avance: 16, nota_de_avance: "Aparta $500.00 al mes" } }] } } : undefined);
+  const ver = (campo_valor: string) => computeBlock({ id: "b", tipo: "progreso", ancho: 4, opciones: { resumen: { clave: "metas" }, campo_etiqueta: "nombre", campo_valor, campo_meta: "objetivo" } } as any, () => undefined, HOY, resumen as any) as any;
+  assert.equal(ver("guardado").filas[0].nota, "Aparta $500.00 al mes");
+  assert.equal("nota" in ver("avance").filas[0], false);
+  assert.doesNotMatch(JSON.stringify(limpiarDatos(ver("guardado"), { montos: false, autores: false })), /500/);
 });

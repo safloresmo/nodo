@@ -1,4 +1,4 @@
-import { diasEntre, siguienteFecha } from "./calculos.ts";
+import { cargoVigente, diasEntre, siguienteFecha } from "./calculos.ts";
 import type { Datos } from "./leer.ts";
 
 // Cargos que parecen fijos sin estar registrados como tales, y cargos fijos que subieron de precio. Solo lectura:
@@ -59,7 +59,7 @@ export function cargosRepetidos(datos: Datos, hoy: string): CargosRepetidos {
   const porComercio = new Map<string, typeof gastos>();
   for (const g of gastos) porComercio.set(g.clave, [...(porComercio.get(g.clave) ?? []), g]);
 
-  const fijos = datos.recurrentes.map((r) => ({ id: r.id, nombre: r.d.nombre, clave: comercioNormalizado(r.d.nombre), estado: r.d.estado ?? "activo" })).filter((r) => r.estado !== "cancelado");
+  const fijos = datos.recurrentes.map((r) => ({ id: r.id, nombre: r.d.nombre, clave: comercioNormalizado(r.d.nombre), estado: r.d.estado ?? "activo", vigente: cargoVigente(r.d) })).filter((r) => r.estado !== "cancelado");
   const parecen_fijos: CargoRepetido[] = [];
   for (const [clave, lista] of porComercio) {
     const ultimo = lista.at(-1)!;
@@ -77,7 +77,7 @@ export function cargosRepetidos(datos: Datos, hoy: string): CargosRepetidos {
 
   // un cargo fijo subió si su último cargo real es más caro que el de antes
   const subieron: SubidaDePrecio[] = [];
-  for (const r of fijos.filter((x) => x.estado === "activo")) {
+  for (const r of fijos.filter((x) => x.vigente)) {
     const cargos = gastos.filter((g) => mismoComercio(r.clave, g.clave));
     const [antes, ahora] = [cargos.at(-2), cargos.at(-1)];
     if (antes && ahora && diasEntre(ahora.fecha, hoy) <= VIGENCIA && ahora.monto - antes.monto >= antes.monto * SUBIDA) subieron.push({ recurrente: r.id, nombre: r.nombre, antes: antes.monto, ahora: ahora.monto, fecha: ahora.fecha });

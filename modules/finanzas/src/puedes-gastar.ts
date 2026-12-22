@@ -1,5 +1,5 @@
 import { DomainError } from "@nodo/core";
-import { diasEntre, mesesDespues, saldos, sumarDias } from "./calculos.ts";
+import { cargoVigente, cobraEn, diasEntre, mesesDespues, saldos, sumarDias } from "./calculos.ts";
 import type { Datos } from "./leer.ts";
 import { lecturaDePlan, type TipoDePlan } from "./plan-de-gasto.ts";
 import { ocurrencias, proyectar } from "./planeacion.ts";
@@ -151,8 +151,8 @@ function cargosDelMes(datos: Datos, hoy: string): number {
   let total = 0;
   for (const r of datos.recurrentes) {
     const d = r.d;
-    if ((d.estado ?? "activo") !== "activo" || !d.monto || !d.frecuencia || (d.moneda ?? BASE) !== BASE) continue;
-    total += ocurrencias(d.siguiente_fecha, d.frecuencia, d.dia, fin).length * d.monto;
+    if (!cargoVigente(d) || !d.monto || !d.frecuencia || (d.moneda ?? BASE) !== BASE) continue;
+    total += ocurrencias(d.siguiente_fecha, d.frecuencia, d.dia, fin).filter((f) => cobraEn(d.termina, f)).length * d.monto;
   }
   return total;
 }

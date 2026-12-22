@@ -1,5 +1,5 @@
 import { redondeoMitad } from "@nodo/core";
-import { type Mov, aPesos, diasEntre, esApoyo, mesDe, saldos, sumarDias, valorDeCuenta } from "./calculos.ts";
+import { type Mov, aPesos, cargoVigente, diasEntre, esApoyo, mesDe, saldos, sumarDias, valorDeCuenta } from "./calculos.ts";
 import type { Datos } from "./leer.ts";
 import { type EntradaProyeccion, posicion, proyectar } from "./planeacion.ts";
 import { deTerceros } from "./retiro.ts";
@@ -128,9 +128,11 @@ export function gastoDeSiempre(datos: Datos, hoy: string): { al_dia: number; dia
   const dias = diasEntre(porDia[0]!.fecha, hoy) + 1;
   if (dias < 28) return null;
   const moneda = new Map(datos.cuentas.map((c) => [c.id, c.d.moneda]));
+  // de un cargo que ya terminó se descuentan solo los días en que corría: si no, sus cobros pasados parecerían gasto de todos los días
+  const parte = (d: (typeof datos.recurrentes)[number]["d"]) => (cargoVigente(d) ? 1 : Math.min(1, Math.max(0, diasEntre(sumarDias(hoy, 1 - dias), d.termina!) + 1) / dias));
   const fijos = datos.recurrentes
     .filter(({ d }) => (d.estado ?? "activo") === "activo" && d.monto && d.frecuencia && d.cuenta && moneda.get(d.cuenta) === BASE)
-    .reduce((a, { d }) => a + (d.monto! * AL_ANIO[d.frecuencia!]!) / 365, 0);
+    .reduce((a, { d }) => a + ((d.monto! * AL_ANIO[d.frecuencia!]!) / 365) * parte(d), 0);
   return { al_dia: Math.max(0, porDia.reduce((a, p) => a + p.valor, 0) / dias - fijos), dias };
 }
 

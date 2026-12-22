@@ -6,6 +6,9 @@ export const NOVEDADES: Novedad[] = [
   {
     fecha: "2026-12-21",
     puntos: [
+      "En Recetario, el filtro «Con lo que tengo» ordena las recetas con lo que hay en la despensa de tu Casa: primero las que usan algo que caduca en 7 días o menos, luego las que ya casi tienes completas, y cada tarjeta dice «Tienes 5 de 8». Revisa las primeras 120 recetas y lo dice si había más; compara nombres, así que puede fallar. Lo caducado ya no cuenta como «Tienes en la despensa», tampoco en «Agregar al súper».",
+      "En Finanzas, una meta con fecha límite dice cuánto apartar al mes para llegar: lo que falta entre los meses que quedan, contando este. Es solo una cuenta; no aparta dinero ni cambia lo que puedes gastar.",
+      "En Finanzas, un cargo fijo puede llevar «Termina el»: una suscripción por seis meses o un préstamo sin tabla. El cobro de ese día cuenta; después ya no sale en «Lo que vence», ni en tus avisos, ni en las proyecciones ni en «Puedes gastar», y el cargo se queda guardado con su historial. Si quitas la fecha, vuelve a contar. Tu cuenta de cargos fijos dice cuántos terminan antes de un año. Si no ves el campo en tu área, abre el menú «···» del área y toca «Poner al día los tableros».",
       "En Casa, la lista del súper tiene «Por pasillo»: agrupa lo pendiente en frutas y verduras, carnes, lácteos, panadería, abarrotes y demás, según el nombre. Lo que no se reconoce va a «Otros». Se queda como lo dejaste.",
       "En Deseados puedes poner «Avísame si baja a…» en cada deseo: cuando el precio que anotes llegue a ese monto o menos, el deseo dice «Llegó a tu precio» y sale en tu resumen de la mañana. Nodo no revisa tiendas: el precio lo anotas tú.",
       "En Salud, al registrar un entrenamiento, después de cada serie sale un descanso con cuenta regresiva de 60, 90, 120 o 180 segundos; puedes sumar 30 segundos, omitirlo o elegir «Sin descanso». No te estorba para anotar la siguiente serie.",

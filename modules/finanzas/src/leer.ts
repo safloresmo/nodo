@@ -73,6 +73,8 @@ export interface Recurrente {
   categoria: string | null;
   estado: string | null;
   marca?: string | null;
+  /** Último día en que puede cobrarse: un cobro posterior no existe. */
+  termina?: string | null;
 }
 export interface Meta {
   nombre: string;

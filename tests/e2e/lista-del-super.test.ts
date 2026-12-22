@@ -65,7 +65,8 @@ test("«créame una lista del súper»: se ve, se le añaden cosas, se marca una
   await lista.getByRole("checkbox", { name: "Comprado: leche" }).check();
   await aviso.getByText("Registro cambiado").waitFor();
   await page.reload();
-  assert.equal(await lista.getByRole("checkbox", { name: "Comprado: leche" }).isChecked(), true);
+  // al recargar se pinta primero la última copia: se espera a que llegue lo guardado
+  await lista.getByRole("checkbox", { name: "Comprado: leche", checked: true }).waitFor();
   assert.equal(await lista.getByRole("checkbox", { name: "Comprado: huevos" }).isChecked(), false);
 
   // cambiar el nombre desde la ficha

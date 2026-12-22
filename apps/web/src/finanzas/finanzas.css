@@ -7,6 +7,7 @@
 .vence .concepto { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vence .concepto .logo-marca { margin-right: 10px; }
 .vence .concepto em { color: var(--rojo); font-style: normal; font-size: 13px; }
+.vence .concepto em.termina { color: var(--gris); }
 .vence .dinero { text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
 .vence li.vencido time { color: var(--rojo); }
 .vence .boton { min-height: 40px; }

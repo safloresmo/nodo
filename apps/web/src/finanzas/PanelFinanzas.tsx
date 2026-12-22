@@ -350,7 +350,7 @@ export function CargosQueSeRepiten({ area }: { area: Area }) {
 }
 
 interface CostoDeFijos {
-  costo_de_fijos: { por_moneda: { moneda: string; cuantos: number; al_mes: string; al_anio: string }[]; sin_monto: number };
+  costo_de_fijos: { por_moneda: { moneda: string; cuantos: number; al_mes: string; al_anio: string }[]; sin_monto: number; terminan_antes_de_un_anio: number };
 }
 
 /** Cuánto cuestan al mes y al año los cargos fijos activos, una línea por moneda; sin cargos no sale nada. */
@@ -376,7 +376,8 @@ export function CostoDeSuscripciones({ area }: { area: Area }) {
         ))}
       </ul>
       <p className="pie">
-        Suma tus cargos fijos activos según cada frecuencia (la semana cuenta 52 veces al año y la quincena 24), cada moneda aparte. No suma los pausados ni los cancelados, ni lo que solo parece repetirse y aún no es un cargo fijo.
+        Suma tus cargos fijos activos según cada frecuencia (la semana cuenta 52 veces al año y la quincena 24), cada moneda aparte. No suma los pausados, los cancelados ni los que ya terminaron, ni lo que solo parece repetirse y aún no es un cargo fijo.
+        {c.terminan_antes_de_un_anio > 0 && ` ${c.terminan_antes_de_un_anio === 1 ? "Uno termina" : `${c.terminan_antes_de_un_anio} terminan`} antes de un año.`}
         {c.sin_monto > 0 && ` ${c.sin_monto === 1 ? "Un cargo sin monto no entra" : `${c.sin_monto} cargos sin monto no entran`}.`}
       </p>
     </section>

@@ -217,6 +217,13 @@ function Formulario({ pedida, area, campos, hallado, alHecho, alConflicto, cerra
 
   function guardar(ev: FormEvent) {
     ev.preventDefault();
+    // un cargo fijo no puede terminar antes de su siguiente cobro; si solo cambia otro campo de uno ya terminado, se deja pasar
+    const fin = String(valores.termina ?? "");
+    const sig = String(valores.siguiente_fecha ?? "");
+    if ("termina" in campos && fin && sig && fin < sig && (!editando || fin !== inicial.termina)) {
+      setGeneral("Revisa los campos marcados.");
+      return setErrores({ termina: `No puede ser antes de la siguiente fecha (${sig}): ese cobro ya no existiría. Pon una fecha igual o posterior, o déjalo vacío.` });
+    }
     if (!editando) {
       const datos: Record<string, unknown> = {};
       for (const [k, d] of visibles) {

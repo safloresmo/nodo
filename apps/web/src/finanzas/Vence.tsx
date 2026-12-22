@@ -22,6 +22,7 @@ interface Vence {
   version: number;
   vencido: boolean;
   logo: string | null;
+  termina?: string;
 }
 interface Tarjeta {
   cuenta: string;
@@ -87,6 +88,7 @@ export function PorVencer({ area, dias, conTarjetas }: { area: Area; dias: numbe
                 <LogoDeMarca clave={v.logo} nombre={v.concepto} tamano="chico" />
                 {v.concepto}
                 {v.vencido && <em> · atrasado</em>}
+                {v.termina && <em className="termina"> · Termina el {diaMes(v.termina)}</em>}
               </span>
               <Mascara className="dinero" texto={importe(v.monto, v.moneda)} />
               {v.tipo === "recurrente" && escribe ? (

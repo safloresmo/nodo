@@ -143,7 +143,7 @@ export function accionesRecetario(casa: ActionDef[] = []): ActionDef[] {
 
     defineAction({
       id: "recetario.buscar_recetas",
-      descripcion: `Busca en el Recetario público (las recetas de todos sus miembros), de ${PAGINA} en ${PAGINA}. Filtros: texto, tiempo total, tipo de comida, cocina e ingredientes (deben estar todos, sin importar acentos ni mayúsculas). Orden: recientes, rápidas o más guardadas. «pestana»: todas, guardadas (las tuyas) o mias. Para la siguiente página manda «despues» con el id de la última receta que viste.`,
+      descripcion: `Busca en el Recetario público (las recetas de todos sus miembros), de ${PAGINA} en ${PAGINA}. Filtros: texto, tiempo total, tipo de comida, cocina e ingredientes (deben estar todos, sin importar acentos ni mayúsculas). Orden: recientes, rápidas o más guardadas. «pestana»: todas, guardadas (las tuyas) o mias. Para la siguiente página manda «despues» con el id de la última receta que viste. Con «con_ingredientes» cada receta trae además «ingredientes»: solo los nombres, en la misma consulta.`,
       permiso: "leer",
       entrada: z.strictObject({
         texto: z.string().trim().min(1).max(200).optional(),
@@ -154,6 +154,7 @@ export function accionesRecetario(casa: ActionDef[] = []): ActionDef[] {
         orden: z.enum(["recientes", "rapidas", "guardadas"]).default("recientes"),
         pestana: z.enum(["todas", "guardadas", "mias"]).default("todas"),
         despues: id.optional().describe("El id de la última receta de la página anterior."),
+        con_ingredientes: z.boolean().optional().describe("Agrega a cada receta los nombres de sus ingredientes."),
       }),
       salida: z.object({ recetas: z.array(salidaLibre), siguiente: id.nullable() }),
       area: delRecetario,
@@ -188,7 +189,7 @@ export function accionesRecetario(casa: ActionDef[] = []): ActionDef[] {
         );
         const hay = rows.length > PAGINA;
         const vistas = rows.slice(0, PAGINA);
-        return { recetas: vistas.map(resumenDe), siguiente: hay ? (vistas.at(-1)!.id as string) : null };
+        return { recetas: vistas.map((r) => ({ ...resumenDe(r), ...(e.con_ingredientes ? { ingredientes: (r.ingredientes as { nombre: string }[]).map((i) => i.nombre) } : {}) })), siguiente: hay ? (vistas.at(-1)!.id as string) : null };
       },
     }),
 

@@ -1,7 +1,7 @@
 // Cálculos puros de lo que mira hacia adelante: amortización de deudas, ingresos esperados, valor de inversiones
 // y proyección de saldos. Sin base ni reloj: `hoy` llega como argumento. Todo en centavos enteros.
 import { DomainError, redondeoMitad } from "@nodo/core";
-import { type Frecuencia, type Mov, mesDe, mesesDespues, pagoProximo, proximoPago, siguienteFecha, sumarDias } from "./calculos.ts";
+import { type Frecuencia, type Mov, cargoVigente, cobraEn, mesDe, mesesDespues, pagoProximo, proximoPago, siguienteFecha, sumarDias } from "./calculos.ts";
 
 const LIQUIDAS = ["efectivo", "corriente", "ahorro"];
 const DEUDAS = ["credito", "prestamo"];
@@ -163,7 +163,7 @@ export interface EntradaProyeccion {
   cuentas: { id: string; nombre: string; clase: string; moneda: string; saldo: number; dia_corte: number | null; dia_pago: number | null; tasa: number | null; pago_minimo: number | null; paga_con: string | null }[];
   movimientos: Pick<Mov, "cuenta" | "fecha" | "importe" | "clase">[];
   cuotas: { cuenta: string; fecha: string; monto: number; concepto: string }[];
-  recurrentes: { nombre: string; monto: number | null; moneda: string | null; frecuencia: Frecuencia | null; dia: number | null; siguiente_fecha: string; cuenta: string | null; estado: string | null }[];
+  recurrentes: { nombre: string; monto: number | null; moneda: string | null; frecuencia: Frecuencia | null; dia: number | null; siguiente_fecha: string; cuenta: string | null; estado: string | null; termina?: string | null }[];
   ingresos: (IngresoPlan & { cuenta: string | null })[];
   metas: { nombre: string; objetivo: number | null; moneda: string; limite: string | null; guardado: number }[];
 }
@@ -197,6 +197,25 @@ export function apartadoDeMeta(falta: number, desdeMes: string, limite: string):
   return Array.from({ length: n }, (_, k) => (k === 0 ? falta - base * (n - 1) : base));
 }
 
+const MESES_LARGOS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const fechaLarga = (iso: string, hoy: string) => `${Number(iso.slice(8))} de ${MESES_LARGOS[Number(iso.slice(5, 7)) - 1]}${iso.slice(0, 4) === hoy.slice(0, 4) ? "" : ` de ${iso.slice(0, 4)}`}`;
+const pesosCorto = (centavos: number, moneda: string) => `$${(centavos / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${moneda === "MXN" ? "" : ` ${moneda}`}`;
+
+/**
+ * Lo que habría que apartar al mes para llegar a la meta en su fecha, contando el mes actual: lo que falta entre los meses que quedan, redondeado
+ * hacia arriba para no quedarse corto. Es informativo: no mueve dinero ni se resta de nada. Sin objetivo, o sin fecha y sin cumplir, no dice nada.
+ */
+export function apartadoMensual(m: { objetivo: number | null; limite: string | null; guardado: number; moneda: string }, hoy: string): { aparta_al_mes: number | null; nota: string } | null {
+  if (m.objetivo === null) return null;
+  const falta = m.objetivo - m.guardado;
+  if (falta <= 0) return { aparta_al_mes: null, nota: "Lista" };
+  if (!m.limite) return null;
+  const meses = apartadoDeMeta(falta, mesDe(hoy), m.limite).length;
+  if (meses === 0) return { aparta_al_mes: null, nota: `Venció el ${fechaLarga(m.limite, hoy)} y aún faltan ${pesosCorto(falta, m.moneda)}` };
+  const mensual = Math.ceil(falta / meses);
+  return { aparta_al_mes: mensual, nota: `Aparta ${pesosCorto(mensual, m.moneda)} al mes para llegar el ${fechaLarga(m.limite, hoy)}` };
+}
+
 const HASTA_ATRASADOS = 12;
 /** Un ingreso cuenta mientras sea activo o estimado (monto aproximado, pero se va a cobrar); pausado y cancelado no. */
 const ingresoVigente = (estado: string | null) => ["activo", "estimado"].includes(estado ?? "activo");
@@ -211,7 +230,7 @@ export const TOPE_DE_EVENTOS = 30_000;
  * No predice compras nuevas. Un cargo fijo en una tarjeta se resta de la cuenta que la paga el día del cargo.
  */
 export function proyectar(e: EntradaProyeccion): Proyeccion {
-  const activos = e.recurrentes.filter((r) => (r.estado ?? "activo") === "activo").length + e.ingresos.filter((i) => ingresoVigente(i.estado)).length;
+  const activos = e.recurrentes.filter(cargoVigente).length + e.ingresos.filter((i) => ingresoVigente(i.estado)).length;
   if (activos > TOPE_DE_CARGOS) throw new DomainError("invalido", `la proyección admite ${TOPE_DE_CARGOS} cargos fijos e ingresos recurrentes activos y hay ${activos}: pausa o cancela los que ya no uses`);
   const meses = mesesDesde(mesDe(e.hoy), e.meses);
   const hasta = ultimoDia(meses.at(-1)!);
@@ -267,15 +286,15 @@ export function proyectar(e: EntradaProyeccion): Proyeccion {
     registrarPagos(c, pagos);
   }
 
-  const repetidos = (plan: { siguiente_fecha: string; frecuencia: Frecuencia | null; dia: number | null }) => {
+  const repetidos = (plan: { siguiente_fecha: string; frecuencia: Frecuencia | null; dia: number | null; termina?: string | null }) => {
     let atrasados = 0;
     return plan.frecuencia
-      ? ocurrencias(plan.siguiente_fecha, plan.frecuencia, plan.dia, hasta).flatMap((f) => (f >= e.hoy ? [f] : ++atrasados <= HASTA_ATRASADOS ? [e.hoy] : []))
+      ? ocurrencias(plan.siguiente_fecha, plan.frecuencia, plan.dia, hasta).filter((f) => cobraEn(plan.termina, f)).flatMap((f) => (f >= e.hoy ? [f] : ++atrasados <= HASTA_ATRASADOS ? [e.hoy] : []))
       : [];
   };
   for (const r of e.recurrentes) {
     const cuenta = r.cuenta ? porId.get(r.cuenta) : undefined;
-    if ((r.estado ?? "activo") !== "activo" || !r.monto || !cuenta || (r.moneda && r.moneda !== cuenta.moneda)) continue;
+    if (!cargoVigente(r) || !r.monto || !cuenta || (r.moneda && r.moneda !== cuenta.moneda)) continue;
     const paga = cuenta.clase === "credito" ? quienPaga(cuenta.paga_con, cuenta.moneda) : cuenta;
     for (const fecha of repetidos(r)) eventos.push({ fecha, tipo: "cargo_fijo", concepto: r.nombre, cuenta: paga?.id ?? null, monto: -r.monto, moneda: cuenta.moneda, contra: null });
   }

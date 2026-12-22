@@ -12,7 +12,7 @@ const f = (monto: number | null, frecuencia: Recurrente["frecuencia"], extra: Pa
 const costo = (...r: Reg<Recurrente>[]) => costoDeFijos({ recurrentes: r });
 
 test("sin cargos fijos no hay nada que decir", () => {
-  assert.deepEqual(costo(), { por_moneda: [], sin_monto: 0 });
+  assert.deepEqual(costo(), { por_moneda: [], sin_monto: 0, terminan_antes_de_un_anio: 0 });
 });
 
 test("cada frecuencia por su cuenta: 100.00 pesos", () => {
@@ -44,7 +44,7 @@ test("dos monedas no se mezclan: pesos primero", () => {
 
 test("los pausados y cancelados no cuentan; los que no traen monto se avisan", () => {
   const r = costo(f(10_000, "mensual"), { ...f(99_900, "mensual", { estado: "pausado" }), id: "p" }, { ...f(99_900, "mensual", { estado: "cancelado" }), id: "c" }, { ...f(null, "mensual"), id: "n" });
-  assert.deepEqual(r, { por_moneda: [{ moneda: "MXN", cuantos: 1, al_anio: 120_000, al_mes: 10_000 }], sin_monto: 1 });
+  assert.deepEqual(r, { por_moneda: [{ moneda: "MXN", cuantos: 1, al_anio: 120_000, al_mes: 10_000 }], sin_monto: 1, terminan_antes_de_un_anio: 0 });
 });
 
 test("el resumen lo trae", () => {

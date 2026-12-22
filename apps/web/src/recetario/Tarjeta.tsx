@@ -37,6 +37,11 @@ export function Tarjeta({ r, href, ocupada, alGuardar }: { r: Resumen; href: str
             {r.minutos_total > 0 && `${minutosTexto(r.minutos_total)} · `}
             {etiquetaDe(DIFICULTADES, r.dificultad)}
           </small>
+          {r.extra?.map((t) => (
+            <small key={t} className="rec-casa-nota">
+              {t}
+            </small>
+          ))}
         </span>
       </Link>
       <button type="button" className="rec-guardar" aria-pressed={r.guardada} disabled={ocupada} aria-label={r.guardada ? `Quitar «${r.nombre}» de guardadas` : `Guardar «${r.nombre}»`} onClick={alGuardar}>

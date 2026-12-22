@@ -1,4 +1,5 @@
 import { centsToPesos } from "@nodo/core";
+import { cargoVigente } from "./calculos.ts";
 import { amortizar, primerPago } from "./planeacion.ts";
 import { type Datos, saldoDe } from "./leer.ts";
 
@@ -100,6 +101,6 @@ export function validarFinanzas(datos: Datos): Hallazgo[] {
     if (!i.d.monto) h.push({ nivel: "aviso", registro: i.id, mensaje: `el ingreso «${i.d.nombre}» no tiene monto: no entra a las proyecciones` });
     else if (!i.d.cuenta) h.push({ nivel: "aviso", registro: i.id, mensaje: `el ingreso «${i.d.nombre}» no tiene cuenta: cuenta en lo que se espera cobrar, pero no sube el saldo de ninguna cuenta ni se podrá registrar` });
   }
-  for (const r of datos.recurrentes) if ((r.d.estado ?? "activo") === "activo" && (!r.d.monto || !r.d.cuenta)) h.push({ nivel: "aviso", registro: r.id, mensaje: `el cargo fijo «${r.d.nombre}» no tiene monto o cuenta: no se podrá registrar` });
+  for (const r of datos.recurrentes) if (cargoVigente(r.d) && (!r.d.monto || !r.d.cuenta)) h.push({ nivel: "aviso", registro: r.id, mensaje: `el cargo fijo «${r.d.nombre}» no tiene monto o cuenta: no se podrá registrar` });
   return h;
 }

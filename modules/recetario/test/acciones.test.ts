@@ -191,3 +191,17 @@ test("al súper: un nombre exacto elige solo ese; sin exacto vale la coincidenci
   assert.deepEqual((await pedir(["ajo", "sal"])).sort(), ["Ajo", "sal"]);
   assert.deepEqual((await pedir(["ajo en polvo", "aceite"])).sort(), ["aceite", "ajo en polvo"]);
 });
+
+test("con_ingredientes agrega solo los nombres y no cambia quién ve qué", async () => {
+  const sin = await correr(beto, "buscar_recetas", {});
+  assert.ok(sin.recetas.every((r: any) => !("ingredientes" in r)), "sin la opción la respuesta no cambia");
+  await correr(ana, "subir_receta", receta("Caldo de prueba", { ingredientes: [{ nombre: "Apio" }, { cantidad: 2, unidad: "pieza", nombre: "Nabo" }] }));
+  const con = await correr(beto, "buscar_recetas", { con_ingredientes: true, texto: "caldo" });
+  assert.deepEqual(con.recetas.filter((r: any) => r.nombre === "Caldo de prueba").map((r: any) => r.ingredientes), [["Apio", "Nabo"]]);
+  // una receta archivada de otra persona no sale, con o sin la opción
+  const oculta = await correr(ana, "subir_receta", receta("Secreta de ana", { ingredientes: [{ nombre: "Trufa" }] }));
+  await correr(ana, "archivar_receta", { receta: oculta.id ?? "Secreta de ana" });
+  assert.equal((await correr(beto, "buscar_recetas", { con_ingredientes: true, texto: "secreta" })).recetas.length, 0);
+  assert.equal((await correr(beto, "buscar_recetas", { con_ingredientes: true, ingredientes: ["trufa"] })).recetas.length, 0);
+  await assert.rejects(() => correr(caro, "buscar_recetas", { con_ingredientes: true }), falla("no_existe"));
+});

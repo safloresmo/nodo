@@ -4,6 +4,7 @@ import { DE_INVERSION, type EstadoDeCuenta, type Vence, aPesos, apoyoDelMes, est
 import type { Datos } from "./leer.ts";
 import { type CargosRepetidos, cargosRepetidos } from "./cargos-repetidos.ts";
 import { type CostoDeFijos, costoDeFijos } from "./costo-de-fijos.ts";
+import { apartadoMensual } from "./planeacion.ts";
 import { type LecturaDePlan, lecturaDePlan } from "./plan-de-gasto.ts";
 import { type PuedesGastar, puedesGastar } from "./puedes-gastar.ts";
 import { type RendimientoDeCuenta, rendimientosDelArea } from "./rendimientos.ts";
@@ -40,7 +41,7 @@ export interface Resumen {
   categorias_disponibles: { categoria: string; nombre: string; tipo: string | null }[];
   tarjetas: { cuenta: string; nombre: string; moneda: string; saldo: number; limite: number | null; dia_corte: number; dia_pago: number; proximo_pago: string; estado_de_cuenta: EstadoDeCuenta; estimado: true; logo: string | null; logo_confirmado: boolean }[];
   vence: (Vence & { version: number; logo: string | null; logo_confirmado: boolean })[];
-  metas: { meta: string; nombre: string; moneda: string; guardado: number; objetivo: number | null; limite: string | null; avance: number | null }[];
+  metas: { meta: string; nombre: string; moneda: string; guardado: number; objetivo: number | null; limite: string | null; avance: number | null; aparta_al_mes: number | null; nota: string | null }[];
   por_confirmar: { pago: string; version: number; concepto: string; fecha: string | null; monto: number | null; moneda: string | null; terminacion: string | null; cuenta_sugerida: string | null }[];
   /** Lo que rinden las cuentas con condiciones: siempre estimado, nunca guardado. */
   rendimientos: RendimientoDeCuenta[];
@@ -131,21 +132,22 @@ export function calcularResumen(datos: Datos, hoy: string): Resumen {
   const versiones = new Map([...datos.cuotas, ...datos.recurrentes].map((r) => [r.id, r.version]));
   const vence = loQueVence(
     datos.cuotas.map((q) => ({ registro: q.id, fecha: q.d.fecha, monto: q.d.monto, moneda: q.d.moneda, concepto: q.d.concepto ?? "Cuota" })),
-    datos.recurrentes.map((r) => ({ registro: r.id, nombre: r.d.nombre, siguiente_fecha: r.d.siguiente_fecha, monto: r.d.monto, moneda: r.d.moneda, estado: r.d.estado })),
+    datos.recurrentes.map((r) => ({ registro: r.id, nombre: r.d.nombre, siguiente_fecha: r.d.siguiente_fecha, monto: r.d.monto, moneda: r.d.moneda, estado: r.d.estado, termina: r.d.termina })),
     hoy,
     30,
   ).map((v) => {
     // un cargo fijo lleva el logotipo de su marca; una cuota, el de su tarjeta
     const cargo = datos.recurrentes.find((r) => r.id === v.registro)?.d;
     const tarjeta = datos.cuentas.find((c) => c.id === datos.cuotas.find((q) => q.id === v.registro)?.d.cuenta)?.d;
-    return { ...v, version: versiones.get(v.registro) ?? 1, ...(cargo ? logoDe(cargo.marca, cargo.nombre) : logoDe(tarjeta?.marca, tarjeta?.nombre, tarjeta?.banco)) };
+    return { ...v, version: versiones.get(v.registro) ?? 1, ...(cargo?.termina ? { termina: cargo.termina } : {}), ...(cargo ? logoDe(cargo.marca, cargo.nombre) : logoDe(tarjeta?.marca, tarjeta?.nombre, tarjeta?.banco)) };
   });
 
   const guardado = new Map<string, number>();
   for (const a of datos.aportes) guardado.set(a.d.meta, (guardado.get(a.d.meta) ?? 0) + a.d.monto);
   const metas = datos.metas.map((m) => {
     const g = guardado.get(m.id) ?? 0;
-    return { meta: m.id, nombre: m.d.nombre, moneda: m.d.moneda, guardado: g, objetivo: m.d.objetivo, limite: m.d.limite, avance: m.d.objetivo ? Math.floor((g * 100) / m.d.objetivo) : null };
+    const ap = apartadoMensual({ objetivo: m.d.objetivo, limite: m.d.limite, guardado: g, moneda: m.d.moneda }, hoy);
+    return { meta: m.id, nombre: m.d.nombre, moneda: m.d.moneda, guardado: g, objetivo: m.d.objetivo, limite: m.d.limite, avance: m.d.objetivo ? Math.floor((g * 100) / m.d.objetivo) : null, aparta_al_mes: ap?.aparta_al_mes ?? null, nota: ap?.nota ?? null };
   });
 
   const sugerida = (terminacion: string | null) => {
@@ -162,13 +164,13 @@ export function calcularResumen(datos: Datos, hoy: string): Resumen {
     retiro: lecturaDeRetiro(datos, hoy),
     puedes_gastar: puedesGastar(datos, hoy),
     cargos_repetidos: cargosRepetidos(datos, hoy),
-    costo_de_fijos: costoDeFijos(datos),
+    costo_de_fijos: costoDeFijos(datos, hoy),
     plan: lecturaDePlan(datos, hoy),
   };
 }
 
 /** Los centavos de un resumen pasan a pesos exactos, como los reciben y devuelven las acciones. */
-const DINERO = new Set(["saldo", "valor", "disponible", "inversiones", "tienes", "deuda", "a_favor", "neto", "gasto_mes", "ingreso_mes", "apoyo_mes", "tope_mensual", "restante", "monto", "objetivo", "guardado", "a_pagar", "cuotas", "cargos", "pagos", "limite", "bruto", "retencion", "queda", "aportado", "tope", "tope_aportacion", "exento_hasta", "hasta", "diferencia", "saldo_que_rinde", "todo", "propio", "terceros", "obligatoria", "patronal", "gobierno", "rendimiento", "base", "importe", "uma", "anterior", "despues_del_corte", "ahorro", "puedes", "por_dia", "faltarian", "total_mes", "al_mes", "al_anio", "antes", "ahora", "meta", "llevas", "recibido", "esperado", "traspasos", "sin_categoria", "compras_con_credito", "bajo", "apartar", "apartado", "falta", "importe", "ahorro_previsto", "topes", "por_asignar", "mes_pasado", "gasto", "sin_sobre", "pago_minimo", "extra", "pago", "pago_extra", "intereses", "intereses_ahorrados"]);
+const DINERO = new Set(["saldo", "valor", "disponible", "inversiones", "tienes", "deuda", "a_favor", "neto", "gasto_mes", "ingreso_mes", "apoyo_mes", "tope_mensual", "restante", "monto", "objetivo", "guardado", "a_pagar", "cuotas", "cargos", "pagos", "limite", "bruto", "retencion", "queda", "aportado", "tope", "tope_aportacion", "exento_hasta", "hasta", "diferencia", "saldo_que_rinde", "todo", "propio", "terceros", "obligatoria", "patronal", "gobierno", "rendimiento", "base", "importe", "uma", "anterior", "despues_del_corte", "ahorro", "puedes", "por_dia", "faltarian", "total_mes", "al_mes", "al_anio", "antes", "ahora", "meta", "llevas", "recibido", "esperado", "traspasos", "sin_categoria", "compras_con_credito", "bajo", "apartar", "aparta_al_mes", "apartado", "falta", "importe", "ahorro_previsto", "topes", "por_asignar", "mes_pasado", "gasto", "sin_sobre", "pago_minimo", "extra", "pago", "pago_extra", "intereses", "intereses_ahorrados"]);
 export function enPesos(valor: unknown, clave = "", dinero: ReadonlySet<string> = DINERO): unknown {
   if (Array.isArray(valor)) return valor.map((v) => enPesos(v, clave, dinero));
   if (valor && typeof valor === "object") return Object.fromEntries(Object.entries(valor).map(([k, v]) => [k, enPesos(v, k, dinero)]));
@@ -337,7 +339,7 @@ export function paraBloques(r: Resumen, datos?: Datos): Summaries {
       return { cifra: { valor: hay.length ? hay.reduce((a, x) => a + x!.ganado, 0) : null, formato: "dinero", moneda: "MXN", nota: "Estimado: el interés de este año de lo que rinde con tasa, más el valor anotado menos lo aportado en inversiones y retiro." } };
     },
     // solo la moneda base: sumar metas de monedas distintas en un solo avance no significa nada
-    metas: () => ({ tabla: { columnas: [columna("nombre", "Meta", "texto"), columna("guardado", "Guardado", "dinero"), columna("objetivo", "Objetivo", "dinero"), columna("avance", "Avance %", "numero")], filas: r.metas.filter((m) => m.moneda === "MXN").map((m) => ({ registro: m.meta, version: 1, valores: { ...m } })) } }),
+    metas: () => ({ tabla: { columnas: [columna("nombre", "Meta", "texto"), columna("guardado", "Guardado", "dinero"), columna("objetivo", "Objetivo", "dinero"), columna("avance", "Avance %", "numero")], filas: r.metas.filter((m) => m.moneda === "MXN").map((m) => ({ registro: m.meta, version: 1, valores: { ...m, nota_de_avance: m.nota } })) } }),
   };
   return (clave) => {
     const f = fuentes[clave];
