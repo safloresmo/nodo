@@ -5,6 +5,7 @@ import { ErrorDeAccion, accion } from "../lib/api.ts";
 import { pesos } from "../lib/formato.ts";
 import { PALABRA } from "../lib/oculto.ts";
 import { type Area, useAreas } from "../marco/areas.tsx";
+import { impuestosDe } from "../marco/dentro-de-finanzas.ts";
 import { useAviso } from "../ui/Aviso.tsx";
 import "./finanzas.css";
 
@@ -33,7 +34,7 @@ export const PAGINAS = [
 
 export function Pestanas({ area, actual }: { area: Area; actual: string }) {
   const paginas: (readonly [string, string])[] = [...PAGINAS, ...(area.nivel === "definicion" ? ([["historial", "Historial de «yo»"]] as const) : [])];
-  const impuestos = useAreas().areas.find((a) => a.modulo === "impuestos" && a.espacio_id === area.espacio_id);
+  const impuestos = impuestosDe(useAreas().areas, area);
   return (
     <nav className="fin-pestanas" aria-label="Finanzas">
       <Link replace href={`/a/${area.area}/movimientos`}>Movimientos</Link>
@@ -44,7 +45,11 @@ export function Pestanas({ area, actual }: { area: Area; actual: string }) {
           {nombre}
         </Link>
       ))}
-      {impuestos && <Link href={`/a/${impuestos.area}`}>Impuestos</Link>}
+      {impuestos.map((i) => (
+        <Link key={i.area} href={`/a/${i.area}`} aria-current={i.area === actual ? "page" : undefined}>
+          {impuestos.length > 1 ? i.nombre : "Impuestos"}
+        </Link>
+      ))}
     </nav>
   );
 }

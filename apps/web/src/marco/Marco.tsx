@@ -8,6 +8,7 @@ import { useSesion } from "../sesion/SesionProvider.tsx";
 import { Atras } from "../ui/Atras.tsx";
 import { Avatar } from "../ui/Avatar.tsx";
 import { type Area, AreasProvider, acentoDe, useAreas } from "./areas.tsx";
+import { finanzasQueContiene } from "./dentro-de-finanzas.ts";
 import { moverUno, pasoDeTeclado, pedirFoco, useArrastre, useFocoTrasMover } from "./ordenar.ts";
 import { BotonOcultar } from "./BotonOcultar.tsx";
 import { BotonTema } from "./BotonTema.tsx";
@@ -132,7 +133,7 @@ function useRecientes(ruta: string, usuario: string, titulo: string) {
 }
 
 function Barra({ areaActual, ruta, cab }: { areaActual: string | null; ruta: string; cab: Cabecera }) {
-  const { areas, ordenar } = useAreas();
+  const { enBarra: areas, ordenar } = useAreas();
   const { sesion } = useSesion();
   const nav = useRef<HTMLElement>(null);
   const medida = useRef<HTMLDivElement>(null);
@@ -308,7 +309,7 @@ const Saltar = () => (
 
 /** Pantalla completa con todas las áreas, para el teléfono. «Ordenar» cambia los enlaces por filas con asa, «Subir» y «Bajar». */
 function ListaAreas({ areaActual, recientes, abierta, cerrar }: { areaActual: string | null; recientes: Reciente[]; abierta: boolean; cerrar: () => void }) {
-  const { areas, ordenar, anuncio } = useAreas();
+  const { enBarra: areas, ordenar, anuncio } = useAreas();
   const ref = useRef<HTMLDialogElement>(null);
   const lista = useRef<HTMLUListElement>(null);
   const [ordenando, setOrdenando] = useState(false);
@@ -418,7 +419,10 @@ function Estructura({ children }: { children: ReactNode }) {
   const [abierta, setAbierta] = useState(false);
   // al guardar una captura, la pantalla actual vuelve a leer sus datos
   const [vuelta, setVuelta] = useState(0);
-  const areaActual = ruta.match(/^\/a\/([^/]+)/)?.[1] ?? null;
+  const areaDeRuta = ruta.match(/^\/a\/([^/]+)/)?.[1] ?? null;
+  // Impuestos dentro de Finanzas: la barra marca Finanzas y el acento es el suyo
+  const laDeRuta = areas.find((a) => a.area === areaDeRuta);
+  const areaActual = (laDeRuta && finanzasQueContiene(areas, laDeRuta)?.area) ?? areaDeRuta;
   const modulo = acentoDe(areas.find((a) => a.area === areaActual)?.modulo);
   useAnunciarPantalla(ruta);
   useGestos(ruta);

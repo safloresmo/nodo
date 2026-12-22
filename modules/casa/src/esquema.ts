@@ -10,6 +10,7 @@ import type { ModuleCollection } from "@nodo/plugin-sdk";
 export const MONEDAS = ["MXN", "USD"] as const;
 export const MOMENTOS = ["desayuno", "comida", "cena"] as const;
 export const FRECUENCIAS = ["Diario", "Semanal", "Quincenal", "Mensual", "Cuando haga falta"] as const;
+export const CUARTOS = ["Cocina", "Baño", "Recámara", "Sala", "Comedor", "Lavandería", "Patio", "Toda la casa", "Otro"] as const;
 /** Cada cuántos días toca lo que la plantilla llama «Diario», «Semanal»… */
 export const DIAS_DE_FRECUENCIA: Record<string, number | null> = { Diario: 1, Semanal: 7, Quincenal: 15, Mensual: 30, "Cuando haga falta": null };
 
@@ -57,6 +58,7 @@ export const colecciones: Record<string, ModuleCollection> = {
       ultima_vez: fecha("Última vez"),
       ultimo_por: persona("Lo hizo por última vez"),
       pausada: casilla("Pausado"),
+      cuarto: texto("Cuarto", { opciones: [...CUARTOS] }),
     },
   },
   vencimientos: {

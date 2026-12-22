@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from "react";
+import { Link } from "wouter";
 import { ErrorDeAccion, accion } from "../lib/api.ts";
 import { hoyLocal } from "../lib/formato.ts";
 import { type Area } from "../marco/areas.tsx";
@@ -26,11 +27,16 @@ export function PaginaDeAgenda({ area, abrir }: { area: Area; abrir: (t: TipoDeC
           <Seccion
             titulo="Lo que viene"
             derecha={
-              escribe && (
-                <button type="button" className="boton" onClick={() => setNuevo(true)}>
-                  Agendar
-                </button>
-              )
+              <div className="sal-fila-botones">
+                <Link href={`/a/${area.area}/resumen-cita`} className="boton enlace-boton">
+                  Resumen para tu cita
+                </Link>
+                {escribe && (
+                  <button type="button" className="boton" onClick={() => setNuevo(true)}>
+                    Agendar
+                  </button>
+                )}
+              </div>
             }
           >
             {r.agenda.length === 0 ? (

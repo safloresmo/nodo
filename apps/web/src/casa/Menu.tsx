@@ -55,6 +55,7 @@ export function MenuSemana({ areaId, escribe, define, alCambiar }: { areaId: str
   const avisar = useAviso();
   const [dia, setDia] = useState<string | null>(null);
   const [alSuper, setAlSuper] = useState(false);
+  const [verTodos, setVerTodos] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const datos = lectura.datos;
   if (!datos) return null;
@@ -86,14 +87,16 @@ export function MenuSemana({ areaId, escribe, define, alCambiar }: { areaId: str
     );
 
   const conReceta = datos.menu.filter((p) => p.receta);
+  // en teléfono, los días vacíos después de mañana se esconden tras «Ver los 7 días»
+  const sobran = sieteDias(hoy).some((f, n) => n >= 2 && !datos.menu.some((p) => p.fecha === f));
   return (
     <div className="hoja casa-bloque casa-menu" role="region" aria-label="Menú de la semana">
       <h2>Menú de la semana</h2>
-      <ul className="casa-filas">
-        {sieteDias(hoy).map((f) => {
+      <ul className="casa-filas" id="menu-dias">
+        {sieteDias(hoy).map((f, n) => {
           const platos = datos.menu.filter((p) => p.fecha === f);
           return (
-            <li key={f} className="menu-dia">
+            <li key={f} className={`menu-dia${n >= 2 && platos.length === 0 && !verTodos ? " menu-plegado" : ""}`}>
               <span className="menu-fecha">{diaTexto(f, hoy)}</span>
               {platos.length === 0 && <span className="gris menu-nada">Nada planeado</span>}
               {escribe && (
@@ -128,6 +131,11 @@ export function MenuSemana({ areaId, escribe, define, alCambiar }: { areaId: str
           );
         })}
       </ul>
+      {sobran && (
+        <button type="button" className="boton menu-ver" aria-expanded={verTodos} aria-controls="menu-dias" onClick={() => setVerTodos(!verTodos)}>
+          {verTodos ? "Ver menos días" : "Ver los 7 días"}
+        </button>
+      )}
       {escribe && recetario && conReceta.length > 0 && (
         <button type="button" className="boton pri menu-super" onClick={() => setAlSuper(true)}>
           Agregar al súper lo que falta

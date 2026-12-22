@@ -44,6 +44,8 @@
 .super-sugerido { min-height: 44px; }
 .super-vista { margin-bottom: 4px; }
 .super-vista .boton { min-height: 44px; }
+.casa-cuarto h3 { margin: 14px 0 2px; font-size: 13px; font-weight: 600; color: var(--gris); text-transform: uppercase; letter-spacing: .04em; }
+.casa-vista-par { display: flex; gap: 8px; flex-wrap: wrap; }
 .super-vista .boton:not(.pri) { background: var(--suave); color: var(--acento); }
 .super-comprados { margin-top: 12px; border-top: 1px solid var(--raya); }
 .super-comprados summary { display: flex; align-items: center; min-height: 44px; color: var(--gris); cursor: pointer; }
@@ -111,6 +113,8 @@
 .menu-platos a { color: var(--acento); }
 .menu-platos .boton { flex: none; padding-inline: 10px; font-size: 13px; }
 .menu-super { margin-top: 10px; width: 100%; align-self: flex-start; }
+.menu-ver { margin-top: 8px; min-height: 44px; width: 100%; }
+.casa-menu .casa-filas > .menu-plegado { display: none; }
 @media (min-width: 900px) {
   .casa-menu .casa-filas { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
   .casa-menu .casa-filas > li { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 6px; padding: 10px; border: 1px solid var(--raya); border-radius: var(--radio-control); }
@@ -122,6 +126,8 @@
   .menu-platos .boton { min-height: 28px; }
   .casa-menu .casa-filas > li > .boton { order: 2; margin-top: auto; align-self: flex-start; min-height: 32px; font-size: 13px; }
   .menu-super { width: auto; }
+  .casa-menu .casa-filas > .menu-plegado { display: flex; }
+  .menu-ver { display: none; }
 }
 .menu-dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10em), 1fr)); gap: 8px; margin-top: 8px; }
 .menu-sugeridas { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -142,4 +148,6 @@
 /* en escritorio, pagos, mantenimiento y garantías van juntos en una fila que se llena; lo ancho baja después */
 @media (min-width: 900px) {
   .casa-menu, .casa-super, .casa-personas { order: 1; }
+  .casa-ahora { grid-column: 1 / -1; }
+  .casa-cuartos, .casa-ahora .casa-cuarto:only-child .casa-urgencia { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); column-gap: 28px; }
 }

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ErrorDeAccion, accion } from "../lib/api.ts";
 import { useAviso } from "../ui/Aviso.tsx";
+import { CUARTOS } from "@nodo/casa/cuartos";
 import { Selector } from "../ui/Campo.tsx";
 import { BASICOS_DE_DESPENSA, FRECUENCIAS_DIAS, QUEHACERES_COMUNES } from "./catalogo.ts";
 
@@ -8,6 +9,8 @@ export interface Armado {
   quehaceres: boolean;
   despensa: boolean;
   vencimientos: boolean;
+  /** Los quehaceres del área ya guardan el cuarto. */
+  con_cuarto?: boolean;
 }
 interface Persona {
   persona: string;
@@ -43,34 +46,35 @@ export function ArmarCasa({ areaId, armado, personas, define, alCambiar }: { are
           </div>
         </>
       ) : (
-        <Elegir que={vista} areaId={areaId} personas={personas.filter((p) => p.estado === "acceso")} alTerminar={() => { setVista(null); alCambiar(); }} alVolver={() => setVista(null)} />
+        <Elegir que={vista} areaId={areaId} personas={personas.filter((p) => p.estado === "acceso")} conCuarto={armado.con_cuarto === true} alTerminar={() => { setVista(null); alCambiar(); }} alVolver={() => setVista(null)} />
       )}
     </div>
   );
 }
 
-function Elegir({ que, areaId, personas, alTerminar, alVolver }: { que: Que; areaId: string; personas: Persona[]; alTerminar: () => void; alVolver: () => void }) {
+function Elegir({ que, areaId, personas, conCuarto, alTerminar, alVolver }: { que: Que; areaId: string; personas: Persona[]; conCuarto: boolean; alTerminar: () => void; alVolver: () => void }) {
   const avisar = useAviso();
   const items = que === "quehaceres" ? QUEHACERES_COMUNES.map((q) => ({ nombre: q.tarea, defecto: q.dias })) : BASICOS_DE_DESPENSA.map((b) => ({ nombre: b.producto, defecto: b.minimo }));
-  const [marcados, setMarcados] = useState<Map<string, { valor: number; quien: string; minimo: number }>>(new Map());
+  const [marcados, setMarcados] = useState<Map<string, { valor: number; quien: string; minimo: number; cuarto: string }>>(new Map());
   const [ocupado, setOcupado] = useState(false);
+  const cuartoDe = (tarea: string) => QUEHACERES_COMUNES.find((q) => q.tarea === tarea)?.cuarto ?? "";
   const quienDefecto = personas.length > 1 ? NOS_TURNAMOS : (personas[0]?.persona ?? "yo");
 
   const alternar = (nombre: string, defecto: number) =>
     setMarcados((m) => {
       const n = new Map(m);
       if (n.has(nombre)) n.delete(nombre);
-      else n.set(nombre, que === "quehaceres" ? { valor: defecto, quien: quienDefecto, minimo: 0 } : { valor: defecto + 1, quien: quienDefecto, minimo: defecto });
+      else n.set(nombre, que === "quehaceres" ? { valor: defecto, quien: quienDefecto, minimo: 0, cuarto: cuartoDe(nombre) } : { valor: defecto + 1, quien: quienDefecto, minimo: defecto, cuarto: "" });
       return n;
     });
-  const cambiar = (nombre: string, parte: Partial<{ valor: number; quien: string; minimo: number }>) => setMarcados((m) => new Map(m).set(nombre, { ...m.get(nombre)!, ...parte }));
+  const cambiar = (nombre: string, parte: Partial<{ valor: number; quien: string; minimo: number; cuarto: string }>) => setMarcados((m) => new Map(m).set(nombre, { ...m.get(nombre)!, ...parte }));
 
   async function crear() {
     setOcupado(true);
     let hechos = 0;
     try {
       for (const [nombre, o] of marcados) {
-        if (que === "quehaceres") await accion("casa.definir_quehacer", { area: areaId, tarea: nombre, cada_dias: o.valor, rotacion: o.quien === NOS_TURNAMOS ? personas.map((p) => p.persona) : [o.quien], motivo: MOTIVO });
+        if (que === "quehaceres") await accion("casa.definir_quehacer", { area: areaId, tarea: nombre, cada_dias: o.valor, rotacion: o.quien === NOS_TURNAMOS ? personas.map((p) => p.persona) : [o.quien], ...(conCuarto && o.cuarto ? { cuarto: o.cuarto } : {}), motivo: MOTIVO });
         else await accion("casa.ajustar_despensa", { area: areaId, producto: nombre, cantidad: o.valor, minimo: o.minimo, motivo: MOTIVO });
         hechos++;
       }
@@ -105,6 +109,12 @@ function Elegir({ que, areaId, personas, alTerminar, alVolver }: { que: Que; are
                     {personas.length > 1 && <option value={NOS_TURNAMOS}>Nos turnamos</option>}
                     {personas.map((p) => <option key={p.persona} value={p.persona}>{p.nombre}</option>)}
                   </Selector>
+                  {conCuarto && (
+                    <Selector etiqueta={`Cuarto: ${it.nombre}`} value={o.cuarto} onChange={(e) => cambiar(it.nombre, { cuarto: e.target.value })}>
+                      <option value="">Sin cuarto</option>
+                      {CUARTOS.map((c) => <option key={c} value={c}>{c}</option>)}
+                    </Selector>
+                  )}
                 </div>
               )}
               {o && que === "despensa" && (

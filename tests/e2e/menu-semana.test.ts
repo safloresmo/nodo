@@ -48,6 +48,17 @@ for (const [pantalla, opciones] of [["390", MOVIL], ["1440", ESCRITORIO]] as con
       const aviso = page.locator(".aviso.ver");
       await menu.getByText("Nada planeado").first().waitFor();
       assert.equal(await menu.getByText("Nada planeado").count(), 7, "los siete días vacíos ocupan un renglón cada uno");
+      const ver = menu.getByRole("button", { name: /^Ver (los 7|menos) días$/ });
+      if (pantalla === "390") {
+        // en teléfono solo hoy y mañana; el resto, tras «Ver los 7 días»
+        assert.equal(await menu.getByText("Nada planeado").filter({ visible: true }).count(), 2);
+        assert.equal(await ver.getAttribute("aria-expanded"), "false");
+        assert.ok(((await ver.boundingBox())?.height ?? 0) >= 43.5, "el botón mide 44 px");
+        if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/menu-vacio-plegado-${pantalla}-${esquema}.png`, fullPage: true });
+        await ver.click();
+        assert.equal(await ver.getAttribute("aria-expanded"), "true");
+      } else assert.equal(await ver.isVisible(), false, "en escritorio no hay botón");
+      assert.equal(await menu.getByText("Nada planeado").filter({ visible: true }).count(), 7);
       if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/menu-vacio-${pantalla}-${esquema}.png`, fullPage: true });
 
       // hoy: una receta del Recetario, buscada por su nombre
@@ -122,6 +133,7 @@ for (const [pantalla, opciones] of [["390", MOVIL], ["1440", ESCRITORIO]] as con
       // quitar uno
       await menu.getByRole("button", { name: "Quitar del menú: Sobras" }).click();
       await aviso.getByText("«Sobras» salió del menú").waitFor();
+      if (pantalla === "390") await ver.click(); // la página se recargó al volver de la ficha: vuelve plegado
       await menu.getByText("Nada planeado").nth(4).waitFor();
 
       // desde la ficha de una receta: otro día y otro momento
@@ -158,6 +170,9 @@ test("una Casa que ya existía: avisa que falta el menú y «Activar menú» lo 
   await page.locator(".aviso.ver").getByText("Menú activado").waitFor();
   await menu.getByText("Nada planeado").first().waitFor();
   assert.equal(await menu.getByText("Nada planeado").count(), 7);
+  assert.equal(await menu.getByText("Nada planeado").filter({ visible: true }).count(), 2);
+  await menu.getByRole("button", { name: "Ver los 7 días" }).click();
+  assert.equal(await menu.getByText("Nada planeado").filter({ visible: true }).count(), 7);
   const lista = await accion<{ super: { pendientes: { cosa: string }[] } }>(page, "casa.resumen_casa", { area: casa.area, campos: ["super"] });
   assert.deepEqual(lista.super.pendientes.map((p) => p.cosa), ["guayaba de prueba"]);
   await contexto.close();

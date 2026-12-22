@@ -12,16 +12,17 @@ export const FRECUENCIAS_DIAS: { dias: number; texto: string }[] = [
 export interface QuehacerComun {
   tarea: string;
   dias: number;
+  cuarto: string;
 }
 export const QUEHACERES_COMUNES: QuehacerComun[] = [
-  { tarea: "Barrer y trapear", dias: 3 },
-  { tarea: "Limpiar el baño", dias: 7 },
-  { tarea: "Lavar la ropa", dias: 7 },
-  { tarea: "Lavar los trastes", dias: 1 },
-  { tarea: "Sacar la basura", dias: 2 },
-  { tarea: "Cambiar las sábanas", dias: 14 },
-  { tarea: "Limpiar el refri", dias: 30 },
-  { tarea: "Regar las plantas", dias: 3 },
+  { tarea: "Barrer y trapear", dias: 3, cuarto: "Sala" },
+  { tarea: "Limpiar el baño", dias: 7, cuarto: "Baño" },
+  { tarea: "Lavar la ropa", dias: 7, cuarto: "Lavandería" },
+  { tarea: "Lavar los trastes", dias: 1, cuarto: "Cocina" },
+  { tarea: "Sacar la basura", dias: 2, cuarto: "Toda la casa" },
+  { tarea: "Cambiar las sábanas", dias: 14, cuarto: "Recámara" },
+  { tarea: "Limpiar el refri", dias: 30, cuarto: "Cocina" },
+  { tarea: "Regar las plantas", dias: 3, cuarto: "Patio" },
 ];
 
 export interface Basico {

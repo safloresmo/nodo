@@ -84,7 +84,9 @@ export interface Datos {
   /** ¿El área tiene la colección «menu»? Las Casas anteriores la ganan con «actualizar_casa». */
   conMenu: boolean;
   menu: Reg<Platillo>[];
-  quehaceres: Reg<Quehacer & { responsable_texto: string | null; ultimo_por: string | null }>[];
+  /** ¿Los quehaceres ya guardan el cuarto? Las Casas anteriores lo ganan con «actualizar_casa». */
+  conCuarto: boolean;
+  quehaceres: Reg<Quehacer & { responsable_texto: string | null; ultimo_por: string | null; cuarto: string | null }>[];
   vencimientos: Reg<Vencimiento>[];
   despensa: Reg<Existencia>[];
   gastos: Reg<Gasto>[];
@@ -119,15 +121,16 @@ export async function leer(tx: Tx, area: string): Promise<Datos> {
   const colecciones = await coleccionesDe(tx, area);
   const { rows } = await tx.query("select id, collection_id, version, data, created_by, created_at from records where area_id = $1 and not archived and collection_id = any($2::uuid[]) order by id", [area, Object.values(colecciones)]);
   const clave = new Map(Object.entries(colecciones).map(([k, id]) => [id, k]));
-  const datos: Datos = { area, colecciones, super: [], superArchivados: [], conPrecio: false, conSumado: false, conFoto: false, conPagos: false, conGarantias: false, conMenu: Boolean(colecciones.menu), menu: [], quehaceres: [], vencimientos: [], despensa: [], gastos: [], partes: [], liquidaciones: [], hechos: [], ausencias: [], notas: [], personas: [], miembros: [], nombres: new Map() };
+  const datos: Datos = { area, colecciones, super: [], superArchivados: [], conPrecio: false, conSumado: false, conFoto: false, conPagos: false, conGarantias: false, conMenu: Boolean(colecciones.menu), menu: [], conCuarto: false, quehaceres: [], vencimientos: [], despensa: [], gastos: [], partes: [], liquidaciones: [], hechos: [], ausencias: [], notas: [], personas: [], miembros: [], nombres: new Map() };
   const campos = (await tx.query("select schema->'campos' ? 'precio' as precio, schema->'campos' ? 'en_despensa' as sumado, schema->'campos' ? 'imagen' as foto from collections where id = $1", [colecciones.super])).rows[0];
   datos.conPrecio = campos?.precio === true;
   datos.conSumado = campos?.sumado === true;
   datos.conFoto = campos?.foto === true;
   const { rows: viejos } = await tx.query("select id, version, data from records where collection_id = $1 and archived order by created_at desc limit 500", [colecciones.super]);
   datos.superArchivados = viejos.filter((r) => r.data?.comprado === true).map((r) => ({ id: r.id as string, version: r.version as number, cosa: String(r.data.cosa ?? ""), precio: n(r.data.precio), comprado_el: t(r.data.comprado_el), imagen: t(r.data.imagen), foto_buscada: r.data.foto_buscada === true }));
-  const venc = (await tx.query("select schema->'campos' ? 'pago' as pagos, schema->'campos' ? 'compra_el' as garantias from collections where id = $1", [colecciones.vencimientos])).rows[0];
+  const venc = (await tx.query("select v.schema->'campos' ? 'pago' as pagos, v.schema->'campos' ? 'compra_el' as garantias, (select q.schema->'campos' ? 'cuarto' from collections q where q.id = $2) as cuarto from collections v where v.id = $1", [colecciones.vencimientos, colecciones.quehaceres])).rows[0];
   datos.conPagos = venc?.pagos === true;
+  datos.conCuarto = venc?.cuarto === true;
   datos.conGarantias = venc?.garantias === true;
   const vistos = new Set<string>();
   const ver = (id: string | null | undefined) => id && vistos.add(id);
@@ -147,7 +150,7 @@ export async function leer(tx: Tx, area: string): Promise<Datos> {
       case "quehaceres":
         lista(d.rotacion).forEach(ver);
         ver(t(d.responsable_id));
-        datos.quehaceres.push(reg({ id: r.id, tarea: String(d.tarea ?? ""), cada_dias: n(d.cada_dias), proxima: t(d.proxima), hecho: d.hecho === true, pausada: d.pausada === true, responsable_id: t(d.responsable_id), rotacion: lista(d.rotacion), ultima_vez: t(d.ultima_vez), ultimo_por: t(d.ultimo_por), responsable_texto: t(d.responsable) }));
+        datos.quehaceres.push(reg({ id: r.id, tarea: String(d.tarea ?? ""), cada_dias: n(d.cada_dias), proxima: t(d.proxima), hecho: d.hecho === true, pausada: d.pausada === true, responsable_id: t(d.responsable_id), rotacion: lista(d.rotacion), ultima_vez: t(d.ultima_vez), ultimo_por: t(d.ultimo_por), responsable_texto: t(d.responsable), cuarto: t(d.cuarto) }));
         break;
       case "vencimientos":
         datos.vencimientos.push(reg({ id: r.id, concepto: String(d.concepto ?? ""), fecha: FECHA(d.fecha), tipo: t(d.tipo), costo: n(d.costo), hecho: d.hecho === true, cada_meses: n(d.cada_meses), aviso_dias: n(d.aviso_dias), pago: d.pago === true, ultimo_pago: n(d.ultimo_pago), pago_anterior: n(d.pago_anterior), compra_el: t(d.compra_el), garantia_meses: n(d.garantia_meses) }));

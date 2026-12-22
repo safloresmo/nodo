@@ -280,7 +280,7 @@ function FormaUma({ areaId, ejercicio, alGuardar }: { areaId: string; ejercicio:
   return (
     <form className="imp-form" onSubmit={(ev) => void guardar(ev)}>
       <div className="imp-ancho">
-        <Campo etiqueta={`UMA anual de ${ejercicio}`} value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" placeholder="El valor anual que publica el INEGI en enero" />
+        <Campo etiqueta={`UMA anual de ${ejercicio}`} value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" placeholder="Lo que publica el INEGI en enero" />
       </div>
       <button type="submit" className="boton imp-ancho" disabled={ocupado || !valor.trim()}>
         Guardar UMA

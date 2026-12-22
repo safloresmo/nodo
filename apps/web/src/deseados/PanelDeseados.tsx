@@ -245,7 +245,7 @@ export function PanelDeseados({ areaId, alCambiar }: { areaId: string; alCambiar
               etiqueta={enlace ? "Cómo se llama" : "Enlace o nombre"}
               value={entrada}
               onChange={(e) => setEntrada(e.target.value)}
-              placeholder={enlace ? "Lavadora" : "Pega un enlace o escribe qué quieres"}
+              placeholder={enlace ? "Lavadora" : "Enlace o lo que quieres"}
               maxLength={2000}
               inputMode={enlace ? "text" : "url"}
               autoCapitalize={enlace ? "sentences" : "none"}

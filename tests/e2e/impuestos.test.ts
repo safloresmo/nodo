@@ -78,12 +78,12 @@ test("en la web, un usuario nuevo define su perfil fiscal y el aviso desaparece"
   await panel.getByRole("button", { name: "Guardar UMA" }).click();
   await panel.getByLabel(`UMA anual de ${anio}`).waitFor({ state: "detached" });
 
-  // con Finanzas en el mismo espacio, Impuestos es una pestaña suya y se vuelve de un toque
+  // con Finanzas en el mismo espacio, Impuestos es una pestaña suya, con el regreso a Finanzas
   const finanzas = await accion<{ area: string }>(page, "finanzas.crear_finanzas", { espacio, motivo: "mis cuentas" });
   await page.goto(`/a/${finanzas.area}/finanzas/proyecciones`);
   await page.getByRole("navigation", { name: "Finanzas" }).getByRole("link", { name: "Impuestos" }).click();
   await page.waitForURL(`**/a/${area}`);
-  await page.locator(`a[href$="/a/${finanzas.area}/finanzas/proyecciones"]:visible`).first().click();
-  await page.waitForURL(`**/a/${finanzas.area}/finanzas/proyecciones`);
+  await page.locator(`a[href$="/a/${finanzas.area}"][aria-label^="Volver"]:visible`).first().click();
+  await page.waitForURL(`**/a/${finanzas.area}`);
   await contexto.close();
 });

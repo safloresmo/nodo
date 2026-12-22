@@ -47,3 +47,9 @@
 .imp-registrar > summary { min-height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: 600; border-radius: var(--radio-control); background: var(--suave); color: var(--acento); list-style: none; }
 .imp-registrar > summary::-webkit-details-marker { display: none; }
 .imp-registrar[open] > summary { margin-bottom: 12px; }
+/* en escritorio, el estimado y el perfil llenan la fila; registrar una deducción baja a su propio renglón */
+@media (min-width: 900px) {
+  .imp-rapido { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .imp-registrar, .imp-rapido > .imp-bloque:only-child, .imp-rapido > .imp-bloque:first-child:has(+ .imp-registrar) { grid-column: 1 / -1; }
+  .imp-registrar > summary { width: fit-content; padding-inline: 16px; }
+}

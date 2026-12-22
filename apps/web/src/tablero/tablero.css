@@ -64,3 +64,4 @@
   .pestanas a, .pestanas a::after { transition: none; }
 }
 .acciones-estado { display: flex; gap: 8px; flex-wrap: wrap; }
+.pagina-area > .pestanas-caja { margin: 8px 0 16px; }

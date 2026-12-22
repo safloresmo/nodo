@@ -4,7 +4,7 @@ import { DomainError, type Schema, normalizeConcept } from "@nodo/core";
 import { applyChange, createArea, createCollection, createDashboard, updateCollection, updateDashboard } from "@nodo/db";
 import { type ActionContext, type ActionDef, camposDeDinero, defineAction } from "@nodo/plugin-sdk";
 import { z } from "zod";
-import { FRECUENCIAS, MOMENTOS, OPCIONALES, colecciones as definicion } from "./esquema.ts";
+import { CUARTOS, FRECUENCIAS, MOMENTOS, OPCIONALES, colecciones as definicion } from "./esquema.ts";
 import { type Pago, sumarDias, despuesDeHacer, diferenciaConElAnterior, vencimientoDeGarantia, piezasDeCantidad, elegirDeLaRotacion, estadoDeQuehacer, quienToca, repartir, siguienteVencimiento, transferencias } from "./calculos.ts";
 import { alta, area, bloquear, cambia, centavos, centavosOCero, delArea, fecha, huella, id, moneda, monto, motivo, persona as personaEntrada, pesos, puedeDefinir } from "./comun.ts";
 import { type Datos, type Reg, hoyDe, leer, personaDe, registroDe, nombreDe } from "./leer.ts";
@@ -25,6 +25,7 @@ const FRECUENCIA_DE: Record<number, (typeof FRECUENCIAS)[number]> = { 1: "Diario
 const texto = z.string().trim().min(1).max(200);
 const sinPagos = () => new DomainError("invalido", "esta área todavía no guarda pagos: quien la administra la pone al día («actualizar_casa»)");
 const sinMenu = () => new DomainError("invalido", "esta área todavía no guarda el menú: quien la administra la pone al día («actualizar_casa»)");
+const sinCuarto = () => new DomainError("invalido", "esta área todavía no guarda el cuarto de los quehaceres: quien la administra la pone al día («actualizar_casa»)");
 const sinPrecios = () => new DomainError("invalido", "esta área todavía no guarda precios: quien la administra la pone al día («actualizar_casa»)");
 
 /** Siembra las colecciones (del módulo, con sus reglas en la base) y los tableros de Casa en un área. */
@@ -438,7 +439,7 @@ export const acciones: ActionDef[] = [
 
   defineAction({
     id: "casa.actualizar_casa",
-    descripcion: "Pone al día un área de Casa hecha con una versión anterior: crea la colección «menu» (menú de la semana) si falta, añade a las colecciones los campos que faltan (precio, foto y pagos del súper y los vencimientos) y cambia el tablero «Hoy en casa» de fábrica por el de ahora (que ya no repite lo que muestra el panel) si nadie lo editó; uno editado se conserva. No borra ni cambia datos. Solo quien administra el área; repetirla no hace nada.",
+    descripcion: "Pone al día un área de Casa hecha con una versión anterior: crea la colección «menu» (menú de la semana) si falta, añade a las colecciones los campos que faltan (precio, foto y pagos del súper y los vencimientos, cuarto de los quehaceres) y cambia el tablero «Hoy en casa» de fábrica por el de ahora (que ya no repite lo que muestra el panel) si nadie lo editó; uno editado se conserva. No borra ni cambia datos. Solo quien administra el área; repetirla no hace nada.",
     permiso: "definicion",
     agentes: false,
     entrada: z.strictObject({ area, motivo }),
@@ -498,6 +499,7 @@ export const acciones: ActionDef[] = [
       responsable: personaEntrada.nullable().optional().describe("A quién le toca ahora (fija el turno). null lo libera."),
       proxima: fecha.optional().describe("Cuándo toca (por omisión, hoy al crear)."),
       pausada: z.boolean().optional(),
+      cuarto: z.enum(CUARTOS).nullable().optional().describe("En qué cuarto se hace; null lo quita. Solo en áreas puestas al día con «actualizar_casa»."),
       motivo,
       prueba: camposDeDinero.prueba,
     }),
@@ -517,6 +519,10 @@ export const acciones: ActionDef[] = [
       if (e.responsable !== undefined) campos.responsable_id = e.responsable === null ? null : refDePersona(datos, e.responsable, yo).id;
       if (e.proxima !== undefined) campos.proxima = e.proxima;
       if (e.pausada !== undefined) campos.pausada = e.pausada;
+      if (e.cuarto !== undefined) {
+        if (!datos.conCuarto) throw sinCuarto();
+        campos.cuarto = e.cuarto;
+      }
       if (e.quehacer === undefined) {
         if (!e.tarea) throw new DomainError("invalido", "para crear un quehacer manda «tarea»");
         const nuevo: Record<string, unknown> = { cada_dias: null, rotacion: null, responsable_id: null, proxima: hoy, hecho: false, pausada: false, ...campos };
@@ -528,7 +534,7 @@ export const acciones: ActionDef[] = [
       const q = registroDe(datos.quehaceres, e.quehacer, (d) => d.tarea, "un quehacer");
       await bloquear(ctx.tx, q.id);
       const fresco = (await leer(ctx.tx, e.area)).quehaceres.find((x) => x.id === q.id)!;
-      if (!Object.keys(campos).length) throw new DomainError("invalido", "no mandaste nada que cambiar: «tarea», «cada_dias», «rotacion», «responsable», «proxima» o «pausada»");
+      if (!Object.keys(campos).length) throw new DomainError("invalido", "no mandaste nada que cambiar: «tarea», «cada_dias», «rotacion», «responsable», «proxima», «pausada» o «cuarto»");
       const hecho = await cambia(ctx.tx, datos, "quehaceres", q.id, fresco.version, campos, e.motivo);
       const d = hecho.record.data as Record<string, unknown>;
       const toca = quienToca({ ...fresco.d, rotacion: (d.rotacion as string[] | null) ?? [], responsable_id: (d.responsable_id as string | null) ?? null, proxima: (d.proxima as string | null) ?? null, cada_dias: (d.cada_dias as number | null) ?? null }, hoy, turnos);

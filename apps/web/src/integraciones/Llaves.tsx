@@ -13,6 +13,7 @@ import { PermisoCrearAreas } from "../extensiones/PermisoCrearAreas.tsx";
 import { AreasConNivel, type Nivel, elegidas as soloElegidas } from "./AreasConNivel.tsx";
 import "../paginas/paginas.css";
 import "./integraciones.css";
+import "./conectar.css";
 
 export interface Llave {
   llave: string;

@@ -1,0 +1,37 @@
+/* «Resumen para tu cita»: una hoja de lectura que también se imprime. Solo variables de @nodo/ui. */
+
+.rc-pagina { --sal-radio: 22px; }
+.rc-controles { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0; }
+.rc-controles .segmentos button { min-height: 44px; padding-inline: 14px; }
+.rc-controles .boton { min-height: 44px; }
+.rc-periodo { margin: 0 0 12px; }
+.rc-hojas { display: flex; flex-direction: column; gap: 18px; }
+.rc-hojas > * { break-inside: avoid; }
+.rc-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: var(--hueco); }
+.rc-lista { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; }
+.rc-lista li { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid var(--raya); }
+.rc-lista li:first-child { border-top: 0; padding-top: 0; }
+.rc-sub { font-size: 14px; font-weight: 500; color: var(--gris); margin: 4px 0 0; }
+.rc-pie { margin: 18px 0 0; font-size: 14px; }
+
+/* sin huecos entre tarjetas: en pantallas anchas se reparten en columnas y cada una cae donde cabe */
+@media (min-width: 900px) {
+  .rc-hojas:not([data-n="1"]) { display: block; column-count: 2; column-gap: 18px; }
+  .rc-hojas:not([data-n="1"]) > * { margin-bottom: 18px; }
+}
+
+@media print {
+  html:has(.rc-pagina) { color-scheme: light; }
+  html:has(.rc-pagina), html:has(.rc-pagina) body, .marco:has(.rc-pagina) { background: Canvas !important; color: CanvasText !important; }
+  .marco:has(.rc-pagina) { display: block; padding: 0; min-height: 0; }
+  .marco:has(.rc-pagina) > :not(main),
+  .marco:has(.rc-pagina) main > :not(.rc-pagina),
+  .rc-pagina .atras, .rc-controles { display: none !important; }
+  .rc-pagina { --mesa: Canvas; --hoja: Canvas; --suave: Canvas; --tinta: CanvasText; --gris: CanvasText; --raya: GrayText; --acento: CanvasText; --borde: GrayText; padding: 0; max-width: none; }
+  .rc-pagina .sal-seccion { border: 1px solid GrayText; border-radius: 0; animation: none; break-inside: avoid; }
+  .rc-pagina .rc-hojas { display: block; column-count: 1; }
+  .rc-pagina .rc-hojas > * { margin-bottom: 12px; }
+  .rc-pagina .sal-honesto { border: 1px solid GrayText; background: Canvas; }
+  .rc-pagina .titulo-pagina { font-size: 26px; }
+  .rc-pagina .plano-trazo { animation: none; clip-path: none; }
+}

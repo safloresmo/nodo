@@ -6,8 +6,8 @@
 .des-grupo h3 { margin: 16px 0 4px; font-size: 14px; font-weight: 600; }
 
 /* lo de arriba, en tres segundos */
-.des-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px 12px; margin: 0 0 12px; }
-.des-resumen div { min-width: 0; padding: 8px 10px; border-radius: var(--radio-control); background: var(--suave); }
+.des-resumen { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 12px; }
+.des-resumen div { flex: 1 1 140px; min-width: 0; padding: 8px 10px; border-radius: var(--radio-control); background: var(--suave); }
 .des-resumen dt { font-size: 12px; color: var(--gris); }
 .des-resumen dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 

@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from "react";
+import { agruparPorCuarto, hayVariosCuartos } from "@nodo/casa/cuartos";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
 import { montoTexto, pesos as pesosCentavos } from "../lib/formato.ts";
 import { useAreas } from "../marco/areas.tsx";
@@ -26,7 +27,7 @@ interface Resumen {
   armar?: Armado;
   cuidados?: Cuidados;
   te_toca: { quehacer: string; version: number; tarea: string; dias: number | null }[];
-  quehaceres: { quehacer: string; tarea: string; cada_dias: number | null; proxima: string | null; dias_desde: number | null; urgencia: number | null }[];
+  quehaceres: { quehacer: string; tarea: string; cada_dias: number | null; proxima: string | null; dias_desde: number | null; urgencia: number | null; cuarto?: string | null }[];
   super: DatosSuper;
   despensa: { falta: Existencia[]; todos?: Existencia[] };
   saldos: { moneda_principal: string; por_moneda: Record<string, { pagos: { de: string; a: string; de_nombre: string; a_nombre: string; monto: string }[] }> };
@@ -218,34 +219,72 @@ function Urgencia({ q, hoy }: { q: Quehacer; hoy: string }) {
   );
 }
 
-/** Lo que te toca hoy, primero lo que más urge según su periodo. */
+const CUARTO = "nodo.casa.cuarto";
+const leerCuarto = () => {
+  try {
+    return localStorage.getItem(CUARTO) === "1";
+  } catch {
+    return false;
+  }
+};
+
+/** Lo que te toca hoy, primero lo que más urge según su periodo; con dos o más cuartos, también agrupado por cuarto. */
 function HacerAhora({ quehaceres, teToca, escribe, ocupado, hecho }: { quehaceres: Quehacer[]; teToca: Resumen["te_toca"]; escribe: boolean; ocupado: boolean; hecho: (q: Resumen["te_toca"][number]) => void }) {
   const hoy = hoyLocal();
+  const [porCuarto, setPorCuarto] = useState(leerCuarto);
   const porId = new Map(quehaceres.map((q) => [q.quehacer, q]));
   const ahora = [...teToca].sort((a, b) => (porId.get(b.quehacer)?.urgencia ?? -1) - (porId.get(a.quehacer)?.urgencia ?? -1));
   if (ahora.length === 0) return null;
+  const filas = ahora.map((q) => ({ q, cuarto: porId.get(q.quehacer)?.cuarto ?? null, urgencia: porId.get(q.quehacer)?.urgencia ?? null }));
+  const conCuartos = hayVariosCuartos(filas);
+  const elegir = (nuevo: boolean) => {
+    setPorCuarto(nuevo);
+    try {
+      if (nuevo) localStorage.setItem(CUARTO, "1");
+      else localStorage.removeItem(CUARTO);
+    } catch {
+      // sin almacenamiento la vista sigue, solo no se recuerda
+    }
+  };
+  const grupos = conCuartos && porCuarto ? agruparPorCuarto(filas) : [{ cuarto: null, items: filas }];
+  const fila = (q: Resumen["te_toca"][number]) => {
+    const u = porId.get(q.quehacer);
+    return (
+      <li key={q.quehacer}>
+        <span className={q.dias !== null && q.dias < 0 ? "casa-texto rojo" : "casa-texto"}>
+          {q.tarea}
+          {!u?.urgencia && q.dias !== null && q.dias < 0 && <small>{`hace ${-q.dias} ${q.dias === -1 ? "día" : "días"}`}</small>}
+          {u && u.urgencia !== null && <Urgencia q={u} hoy={hoy} />}
+        </span>
+        {escribe && (
+          <button type="button" className="boton pri" disabled={ocupado} onClick={() => hecho(q)} aria-label={`Hecho: ${q.tarea}`}>
+            Hecho
+          </button>
+        )}
+      </li>
+    );
+  };
   return (
-    <div className="hoja casa-bloque">
+    <div className="hoja casa-bloque casa-ahora">
       <h2>Hacer ahora</h2>
-      <ul className="casa-filas casa-urgencia">
-        {ahora.map((q) => {
-          const u = porId.get(q.quehacer);
-          return (
-            <li key={q.quehacer}>
-              <span className={q.dias !== null && q.dias < 0 ? "casa-texto rojo" : "casa-texto"}>
-                {q.tarea}
-                {!u?.urgencia && q.dias !== null && q.dias < 0 && <small>{`hace ${-q.dias} ${q.dias === -1 ? "día" : "días"}`}</small>}
-                {u && u.urgencia !== null && <Urgencia q={u} hoy={hoy} />}
-              </span>
-              {escribe && (
-                <button type="button" className="boton pri" disabled={ocupado} onClick={() => hecho(q)} aria-label={`Hecho: ${q.tarea}`}>
-                  Hecho
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      {conCuartos && (
+        <div className="super-vista casa-vista-par">
+          <button type="button" className={porCuarto ? "boton" : "boton pri"} aria-pressed={!porCuarto} onClick={() => elegir(false)}>
+            Por urgencia
+          </button>
+          <button type="button" className={porCuarto ? "boton pri" : "boton"} aria-pressed={porCuarto} onClick={() => elegir(true)}>
+            Por cuarto
+          </button>
+        </div>
+      )}
+      <div className={grupos.length > 1 ? "casa-cuartos" : undefined}>
+        {grupos.map((g) => (
+          <div key={g.cuarto ?? "sin"} className="casa-cuarto">
+            {conCuartos && porCuarto && <h3>{g.cuarto ?? "Sin cuarto"}</h3>}
+            <ul className="casa-filas casa-urgencia">{g.items.map((x) => fila(x.q))}</ul>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

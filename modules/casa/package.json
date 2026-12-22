@@ -4,7 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./pasillo": "./src/pasillo.ts"
+    "./pasillo": "./src/pasillo.ts",
+    "./cuartos": "./src/cuartos.ts"
   },
   "dependencies": {
     "@nodo/blocks": "*",

@@ -7,6 +7,7 @@ import { z } from "zod";
 import { alimentacion, cumplimientoDeHabitos, progresoDeEjercicio, sumarDias, tendenciaDelPeso, volumenDe } from "./calculos.ts";
 import { alta, area, aInstante, cambio, delArea, fecha, habitoDe, hora, huella, id, instante, motivo, zonaDe } from "./comun.ts";
 import { colecciones as definicionDeColecciones, GRUPOS, MOMENTOS, ORIGENES, ORIGENES_DE_SERVICIO, TIPOS_DE_ENTRENO, TIPOS_DE_SERIE } from "./esquema.ts";
+import { resumenParaCita } from "./cita.ts";
 import { entrenosCompletos, hoyDe, leer } from "./leer.ts";
 import { calcularResumen, paraAgentes, paraBloques } from "./resumen.ts";
 import { tablerosDeSalud } from "./tableros.ts";
@@ -133,6 +134,20 @@ export const acciones: ActionDef[] = [
       const r = paraAgentes(calcularResumen(datos, hoy));
       const progreso = e.ejercicio ? { progreso: progresoDeEjercicio(entrenosCompletos(datos), e.ejercicio, hoy) } : {};
       return { ...(e.campos ? { hoy, ...Object.fromEntries(e.campos.map((c) => [c, r[c]])) } : r), ...progreso };
+    },
+  }),
+
+  defineAction({
+    id: "salud.resumen_para_cita",
+    descripcion: "Lo que la persona anotó en los últimos 30, 90 o 180 días, junto para llevarlo a una cita: primero y último peso con su cambio, entrenamientos y semanas en que hubo, hábitos cumplidos de los posibles (desde que existe cada uno), promedio, mínimo y máximo de sueño, pulso y demás medidas, y las citas pasadas y la próxima. Cada parte dice cuántos registros la respaldan y solo sale si hay datos. Solo cuentas sobre lo anotado: no es una valoración médica.",
+    permiso: "leer",
+    entrada: z.strictObject({ area, dias: z.union([z.literal(30), z.literal(90), z.literal(180)]).default(90).describe("El periodo en días: 30, 90 o 180."), hoy: fecha.optional().describe("Ver el resumen como si hoy fuera esta fecha.") }),
+    salida: z.record(z.string(), z.unknown()),
+    area: delArea,
+    ejemplo: (e) => ({ area: e.area }),
+    async ejecutar({ tx }, e) {
+      const hoy = e.hoy ?? (await hoyDe(tx));
+      return { ...resumenParaCita(await leer(tx, e.area, hoy, ["pesajes", "entrenos", "metricas", "habitos", "agenda"], 180), hoy, e.dias) };
     },
   }),
 

@@ -129,7 +129,7 @@ async function vivos<T>(tx: Tx, coleccion: string, nombre: string, donde: string
 export type Parte = "pesajes" | "entrenos" | "comidas" | "metricas" | "habitos" | "agenda" | "metas";
 
 /** Todo lo vivo del área en la ventana, o solo las `partes` que se pidan (los ejercicios y las series vienen con los entrenamientos). */
-export async function leer(tx: Tx, area: string, hoy: string, partes?: Parte[]): Promise<Datos> {
+export async function leer(tx: Tx, area: string, hoy: string, partes?: Parte[], agendaDias = 30): Promise<Datos> {
   const colecciones = await coleccionesDe(tx, area);
   const desde = sumarDias(hoy, -VENTANA_EN_DIAS);
   const quiere = (p: Parte): boolean => !partes || partes.includes(p);
@@ -142,8 +142,8 @@ export async function leer(tx: Tx, area: string, hoy: string, partes?: Parte[]):
     porFecha<HabitosD>("habitos", "dia"),
     quiere("metas") ? vivos<MetaD>(tx, colecciones.metas!, "metas", "", []) : Promise.resolve([]),
   ]);
-  // la agenda: lo de hace un mes en adelante (un aviso de ayer sigue vivo; lo viejo ya no importa)
-  const agenda = quiere("agenda") ? await vivos<AgendaD>(tx, colecciones.agenda!, "agenda", "and data->>'fecha' >= $2", [sumarDias(hoy, -30)]) : [];
+  // la agenda: lo de hace un mes (o los días que se pidan) en adelante (un aviso de ayer sigue vivo; lo viejo ya no importa)
+  const agenda = quiere("agenda") ? await vivos<AgendaD>(tx, colecciones.agenda!, "agenda", "and data->>'fecha' >= $2", [sumarDias(hoy, -agendaDias)]) : [];
   const ids = entrenos.map((e) => e.id);
   const ejercicios = ids.length ? await vivos<EjercicioD>(tx, colecciones.ejercicios!, "ejercicios", "and data->>'entreno' = any($2::text[])", [ids]) : [];
   const idsEj = ejercicios.map((e) => e.id);

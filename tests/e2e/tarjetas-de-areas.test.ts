@@ -113,7 +113,7 @@ async function capturar(page: Page, nombre: string) {
 const esperarTarjetas = async (page: Page) => {
   await page.goto("/");
   await page.getByRole("heading", { name: "Inicio" }).waitFor();
-  await page.locator(".vistazo").nth(8).waitFor();
+  await page.locator(".vistazo").nth(7).waitFor();
   await page.waitForFunction(() => ![...document.querySelectorAll(".vistazo .vz-cuerpo")].some((e) => /Cargando…/.test(e.textContent ?? "")), undefined, { timeout: 15_000 });
 };
 
@@ -137,7 +137,9 @@ test("sin nada cargado, cada tarjeta dice cómo empezar y lleva a su área", asy
       await carta(page, "Salud").getByText("Conecta una fuente de salud o registra tu primer peso.").waitFor();
       await carta(page, "Proyectos").getByText("Crea un proyecto y anota el siguiente paso.").waitFor();
       await carta(page, "Deseados").getByText("Agrega algo que quieras y cuándo te gustaría tenerlo.").waitFor();
-      await carta(page, "Impuestos").getByText("Todavía sin estimado").waitFor();
+      // Impuestos vive dentro de Finanzas: no es tarjeta aparte y su renglón lleva a su página
+      assert.equal(await carta(page, "Impuestos").count(), 0);
+      assert.equal(await carta(page, "Finanzas").getByRole("link", { name: "Todavía sin estimado" }).getAttribute("href"), `/a/${areas.impuestos}`);
       await carta(page, "Casa").getByText(/Esta casa todavía es de una persona/).waitFor();
       await carta(page, "Libre").getByText("Agrega el primer dato que quieras consultar aquí.").waitFor();
       // nada se queda en «Cargando…» ni en un cero de protagonista
@@ -204,9 +206,8 @@ test("con datos, cada tarjeta dice cómo va y qué sigue, en teléfono y en comp
   assert.match(await deseados.innerText(), /\$3,519\.00/);
   assert.equal(await deseados.locator(".vz-fotos li").count(), 2);
 
-  const impuestos = carta(page, "Impuestos");
-  await impuestos.getByText("Todavía sin estimado").waitFor();
-  await impuestos.getByText("1 registrada").waitFor();
+  assert.equal(await carta(page, "Impuestos").count(), 0);
+  await carta(page, "Finanzas").getByRole("link", { name: "Todavía sin estimado" }).waitFor();
 
   const casa = carta(page, "Casa");
   await casa.getByText("Sacar la basura").waitFor();
@@ -225,7 +226,7 @@ test("con datos, cada tarjeta dice cómo va y qué sigue, en teléfono y en comp
 
   // toda la tarjeta lleva al área; ninguna anida un enlace o un botón dentro de otro enlace
   assert.equal(await page.locator(".vistazo a a, .vistazo a button, .vistazo button a").count(), 0);
-  assert.equal(await page.locator(".vistazo h2 a").count(), 9);
+  assert.equal(await page.locator(".vistazo h2 a").count(), 8);
   for (const [nombre, id] of Object.entries({ Trabajo: areas.trabajo, Casa: areas.casa, Libre: areas.libre })) {
     assert.equal(await carta(page, nombre).getByRole("heading", { level: 2 }).getByRole("link").getAttribute("href"), `/a/${id}`);
   }
@@ -261,7 +262,7 @@ test("con datos de verdad ninguna tarjeta deja un hueco: ni abajo ni en medio", 
     const finanzas = carta(page, "Finanzas");
     await finanzas.locator(".hoja").nth(1).waitFor();
     assert.match((await finanzas.locator(".vz-cuerpo").innerText()).replace(/\s+/g, " "), /^Libre después de deudas \$35,630\.00 Tienes \$40,630\.00 Debes \$5,000\.00 Ahorro \$20,000\.00 Nómina \$[\d,.]+ Efectivo \$10,000\.00 Cierre de mes Ver el mes Sigue Luz/);
-    await carta(page, "Impuestos").getByText("Ya te retuvieron").waitFor();
+    await finanzas.getByRole("link", { name: "Saldo a favor (estimado) $300.00" }).waitFor();
     await carta(page, "Proyectos").getByText("Construcción 1").waitFor();
     const huecos = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>(".vistazo .vz-cuerpo")].flatMap((hoja) => {

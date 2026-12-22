@@ -75,6 +75,18 @@ export function contraLaAnterior(actual: number, antes: number | null | undefine
   return dif === 0 ? "Igual que la semana anterior" : `${Math.abs(dif)} ${dif > 0 ? "más" : "menos"} que la semana anterior`;
 }
 
+/** Lo que otras personas agregaron a un área en una ventana corta, ya dicho para un solo aviso. */
+export interface Agregados {
+  /** El `id` de uno de los `tipos` del módulo: si la persona lo apagó, no se avisa. */
+  tipo: string;
+  /** Lo que se ve con el teléfono bloqueado: solo la cuenta («Se agregaron 3 cosas al súper»), sin nombres. */
+  titulo: string;
+  /** Los nombres («leche, pan y huevo»): solo se ven con el teléfono bloqueado si la persona activó los nombres. */
+  lista: string;
+  /** Dentro de la web. */
+  ruta: string;
+}
+
 export interface AvisosDeModulo {
   tipos: TipoDeAviso[];
   /**
@@ -85,6 +97,12 @@ export interface AvisosDeModulo {
   compartidos?: string[];
   /** Lo que toca o vence desde antes de hoy hasta mañana, en un área de este módulo. */
   hoy(ctx: ContextoAvisos): Promise<Pendiente[]>;
+  /**
+   * Lo que OTRAS personas agregaron al área entre `desde` y `hasta` (la ventana de un aviso junto), sin lo que ya no sirve (comprado o
+   * quitado) y sin lo de quien recibe el aviso (lo hecho con una llave cuenta como de su dueña). null si no queda nada que decir.
+   * Corre como la persona que recibe: si no tiene acceso al área, no ve nada.
+   */
+  agregados?(ctx: { tx: Tx; userId: string; area: string; desde: Date; hasta: Date }): Promise<Agregados | null>;
   /** Hasta 4 renglones de los últimos 7 días (hoy incluido) de un área de este módulo, con los 7 anteriores para comparar. Sin dato, sin renglón. Solo lee. */
   semana?(ctx: ContextoAvisos): Promise<RenglonDeSemana[]>;
 }

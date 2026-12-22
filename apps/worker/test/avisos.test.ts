@@ -439,7 +439,7 @@ test("los avisos de un área llegan a quien administra su espacio; a quien solo 
   const { modulo: salud, acciones: accionesSalud } = await import("@nodo/salud");
   const { modulo: casa } = await import("@nodo/casa");
   assert.equal(salud.avisos?.compartidos, undefined);
-  assert.deepEqual(casa.avisos?.compartidos, ["casa_turno", "casa_vence"]);
+  assert.deepEqual(casa.avisos?.compartidos, ["casa_turno", "casa_vence", "casa_super"]);
   const hecha = await runAction(pool, createRegistry([...acciones, ...accionesSalud]), ana, "salud.crear_salud", { espacio: espacios.ana, motivo: "preparo la prueba" }) as any;
   await crear(ana, hecha.colecciones.agenda, { fecha: hoy, que: "Dentista", hora: "10:00" });
   await sql("insert into memberships (workspace_id, user_id, role, guest) values ($1, $2, 'member', true) on conflict do nothing", [espacios.ana, beto.userId]);

@@ -15,6 +15,8 @@ import { PanelImpuestos } from "../impuestos/PanelImpuestos.tsx";
 import { PanelProyectos } from "../proyectos/PanelProyectos.tsx";
 import { useAccion } from "../lib/api.ts";
 import { useAreas } from "../marco/areas.tsx";
+import { finanzasQueContiene } from "../marco/dentro-de-finanzas.ts";
+import { Pestanas as PestanasDeFinanzas } from "../finanzas/comun.tsx";
 import { esSalud } from "../salud/datos.ts";
 import { useCerrarAviso } from "../ui/Aviso.tsx";
 import { Cargando, ErrorCarga } from "../ui/Estados.tsx";
@@ -61,7 +63,7 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
   const cerrarAviso = useCerrarAviso();
   const areas = useAreas();
   const area = areas.areas.find((a) => a.area === areaId);
-  const finanzasDelEspacio = area?.modulo === "impuestos" ? areas.areas.find((a) => a.modulo === "finanzas" && a.espacio_id === area.espacio_id) : undefined;
+  const finanzasDelEspacio = area && finanzasQueContiene(areas.areas, area);
   const tableros = useAccion<{ tableros: Resumen[] }>(area ? "nucleo.listar_tableros" : null, { area: areaId });
   // en Trabajo con sueldo fijo y sin turnos, el tablero de horas de fábrica no se muestra
   const sinHoras = useAccion<{ tableros_sin_horas?: string[] }>(area?.modulo === "trabajo" ? "trabajo.resumen_trabajo" : null, { area: areaId, campos: ["empleos"] });
@@ -90,10 +92,10 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
   return (
     <div className="pagina-area">
       {area && esSalud(area) && <Atras a={`/a/${areaId}/salud/hoy`} nombre={area.nombre} />}
-      {area?.modulo === "impuestos" && finanzasDelEspacio && <Atras a={`/a/${finanzasDelEspacio.area}/finanzas/proyecciones`} nombre={finanzasDelEspacio.nombre} />}
+      {area?.modulo === "impuestos" && finanzasDelEspacio && <Atras a={`/a/${finanzasDelEspacio.area}`} nombre={finanzasDelEspacio.nombre} />}
       <div className="cab-area">
-        <h1 className="titulo-pagina">{area?.nombre ?? (sinArea ? "Área" : "")}</h1>
-        {lista && lista.length > 0 && <Pestanas areaId={areaId} lista={lista} actual={actual} />}
+        <h1 className="titulo-pagina">{finanzasDelEspacio?.nombre ?? area?.nombre ?? (sinArea ? "Área" : "")}</h1>
+        {!finanzasDelEspacio && lista && lista.length > 0 && <Pestanas areaId={areaId} lista={lista} actual={actual} />}
         {area && (
           <div className="acciones-area">
             {area.modulo === "finanzas" && (
@@ -144,6 +146,8 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
           </div>
         )}
       </div>
+      {finanzasDelEspacio && <PestanasDeFinanzas area={finanzasDelEspacio} actual={areaId} />}
+      {finanzasDelEspacio && lista && lista.length > 0 && <Pestanas areaId={areaId} lista={lista} actual={actual} />}
       {sinPermiso && <p className="pie aviso-permiso">No tienes permiso para editar los tableros de esta área. Pídeselo a quien administra el espacio.</p>}
 
       {sinArea ? (

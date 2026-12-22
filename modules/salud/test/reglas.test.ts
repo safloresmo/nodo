@@ -322,3 +322,18 @@ test("«validar_salud» avisa de lo raro sin cambiar nada", async () => {
   assert.ok(v.avisos.some((x: any) => /sueño del 2026-12-03/.test(x.mensaje)));
   assert.equal((await withActor(pool, ana, (tx) => tx.query("select count(*)::int as n from ledger where area_id = $1", [a.area]))).rows[0].n, antes);
 });
+
+test("«resumen_para_cita» usa 90 días por omisión, solo admite 30, 90 o 180 y no se lee desde una cuenta ajena", async () => {
+  const a = await nuevaArea();
+  assert.deepEqual((await correr("resumen_para_cita", { area: a.area, hoy: "2026-12-15" })).peso, null);
+  await correr("registrar_peso", { area: a.area, kilos: 81, fecha: "2026-09-10", hora: "07:00", motivo: MOTIVO });
+  await correr("registrar_peso", { area: a.area, kilos: 80, fecha: "2026-09-30", hora: "07:00", motivo: MOTIVO });
+  const r = await correr("resumen_para_cita", { area: a.area, hoy: "2026-12-15" });
+  assert.equal(r.dias, 90);
+  assert.deepEqual([r.peso.registros, r.peso.primero.kg], [1, 80]);
+  assert.equal((await correr("resumen_para_cita", { area: a.area, hoy: "2026-12-15", dias: 180 })).peso.registros, 2);
+  await assert.rejects(correr("resumen_para_cita", { area: a.area, dias: 45 }));
+  const beto: Actor = { userId: randomUUID() };
+  await withActor(pool, null, (tx) => tx.query("select app.register_user($1, 'beto', 'Beto')", [beto.userId]));
+  await assert.rejects(correr("resumen_para_cita", { area: a.area }, beto), (e: any) => e.code === "sin_permiso" || e.code === "no_existe");
+});

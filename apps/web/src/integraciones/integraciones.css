@@ -60,5 +60,6 @@
   .hoja:has(> .botones-llaves) { flex-direction: row; align-items: center; justify-content: space-between; gap: 32px; }
   .botones-llaves { grid-template-columns: repeat(2, 220px); flex: none; }
   .grupo-int > .campo { max-width: 420px; }
-  .lista-int { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 8px; }
+  .lista-int { flex-direction: row; flex-wrap: wrap; }
+  .lista-int > li { flex: 1 1 420px; min-width: 0; }
 }

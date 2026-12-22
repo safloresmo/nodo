@@ -9,7 +9,8 @@ import { conMenos, fechaCorta, montoTexto } from "../lib/formato.ts";
 import { Mascara } from "../lib/Mascara.tsx";
 import { taparKilosEnTexto } from "../lib/oculto.ts";
 import { useOculto } from "../lib/useOculto.ts";
-import { type Area, acentoDe } from "../marco/areas.tsx";
+import { type Area, acentoDe, useAreas } from "../marco/areas.tsx";
+import { impuestosDe } from "../marco/dentro-de-finanzas.ts";
 import { rutas } from "../recetario/datos.ts";
 import { FotoDeReceta } from "../recetario/Tarjeta.tsx";
 import type { Resumen as Receta } from "../recetario/tipos.ts";
@@ -197,13 +198,13 @@ interface ResFinanzas {
 
 const DISPONIBLES = ["efectivo", "corriente", "ahorro"];
 
-function DeFinanzas({ area, lectura, conGrafica }: { area: Area; lectura: Lectura<ResFinanzas>; conGrafica: boolean }) {
+function DeFinanzas({ area, lectura, conGrafica, impuestos }: { area: Area; lectura: Lectura<ResFinanzas>; conGrafica: boolean; impuestos: Fila[] }) {
   return (
     <Lee lectura={lectura} area={area}>
       {(r) => {
         const moneda = "MXN" in r.por_moneda ? "MXN" : (Object.keys(r.por_moneda)[0] ?? "MXN");
         const m = r.por_moneda[moneda];
-        if (!m || r.cuentas.length === 0) return <PrimerPaso area={area} texto={PRIMER_PASO.finanzas!} />;
+        if (!m || r.cuentas.length === 0) return <><PrimerPaso area={area} texto={PRIMER_PASO.finanzas!} /><Filas filas={impuestos} /></>;
         const conSaldo = r.cuentas.filter((x) => DISPONIBLES.includes(x.clase) && x.moneda === moneda && Number(x.saldo) > 0).sort((a, b) => Number(b.saldo) - Number(a.saldo));
         const [sigue, ...despues] = r.vence.slice(0, 3);
         // la misma cuenta que «Libre después de deudas» del tablero: lo que tienes no es todo para gastar si debes
@@ -223,6 +224,7 @@ function DeFinanzas({ area, lectura, conGrafica }: { area: Area; lectura: Lectur
                 Number(m.gasto_mes) > 0 && conGrafica ? ["Cierre de mes", <Link key="mes" className="vz-enlace" href={`/a/${area.area}/mes`}>Ver el mes</Link>, "vz-amplio"] : null,
                 sigue ? [sigue.vencido ? "Venció" : "Sigue", <Link key="v" className="vz-enlace" href={`/a/${area.area}/vence`}>{sigue.concepto}, {fechaCorta(sigue.fecha, r.hoy)}, {dinero(sigue.monto, sigue.moneda)}</Link>] : null,
                 ...despues.map((v): Fila => [v.vencido ? "Venció" : "Después", <>{v.concepto}, {fechaCorta(v.fecha, r.hoy)}, {dinero(v.monto, v.moneda)}</>, "vz-amplio"]),
+                ...impuestos,
               ]}
             />
           </>
@@ -393,6 +395,17 @@ interface ResImpuestos {
 }
 const SENTIDO = { a_cargo: "Saldo a cargo (estimado)", a_favor: "Saldo a favor (estimado)", sin_saldo: "Sin saldo (estimado)" };
 
+/** El saldo estimado de un área de Impuestos dentro de la tarjeta de Finanzas: si la lectura falla o tarda, queda el enlace. */
+function EstimadoEnFila({ area }: { area: Area }) {
+  const lectura = useAccion<ResImpuestos>("impuestos.resumen_impuestos", { area: area.area, campos: ["estimado"] });
+  const saldo = lectura.datos?.estimado.saldo;
+  return (
+    <Link className="vz-enlace" href={`/a/${area.area}`}>
+      {saldo ? <>{SENTIDO[saldo.sentido]} {dinero(String(Math.abs(Number(saldo.neto))), "MXN")}</> : lectura.datos ? "Todavía sin estimado" : "Ver Impuestos"}
+    </Link>
+  );
+}
+
 function DeImpuestos({ area }: { area: Area }) {
   const lectura = useAccion<ResImpuestos>("impuestos.resumen_impuestos", { area: area.area, campos: ["estimado", "deducciones", "ingresos"] });
   return (
@@ -547,6 +560,8 @@ function Generica({ area }: { area: Area }) {
 
 /** Finanzas conserva, junto a su resumen, una gráfica de su primer tablero; con una sola cuenta nueva y sin movimientos no hay nada que graficar. */
 function ConGrafica({ area }: { area: Area }) {
+  const contenidas = impuestosDe(useAreas().areas, area);
+  const impuestos = contenidas.map((i): Fila => [contenidas.length > 1 ? i.nombre : "Impuestos", <EstimadoEnFila key={i.area} area={i} />]);
   const lectura = useAccion<ResFinanzas>("finanzas.resumen", { area: area.area, campos: ["cuentas", "por_moneda", "vence"] });
   const g = useDelTablero(area);
   const grafica = g.escogidos.filter((b) => {
@@ -556,7 +571,7 @@ function ConGrafica({ area }: { area: Area }) {
   const conGrafica = (lectura.datos?.cuentas.length ?? 0) > 0 && grafica.length > 0;
   return (
     <>
-      <DeFinanzas area={area} lectura={lectura} conGrafica={conGrafica} />
+      <DeFinanzas area={area} lectura={lectura} conGrafica={conGrafica} impuestos={impuestos} />
       {conGrafica && <Bloquecitos g={g} bloques={grafica} />}
     </>
   );

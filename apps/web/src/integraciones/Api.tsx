@@ -5,6 +5,7 @@ import { GuiaDeClientes } from "./GuiaDeClientes.tsx";
 import { CrearLlave } from "./Llaves.tsx";
 import { Pagina } from "./Pagina.tsx";
 import "../paginas/paginas.css";
+import "./conectar.css";
 
 const DIRECCION = "/api/v1/acciones/{accion}";
 

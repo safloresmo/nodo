@@ -132,6 +132,19 @@ export async function avisarPersona(config: Pick<ConfigDeAvisos, "vapid" | "fetc
   if (subs.length) await entregar(config, t, subs, clave, t.ahora.toISOString().slice(0, 10), { ...carga, detalle: "", tag: clave });
 }
 
+/** Lo que se espera desde la primera alta para juntar todo en un solo aviso. */
+export const ESPERA_DE_ALTAS_MS = 300_000;
+
+/** Hora local de la persona como «HH:MM»; una zona que no existe cuenta como la de México. */
+function horaLocal(ahora: Date, zona: string): string {
+  const formato = (timeZone: string) => new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(ahora);
+  try {
+    return formato(zona);
+  } catch {
+    return formato("America/Mexico_City");
+  }
+}
+
 export function manejadoresDeAvisos(config: ConfigDeAvisos): Record<string, Manejador> {
   const avisos = () => config.avisos ?? avisosRegistrados();
 
@@ -152,6 +165,29 @@ export function manejadoresDeAvisos(config: ConfigDeAvisos): Record<string, Mane
       const { titulo, cuerpo, detalle } = plan.mensaje;
       // El detalle cifrado lleva la cuenta destinataria para no mostrarlo en un teléfono compartido.
       await entregar(config, t, plan.subs, t.key, dia, { titulo, cuerpo, detalle, ruta: "/", tag: t.key, persona: t.userId });
+    },
+
+    // `key` es «altas:<módulo>:<área>:<segundo de la primera alta>», una por persona y ventana de 5 minutos. Lo agregado por otras personas en esa
+    // ventana va en un solo aviso; si ya se compró o se quitó, o la persona no tiene acceso, lo apagó o es antes de su hora, no se manda nada.
+    async aviso_altas(t) {
+      const [, modulo, area, segundo] = t.key.split(":");
+      const hook = avisos().find(([m]) => m === modulo)?.[1];
+      if (!hook?.agregados || !area || !/^\d{1,12}$/.test(segundo ?? "")) return;
+      const desde = new Date(Number(segundo) * 1000);
+      const plan = await t.actuar(async (tx) => {
+        const ajustes = await ajustesDe(tx);
+        if (ajustes.apagados.includes(TIPO_RESUMEN.id)) return null;
+        const { rows } = await tx.query("select app.is_admin(a.workspace_id) as duena, p.timezone from areas a, profiles p where a.id = $1 and a.module = $2 and not a.archived and p.user_id = app.user_id()", [area, modulo]);
+        if (!rows[0] || horaLocal(t.ahora, rows[0].timezone) < ajustes.hora) return null;
+        const dicho = await hook.agregados!({ tx, userId: t.userId, area, desde, hasta: new Date(desde.getTime() + ESPERA_DE_ALTAS_MS) });
+        if (!dicho || ajustes.apagados.includes(dicho.tipo) || !(rows[0].duena || (hook.compartidos ?? []).includes(dicho.tipo))) return null;
+        const subs = await pendientesDeAviso(tx, t.key);
+        return subs.length ? { subs, dicho, conNombres: ajustes.conNombres } : null;
+      });
+      if (!plan) return;
+      const titulo = recorta(limpia(plan.dicho.titulo), 80);
+      const lista = recorta(limpia(plan.dicho.lista), 300);
+      await entregar(config, t, plan.subs, t.key, t.ahora.toISOString().slice(0, 10), { titulo, cuerpo: plan.conNombres ? lista : "Abre Nodo para ver cuáles", detalle: `${titulo}: ${lista}`, ruta: plan.dicho.ruta, tag: t.key, persona: t.userId });
     },
 
     // `key` es «reporte:<receta>:<quien reportó>»; la encola app.receta_reportar para cada administrador, sin nombrar la receta

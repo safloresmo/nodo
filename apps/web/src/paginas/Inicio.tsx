@@ -12,7 +12,7 @@ const CrearArea = perezoso(() => import("./CrearArea.tsx").then((m) => m.CrearAr
 
 export function Inicio() {
   // el orden es el de la persona (el servidor lo da); aquí no se reordena
-  const { areas } = useAreas();
+  const { areas, enBarra } = useAreas();
   const [, ir] = useLocation();
   const [creando, setCreando] = useState(false);
   const [elegida, setElegida] = useState<string | undefined>();
@@ -76,7 +76,7 @@ export function Inicio() {
         </Link>
       </p>
       <div className="vistazos">
-        {areas.map((a) => (
+        {enBarra.map((a) => (
           <Vistazo key={a.area} area={a} />
         ))}
       </div>

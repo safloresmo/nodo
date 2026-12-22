@@ -3,6 +3,7 @@ import { clasificarVencimientos, estadoDeQuehacer, quienToca, sumarDias } from "
 import { leer } from "./leer.ts";
 import { calcularResumen, dinero } from "./resumen.ts";
 
+// Lo que otras personas agregan al súper se junta en un solo aviso por casa (`agregados`, que corre el trabajo «aviso_altas»).
 // Lo que Casa aporta al resumen de la mañana de cada persona: los quehaceres que le tocan a ELLA hoy o que ya pasaron, y lo que
 // vence en la casa hoy, mañana o en la última semana. Corre como la persona, así que solo ve lo que su acceso le deja; el turno
 // de otra persona no entra al aviso de esta. Para el resumen del Inicio (`completo`) suma lo que debe o le deben a esta persona
@@ -14,9 +15,32 @@ export const avisosCasa: AvisosDeModulo = {
   tipos: [
     { id: "casa_turno", nombre: "Lo que te toca en casa", cosa: ["quehacer", "quehaceres"] },
     { id: "casa_vence", nombre: "Lo que vence en casa", cosa: ["vencimiento", "vencimientos"] },
+    { id: "casa_super", nombre: "Lo que otra persona agrega al súper", cosa: ["cosa del súper", "cosas del súper"] },
   ],
-  // la casa es de quienes viven en ella: su turno (ya filtrado por persona) y lo que vence les llega a todas
-  compartidos: ["casa_turno", "casa_vence"],
+  // la casa es de quienes viven en ella: su turno (ya filtrado por persona), lo que vence y lo que se agrega al súper les llega a todas
+  compartidos: ["casa_turno", "casa_vence", "casa_super"],
+
+  async agregados({ tx, userId, area, desde, hasta }) {
+    const { rows } = await tx.query(
+      `select r.data->>'cosa' as cosa from records r join collections c on c.id = r.collection_id
+       where r.area_id = $1 and c.key = 'super' and c.owner_module = 'casa' and not c.archived and not r.archived
+         and coalesce(r.data->>'comprado', 'false') <> 'true' and r.created_at >= $2 and r.created_at < $3 and r.created_by <> $4
+       order by r.created_at, r.id`,
+      [area, desde, hasta, userId],
+    );
+    const vistas = new Set<string>();
+    const cosas = rows.map((r) => String(r.cosa ?? "").trim()).filter((c) => c && !vistas.has(c.toLowerCase()) && vistas.add(c.toLowerCase()));
+    if (!cosas.length) return null;
+    const nombres = cosas.slice(0, 3);
+    const resto = cosas.length - nombres.length;
+    const partes = resto ? [...nombres, `${resto} más`] : nombres;
+    return {
+      tipo: "casa_super",
+      titulo: cosas.length === 1 ? "Se agregó 1 cosa al súper" : `Se agregaron ${cosas.length} cosas al súper`,
+      lista: partes.length > 1 ? `${partes.slice(0, -1).join(", ")} y ${partes.at(-1)}` : partes[0]!,
+      ruta: `/a/${area}`,
+    };
+  },
 
   async hoy({ tx, userId, area, hoy, completo }) {
     const datos = await leer(tx, area);

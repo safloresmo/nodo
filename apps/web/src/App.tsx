@@ -33,6 +33,7 @@ const Colecciones = lazy(() => import("./editor/Colecciones.tsx").then((m) => ({
 const PaginaDeFinanzas = lazy(() => import("./finanzas/PaginaDeFinanzas.tsx").then((m) => ({ default: m.PaginaDeFinanzas })));
 const MovimientosDeArea = lazy(() => import("./finanzas/MovimientosDeArea.tsx").then((m) => ({ default: m.MovimientosDeArea })));
 const MesDeArea = lazy(() => import("./finanzas/MesDeArea.tsx").then((m) => ({ default: m.MesDeArea })));
+const ResumenDeCitaDeArea = lazy(() => import("./salud/ResumenDeCita.tsx").then((m) => ({ default: m.ResumenDeCitaDeArea })));
 const VenceDeArea = lazy(() => import("./finanzas/VenceDeArea.tsx").then((m) => ({ default: m.VenceDeArea })));
 const PaginaDeRecetario = lazy(() => import("./recetario/PaginaDeRecetario.tsx").then((m) => ({ default: m.PaginaDeRecetario })));
 const PaginaDeSalud = lazy(() => import("./salud/PaginaDeSalud.tsx").then((m) => ({ default: m.PaginaDeSalud })));
@@ -176,6 +177,13 @@ function Rutas() {
         {({ area, pagina }) => (
           <Privada>
             <PaginaDeFinanzas areaId={area} pagina={pagina} />
+          </Privada>
+        )}
+      </Route>
+      <Route path="/a/:area/resumen-cita">
+        {({ area }) => (
+          <Privada>
+            <ResumenDeCitaDeArea areaId={area} />
           </Privada>
         )}
       </Route>

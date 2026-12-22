@@ -3,6 +3,7 @@ import { ErrorDeAccion, type Lectura, accion, falloDeLectura, leer, previa, segu
 import { cicloDeLectura, esTopeDeMinuto } from "../lib/reintento.ts";
 import { verEstado } from "../sinconexion/motor.ts";
 import { Cargable } from "../ui/Estados.tsx";
+import { aparte, ordenCompleto } from "./dentro-de-finanzas.ts";
 
 export interface Area {
   area: string;
@@ -30,6 +31,8 @@ export interface Espacio {
 interface Valor {
   /** En el orden de la persona (lo da el servidor): el mismo en la barra, «Más», la hoja «Áreas», la paleta y el inicio. */
   areas: Area[];
+  /** Las que salen como área en la barra, la lista del teléfono, el Inicio y los gestos: sin Impuestos cuando vive dentro de Finanzas. */
+  enBarra: Area[];
   espacios: Espacio[];
   /** Cambia el orden: se ve al instante y se guarda en el servidor. `aviso` lo anuncia a quien usa lector de pantalla. */
   ordenar: (ids: string[], aviso?: string) => void;
@@ -58,6 +61,8 @@ export function AreasProvider({ children, marco }: { children: ReactNode; marco:
   const cadena = useRef<Promise<unknown>>(Promise.resolve());
   const cicloRef = useRef<{ cancelar: () => void } | null>(null);
   const yaRef = useRef<(() => void) | null>(null);
+  const areasRef = useRef<Area[]>([]);
+  areasRef.current = datos?.areas ?? [];
 
   // `fresco` salta la caché: tras una escritura hay que ver lo que de verdad quedó
   const traer = useCallback((fresco: boolean) => {
@@ -105,6 +110,7 @@ export function AreasProvider({ children, marco }: { children: ReactNode; marco:
     (ids: string[], aviso?: string) => {
       if (verEstado().sinRed) return setFallo("Sin conexión: el orden de las áreas se puede cambiar cuando vuelva la señal.");
       setFallo(null);
+      ids = ordenCompleto(areasRef.current, ids);
       setDatos((d) => {
         if (!d) return d;
         const lugar = new Map(ids.map((x, i) => [x, i]));
@@ -136,7 +142,7 @@ export function AreasProvider({ children, marco }: { children: ReactNode; marco:
 }
 
 function Dentro({ datos, children, ...resto }: Pick<Valor, "recargar" | "ordenar" | "anuncio" | "fallo"> & { datos: Datos; children: ReactNode }) {
-  const valor = useMemo<Valor>(() => ({ areas: datos.areas, espacios: datos.espacios, ...resto }), [datos, resto.recargar, resto.ordenar, resto.anuncio, resto.fallo]);
+  const valor = useMemo<Valor>(() => ({ areas: datos.areas, enBarra: aparte(datos.areas), espacios: datos.espacios, ...resto }), [datos, resto.recargar, resto.ordenar, resto.anuncio, resto.fallo]);
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
 

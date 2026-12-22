@@ -50,6 +50,8 @@ export interface FilaDeQuehacer {
   dias_desde: number | null;
   /** Días desde la última vez entre cada cuánto toca; 1 o más: ya toca. */
   urgencia: number | null;
+  /** Dónde se hace; null si no se dijo o el área aún no guarda el cuarto. */
+  cuarto: string | null;
 }
 export interface SaldoDePersona {
   persona: string;
@@ -86,7 +88,7 @@ export interface Resumen {
   /** Lo que ya está armado: quehaceres, despensa y vencimientos. */
   /** Pagos, mantenimiento y garantías, del más próximo al más lejano. */
   cuidados: { con_pagos: boolean; con_garantias: boolean; pagos: FilaDeCuidado[]; mantenimiento: FilaDeCuidado[]; garantias: FilaDeCuidado[] };
-  armar: { quehaceres: boolean; despensa: boolean; vencimientos: boolean };
+  armar: { quehaceres: boolean; despensa: boolean; vencimientos: boolean; con_cuarto: boolean };
   /** Lo que te toca a ti, hoy o vencido. */
   te_toca: FilaDeQuehacer[];
   /** Lo que toca hoy o ya venció, de todos. */
@@ -126,7 +128,7 @@ export function calcularResumen(datos: Datos, hoy: string, yo: string): Resumen 
     const dia = q.d.proxima && q.d.proxima > hoy ? q.d.proxima : hoy;
     const t = quienToca(q.d, dia, ctx);
     const u = urgenciaDeQuehacer(q.d, hoy);
-    return { quehacer: q.id, version: q.version, tarea: q.d.tarea, estado: e.estado, dias: e.dias, proxima: q.d.proxima, persona: t.persona, nombre: t.persona ? nombre(t.persona) : null, por: t.por, ultima_vez: q.d.ultima_vez, ultimo_por: q.d.ultimo_por, cada_dias: q.d.cada_dias, dias_desde: u?.dias_desde ?? null, urgencia: u?.urgencia ?? null };
+    return { quehacer: q.id, version: q.version, tarea: q.d.tarea, estado: e.estado, dias: e.dias, proxima: q.d.proxima, persona: t.persona, nombre: t.persona ? nombre(t.persona) : null, por: t.por, ultima_vez: q.d.ultima_vez, ultimo_por: q.d.ultimo_por, cada_dias: q.d.cada_dias, dias_desde: u?.dias_desde ?? null, urgencia: u?.urgencia ?? null, cuarto: q.d.cuarto };
   };
   const todas = activos.map(fila).sort((a, b) => (a.dias ?? 9999) - (b.dias ?? 9999) || a.tarea.localeCompare(b.tarea, "es"));
   const tocaHoy = todas.filter((f) => f.estado === "vencido" || f.estado === "hoy");
@@ -195,7 +197,7 @@ export function calcularResumen(datos: Datos, hoy: string, yo: string): Resumen 
       const sin = ({ pago: _p, ...f }: (typeof filas)[number]) => f;
       return { con_pagos: datos.conPagos, con_garantias: datos.conGarantias, pagos: filas.filter((f) => f.pago).map(sin), mantenimiento: filas.filter((f) => !f.pago && f.tipo === "Mantenimiento").map(sin), garantias: filas.filter((f) => !f.pago && f.tipo === "Garantía").map(sin) };
     })(),
-    armar: { quehaceres: datos.quehaceres.some((q) => !q.d.pausada), despensa: datos.despensa.length > 0, vencimientos: datos.vencimientos.length > 0 },
+    armar: { quehaceres: datos.quehaceres.some((q) => !q.d.pausada), despensa: datos.despensa.length > 0, vencimientos: datos.vencimientos.length > 0, con_cuarto: datos.conCuarto },
     te_toca: tocaHoy.filter((f) => f.persona === yo),
     toca_hoy: tocaHoy,
     // los más encima primero (semanal con 3 días de atraso antes que mensual con 3); los de «cuando haga falta» al final

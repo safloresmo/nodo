@@ -624,7 +624,7 @@ test("fotos del súper: un genérico, una marca, lo ya buscado no se repite, qui
 
 test("armar: el resumen dice qué falta por armar (quehaceres, despensa, vencimientos)", async () => {
   const r = (await resumen(ana, { campos: ["armar"] })).armar;
-  assert.deepEqual(Object.keys(r).sort(), ["despensa", "quehaceres", "vencimientos"]);
+  assert.deepEqual(Object.keys(r).sort(), ["con_cuarto", "despensa", "quehaceres", "vencimientos"]);
   assert.equal(r.despensa, true, "ya hay productos en la despensa");
 });
 
@@ -684,6 +684,35 @@ test("garantías: se calcula cuándo vence y se ven aparte; sin el campo, un ár
   assert.equal((await resumen(ana, { campos: ["cuidados"] })).cuidados.con_garantias, false);
   await assert.rejects(correr(ana, "registrar_vencimiento", { concepto: "Horno", compra_el: "2026-06-30", garantia_meses: 6, motivo: "área vieja" }), falla("invalido", /actualizar_casa/));
   assert.deepEqual((await correr(ana, "actualizar_casa", { motivo: "poner al día" })).campos_anadidos, { vencimientos: ["compra_el", "garantia_meses"] });
+});
+
+test("cuarto de los quehaceres: un área anterior sigue igual, «actualizar_casa» lo añade una sola vez sin perder datos y el resumen lo trae", async () => {
+  await correr(ana, "definir_quehacer", { tarea: "Tallar", cada_dias: 3, cuarto: "Sala", motivo: "con cuarto" });
+  assert.equal((await resumen(ana, { campos: ["armar"] })).armar.con_cuarto, true);
+  assert.deepEqual((await resumen(ana, { campos: ["quehaceres"] })).quehaceres.map((q: any) => [q.tarea, q.cuarto]).filter(([t]: string[]) => t === "Tallar"), [["Tallar", "Sala"]]);
+  await assert.rejects(correr(ana, "definir_quehacer", { tarea: "Cocinar", cuarto: "Garaje", motivo: "no existe" }), /./);
+
+  const vieja = (await sql("select id, schema from collections where id = $1", [cols.quehaceres]))[0];
+  const { cuarto: _c, ...campos } = vieja.schema.campos;
+  const admin = await base.admin();
+  try {
+    await admin.query("set session_replication_role = replica");
+    await admin.query("update collections set schema = $2 where id = $1", [cols.quehaceres, { ...vieja.schema, campos, orden: vieja.schema.orden.filter((k: string) => k !== "cuarto") }]);
+  } finally {
+    await admin.end();
+  }
+  assert.equal((await resumen(ana, { campos: ["armar"] })).armar.con_cuarto, false);
+  const antes = (await registrosDe("quehaceres")).map((r) => [r.id, r.data]);
+  await correr(ana, "definir_quehacer", { tarea: "Sacudir", cada_dias: 7, motivo: "sin cuarto, como siempre" });
+  await assert.rejects(correr(ana, "definir_quehacer", { tarea: "Trapear", cuarto: "Cocina", motivo: "área vieja" }), falla("invalido", /actualizar_casa/));
+  assert.equal((await resumen(ana, { campos: ["quehaceres"] })).quehaceres.find((q: any) => q.tarea === "Sacudir").cuarto, null);
+
+  assert.deepEqual((await correr(ana, "actualizar_casa", { motivo: "poner al día" })).campos_anadidos, { quehaceres: ["cuarto"] });
+  assert.deepEqual((await correr(ana, "actualizar_casa", { motivo: "otra vez" })).campos_anadidos, {}, "una sola vez");
+  const despues = new Map((await registrosDe("quehaceres")).map((r) => [r.id, r.data]));
+  for (const [id, datos] of antes) assert.deepEqual(despues.get(id), datos, "no pierde ni cambia datos");
+  await correr(ana, "definir_quehacer", { quehacer: "Sacudir", cuarto: "Recámara", motivo: "ahora sí" });
+  assert.equal((await registrosDe("quehaceres")).find((r) => r.data.tarea === "Sacudir").data.cuarto, "Recámara");
 });
 
 test("«Pagado» con la fecha que se veía: dos a la vez o con la pantalla vieja avanzan una sola vez, y deshacer regresa fecha y pagos", async () => {
