@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
+import { acciones as accionesAuto } from "@nodo/auto";
 import { acciones as accionesCasa } from "@nodo/casa";
 import { type Actor, type Pool, applyChange, createPool, withActor } from "@nodo/db";
 import { type Base, startDatabase } from "@nodo/db/testing";
@@ -11,11 +12,12 @@ import { acciones as accionesProyectos } from "@nodo/proyectos";
 import { createRegistry, runAction } from "@nodo/plugin-sdk";
 import { acciones as accionesSalud } from "@nodo/salud";
 import { acciones as accionesTrabajo } from "@nodo/trabajo";
+import { componerResumen } from "@nodo/worker";
 
-// «Hoy» de punta a punta con Postgres real: una persona con ocho áreas, el reloj fijo a media mañana de México
+// «Hoy» de punta a punta con Postgres real: una persona con nueve áreas, el reloj fijo a media mañana de México
 // (lejos de la medianoche) y cifras inventadas. Además de lo que dice cada área, cuenta las consultas que cuesta.
 
-const registro = createRegistry([...acciones, ...accionesFinanzas, ...accionesCasa, ...accionesSalud, ...accionesTrabajo, ...accionesProyectos, ...accionesDeseados]);
+const registro = createRegistry([...acciones, ...accionesFinanzas, ...accionesCasa, ...accionesSalud, ...accionesTrabajo, ...accionesProyectos, ...accionesDeseados, ...accionesAuto]);
 const HOY = "2026-12-15";
 const AHORA = new Date("2026-12-15T16:00:00Z");
 const d = (n: number) => new Date(Date.parse(`${HOY}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
@@ -92,6 +94,11 @@ before(async () => {
   const w = await correr(ana, "deseados.crear_deseados", { espacio, nombre: "Deseados", motivo: "preparo la prueba" });
   areas.deseados = w.area;
   await correr(ana, "deseados.desear", { area: w.area, cosa: "Una mochila", precio: "800.00", motivo: "deseo" });
+  // Auto: la verificación vence mañana, el seguro en 7 días y la tenencia en 40
+  const au = await correr(ana, "auto.crear_auto", { espacio, nombre: "Auto", motivo: "preparo la prueba" });
+  areas.auto = au.area;
+  await correr(ana, "auto.definir_auto", { area: au.area, nombre: "Norvia", motor: "Gasolina", moneda: "MXN", placa: { numero: "NDO-20-21" }, motivo: "auto" });
+  for (const [tipo, dias] of [["Verificación", 1], ["Seguro", 7], ["Tenencia", 40]] as const) await correr(ana, "auto.definir_tramite", { area: au.area, tipo, vence: d(dias), motivo: tipo });
   // el octavo: un área libre, sin nada que aporte
   await correr(ana, "nucleo.crear_area", { espacio, nombre: "Notas sueltas", motivo: "área libre" });
 });
@@ -139,6 +146,22 @@ test("Hoy junta lo que cada área tiene que decir y calla las que no", async () 
   }
 });
 
+test("Auto: Hoy muestra lo de 7 días como informativo; el resumen de la mañana solo cuenta lo de mañana, con su fecha real, y nada lleva la placa", async () => {
+  const r = await hoy();
+  const a = de(r, "Auto");
+  assert.deepEqual(a.map((x) => [x.texto, x.detalle, x.urgencia]), [["Verificación de Norvia", "Vence mañana", "pronto"], ["Seguro de Norvia", "Vence en 7 días", "info"]]);
+  assert.equal(JSON.stringify(r).includes("NDO-20-21"), false);
+  const { avisosRegistrados } = await import("@nodo/plugin-sdk");
+  const registrados = avisosRegistrados();
+  const modulo = new Map(registrados).get("auto")!;
+  const crudos = await withActor(pool, ana, (tx) => modulo.hoy({ tx, userId: ana.userId, area: areas.auto!, hoy: HOY, ahora: AHORA }));
+  assert.deepEqual(crudos.map((p) => [p.texto, p.fecha, p.urgencia]), [["Verificación de Norvia", d(1), undefined]]);
+  const tipos = new Map(registrados.flatMap(([, x]) => x.tipos.map((t) => [t.id, t] as const)));
+  const mensaje = componerResumen(crudos, tipos, HOY, false, true)!;
+  assert.deepEqual([mensaje.titulo, mensaje.cuerpo], ["Mañana vence 1 trámite del auto", "Verificación de Norvia"]);
+  assert.equal(JSON.stringify([crudos, mensaje]).includes("NDO-20-21"), false);
+});
+
 test("quien solo lee un área no recibe el botón de registrar", async () => {
   await sql("with m as (insert into memberships (workspace_id, user_id, role, guest) values ($1, $2, 'member', true) on conflict do nothing) insert into area_grants (area_id, workspace_id, user_id, level) values ($3, $1, $2, 'read')", [espacio, lola.userId, areas.finanzas]);
   const r = await hoy(lola);
@@ -164,9 +187,9 @@ test("Hoy cuesta unas pocas consultas por área, no una por renglón", async () 
   } as unknown as Pool;
   await runAction(contado, registro, ana, "nucleo.hoy", {}, AHORA);
   const antes = consultas;
-  console.log(`consultas de «Hoy» con 8 áreas: ${antes}`);
+  console.log(`consultas de «Hoy» con 9 áreas: ${antes}`);
   // la cota es holgada a propósito: lo que no debe pasar es que crezca con los renglones
-  assert.ok(antes <= 50, `${antes} consultas`);
+  assert.ok(antes <= 60, `${antes} consultas`);
   await crear((await sql("select id from collections where area_id = $1 and key = 'recurrentes'", [areas.finanzas]))[0].id, { nombre: "Gimnasio", monto: 50000, moneda: "MXN", frecuencia: "mensual", siguiente_fecha: HOY, estado: "activo" });
   consultas = 0;
   await runAction(contado, registro, ana, "nucleo.hoy", {}, AHORA);

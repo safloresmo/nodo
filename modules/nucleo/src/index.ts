@@ -6,6 +6,7 @@ import { busqueda } from "./buscar.ts";
 import { conexiones } from "./conexiones/acciones.ts";
 import { aplicaciones } from "./conexiones/oauth.ts";
 import { cuenta } from "./cuenta.ts";
+import { dias } from "./dia.ts";
 import { definicion } from "./definicion.ts";
 import { eliminar } from "./eliminar.ts";
 import { enlaces } from "./enlaces.ts";
@@ -25,7 +26,7 @@ import { widgets } from "./widgets.ts";
 
 // Las operaciones genéricas del núcleo, en el vocabulario de quien usa Nodo.
 // Un archivo por tema; aquí solo se juntan.
-export const acciones: ActionDef[] = [...registros, ...definicion, ...espacios, ...acceso, ...operador, ...busqueda, ...llaves, ...llavesEditar, ...libro, ...notas, ...integraciones, ...conexiones, ...aplicaciones, ...widgets, ...plantillas, ...eliminar, ...avisos, ...armado, ...cuenta, ...enlaces, ...webhooks, ...logos, ...leerEnlace];
+export const acciones: ActionDef[] = [...registros, ...definicion, ...espacios, ...acceso, ...operador, ...busqueda, ...llaves, ...llavesEditar, ...libro, ...notas, ...integraciones, ...conexiones, ...aplicaciones, ...widgets, ...plantillas, ...eliminar, ...avisos, ...dias, ...armado, ...cuenta, ...enlaces, ...webhooks, ...logos, ...leerEnlace];
 
 export { instrucciones, temas } from "./guia.ts";
 export { DIAS_DE_GRACIA, fraseDeBorrado } from "./cuenta.ts";

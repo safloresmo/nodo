@@ -84,7 +84,7 @@ export function MenuArea({ areaId, nombre, version, modulo, define, antes, organ
       if (modulo === "proyectos") await accion("proyectos.actualizar_proyectos", { area: areaId, motivo: "área puesta al día desde la web" });
       // casa suma sus campos nuevos (el precio del súper) y luego sigue con los tableros de la plantilla
       if (modulo === "casa") await accion("casa.actualizar_casa", { area: areaId, motivo: "área puesta al día desde la web" });
-      const propia = ({ salud: "salud.actualizar_salud", finanzas: "finanzas.actualizar_area", trabajo: "trabajo.actualizar_trabajo", impuestos: "impuestos.actualizar_impuestos" } as Record<string, string>)[modulo];
+      const propia = ({ salud: "salud.actualizar_salud", finanzas: "finanzas.actualizar_area", trabajo: "trabajo.actualizar_trabajo", impuestos: "impuestos.actualizar_impuestos", auto: "auto.actualizar_auto" } as Record<string, string>)[modulo];
       const r = propia
         ? await accion<{ tableros_cambiados?: string[]; reemplazados?: string[]; anadidos?: string[] }>(propia, { area: areaId, motivo: "tableros puestos al día desde la web" })
         : await accion<{ tableros_cambiados?: string[]; reemplazados?: string[]; anadidos?: string[] }>("nucleo.actualizar_tableros_de_plantilla", { area: areaId, motivo: "tableros puestos al día desde la web" });

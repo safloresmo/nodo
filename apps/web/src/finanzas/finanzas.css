@@ -115,7 +115,8 @@ details.fin-eventos summary { cursor: pointer; min-height: 36px; display: flex; 
 .fin-repite .boton:not(.pri) { background: var(--suave); color: var(--acento); min-height: 44px; }
 
 /* El plan para tu dinero: una tarjeta con barras, y sus listas dentro de una ficha */
-.fin-plan { margin-bottom: 14px; display: grid; gap: 8px; }
+.fin-plan { container-type: inline-size; margin-bottom: 14px; display: grid; gap: 8px; }
+.fin-plan-cabecera, .fin-plan-partes, .fin-plan-pie, .fin-plan-barras { display: grid; gap: 8px; }
 .fin-plan h2 { margin: 0; }
 .fin-plan p { margin: 0; }
 .fin-plan .boton:not(.pri), .ficha .fin-plan-opciones .boton:not(.pri), .fin-plan-categorias .boton, .fin-plan-como .boton { background: var(--suave); color: var(--acento); min-height: 44px; }
@@ -158,7 +159,8 @@ details.fin-eventos summary { cursor: pointer; min-height: 36px; display: flex; 
 .fin-sc { background: repeating-linear-gradient(135deg, var(--gris) 0 3px, transparent 3px 6px); box-shadow: inset 0 0 0 1.5px var(--gris); }
 .fin-su { background: var(--suave); box-shadow: inset 0 0 0 1px var(--raya); }
 .fin-marca { display: inline-block; width: 12px; height: 12px; border-radius: 4px; flex: none; }
-.fin-plan > .segmentos { justify-self: start; max-width: 100%; }
+.fin-plan-cabecera > h2 { font-size: 16px; font-weight: 500; }
+.fin-plan-cabecera > .segmentos { justify-self: start; max-width: 100%; }
 .fin-anillos { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px 28px; }
 .fin-anillos-lienzo { position: relative; width: 220px; flex: none; }
 .fin-anillos-lienzo svg { display: block; width: 100%; height: auto; }
@@ -187,6 +189,28 @@ details.fin-eventos summary { cursor: pointer; min-height: 36px; display: flex; 
 .fin-mes p { margin: 0; }
 .fin-mes-partes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; }
 .fin-mes-partes > li { display: inline-flex; align-items: center; gap: 6px; }
+
+/* con ancho de sobra, el plan reparte sus partes a lo ancho; mide la tarjeta y no la ventana, porque también vive en tableros */
+@container (min-width: 760px) {
+  .fin-plan-cabecera { grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; margin-bottom: 8px; }
+  .fin-plan-cabecera > :not(.segmentos) { grid-column: 1; }
+  .fin-plan-cabecera > .segmentos { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .fin-plan-partes { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 40px; }
+  .fin-plan .fin-anillos { flex-wrap: nowrap; gap: 48px; }
+  .fin-plan .fin-leyenda { gap: 0; }
+  .fin-plan .fin-leyenda > li { padding: 12px 0; }
+  .fin-plan .fin-leyenda > li + li { border-top: 1px solid var(--raya); }
+  .fin-plan-y-real { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 48px; }
+  .fin-plan-y-real > .fin-plan-parte { grid-column: 1 / -1; }
+  .fin-plan-barras { grid-auto-rows: auto; grid-template-rows: 1fr 1fr; gap: 12px; }
+  .fin-plan-barras .fin-apilada { height: 100%; min-height: 28px; }
+  .fin-plan-pie { grid-template-columns: minmax(0, 1fr) auto; column-gap: 48px; align-items: center; border-top: 1px solid var(--raya); margin-top: 8px; padding-top: 14px; }
+  .fin-plan-pie > .fin-plan-clasificar { display: block; border-top: 0; padding-top: 0; }
+  .fin-plan-pie > .acciones-registro { grid-column: 2; margin: 0; }
+  .fin-plan-pie > .acciones-registro:only-child { grid-column: 1; }
+  .fin-plan-menu { display: flex; flex-wrap: wrap; }
+  .fin-plan-menu .boton { width: auto; }
+}
 
 /* en escritorio estas hojas son tan anchas como la pantalla: lo que dicen va en dos columnas y no se queda en una esquina */
 @media (min-width: 1101px) {
@@ -282,3 +306,6 @@ a.mes-fila:hover .mes-nombre { text-decoration: underline; }
 .telefono-campos > dt { padding-right: 16px; }
 .telefono-campos .copiable { margin: 0; }
 .telefono-manual > summary { min-height: 44px; display: flex; align-items: center; color: var(--gris); cursor: pointer; }
+.telefono-video { margin: 12px 0; }
+.telefono-video .boton { min-height: 44px; }
+.telefono-video video { display: block; width: 100%; max-width: 360px; height: auto; margin-top: 12px; border-radius: var(--radio-control); }

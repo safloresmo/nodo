@@ -21,6 +21,13 @@ test("un evento de día completo por registro, con el formato del calendario", (
   assert.equal(lineas.at(-2), "END:VCALENDAR");
 });
 
+test("un evento de varios días ocupa todos sus días: el fin exclusivo es el día siguiente al último", () => {
+  const e = { registro: "r1", version: 1, fecha: "2026-12-30", hasta: "2027-01-02", titulo: "Viaje" };
+  const lineas = widgetIcs("Viajes", "w1", { ...datos([]), eventos: [e, { ...e, registro: "r2", fecha: "2026-12-05", hasta: "2026-12-05", titulo: "Un día" }] }, ahora).split("\r\n");
+  assert.ok(lineas.includes("DTSTART;VALUE=DATE:20261230") && lineas.includes("DTEND;VALUE=DATE:20270103"));
+  assert.ok(lineas.includes("DTSTART;VALUE=DATE:20261205") && lineas.includes("DTEND;VALUE=DATE:20261206"));
+});
+
 test("el UID es estable entre lecturas, distinto por registro y por widget, y no deja ver el id del registro", () => {
   const e = [{ registro: "registro-secreto-1", fecha: "2026-12-05", titulo: "A" }, { registro: "registro-secreto-2", fecha: "2026-12-06", titulo: "B" }];
   const uids = (ics: string) => [...ics.matchAll(/^UID:(.+)$/gm)].map((m) => m[1]!);

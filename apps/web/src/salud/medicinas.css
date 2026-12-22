@@ -1,0 +1,120 @@
+/* Medicinas (Salud): tomas de hoy, lo que toca surtir y una tarjeta por medicina. Solo variables de @nodo/ui. */
+.medicinas-pagina { display: flex; flex-direction: column; gap: var(--hueco); }
+.medicinas-pagina .cab-pagina { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
+.medicinas-pagina .botones, .ficha-medicina .botones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.medicinas-pagina .botones .boton { min-height: 44px; }
+.medicinas-pagina .doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: stretch; }
+.medicinas-pagina .doce > * { grid-column: span var(--n, 6); }
+.medicinas-pagina .hoja > h2 { margin-bottom: 10px; }
+.medicinas-pagina .atras { margin-bottom: -10px; }
+.medicinas-pagina .gris { color: var(--gris); }
+.medicinas-pie { display: flex; flex-direction: column; gap: 4px; }
+.medicinas-pagina .pie-pagina { color: var(--gris); font-size: 14px; padding: 0 4px; margin: 0; }
+.medicinas-corregir { background: var(--suave); border-radius: 16px; padding: 12px 16px; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+
+.tomas { display: flex; flex-direction: column; gap: 14px; flex: 1; justify-content: space-between; }
+.tomas h3 { font-size: 13px; font-weight: 600; color: var(--gris); display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; min-height: 20px; }
+.toma-fila { position: relative; }
+.toma-fila + .toma-fila { margin-top: 8px; }
+.toma { width: 100%; border: 0; font: inherit; color: inherit; text-align: left; }
+.toma .pastilla { width: 44px; height: 34px; flex: none; }
+.toma .sal-casilla-texto { flex: 1; font-size: 16px; }
+.toma .hora { flex: none; font-size: 14px; color: var(--gris); font-variant-numeric: tabular-nums; }
+.toma[aria-pressed="true"], .toma[data-omitida] { background: var(--suave); }
+.toma[aria-pressed="true"] .sal-tilde { background: var(--acento); border-color: var(--acento); }
+.toma[aria-pressed="true"] .sal-tilde::after { transform: rotate(45deg) scale(1); opacity: 1; }
+/* una omitida se dice sin juicio y sin depender del color: un guion en lugar de la palomita */
+.toma[data-omitida] .sal-tilde { border-style: dashed; }
+.toma[data-omitida] .sal-tilde::after { content: ""; width: 10px; height: 0; border: solid var(--gris); border-width: 0 0 2.5px; transform: none; opacity: 1; }
+.toma:disabled { opacity: 1; cursor: default; }
+.omitir { position: absolute; right: 56px; top: 50%; transform: translateY(-50%); min-height: 44px; padding: 0 10px; font-size: 14px; color: var(--gris); }
+
+.surtir { gap: 16px; }
+.surtir-foto { border-radius: 14px; background: color-mix(in srgb, white 88%, tan); display: grid; place-items: center; padding: 18px; flex: 1; min-height: 190px; overflow: hidden; }
+.surtir-foto .pastilla { width: 200px; height: 154px; }
+.surtir-foto.foto-caja { padding: 0; }
+.surtir-foto .caja-foto { width: 100%; height: 100%; object-fit: contain; }
+.surtir .dicho { font-size: 20px; font-weight: 500; letter-spacing: -.01em; line-height: 1.25; text-wrap: balance; }
+.surtir .boton[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--acento); }
+
+/* sin huecos con 1 a 5 medicinas: las tarjetas crecen para llenar su fila */
+.medicinas { display: flex; flex-wrap: wrap; gap: var(--hueco); }
+.medicina { padding: 0; overflow: hidden; flex: 1 1 calc((100% - 3 * var(--hueco)) / 4); min-width: 0; }
+.medicinas[data-n="5"] .medicina { flex-basis: calc((100% - 2 * var(--hueco)) / 3); }
+.medicina[data-pausada] .medicina-cuerpo { opacity: 0.72; }
+.medicina-arriba { height: 148px; display: grid; place-items: center; background: var(--suave); overflow: hidden; }
+.medicina-arriba.foto-caja { background: color-mix(in srgb, white 88%, tan); }
+.medicina-arriba .pastilla { width: 128px; height: 100px; }
+.medicina-arriba .caja-foto { width: 100%; height: 100%; object-fit: contain; }
+.medicina-cuerpo { padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 12px; flex: 1; min-width: 0; }
+.medicina h2 { font-size: 17px; font-weight: 500; margin: 0; }
+.medicina-editar { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; margin-block: -10px; overflow-wrap: anywhere; }
+.medicina .chica { font-size: 13px; color: var(--gris); margin: 0; }
+.quedan { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0; }
+.quedan strong { font-size: 24px; font-weight: 500; letter-spacing: -.02em; }
+.quedan strong small { font-size: 14px; font-weight: 400; color: var(--gris); letter-spacing: 0; }
+.quedan > span { font-size: 14px; text-align: right; }
+.blister { display: grid; grid-template-columns: repeat(var(--col), minmax(0, 1fr)); gap: 4px; grid-auto-rows: 12px; margin-top: auto; }
+.blister i { height: 12px; border-radius: 6px; background: var(--pastilla, var(--acento)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tinta) 26%, transparent); }
+.blister i.usada { height: 4px; align-self: center; border-radius: 2px; background: color-mix(in srgb, var(--tinta) 16%, transparent); box-shadow: none; }
+.vacio-medicinas { gap: 4px; }
+.pasar-a-medicinas .sal-agenda { margin-top: 6px; }
+.pasar-a-medicinas .boton { min-height: 44px; }
+
+@media (max-width: 1000px) {
+  .medicina, .medicinas[data-n="5"] .medicina { flex-basis: calc((100% - var(--hueco)) / 2); }
+  .medicinas-pagina .doce { grid-template-columns: minmax(0, 1fr); }
+  .medicinas-pagina .doce > * { grid-column: auto; }
+}
+@media (max-width: 700px) {
+  .medicina, .medicinas[data-n="5"] .medicina { flex-basis: 100%; flex-direction: row; align-items: stretch; }
+  .medicina-arriba { width: 116px; height: auto; flex: none; }
+  .medicina-arriba .pastilla { width: 84px; height: 66px; }
+  .medicina-cuerpo { padding: 14px 16px; gap: 9px; }
+  .surtir-foto { min-height: 160px; }
+  .surtir .botones .boton { flex: 1; }
+  .omitir { right: 52px; padding: 0 6px; }
+  .medicinas-pagina .cab-pagina .botones, .medicinas-pagina .cab-pagina .botones .boton { width: 100%; }
+}
+
+/* el editor */
+.ficha-medicina .editor { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 12fr); gap: 20px 28px; }
+.ficha-medicina .editor > div { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.ficha-medicina fieldset { border: 0; padding: 0; min-width: 0; }
+.ficha-medicina legend { font-size: 14px; font-weight: 500; padding: 0; margin-bottom: 8px; }
+.ficha-medicina .elegido { font-weight: 400; color: var(--gris); }
+.ficha-medicina .segmentos.ancho { display: flex; }
+.ficha-medicina .segmentos.ancho button { flex: 1; min-height: 44px; }
+.vista-pastilla { background: var(--suave); border-radius: 14px; display: grid; place-items: center; min-height: 220px; flex: 1; overflow: hidden; }
+.vista-pastilla .pastilla { width: 190px; height: 146px; }
+.vista-pastilla.foto-caja { background: color-mix(in srgb, white 88%, tan); }
+.vista-pastilla .caja-foto { width: 100%; height: 100%; object-fit: contain; }
+.formas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.formas button { border: 0; background: none; color: var(--gris); font: inherit; font-size: 13px; border-radius: 12px; padding: 10px 4px 8px; min-height: 44px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; }
+.formas .pastilla { width: 58px; height: 44px; }
+.formas button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--acento); color: var(--tinta); font-weight: 600; }
+.colores { display: flex; flex-wrap: wrap; gap: 2px; margin: -5px; }
+.colores button { width: 44px; height: 44px; border: 0; background: none; padding: 0; display: grid; place-items: center; cursor: pointer; border-radius: 50%; }
+.colores i { width: 32px; height: 32px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tinta) 28%, transparent); display: grid; place-items: center; }
+.colores [aria-pressed="true"] i { outline: 2px solid var(--tinta); outline-offset: 2px; }
+.colores [aria-pressed="true"] i::after { content: ""; width: 6px; height: 11px; margin-top: -3px; border: solid var(--t, white); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.dos-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.dias { display: flex; flex-wrap: wrap; gap: 6px; }
+.dias button { min-width: 44px; min-height: 44px; border: 0; border-radius: 12px; background: var(--suave); color: var(--gris); font: inherit; font-size: 14px; cursor: pointer; }
+.dias button[aria-pressed="true"] { background: var(--tinta); color: var(--hoja); font-weight: 600; }
+.ficha-medicina .interruptor { display: flex; align-items: center; gap: 14px; min-height: 52px; width: 100%; padding: 6px 0; border: 0; background: none; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+.ficha-medicina .interruptor > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ficha-medicina .interruptor small { font-size: 13px; color: var(--gris); }
+.ficha-medicina .interruptor > i { flex: none; width: 46px; height: 28px; border-radius: 14px; background: var(--borde); position: relative; transition: background-color .15s ease; }
+.ficha-medicina .interruptor > i::after { content: ""; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px; border-radius: 50%; background: var(--hoja); transition: transform .18s var(--salida); }
+.ficha-medicina .interruptor[aria-pressed="true"] > i { background: var(--acento); }
+.ficha-medicina .interruptor[aria-pressed="true"] > i::after { transform: translateX(18px); }
+.ficha-medicina .acciones { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin: 14px -22px 0; padding: 10px 22px calc(10px + env(safe-area-inset-bottom)); position: sticky; bottom: 0; z-index: 1; background: var(--hoja); border-top: 1px solid var(--raya); }
+dialog.ficha-medicina:has(.acciones) { padding-bottom: 0; }
+.ficha-medicina .acciones .texto { margin-right: auto; }
+@media (max-width: 700px) {
+  .ficha-medicina .editor { grid-template-columns: minmax(0, 1fr); }
+  .vista-pastilla { min-height: 150px; }
+  .vista-pastilla .pastilla { width: 140px; height: 108px; }
+}
+@media (prefers-reduced-motion: reduce) { .ficha-medicina .interruptor > i, .ficha-medicina .interruptor > i::after { transition: none; } }

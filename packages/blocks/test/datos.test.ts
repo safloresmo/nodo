@@ -79,7 +79,7 @@ test("lista: columnas con su etiqueta, orden, límite y total antes del límite"
 
 test("fichas: título y campos", () => {
   const r = computeBlock(bloque("fichas", { campo_titulo: "cosa", campos: ["monto"], limite: 1 }), con(...gastos()), HOY);
-  assert.deepEqual(r, { estado: "ok", tipo: "fichas", fichas: [{ registro: "r4", version: 1, titulo: "nada", campos: [{ campo: "monto", etiqueta: "Monto", tipo: "dinero", valor: null }] }], total: 4 });
+  assert.deepEqual(r, { estado: "ok", tipo: "fichas", fichas: [{ registro: "r4", version: 1, titulo: "nada", campos: [{ campo: "monto", etiqueta: "Monto", tipo: "dinero", moneda: "MXN", valor: null }] }], total: 4 });
 });
 
 test("línea: una semana que empieza en lunes y cruza de año, con meta", () => {
@@ -224,7 +224,7 @@ test("galería: una tarjeta por registro con su título, sus datos, su enlace y 
   assert.equal(r.campo_imagen, "foto");
   assert.equal(r.total, 3);
   assert.deepEqual(r.tarjetas.map((t: any) => t.titulo), ["Mesa", "Lámpara"]);
-  assert.deepEqual(r.tarjetas[0], { registro: "r3", version: 1, titulo: "Mesa", alt: "Mesa", imagen: true, enlace: "https://tienda.ejemplo.com/m", campos: [{ campo: "precio", etiqueta: "Precio", tipo: "dinero", valor: 990000 }] });
+  assert.deepEqual(r.tarjetas[0], { registro: "r3", version: 1, titulo: "Mesa", alt: "Mesa", imagen: true, enlace: "https://tienda.ejemplo.com/m", campos: [{ campo: "precio", etiqueta: "Precio", tipo: "dinero", moneda: "MXN", valor: 990000 }] });
   assert.deepEqual([r.tarjetas[1].imagen, r.tarjetas[1].enlace], [false, null]);
   // el texto alternativo es el del campo si lo hay y, si no, el título
   assert.equal(g({ campo_alt: "nota" }).tarjetas.find((t: any) => t.titulo === "Zapatos").alt, "Rojos, talla 27");

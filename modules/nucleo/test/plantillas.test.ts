@@ -8,7 +8,7 @@ import { createRegistry, listarPlantillas, runAction } from "@nodo/plugin-sdk";
 import { acciones, aplicarPlantilla, validarPlantilla } from "../src/index.ts";
 
 const registro = createRegistry(acciones);
-const NECESARIAS = ["blanco", "casa", "deseados", "estudio", "finanzas", "proyectos", "salud", "trabajo", "viajes"];
+const NECESARIAS = ["auto", "blanco", "casa", "deseados", "estudio", "finanzas", "proyectos", "salud", "trabajo", "viajes"];
 const PROPIAS = listarPlantillas().filter((p) => !p.via);
 
 let base: Base;

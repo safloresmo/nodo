@@ -37,6 +37,7 @@ const REGISTRO: Record<string, Entrada> = {
   "public.connection_uses.user_id": { que: "cascada", sembrar: ({ sql, yo, conexion }) => sql("insert into connection_uses (connection_id, user_id, operation, effect, ok) values ($1, $2, 'leer', 'lee', true)", [conexion, yo]) },
   "public.connections.user_id": { que: "cascada", sembrar: async () => {} },
   "public.connector_apps.updated_by": { que: "anonimiza", sembrar: ({ sql, yo }) => sql("insert into connector_apps (connector_id, client_id, secret_enc, secret_version, updated_by) values ('hevy', 'cliente', '\\x0102', 'v1', $1)", [yo]) },
+  "public.day_plans.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into day_plans (user_id, day) values ($1, '2026-12-22')", [yo]) },
   "public.export_files.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into export_files (user_id) values ($1)", [yo]) },
   "public.imagenes_pedidas.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into imagenes_pedidas (user_id) values ($1)", [yo]) },
   "public.instance_invites.created_by": { que: "anonimiza", sembrar: ({ sql, yo }) => sql("insert into instance_invites (code_hash, created_by, expires_at) values ($1, $2, now() + interval '1 day')", [randomUUID(), yo]) },

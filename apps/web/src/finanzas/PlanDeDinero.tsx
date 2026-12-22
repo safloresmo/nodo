@@ -159,8 +159,7 @@ export function PlanDeDinero({ area }: { area: Area }) {
   return (
     <>
       <section className="hoja fin-plan" data-area="finanzas" aria-label={titulo(p.elegido.gasto)}>
-        <h2>{titulo(p.elegido.gasto)}</h2>
-        <CuerpoDelPlan area={area} p={p} lectura={p.lectura} escribe={escribe} recargar={recargar} alCambiar={(paso) => setEligiendo(paso ?? "lista")} />
+        <CuerpoDelPlan titulo={titulo(p.elegido.gasto)} area={area} p={p} lectura={p.lectura} escribe={escribe} recargar={recargar} alCambiar={(paso) => setEligiendo(paso ?? "lista")} />
       </section>
       {selector}
     </>
@@ -233,7 +232,7 @@ function Parte({ nombre, llevas, meta, ahorra, gasto, ritmo }: { nombre: string;
 
 const ingresoTexto = (i: Base["ingreso"]) => (c(i.esperado) > 0 ? ` (${dinero(i.recibido)} recibido, ${dinero(i.esperado)} por llegar)` : "");
 
-function CuerpoDelPlan({ area, p, lectura: l, escribe, recargar, alCambiar }: { area: Area; p: Plan; lectura: Lectura; escribe: boolean; recargar: () => void; alCambiar: (paso?: "base_cero") => void }) {
+function CuerpoDelPlan({ titulo, area, p, lectura: l, escribe, recargar, alCambiar }: { titulo: string; area: Area; p: Plan; lectura: Lectura; escribe: boolean; recargar: () => void; alCambiar: (paso?: "base_cero") => void }) {
   const [menu, setMenu] = useState(false);
   const [detalle, setDetalle] = useState(false);
   const [clasificando, setClasificando] = useState(false);
@@ -263,15 +262,24 @@ function CuerpoDelPlan({ area, p, lectura: l, escribe, recargar, alCambiar }: { 
     : [];
   return (
     <>
-      {ingreso && (
-        <p className="fin-plan-ingreso">
-          {sinIngreso ? "Anota tu ingreso del mes para ver cuánto te toca." : <Mascara texto={`Tu ingreso del mes: ${dinero(ingreso.base)}${ingresoTexto(ingreso)}`} />}
-        </p>
-      )}
-      {l.tipo === "paga_primero" && <p className="fin-plan-ingreso">Apartas {l.regla.monto !== null ? <Mascara texto={`${dinero(l.regla.monto)} de cada ingreso`} /> : `${l.regla.porcentaje} % de cada ingreso`}.</p>}
+      <div className="fin-plan-cabecera">
+        <h2>{titulo}</h2>
+        {ingreso && (
+          <p className="fin-plan-ingreso">
+            {sinIngreso ? "Anota tu ingreso del mes para ver cuánto te toca." : <Mascara texto={`Tu ingreso del mes: ${dinero(ingreso.base)}${ingresoTexto(ingreso)}`} />}
+          </p>
+        )}
+        {l.tipo === "paga_primero" && <p className="fin-plan-ingreso">Apartas {l.regla.monto !== null ? <Mascara texto={`${dinero(l.regla.monto)} de cada ingreso`} /> : `${l.regla.porcentaje} % de cada ingreso`}.</p>}
 
-      {selectorDeForma}
-      {porc && !todoEnCero && forma === "barras" && partes.map((p) => <Parte key={p.clave} nombre={rotulo(p)} llevas={p.llevas} meta={p.meta} ahorra={p.ahorra} {...(p.gasto ? { gasto: p.gasto } : {})} ritmo={p.ritmo} />)}
+        {selectorDeForma}
+      </div>
+      {porc && !todoEnCero && forma === "barras" && (
+        <div className="fin-plan-partes">
+          {partes.map((p) => (
+            <Parte key={p.clave} nombre={rotulo(p)} llevas={p.llevas} meta={p.meta} ahorra={p.ahorra} {...(p.gasto ? { gasto: p.gasto } : {})} ritmo={p.ritmo} />
+          ))}
+        </div>
+      )}
       {porc && !todoEnCero && forma === "anillos" && <Anillos partes={partes} porClasificar={pc ? c(pc.llevas) : 0} />}
       {porc && !todoEnCero && forma === "plan_y_real" && <PlanYReal partes={partes} porcentajes={porc.renglones.map((r) => r.porcentaje)} base={c(porc.ingreso.base)} porClasificar={pc ? c(pc.llevas) : 0} />}
       {porc && todoEnCero && <p className="gris">Aún no llevas nada este mes.</p>}
@@ -312,9 +320,11 @@ function CuerpoDelPlan({ area, p, lectura: l, escribe, recargar, alCambiar }: { 
             <Anillos partes={sobres.sobres.map((x) => ({ clave: x.categoria, nombre: x.nombre, llevas: c(x.gasto), meta: c(x.tope), ahorra: false, ritmo: x.ritmo }))} />
           ) : (
             <>
-              {sobres.sobres.slice(0, 5).map((x) => (
-                <Parte key={x.categoria} nombre={x.nombre} llevas={c(x.gasto)} meta={c(x.tope)} ahorra={false} ritmo={x.ritmo} />
-              ))}
+              <div className="fin-plan-partes">
+                {sobres.sobres.slice(0, 5).map((x) => (
+                  <Parte key={x.categoria} nombre={x.nombre} llevas={c(x.gasto)} meta={c(x.tope)} ahorra={false} ritmo={x.ritmo} />
+                ))}
+              </div>
               {sobres.sobres.length > 5 && (
                 <details className="fin-plan-mas">
                   <summary>Ver {sobres.sobres.length - 5} más</summary>
@@ -333,38 +343,40 @@ function CuerpoDelPlan({ area, p, lectura: l, escribe, recargar, alCambiar }: { 
         </>
       )}
 
-      {hayPorClasificar && pc && (
-        <p className="fin-plan-clasificar">
-          <strong>Por clasificar:</strong> <Mascara texto={dinero(pc.llevas)} />
-          {c(pc.sin_categoria) !== 0 && (
-            <>
-              {" "}
-              · Sin categoría: <Mascara texto={dinero(pc.sin_categoria)} />. <Link href={`/a/${area.area}/colecciones`}>Ver los movimientos</Link>
-            </>
-          )}
-          {c(pc.llevas) > 0 && <span className="gris"> Mientras no lo clasifiques, se descuenta de lo que puedes gastar.</span>}
-        </p>
-      )}
+      <div className="fin-plan-pie">
+        {hayPorClasificar && pc && (
+          <p className="fin-plan-clasificar">
+            <strong>Por clasificar:</strong> <Mascara texto={dinero(pc.llevas)} />
+            {c(pc.sin_categoria) !== 0 && (
+              <>
+                {" "}
+                · Sin categoría: <Mascara texto={dinero(pc.sin_categoria)} />. <Link href={`/a/${area.area}/colecciones`}>Ver los movimientos</Link>
+              </>
+            )}
+            {c(pc.llevas) > 0 && <span className="gris"> Mientras no lo clasifiques, se descuenta de lo que puedes gastar.</span>}
+          </p>
+        )}
 
-      <div className="acciones-registro">
-        {escribe && sinClasificar.length > 0 && (
-          <button type="button" className="boton pri" onClick={() => setClasificando(true)}>
-            Clasificar
+        <div className="acciones-registro">
+          {escribe && sinClasificar.length > 0 && (
+            <button type="button" className="boton pri" onClick={() => setClasificando(true)}>
+              Clasificar
+            </button>
+          )}
+          {escribe && topes && topes.sin_topes && (
+            <button type="button" className="boton pri" onClick={() => setPoniendo(true)}>
+              Poner topes
+            </button>
+          )}
+          {porc && (
+            <button type="button" className="boton" onClick={() => setMeses(true)}>
+              Ver meses anteriores
+            </button>
+          )}
+          <button type="button" className="boton" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+            Opciones
           </button>
-        )}
-        {escribe && topes && topes.sin_topes && (
-          <button type="button" className="boton pri" onClick={() => setPoniendo(true)}>
-            Poner topes
-          </button>
-        )}
-        {porc && (
-          <button type="button" className="boton" onClick={() => setMeses(true)}>
-            Ver meses anteriores
-          </button>
-        )}
-        <button type="button" className="boton" aria-expanded={menu} onClick={() => setMenu(!menu)}>
-          Opciones
-        </button>
+        </div>
       </div>
       {menu && (
         <div className="fin-plan-menu">

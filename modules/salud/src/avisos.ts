@@ -1,5 +1,6 @@
 import { DomainError } from "@nodo/core";
 import type { AvisosDeModulo, Pendiente } from "@nodo/plugin-sdk";
+import { type TomaDelDia, leerMedicinas, resumenDeMedicinas } from "./medicinas.ts";
 import { cumplimientoDeHabitos, lunesDe, rachaDeFuerza, sumarDias } from "./calculos.ts";
 import { type Datos, entrenosCompletos, leer } from "./leer.ts";
 import { calcularResumen } from "./resumen.ts";
@@ -15,10 +16,12 @@ export const avisosSalud: AvisosDeModulo = {
   tipos: [
     { id: "cita", nombre: "Citas y medicamentos", cosa: ["cita", "citas"] },
     { id: "racha", nombre: "Rachas por romperse", cosa: ["racha", "rachas"] },
+    { id: "toma", nombre: "Tomas de medicinas", cosa: ["toma", "tomas"] },
+    { id: "surtir", nombre: "Medicinas por surtir", cosa: ["medicina por surtir", "medicinas por surtir"] },
     { id: "conexion", nombre: "Conexiones por volver a autorizar", cosa: ["conexión", "conexiones"] },
   ],
 
-  async hoy({ tx, area, hoy, completo }) {
+  async hoy({ tx, area, hoy, completo, ahora }) {
     // una conexión de esta área cuya autorización ya no sirve: hasta que la persona vuelva a autorizar no llega nada
     const { rows: porAutorizar } = await tx.query("select id, name from connections where area_id = $1 and status = 'reautorizar' order by name", [area]);
     const conexiones: Pendiente[] = porAutorizar.map((c) => ({ clave: `salud:conexion:${c.id}`, tipo: "conexion", fecha: hoy, texto: `${c.name} necesita volver a autorizarse` }));
@@ -32,9 +35,18 @@ export const avisosSalud: AvisosDeModulo = {
     const manana = sumarDias(hoy, 1);
     const pendientes: Pendiente[] = [...conexiones];
 
+    // las medicinas: las tomas que faltan hoy y la que toca surtir. Lo que ya pasó a Medicinas deja de avisarse desde la agenda
+    const med = await leerMedicinas(tx, area, hoy, hoy);
+    const enMedicinas = new Set((med?.medicinas ?? []).map((m) => m.d.de_agenda).filter(Boolean));
+    if (med) {
+      const r = resumenDeMedicinas(med, hoy, "UTC", ahora ?? new Date());
+      for (const t of r.tomas_hoy.filter((x: TomaDelDia) => x.estado === "pendiente")) pendientes.push({ clave: `salud:toma:${t.medicina}:${t.fecha}:${t.hora}`, tipo: "toma", fecha: hoy, texto: `${t.nombre}, ${t.momento.toLowerCase()}`, hora: t.hora, ir: `/a/${area}/salud/medicinas`, urgencia: "hoy" });
+      if (r.surtir) pendientes.push({ clave: `salud:surtir:${r.surtir.medicina}:${hoy}`, tipo: "surtir", fecha: hoy, texto: `${r.surtir.nombre} toca surtir`, ir: `/a/${area}/salud/medicinas`, urgencia: "hoy", ...(r.surtir.hasta ? { detalle: `Te alcanza hasta el ${new Intl.DateTimeFormat("es-MX", { weekday: "long", day: "numeric", timeZone: "UTC" }).format(new Date(`${r.surtir.hasta}T00:00:00Z`))}` } : {}) });
+    }
+
     for (const a of datos.agenda) {
-      if (a.d.hecho === true || a.d.fecha > manana || a.d.fecha < sumarDias(hoy, -ATRASO_MAXIMO)) continue;
-      pendientes.push({ clave: `salud:cita:${a.id}:${a.d.fecha}`, tipo: "cita", fecha: a.d.fecha, texto: a.d.hora ? `${a.d.que} a las ${a.d.hora}` : a.d.que });
+      if (enMedicinas.has(a.id) || a.d.hecho === true || a.d.fecha > manana || a.d.fecha < sumarDias(hoy, -ATRASO_MAXIMO)) continue;
+      pendientes.push({ clave: `salud:cita:${a.id}:${a.d.fecha}`, tipo: "cita", fecha: a.d.fecha, texto: a.d.hora ? `${a.d.que} a las ${a.d.hora}` : a.d.que, ...(a.d.hora ? { hora: a.d.hora } : {}) });
     }
 
     // un hábito con 3 días seguidos (2 semanas, si es semanal) que hoy aún no se marca: todavía se salva

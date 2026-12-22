@@ -58,6 +58,12 @@ export function suscribirOculto(oyente: () => void): () => void {
 /** Importes ya escritos en una frase («$1,234.56», «−$540.00»). Lo demás se queda. */
 const IMPORTE = /[-−]?\$\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?(?:\s*[A-Z]{3})?/g;
 
+/** Lo que toma la persona es sensible: con «ocultar datos» el nombre de una medicina no se lee en Hoy ni en Tu día. */
+export const esDeMedicinas = (clave: string | undefined, tipo?: string): boolean => (clave ? /^salud:(toma|surtir):/.test(clave) : tipo === "toma" || tipo === "surtir");
+export function taparAviso(texto: string, clave: string | undefined, tipo?: string): string {
+  return oculto && esDeMedicinas(clave, tipo) ? PALABRA : taparImportes(texto);
+}
+
 export function taparImportes(texto: string): string {
   if (!oculto) return texto;
   return texto.replace(IMPORTE, PALABRA);

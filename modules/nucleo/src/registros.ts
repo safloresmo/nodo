@@ -53,7 +53,7 @@ async function areasVisibles(tx: Tx) {
 }
 
 /** Sin orden propio: primero las del espacio personal, luego las de módulo (por su importancia) antes que las libres, y por fecha de alta. */
-const PRIORIDAD = ["finanzas", "casa", "trabajo", "salud", "estudio", "proyectos", "viajes", "deseados"];
+const PRIORIDAD = ["finanzas", "casa", "trabajo", "salud", "auto", "estudio", "proyectos", "viajes", "deseados"];
 const rango = (modulo: string) => (PRIORIDAD.includes(modulo) ? PRIORIDAD.indexOf(modulo) : modulo === "libre" ? PRIORIDAD.length + 1 : PRIORIDAD.length);
 type AreaVista = Awaited<ReturnType<typeof areasVisibles>>[number];
 const porOmision = (a: AreaVista, b: AreaVista) => Number(b.personal) - Number(a.personal) || rango(a.modulo) - rango(b.modulo) || a.area.localeCompare(b.area);

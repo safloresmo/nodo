@@ -258,6 +258,13 @@ test("en Yo está «Agregar atajo» solo en un iPhone, «Conectar Google Pay» e
   assert.match((await atajo.getAttribute("href"))!, /^https:\/\/www\.icloud\.com\/shortcuts\/[0-9a-f]{32}$/);
   assert.equal((await page.getByRole("group", { name: "Tu área" }).textContent())!.trim(), area);
   assert.equal(await page.getByText("Obtener contenido de URL").isVisible(), false, "lo manual queda plegado");
+  // el video no se descarga hasta tocarlo, y responde por partes (Safari lo exige)
+  assert.equal(await page.locator("video").count(), 0);
+  await page.getByRole("button", { name: /^Ver cómo se hace/ }).click();
+  await page.locator("video").waitFor();
+  const parte = await page.request.get(`${local}/ayuda/atajo-iphone.mp4`, { headers: { range: "bytes=0-99" } });
+  assert.deepEqual([parte.status(), parte.headers()["content-type"], (await parte.body()).length], [206, "video/mp4", 100]);
+  assert.doesNotMatch(await (await page.request.get(`${local}/sw.js`)).text(), /\/ayuda\//, "no va en lo que se guarda sin conexión");
   assert.deepEqual(await chicos(page), []);
   await sinDesborde(page, "atajo listo");
   if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/telefono-atajo.png`, fullPage: true });

@@ -163,3 +163,7 @@
   .hoy-area { margin-bottom: 0; }
   .vistazos > .vistazo:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
+.hoy-dia { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--raya); font-size: 14px; }
+.hoy-dia a { color: var(--tinta); text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 44px; }
+.hoy-dia .boton.texto { color: var(--gris); font-size: 13px; min-height: 44px; }
+.pagina > .hoy-dia { margin-inline: 4px; }

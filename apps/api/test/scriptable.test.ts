@@ -97,6 +97,36 @@ test("un enlace revocado no enseña lo guardado", async () => {
   await widget(VISTAS.cifra, "small", { archivos });
   const r = await correr(CODIGO, { familia: "small", parametro: ENLACE, archivos, responder: async () => ({ estado: 404, cuerpo: '{"error":"no_existe"}' }) });
   assert.deepEqual(r.textos, ["Enlace revocado", "Crea otro widget en Nodo y cambia el enlace."]);
+  // y la copia se borró: sin red después, ya no vuelve a enseñar los datos
+  assert.equal(archivos.size, 0);
+  const sinRed = await correr(CODIGO, { familia: "small", parametro: ENLACE, archivos, responder: async () => { throw new Error("sin red"); } });
+  assert.deepEqual(sinRed.textos, ["Sin conexión", "Aún no hay datos guardados."]);
+});
+
+test("sin enlace, tocar el aviso no abre ninguna dirección inventada", async () => {
+  const { widget: w } = await correr(CODIGO, { familia: "small", parametro: "" });
+  assert.ok(!w.url, String(w.url));
+  assert.ok(!/nodo\.invalid/.test(CODIGO));
+});
+
+test("un evento de varios días en curso sigue en el widget hasta su último día", async () => {
+  const v = { ...VISTAS.calendario, datos: { desde: "2026-12-01", hasta: "2026-12-31", eventos: [{ fecha: "2026-12-10", hasta: "2026-12-14", titulo: "Viaje" }, { fecha: "2026-12-10", hasta: "2026-12-12", titulo: "Ya terminó" }] } };
+  const textos = (await widget(v, "medium")).textos;
+  assert.ok(textos.includes("Viaje") && !textos.includes("Ya terminó"), textos.join("|"));
+  assert.ok(textos.includes("13 dic"), "el día que se muestra es hoy, no el que empezó");
+});
+
+test("en la pantalla de bloqueo lo que el servidor marca como sensible sale oculto salvo que el enlace lo pida", async () => {
+  const salud = { ...VISTAS.lista, nombre: "Medicina", area: "Salud", principal: "Presionil", lineas: ["Medicina", "Presionil"], sensible: true };
+  for (const familia of ["accessoryCircular", "accessoryRectangular", "accessoryInline"]) {
+    const oculto = (await widget(salud, familia)).textos.join(" ");
+    assert.ok(!/Presionil/.test(oculto), `${familia}: ${oculto}`);
+    const visible = (await correr(CODIGO, { familia, parametro: `${ENLACE} bloqueo`, responder: servidor(salud) })).textos.join(" ");
+    assert.ok(/Presionil/.test(visible) || familia === "accessoryCircular", `${familia}: ${visible}`);
+  }
+  assert.ok((await widget(salud, "accessoryRectangular")).textos.includes("Datos ocultos"));
+  // un servidor que no marca nada sigue como antes: lo que no es dinero sale
+  assert.ok((await widget({ ...salud, sensible: undefined }, "accessoryRectangular")).textos.includes("Presionil"));
 });
 
 test("sin acceso y con error solo dicen eso", async () => {
@@ -132,7 +162,7 @@ test("los colores del guion son los de packages/ui y el archivo no lleva ninguno
   assert.equal(c.oscuro.hoja, "#1A1D21");
   assert.equal(c.oscuro.rojo, "#F27456");
   assert.deepEqual(c.areas.finanzas, { claro: { ...pick(c.claro), acento: "#0E6E7C", suave: "#D8EBEE" }, oscuro: { ...pick(c.oscuro), acento: "#56BAC8", suave: "#15353B" } });
-  assert.deepEqual(Object.keys(c.areas).sort(), ["casa", "deseados", "estudio", "finanzas", "proyectos", "salud", "trabajo", "viajes"]);
+  assert.deepEqual(Object.keys(c.areas).sort(), ["auto", "casa", "deseados", "estudio", "finanzas", "proyectos", "salud", "trabajo", "viajes"]);
   const plantilla = readFileSync(join(import.meta.dirname, "..", "src", "scriptable", "widget.js"), "utf8");
   assert.doesNotMatch(plantilla, /#[0-9a-f]{3,8}\b/i);
   assert.doesNotMatch(plantilla, /nodo_w_[A-Za-z0-9]{40}/);

@@ -142,13 +142,13 @@ Todo está en formatos abiertos que cualquier programa lee: JSON, JSON Lines (un
 
 ## Qué hay
 
-- \`perfil.json\`, \`preferencias.json\`, \`dispositivos.json\`, \`llaves.json\`, \`conexiones.json\`: tu cuenta. Las llaves y las conexiones van solo como datos de referencia (nombre, permisos, fechas): nunca sus secretos ni sus huellas.
+- \`perfil.json\`, \`preferencias.json\`, \`dispositivos.json\`, \`llaves.json\`, \`conexiones.json\`: tu cuenta. \`dia_a_dia.json\`: tus planes de «Tu día», uno por día. Las llaves y las conexiones van solo como datos de referencia (nombre, permisos, fechas): nunca sus secretos ni sus huellas.
 - \`espacios.json\`: tus espacios y con quién los compartes (solo lo que tú ya ves de las demás personas).
 - \`espacios/<espacio>/areas/<área>/\`: cada área que puedes leer, con
   - \`area.json\`: nombre, módulo y tu nivel de acceso.
   - \`definicion.json\`: la definición del área (colecciones, campos y tableros) lista para «armar_area» en otro espacio.
   - \`colecciones/<clave>.json\` y \`.csv\`: los registros de cada colección, también los archivados. Las notas del área son la colección «notas».
-  - \`tickets/<id del movimiento>.<extensión>\`: la foto del ticket de cada movimiento de Finanzas que la tiene.
+  - \`tickets/<id del movimiento o del auto>.<extensión>\`: la foto del ticket de cada movimiento de Finanzas, y la foto propia de cada auto de Auto, que la tengan.
   - \`tableros.json\`: todos los tableros, tal como están guardados.
   - \`libro.jsonl\`: el historial de cambios del área. \`historial_importado.jsonl\`, si el área trajo uno de «yo».
 - \`indice.json\`: este mismo índice, para programas.
@@ -188,6 +188,8 @@ export async function exportarDatos(tx: Tx, salida: SalidaDeExportacion, identid
   await documento("preferencias.json", { zona_horaria: perfil.timezone, idioma: perfil.locale, orden_de_areas: orden?.area_ids ?? [], avisos: aviso ? { hora: aviso.hora, apagados: aviso.apagados, con_montos: aviso.con_montos, con_nombres: aviso.con_nombres } : null });
   const dispositivos = (await tx.query("select id, etiqueta, created_at, last_ok_at, failures from push_subscriptions order by created_at, id")).rows;
   await documento("dispositivos.json", { dispositivos: dispositivos.map((d) => ({ id: d.id, etiqueta: d.etiqueta, agregado: iso(d.created_at), ultimo_aviso: iso(d.last_ok_at), rechazos: d.failures })) });
+  const planes = (await tx.query("select to_char(day, 'YYYY-MM-DD') as day, items, note, planned_at, closed_at from day_plans where user_id = $1 order by day", [yo])).rows;
+  await documento("dia_a_dia.json", { nota: "Lo que planeaste y cerraste cada día en «Tu día». Cada cosa trae el área de la que salió, su texto, a dónde llevaba y si se hizo.", planes: planes.map((p) => ({ dia: p.day, cosas: p.items, linea: p.note, planeado: iso(p.planned_at), cerrado: iso(p.closed_at) })) });
   const llaves = (await tx.query(
     `select k.id, k.name, k.kind, k.prefix, k.created_at, k.expires_at, k.revoked_at, k.last_used_at,
             coalesce((select json_agg(json_build_object('area', g.area_id, 'nivel', g.level) order by g.area_id) from key_grants g where g.key_id = k.id), '[]') as areas,

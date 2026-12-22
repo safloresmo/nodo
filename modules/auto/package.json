@@ -1,0 +1,13 @@
+{
+  "name": "@nodo/auto",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@nodo/blocks": "*",
+    "@nodo/core": "*",
+    "@nodo/db": "*",
+    "@nodo/plugin-sdk": "*",
+    "zod": "^4.0.0"
+  }
+}

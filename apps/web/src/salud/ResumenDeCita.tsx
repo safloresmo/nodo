@@ -3,6 +3,7 @@ import { Linea } from "../bloques/Linea.tsx";
 import { useAccion } from "../lib/api.ts";
 import { numero } from "../lib/formato.ts";
 import { Mascara } from "../lib/Mascara.tsx";
+import { PALABRA } from "../lib/oculto.ts";
 import { useOculto } from "../lib/useOculto.ts";
 import { type Area, useAreas } from "../marco/areas.tsx";
 import { Atras } from "../ui/Atras.tsx";
@@ -31,6 +32,7 @@ interface Resumen {
   habitos: { clave: string; etiqueta: string; por: "dias" | "semanas"; hechos: number; posibles: number; desde: string; registros: number }[];
   medidas: { clave: string; etiqueta: string; unidad: string; promedio: number; minimo: number; maximo: number; registros: number }[];
   citas: { pasadas: Cita[]; proxima: Cita | null };
+  medicinas?: { nombre: string; horarios: string[]; desde: string; programadas: number; tomadas: number; omitidas: number }[];
 }
 
 const conAnio = (iso: string, largo = false) => new Intl.DateTimeFormat("es-MX", { day: "numeric", month: largo ? "long" : "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`)).replace(/\./g, "");
@@ -58,7 +60,9 @@ function PaginaDeResumen({ area }: { area: Area }) {
   const pedido = Number(new URLSearchParams(useSearch()).get("dias"));
   const dias = PERIODOS.find((n) => n === pedido) ?? 90;
   const [ruta, irA] = useLocation();
-  const lectura = useAccion<Resumen>("salud.resumen_para_cita", { area: area.area, dias });
+  // las medicinas son sensibles: la sección va apagada hasta que se enciende aquí, y no se recuerda para la próxima vez
+  const con = new URLSearchParams(useSearch()).get("medicinas") === "1";
+  const lectura = useAccion<Resumen>("salud.resumen_para_cita", { area: area.area, dias, ...(con ? { medicinas: true } : {}) });
   useCambiosDeSalud(lectura.recargar);
   const oculto = useOculto();
   return (
@@ -70,11 +74,14 @@ function PaginaDeResumen({ area }: { area: Area }) {
       <div className="rc-controles">
         <div className="segmentos" role="group" aria-label="Periodo">
           {PERIODOS.map((n) => (
-            <button key={n} type="button" aria-pressed={n === dias} onClick={() => irA(`${ruta}?dias=${n}`, { replace: true })}>
+            <button key={n} type="button" aria-pressed={n === dias} onClick={() => irA(`${ruta}?dias=${n}${con ? "&medicinas=1" : ""}`, { replace: true })}>
               {n} días
             </button>
           ))}
         </div>
+        <button type="button" className="boton" aria-pressed={con} onClick={() => irA(`${ruta}?dias=${dias}${con ? "" : "&medicinas=1"}`, { replace: true })}>
+          {con ? "Quitar mis medicinas" : "Incluir mis medicinas"}
+        </button>
         <button type="button" className="boton pri" onClick={() => window.print()}>
           Imprimir o guardar en PDF
         </button>
@@ -87,9 +94,9 @@ function PaginaDeResumen({ area }: { area: Area }) {
 }
 
 function Hoja({ r, oculto }: { r: Resumen; oculto: boolean }) {
-  const { peso, entrenamientos, habitos, medidas, citas } = r;
+  const { peso, entrenamientos, habitos, medidas, citas, medicinas } = r;
   const hayCitas = citas.pasadas.length > 0 || citas.proxima !== null;
-  const secciones = [peso, entrenamientos, habitos.length > 0 || null, medidas.length > 0 || null, hayCitas || null].filter(Boolean).length;
+  const secciones = [peso, entrenamientos, habitos.length > 0 || null, medidas.length > 0 || null, hayCitas || null, medicinas ? true : null].filter(Boolean).length;
   return (
     <>
       <p className="rc-periodo">
@@ -113,6 +120,27 @@ function Hoja({ r, oculto }: { r: Resumen; oculto: boolean }) {
                 <Linea d={{ estado: "ok", tipo: "linea", formato: "numero", nombre: "Peso (kg)", puntos: peso.puntos.map((p) => ({ fecha: p.fecha, valor: p.kg })) }} titulo="Peso" agrupar="dia" coleccion="" forma="linea" />
               )}
               <small className="gris">{registros(peso.registros)}</small>
+            </Seccion>
+          )}
+          {medicinas && (
+            <Seccion titulo="Medicinas">
+              {medicinas.length === 0 ? (
+                <small className="gris">No hay medicinas con tomas en este periodo.</small>
+              ) : (
+                <ul className="rc-lista">
+                  {medicinas.map((m, i) => (
+                    <li key={i}>
+                      <strong>
+                        <Mascara texto={oculto ? PALABRA : m.nombre} />
+                      </strong>
+                      <span>{m.horarios.join(" y ")}</span>
+                      <small className="gris">
+                        {m.tomadas} de {m.programadas} tomas marcadas{m.omitidas ? `; ${m.omitidas} anotadas como omitidas` : ""}
+                      </small>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </Seccion>
           )}
           {entrenamientos && (

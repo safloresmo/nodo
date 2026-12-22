@@ -1,6 +1,6 @@
 // Widget de Nodo para Scriptable. Lo baja el cargador: se actualiza solo, sin volver a pegar nada.
 // El enlace del widget va en «Parameter» del widget de Scriptable (https://…/w/nodo_w_…), nunca en este código.
-// Con la palabra «bloqueo» después del enlace, la pantalla de bloqueo también muestra cifras de dinero; sin ella las oculta.
+// Con la palabra «bloqueo» después del enlace, la pantalla de bloqueo también muestra el dinero y lo que el servidor marca como sensible (Salud); sin ella lo oculta.
 // Los colores salen de packages/ui/src/tokens.css: el servidor los pone aquí al servir el guion (nada a mano).
 const COLORES = __COLORES__;
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -94,6 +94,8 @@ function anillo(pila, pct, lado) {
 }
 
 const tieneDinero = (v) => /"(formato|tipo)":"dinero"/.test(JSON.stringify(v.datos ?? {}));
+// el servidor marca lo sensible (`sensible`); un servidor que aún no lo marca solo deja ocultar el dinero
+const reservado = (v) => tieneDinero(v) || v.sensible === true;
 // «titulo: valor» de las líneas ya formateadas por el servidor
 const par = (l) => { const i = l.indexOf(": "); return i < 0 ? [l, ""] : [l.slice(0, i), l.slice(i + 2)]; };
 
@@ -156,12 +158,13 @@ function cuerpo(pila, v, fam, ac) {
     }
     case "calendario": {
       const hoy = hoyIso();
-      const ev = (v.datos?.eventos ?? []).filter((e) => e.fecha >= hoy).slice(0, fam === "small" ? 2 : fam === "medium" ? 3 : 7);
+      // uno de varios días que ya empezó sigue en curso hasta su último día
+      const ev = (v.datos?.eventos ?? []).filter((e) => (e.hasta ?? e.fecha) >= hoy).slice(0, fam === "small" ? 2 : fam === "medium" ? 3 : 7);
       if (!ev.length) texto(pila, "Sin eventos próximos", Font.regularSystemFont(13), C.gris);
       for (const e of ev) {
         const h = pila.addStack();
         h.spacing = 8;
-        texto(h, dia(e.fecha), Font.semiboldSystemFont(fam === "small" ? 11 : 13), ac.acento).minimumScaleFactor = 1;
+        texto(h, dia(e.fecha < hoy ? hoy : e.fecha), Font.semiboldSystemFont(fam === "small" ? 11 : 13), ac.acento).minimumScaleFactor = 1;
         texto(h, e.titulo || "(sin título)", Font.regularSystemFont(fam === "small" ? 11 : 13), C.tinta);
       }
       break;
@@ -172,8 +175,8 @@ function cuerpo(pila, v, fam, ac) {
 }
 
 function bloqueo(w, v, fam, conDinero) {
-  const oculto = tieneDinero(v) && !conDinero;
-  const dato = oculto ? "Cifras ocultas" : v.principal;
+  const oculto = reservado(v) && !conDinero;
+  const dato = oculto ? (tieneDinero(v) ? "Cifras ocultas" : "Datos ocultos") : v.principal;
   if (fam === "accessoryInline") { w.addText(`${v.nombre}: ${dato}`); return; }
   w.addAccessoryWidgetBackground = true;
   if (fam === "accessoryCircular") {
@@ -213,7 +216,7 @@ function armar(v, fam, opciones) {
 
 function aviso(fam, origen, titulo, detalle) {
   const w = new ListWidget();
-  w.url = origen || "https://nodo.invalid";
+  if (origen) w.url = origen;
   w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
   if (fam === "accessoryInline") { w.addText(`${titulo}`); return w; }
   if (fam.startsWith("accessory")) w.addAccessoryWidgetBackground = true;
@@ -238,7 +241,11 @@ async function leer(origen, token) {
     r.timeoutInterval = 15;
     const crudo = await r.loadString();
     const estado = r.response?.statusCode;
-    if (estado === 404) return { fallo: "revocado" };
+    if (estado === 404) {
+      // revocado: lo guardado ya no se enseña, ni sin red más adelante
+      if (archivos.fileExists(copia)) archivos.remove(copia);
+      return { fallo: "revocado" };
+    }
     if (estado === 200) {
       const v = JSON.parse(crudo);
       if (v?.v === 1) {

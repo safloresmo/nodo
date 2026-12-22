@@ -1,6 +1,6 @@
 import type { BlockData, DashboardDef } from "@nodo/blocks";
 import { Atras } from "../ui/Atras.tsx";
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, type ReactNode, Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation } from "wouter";
 import { Bloque } from "../bloques/Bloque.tsx";
 import type { BloqueDef } from "../bloques/tipos.ts";
@@ -31,6 +31,10 @@ import { EmpezarConLista } from "./EmpezarConLista.tsx";
 import { SinInversiones } from "../finanzas/SinInversiones.tsx";
 import { type Seccion, esTableroUnido, seccionesDeInversiones } from "../finanzas/secciones.tsx";
 import { useNivel } from "./nivel.ts";
+
+// Auto se baja solo al abrir un área de Auto: el resto de las áreas no lo carga
+const PanelAuto = lazy(() => import("../auto/Portada.tsx").then((m) => ({ default: m.PanelAuto })));
+const BotonesDeAuto = lazy(() => import("../auto/Portada.tsx").then((m) => ({ default: m.BotonesDeAuto })));
 import "./tablero.css";
 
 void Ficha.precargar().catch(() => {});
@@ -69,10 +73,21 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
   const sinHoras = useAccion<{ tableros_sin_horas?: string[] }>(area?.modulo === "trabajo" ? "trabajo.resumen_trabajo" : null, { area: areaId, campos: ["empleos"] });
   const lista = tableros.datos?.tableros.filter((t) => t.tablero === tableroId || !sinHoras.datos?.tableros_sin_horas?.includes(t.tablero));
   const actual = tableroId ?? lista?.[0]?.tablero;
-  const accionDeVista = actual && area ? (["finanzas", "casa", "trabajo", "proyectos", "deseados", "impuestos"].includes(area.modulo) ? `${area.modulo}.ver_tablero_${area.modulo}` : esSalud(area) ? "salud.ver_tablero_salud" : "nucleo.ver_tablero") : null;
+  const accionDeVista = actual && area ? (["finanzas", "casa", "trabajo", "proyectos", "deseados", "impuestos", "auto"].includes(area.modulo) ? `${area.modulo}.ver_tablero_${area.modulo}` : esSalud(area) ? "salud.ver_tablero_salud" : "nucleo.ver_tablero") : null;
   const vista = useAccion<Vista>(accionDeVista, { tablero: actual });
   const panelFinanzas = area?.modulo === "finanzas" && actual === lista?.[0]?.tablero && <PanelFinanzas area={area} />;
   const conPatrimonio = vista.datos?.definicion.bloques.some((b) => b.id === PATRIMONIO[0]);
+  // en el teléfono los botones de Auto van en su propia fila bajo el título, a todo el ancho
+  const ancha = useSyncExternalStore(
+    (avisar) => {
+      const m = window.matchMedia("(min-width: 701px)");
+      m.addEventListener("change", avisar);
+      return () => m.removeEventListener("change", avisar);
+    },
+    () => window.matchMedia("(min-width: 701px)").matches,
+    () => true,
+  );
+  const conBotonesDeAuto = area?.modulo === "auto" && actual === lista?.[0]?.tablero;
   const nombreActual = lista?.find((t) => t.tablero === actual)?.nombre ?? "";
   const nivel = useNivel(areaId);
   const puedeDefinir = nivel.define && !sinPermiso;
@@ -102,6 +117,11 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
               <Link href={`/a/${areaId}/vence`} className="boton enlace-boton">
                 Lo que vence
               </Link>
+            )}
+            {conBotonesDeAuto && ancha && (
+              <Suspense fallback={null}>
+                <BotonesDeAuto areaId={areaId} />
+              </Suspense>
             )}
             <BotonCompartir areaId={areaId} />
             <MenuArea
@@ -208,14 +228,26 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
           {area?.modulo === "trabajo" && nombreActual === "Nómina" && <PanelNomina areaId={areaId} alCambiar={vista.recargar} />}
           {area?.modulo === "proyectos" && actual === lista?.[0]?.tablero && <PanelProyectos areaId={areaId} alCambiar={vista.recargar} alSaber={setProySinTrabajo} />}
           {area?.modulo === "deseados" && actual === lista?.[0]?.tablero && <PanelDeseados areaId={areaId} alCambiar={vista.recargar} />}
+          {conBotonesDeAuto && !ancha && (
+            <div className="auto-botones-fila">
+              <Suspense fallback={null}>
+                <BotonesDeAuto areaId={areaId} />
+              </Suspense>
+            </div>
+          )}
+          {conBotonesDeAuto && (
+            <Suspense fallback={<Cargando que="tus autos" />}>
+              <PanelAuto areaId={areaId} />
+            </Suspense>
+          )}
           {!conPatrimonio && panelFinanzas}
           {area?.modulo === "impuestos" && actual === lista?.[0]?.tablero && <PanelImpuestos areaId={areaId} alCambiar={vista.recargar} />}
           <ProveedorDeFormas tablero={vista.datos.tablero} version={vista.datos.version} puedeDefinir={puedeDefinir} recargar={vista.recargar}>
             {area?.modulo === "finanzas" && sinInversiones(vista.datos) ? (
               <SinInversiones areaId={areaId} />
-            ) : area?.modulo === "proyectos" && actual === lista?.[0]?.tablero && proySinTrabajo ? null : (
+            ) : (area?.modulo === "proyectos" && actual === lista?.[0]?.tablero && proySinTrabajo) || (area?.modulo === "auto" && actual === lista?.[0]?.tablero && sinAutoRestante(vista.datos)) ? null : (
               <ProveedorDeCalendarios accion={accionDeVista} tablero={vista.datos.tablero}>
-                <Rejilla key={vista.datos.tablero} vista={vista.datos} alAnadir={!puedeDefinir ? undefined : () => setEditando("anadir")} secciones={area?.modulo === "finanzas" && esTableroUnido(vista.datos.definicion) ? seccionesDeInversiones(areaId) : undefined} trasPatrimonio={conPatrimonio ? panelFinanzas : undefined} />
+                <Rejilla key={vista.datos.tablero} vista={area?.modulo === "auto" && actual === lista?.[0]?.tablero ? sinLoDelPanel(vista.datos) : vista.datos} alAnadir={!puedeDefinir ? undefined : () => setEditando("anadir")} secciones={area?.modulo === "finanzas" && esTableroUnido(vista.datos.definicion) ? seccionesDeInversiones(areaId) : undefined} trasPatrimonio={conPatrimonio ? panelFinanzas : undefined} />
               </ProveedorDeCalendarios>
             )}
           </ProveedorDeFormas>
@@ -246,6 +278,11 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
     </div>
   );
 }
+
+/** Lo que ya dice la portada de Auto: sus bloques no se repiten debajo. Lo demás del primer tablero sigue como lo dejó la persona. */
+const DEL_PANEL_DE_AUTO = ["este-mes", "por-km", "km", "conceptos", "sigue", "cargas"];
+const sinLoDelPanel = (v: Vista): Vista => ({ ...v, definicion: { ...v.definicion, bloques: v.definicion.bloques.filter((b) => !DEL_PANEL_DE_AUTO.includes(b.id)) } });
+const sinAutoRestante = (v: Vista) => sinLoDelPanel(v).definicion.bloques.length === 0;
 
 /** El tablero «Inversiones» de antes de juntarlo con rendimientos y retiro (uno editado que se quedó así), sin una sola posición. */
 const sinInversiones = (v: Vista) => {

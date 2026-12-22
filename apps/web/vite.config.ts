@@ -16,7 +16,8 @@ function trabajadorDeServicio(): Plugin {
       salida = resolve(c.root, c.build.outDir);
     },
     closeBundle() {
-      const archivos = recorrer(salida).filter((f) => f !== "/sw.js" && f !== "/index.html" && f !== "/novedades.json").sort();
+      const archivos = recorrer(salida).filter((f) => f !== "/sw.js" && f !== "/index.html" && f !== "/novedades.json" && !f.startsWith("/ayuda/")).sort();
+      // los videos de ayuda pesan y casi nadie los abre: se piden al tocarlos, no se guardan con la aplicación
       // fuera del cascarón: la versión anterior lo pide a la red para contar lo que trae la nueva
       writeFileSync(join(salida, "novedades.json"), JSON.stringify(NOVEDADES));
       const hash = createHash("sha256");

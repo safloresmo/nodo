@@ -36,11 +36,11 @@ export const avisosTrabajo: AvisosDeModulo = {
     for (const t of datos.turnos) {
       if (t.d.estado !== "Programado" || t.d.fecha < hoy || t.d.fecha > manana || !t.d.salida) continue;
       const nombre = datos.empleos.find((e) => e.id === t.d.empleo)?.d.nombre ?? "Trabajo";
-      pendientes.push({ clave: `trabajo:turno:${t.id}`, tipo: "trabajo_turno", fecha: t.d.fecha, texto: sitio(nombre, hhmm(t.d.entrada, datos.zona), hhmm(t.d.salida, datos.zona)) });
+      pendientes.push({ clave: `trabajo:turno:${t.id}`, tipo: "trabajo_turno", fecha: t.d.fecha, texto: sitio(nombre, hhmm(t.d.entrada, datos.zona), hhmm(t.d.salida, datos.zona)), hora: hhmm(t.d.entrada, datos.zona) });
     }
     // un turno que sale de un horario (aún sin programar)
     if (r.proximo && r.proximo.turno === null && r.proximo.fecha <= manana) {
-      pendientes.push({ clave: `trabajo:turno:${r.proximo.empleo}:${r.proximo.fecha}`, tipo: "trabajo_turno", fecha: r.proximo.fecha, texto: sitio(r.proximo.empleo_nombre, r.proximo.hora_entrada, r.proximo.hora_salida) });
+      pendientes.push({ clave: `trabajo:turno:${r.proximo.empleo}:${r.proximo.fecha}`, tipo: "trabajo_turno", fecha: r.proximo.fecha, texto: sitio(r.proximo.empleo_nombre, r.proximo.hora_entrada, r.proximo.hora_salida), hora: r.proximo.hora_entrada });
     }
 
     for (const e of r.empleos) {

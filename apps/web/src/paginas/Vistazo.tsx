@@ -1,5 +1,5 @@
 import type { BlockData, DashboardDef } from "@nodo/blocks";
-import { type ReactNode, useLayoutEffect, useRef } from "react";
+import { type ReactNode, Suspense, lazy, useLayoutEffect, useRef } from "react";
 import { Link } from "wouter";
 import { Bloque } from "../bloques/Bloque.tsx";
 import { Mini } from "../bloques/Mini.tsx";
@@ -18,6 +18,7 @@ import { Registros } from "../registros/Registros.tsx";
 import { cambioDePeso, esSalud, hace, pesoTexto } from "../salud/datos.ts";
 import { FotoDeRegistro } from "../ui/FotoDeRegistro.tsx";
 import "../recetario/recetario.css";
+import type { FilaDeAuto, PorHacer } from "../auto/datos.ts";
 
 // Cómo va un área de un vistazo: una cosa principal, a lo más dos más y, si ayuda, algo pequeño que ver.
 // Cada módulo pide a su acción de resumen solo los campos que usa; lo que se calcula (y todo el dinero) viene ya hecho del servidor.
@@ -35,6 +36,7 @@ const PRIMER_PASO: Record<string, string> = {
   trabajo: "Agrega un empleo y define tu horario.",
   proyectos: "Crea un proyecto y anota el siguiente paso.",
   deseados: "Agrega algo que quieras y cuándo te gustaría tenerlo.",
+  auto: "Agrega tu auto y anota la primera carga.",
 };
 const PASO_GENERICO = "Agrega el primer dato que quieras consultar aquí.";
 
@@ -473,6 +475,46 @@ function DeCasa({ area }: { area: Area }) {
   );
 }
 
+// Auto ----------------------------------------------------------------------------------------------------------------------
+
+// el dibujo del auto se baja aparte: el Inicio solo lleva su texto
+const MiniAuto = lazy(() => import("../auto/MiniAuto.tsx"));
+interface ResAuto {
+  moneda_principal: string;
+  autos: FilaDeAuto[];
+  lo_que_sigue: PorHacer[];
+  mes_total: { moneda: string; costo: string }[];
+}
+
+function DeAuto({ area }: { area: Area }) {
+  const lectura = useAccion<ResAuto>("auto.resumen_auto", { area: area.area, campos: ["autos", "lo_que_sigue", "mes_total"] });
+  return (
+    <Lee lectura={lectura} area={area}>
+      {(r) => {
+        const a = r.autos[0];
+        if (!a) return <PrimerPaso area={area} texto={PRIMER_PASO.auto!} boton="Añadir auto" />;
+        const total = r.mes_total.find((t) => t.moneda === r.moneda_principal);
+        const sigue = r.lo_que_sigue[0];
+        const cuando = sigue ? (sigue.dias !== null && (sigue.tipo === "tramite" || sigue.por === "fecha" || !sigue.estimada) ? dentroDe(sigue.dias) : sigue.faltan_km !== null ? (sigue.faltan_km <= 0 ? "ya toca" : `faltan ${sigue.faltan_km.toLocaleString("es-MX")} km`) : "sin fecha") : "";
+        return (
+          <>
+            <div className="auto-vz">
+              <Suspense fallback={<div className="auto-mini-hueco" />}>
+                <MiniAuto auto={a} />
+              </Suspense>
+              <div>
+                <p className="vz-principal">{r.autos.length > 1 ? `${a.nombre} y ${r.autos.length - 1} más` : a.nombre}</p>
+                <p className="gris">{a.motor}</p>
+              </div>
+            </div>
+            <Filas filas={[total ? ["Este mes", dinero(total.costo, total.moneda)] : null, sigue ? ["Sigue", `${sigue.texto}${r.autos.length > 1 ? `, ${sigue.auto_nombre}` : ""}: ${cuando}`] : null]} />
+          </>
+        );
+      }}
+    </Lee>
+  );
+}
+
 // Cualquier otra área, y las de un módulo que todavía no lo son --------------------------------------------------------
 
 interface Vista {
@@ -501,7 +543,7 @@ function conAlgo(d: BlockData | undefined): boolean {
 function useDelTablero(area: Area) {
   const tableros = useAccion<{ tableros: { tablero: string }[] }>("nucleo.listar_tableros", { area: area.area });
   const primero = tableros.datos?.tableros[0]?.tablero;
-  const vista = useAccion<Vista>(primero ? (["finanzas", "trabajo", "proyectos", "deseados", "impuestos"].includes(area.modulo) ? `${area.modulo}.ver_tablero_${area.modulo}` : esSalud(area) ? "salud.ver_tablero_salud" : "nucleo.ver_tablero") : null, { tablero: primero });
+  const vista = useAccion<Vista>(primero ? (["finanzas", "trabajo", "proyectos", "deseados", "impuestos", "auto"].includes(area.modulo) ? `${area.modulo}.ver_tablero_${area.modulo}` : esSalud(area) ? "salud.ver_tablero_salud" : "nucleo.ver_tablero") : null, { tablero: primero });
   let escogidos: Bloques = [];
   if (vista.datos) {
     const { bloques } = vista.datos.definicion;
@@ -585,6 +627,7 @@ const PIEZAS: Record<string, (p: { area: Area }) => ReactNode> = {
   deseados: DeDeseados,
   impuestos: DeImpuestos,
   casa: DeCasa,
+  auto: DeAuto,
 };
 
 /** La tarjeta de un área en el Inicio: el título la lleva al área y cada módulo pone lo suyo debajo. */

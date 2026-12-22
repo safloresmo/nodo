@@ -1,4 +1,5 @@
 import { DomainError } from "@nodo/core";
+import type { Tx } from "@nodo/db";
 import { type ActionDef, avisosRegistrados, defineAction, servicioDePush, tiposDeAviso, ventanasDeSemana } from "@nodo/plugin-sdk";
 import { z } from "zod";
 import { id } from "./comun.ts";
@@ -23,6 +24,7 @@ const PRIORIDAD = { ahora: 0, hoy: 1, pronto: 2, info: 3 } as const;
 const POR_AREA = 5;
 const TOPE = 20;
 const renglon = z.object({
+  clave: z.string().describe("Estable entre llamadas: identifica lo mismo en otro momento."),
   area: id,
   nombre: z.string(),
   modulo: z.string(),
@@ -30,6 +32,7 @@ const renglon = z.object({
   texto: z.string(),
   detalle: z.string().optional(),
   monto: z.string().optional(),
+  hora: z.string().optional().describe("HH:MM en que empieza, si tiene hora (un turno, una cita)."),
   fecha: z.string().describe("El día de lo que toca (AAAA-MM-DD); anterior a hoy es un atraso."),
   urgencia: z.enum(["ahora", "hoy", "pronto", "info"]),
   ir: z.string().describe("Dónde se atiende, dentro de la web."),
@@ -46,6 +49,36 @@ const renglonDeSemana = z.object({
 });
 const POR_AREA_SEMANA = 4;
 
+type Renglon = z.infer<typeof renglon>;
+/** Lo de hoy de todas las áreas. `escribe` (solo para quien lo usa por dentro) dice si la persona puede cambiar datos de esa área. */
+export async function leerHoy({ tx, userId, ahora }: { tx: Tx; userId: string; ahora?: Date | undefined }): Promise<{ fecha: string; zona: string; omitidos: number; renglones: (Renglon & { escribe: boolean })[] }> {
+  const zona = (await tx.query("select timezone from profiles where user_id = app.user_id()")).rows[0]?.timezone ?? "UTC";
+  const reloj = ahora ?? new Date();
+  const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: zona }).format(reloj);
+  const porModulo = new Map(avisosRegistrados());
+  const renglones: (Renglon & { escribe: boolean })[] = [];
+  let omitidos = 0;
+  for (const a of await enOrden(tx)) {
+    const modulo = porModulo.get(a.modulo);
+    if (!modulo) continue;
+    // un área que falla no calla a las demás
+    await tx.query("savepoint hoy_area");
+    try {
+      const items = (await modulo.hoy({ tx, userId, area: a.area, hoy, ahora: reloj, completo: true, escribe: a.nivel !== "leer" })).map((p) => ({ ...p, urgencia: p.urgencia ?? (p.fecha < hoy ? "ahora" : p.fecha === hoy ? "hoy" : "pronto") }));
+      items.sort((x, y) => PRIORIDAD[x.urgencia] - PRIORIDAD[y.urgencia] || x.fecha.localeCompare(y.fecha));
+      omitidos += Math.max(0, items.length - POR_AREA);
+      for (const p of items.slice(0, POR_AREA)) renglones.push({ clave: p.clave, area: a.area, nombre: a.nombre, modulo: a.modulo, tipo: p.tipo, texto: p.texto, ...(p.detalle ? { detalle: p.detalle } : {}), ...(p.monto ? { monto: p.monto } : {}), ...(p.hora ? { hora: p.hora } : {}), fecha: p.fecha, urgencia: p.urgencia, ir: p.ir ?? `/a/${a.area}`, ...(p.accion ? { accion: p.accion } : {}), escribe: a.nivel !== "leer" });
+      await tx.query("release savepoint hoy_area");
+    } catch {
+      await tx.query("rollback to savepoint hoy_area");
+    }
+  }
+  // el tope total quita primero lo menos urgente, sin mover el orden de las áreas de la persona
+  const quedan = new Set(renglones.map((_, i) => i).sort((i, j) => PRIORIDAD[renglones[i]!.urgencia] - PRIORIDAD[renglones[j]!.urgencia] || i - j).slice(0, TOPE));
+  omitidos += renglones.length - quedan.size;
+  return { fecha: hoy, zona, omitidos, renglones: renglones.filter((_, i) => quedan.has(i)) };
+}
+
 export const avisos: ActionDef[] = [
   defineAction({
     id: "nucleo.hoy",
@@ -54,32 +87,9 @@ export const avisos: ActionDef[] = [
     entrada: z.strictObject({}),
     salida: z.object({ fecha: z.string(), omitidos: z.number().int(), renglones: z.array(renglon) }),
     ejemplo: () => ({}),
-    async ejecutar({ tx, userId, ahora }, _e) {
-      const zona = (await tx.query("select timezone from profiles where user_id = app.user_id()")).rows[0]?.timezone ?? "UTC";
-      const reloj = ahora ?? new Date();
-      const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: zona }).format(reloj);
-      const porModulo = new Map(avisosRegistrados());
-      const renglones: z.infer<typeof renglon>[] = [];
-      let omitidos = 0;
-      for (const a of await enOrden(tx)) {
-        const modulo = porModulo.get(a.modulo);
-        if (!modulo) continue;
-        // un área que falla no calla a las demás
-        await tx.query("savepoint hoy_area");
-        try {
-          const items = (await modulo.hoy({ tx, userId, area: a.area, hoy, ahora: reloj, completo: true, escribe: a.nivel !== "leer" })).map((p) => ({ ...p, urgencia: p.urgencia ?? (p.fecha < hoy ? "ahora" : p.fecha === hoy ? "hoy" : "pronto") }));
-          items.sort((x, y) => PRIORIDAD[x.urgencia] - PRIORIDAD[y.urgencia] || x.fecha.localeCompare(y.fecha));
-          omitidos += Math.max(0, items.length - POR_AREA);
-          for (const p of items.slice(0, POR_AREA)) renglones.push({ area: a.area, nombre: a.nombre, modulo: a.modulo, tipo: p.tipo, texto: p.texto, ...(p.detalle ? { detalle: p.detalle } : {}), ...(p.monto ? { monto: p.monto } : {}), fecha: p.fecha, urgencia: p.urgencia, ir: p.ir ?? `/a/${a.area}`, ...(p.accion ? { accion: p.accion } : {}) });
-          await tx.query("release savepoint hoy_area");
-        } catch {
-          await tx.query("rollback to savepoint hoy_area");
-        }
-      }
-      // el tope total quita primero lo menos urgente, sin mover el orden de las áreas de la persona
-      const quedan = new Set(renglones.map((_, i) => i).sort((i, j) => PRIORIDAD[renglones[i]!.urgencia] - PRIORIDAD[renglones[j]!.urgencia] || i - j).slice(0, TOPE));
-      omitidos += renglones.length - quedan.size;
-      return { fecha: hoy, omitidos, renglones: renglones.filter((_, i) => quedan.has(i)) };
+    async ejecutar(ctx, _e) {
+      const { fecha, omitidos, renglones } = await leerHoy(ctx);
+      return { fecha, omitidos, renglones: renglones.map(({ escribe: _, ...r }) => r) };
     },
   }),
   defineAction({

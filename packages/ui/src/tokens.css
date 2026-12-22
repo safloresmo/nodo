@@ -70,6 +70,7 @@
 [data-area="estudio"] { --acento: #5A47A6; --suave: #E6E1F4; }
 [data-area="viajes"] { --acento: #9A490C; --suave: #F4E3D3; }
 [data-area="deseados"] { --acento: #5F6B14; --suave: #E7EBCB; }
+[data-area="auto"] { --acento: #475479; --suave: #E1E5F0; }
 
 [data-tema="oscuro"] [data-area="finanzas"] { --acento: #56BAC8; --suave: #15353B; }
 [data-tema="oscuro"] [data-area="salud"] { --acento: #E589B4; --suave: #3B1A2A; }
@@ -79,3 +80,4 @@
 [data-tema="oscuro"] [data-area="estudio"] { --acento: #B3A4F0; --suave: #28224A; }
 [data-tema="oscuro"] [data-area="viajes"] { --acento: #EBA165; --suave: #3D2210; }
 [data-tema="oscuro"] [data-area="deseados"] { --acento: #BDCB5A; --suave: #2B3010; }
+[data-tema="oscuro"] [data-area="auto"] { --acento: #A9B7E0; --suave: #252C42; }

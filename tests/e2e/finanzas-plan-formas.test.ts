@@ -63,6 +63,11 @@ const sinDesborde = async (page: Page, donde: string) => {
 };
 const chicos = (page: Page, selector: string) =>
   page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].filter((e) => e.getClientRects().length > 0 && e.getBoundingClientRect().height < 44).map((e) => (e.textContent ?? "").trim().slice(0, 30)), selector);
+/** En escritorio, lo que se dibuja ocupa el ancho de la tarjeta: nada se queda en una esquina. */
+const llena = async (plan: ReturnType<Page["locator"]>, selector: string) => {
+  const [tarjeta, dentro] = [await plan.boundingBox(), await plan.locator(selector).boundingBox()];
+  assert.ok(dentro!.width > tarjeta!.width * 0.9, `${selector} mide ${dentro!.width} de ${tarjeta!.width}`);
+};
 const texto = async (l: ReturnType<Page["locator"]>) => (await l.innerText()).replace(/\s+/g, " ");
 
 for (const esquema of ["light", "dark"] as const) {
@@ -91,6 +96,7 @@ for (const esquema of ["light", "dark"] as const) {
       assert.match(barras, new RegExp(`Necesidades · 50 % Te quedan \\$1,200 \\$3,800 de \\$5,000 Gustos`));
       assert.doesNotMatch(barras, /Tu tope:/);
       await sinDesborde(page, "barras");
+      await llena(plan, ".fin-plan-partes");
       await foto("plan3-barras");
 
       // anillos: uno por parte y, al centro, lo que te queda por gastar
@@ -102,6 +108,7 @@ for (const esquema of ["light", "dark"] as const) {
       assert.match(await texto(plan), /Gustos · 30 % Te quedan \$400 \$2,600 de \$3,000/);
       await sinDesborde(page, "anillos");
       if (nombre === "390") assert.deepEqual(await chicos(page, ".fin-plan .boton, .fin-plan .segmentos button"), []);
+      await llena(plan, ".fin-anillos");
       await foto("plan3-anillos");
       // se recuerda por dispositivo
       await page.reload();
@@ -117,6 +124,7 @@ for (const esquema of ["light", "dark"] as const) {
       assert.equal(await plan.locator(".fin-apilada").count(), 2);
       await plan.getByText(/Llevas más de lo que ingresó este mes/).waitFor();
       await sinDesborde(page, "plan y real");
+      await llena(plan, ".fin-plan-y-real");
       await foto("plan3-plan-y-real");
 
       // con los importes ocultos no queda ninguna cifra, en ninguna forma

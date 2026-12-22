@@ -165,9 +165,11 @@ export function PlanYReal({ partes, porcentajes, base, porClasificar }: { partes
   const conRitmo = partes.filter((p) => p.ritmo);
   return (
     <div className="fin-plan-y-real">
-      <BarraApilada etiqueta="Plan" segmentos={delPlan} />
-      <BarraApilada etiqueta="Real" segmentos={segmentos.map((s) => ({ ...s, clase: claseDe(s) }))} />
-      {excede && <p className="gris fin-plan-det">Llevas más de lo que ingresó este mes: los porcentajes se miden contra lo que llevas.</p>}
+      <div className="fin-plan-barras">
+        <BarraApilada etiqueta="Plan" segmentos={delPlan} />
+        <BarraApilada etiqueta="Real" segmentos={segmentos.map((s) => ({ ...s, clase: claseDe(s) }))} />
+        {excede && <p className="gris fin-plan-det">Llevas más de lo que ingresó este mes: los porcentajes se miden contra lo que llevas.</p>}
+      </div>
       <table className="fin-tabla-real">
         <caption className="oculto-a-la-vista">Plan y real, como porcentaje de tu ingreso del mes</caption>
         <thead>

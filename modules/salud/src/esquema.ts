@@ -1,4 +1,4 @@
-import type { FieldDef } from "@nodo/core";
+import { COLORES_DE_MEDICINA, FORMAS_DE_MEDICINA, type FieldDef } from "@nodo/core";
 import type { ModuleCollection } from "@nodo/plugin-sdk";
 
 // Las colecciones de Salud. Son del módulo: sus campos propios no cambian (la base lo impide) y se les pueden añadir
@@ -165,6 +165,43 @@ export const colecciones: Record<string, ModuleCollection> = {
       decision: texto("Qué se decidió", { opciones: ["aceptada", "igual", "otra"] }),
       semana: fecha("Semana de la decisión (el lunes)"),
       antes: numero("Meta anterior", 500, 10000),
+    },
+  },
+  // «Medicinas»: lo que la persona anota de lo que toma. Las reglas que no pueden fallar las repite la base (migración 0060).
+  medicinas: {
+    nombre: "Medicinas",
+    campos: {
+      nombre: texto("Nombre", { requerido: true }),
+      forma: texto("Forma", { opciones: [...FORMAS_DE_MEDICINA] }),
+      color: texto("Color", { opciones: [...COLORES_DE_MEDICINA] }),
+      trae: numero("Piezas que trae la caja", 0.5, 1000),
+      quedan: numero("Piezas que quedan", 0, 1000),
+      por_toma: numero("Piezas por toma", 0.5, 20),
+      // «HH:MM|momento», de 1 a 6; las tomas de un día salen de aquí
+      horarios: { tipo: "lista", etiqueta: "Horarios (HH:MM|momento)" },
+      // sin él, todos los días; con él, solo esos días de la semana
+      dias: { tipo: "lista", etiqueta: "Días de la semana" },
+      desde: fecha("Desde"),
+      hasta: fecha("Hasta"),
+      avisar_dias: entero("Avisar para surtir cuando queden (días)", 0, 60),
+      nota: texto("Nota"),
+      activa: casilla("Activa"),
+      // el renglón de la agenda que pasó a Medicinas: mientras exista, la agenda ya no avisa de él
+      de_agenda: texto("Renglón de la agenda de donde vino"),
+    },
+  },
+  tomas: {
+    nombre: "Tomas",
+    soloModulo: true,
+    campos: {
+      medicina: relacion("Medicina", "medicinas"),
+      fecha: fecha("Fecha", { requerido: true }),
+      hora: texto("Hora programada (HH:MM)", { requerido: true }),
+      tomada_en: texto("Instante en que se tomó (UTC)"),
+      cantidad: numero("Cantidad", 0, 20),
+      // lo que de verdad bajó de «quedan»: menos que la cantidad si ya quedaba poco
+      descontada: numero("Descontada de lo que quedaba", 0, 20),
+      omitida: casilla("La omití"),
     },
   },
 };

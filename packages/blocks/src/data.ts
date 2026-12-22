@@ -60,6 +60,8 @@ export interface Column {
   campo: string;
   etiqueta: string;
   tipo: FieldType;
+  /** Solo en dinero con moneda fija. */
+  moneda?: string;
 }
 
 interface Reparto {
@@ -147,8 +149,8 @@ function matches(r: SourceRecord, esquema: Schema, filtros: Opts[], hoy: string)
 const label = (esquema: Schema, key: string) => esquema.campos[key]?.etiqueta ?? key;
 // un campo «relacion» llega ya como el texto del registro apuntado
 const column = (esquema: Schema, key: string): Column => {
-  const tipo = esquema.campos[key]!.tipo;
-  return { campo: key, etiqueta: label(esquema, key), tipo: tipo === "relacion" ? "texto" : tipo };
+  const { tipo, moneda } = esquema.campos[key]!;
+  return { campo: key, etiqueta: label(esquema, key), tipo: tipo === "relacion" ? "texto" : tipo, ...(tipo === "dinero" && moneda ? { moneda } : {}) };
 };
 const shown = (f: Source, key: string, valor: unknown): unknown => (f.esquema.campos[key]?.tipo === "relacion" ? (typeof valor === "string" ? (f.etiquetas?.[valor] ?? null) : null) : (valor ?? null));
 const newestFirst = (a: SourceRecord, b: SourceRecord) => (a.creado < b.creado ? 1 : a.creado > b.creado ? -1 : 0);

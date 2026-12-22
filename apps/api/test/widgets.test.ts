@@ -98,13 +98,25 @@ test("el enlace da el .json y el .txt de su bloque, y solo de ese", async () => 
   const t = await pedir(w.direcciones.txt);
   assert.match(t.headers.get("content-type")!, /^text\/plain/);
   assert.deepEqual(t.texto.trim().split("\n").slice(0, 1), ["super"]);
-  assert.match(t.texto, /pan · no/);
+  assert.match(t.texto, /^pan$/m);
   // ETag: sin cambios, 304
   const otra = await pedir(w.direcciones.json, { headers: { "if-none-match": j.headers.get("etag")! } });
   assert.equal(otra.status, 304);
 
   const cifra = await pedir((await crear("cuantos")).direcciones.json);
   assert.deepEqual([cifra.json.tipo, cifra.json.datos.valor, cifra.json.texto, cifra.json.lineas], ["cifra", 2, "cuantos: 2", ["cuantos", "2"]]);
+});
+
+test("un título de bloque de más de 60 letras no rompe: el nombre se recorta sin partir palabras", async () => {
+  const titulo = "Lo que compramos cada semana para la casa y también lo que se acaba";
+  const col = (await ana("nucleo.listar_colecciones", { area: ids.casa })).colecciones[0].coleccion;
+  const hecho = await ana("nucleo.crear_tablero", { area: ids.casa, nombre: "Largo", definicion: { bloques: [{ id: "largo", tipo: "cifra", opciones: { titulo, coleccion: col, operacion: "cuenta" } }] }, motivo: "m" });
+  const t = hecho.tablero as string;
+  assert.ok(t, JSON.stringify(hecho));
+  const w = await ana("nucleo.crear_widget", { tablero: t, bloque: "largo" });
+  assert.equal(w.nombre, "Lo que compramos cada semana para la casa y también lo que…");
+  assert.ok(w.nombre.length <= 60);
+  assert.equal((await ana("nucleo.crear_widget", { tablero: t, bloque: "largo", nombre: "x".repeat(61) })).error, "invalido");
 });
 
 test("el token del widget no sirve en la API ni en /mcp, ni a la inversa", async () => {

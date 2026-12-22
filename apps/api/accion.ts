@@ -1,4 +1,5 @@
 import { createPool } from "@nodo/db";
+import { acciones as accionesAuto } from "@nodo/auto";
 import { acciones as accionesCasa } from "@nodo/casa";
 import { acciones as accionesDeseados } from "@nodo/deseados";
 import { accionesRecetario } from "@nodo/recetario";
@@ -28,7 +29,7 @@ if (!usuario || !id || !process.env.DATABASE_URL_APP) {
 
 const pool = createPool(process.env.DATABASE_URL_APP, 2, 0);
 try {
-  const registro = createRegistry([...acciones, ...accionesFinanzas, ...accionesSalud, ...accionesCasa, ...accionesTrabajo, ...accionesProyectos, ...accionesDeseados, ...accionesRecetario(accionesCasa), ...accionesImpuestos]);
+  const registro = createRegistry([...acciones, ...accionesFinanzas, ...accionesSalud, ...accionesCasa, ...accionesTrabajo, ...accionesProyectos, ...accionesDeseados, ...accionesRecetario(accionesCasa), ...accionesImpuestos, ...accionesAuto]);
   console.log(JSON.stringify(await runAction(pool, registro, { userId: usuario }, id, JSON.parse(entrada)), null, 2));
 } catch (e) {
   const err = e as { code?: string; message?: string; detail?: unknown };

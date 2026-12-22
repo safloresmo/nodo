@@ -1,15 +1,17 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Link } from "wouter";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
 import { Cancelada, useDinero } from "../finanzas/dinero.tsx";
 import { acentoDe, useAreas } from "../marco/areas.tsx";
 import { sinRepetidos } from "./hoy-repetidos.ts";
-import { taparImportes } from "../lib/oculto.ts";
+import { taparAviso, taparImportes } from "../lib/oculto.ts";
 import { Mascara } from "../lib/Mascara.tsx";
 import { useAviso } from "../ui/Aviso.tsx";
+import { ocultoEnInicio, oirOcultoEnInicio, ponerOcultoEnInicio, renglonDelDia } from "./tu-dia-estado.ts";
 
 type Urgencia = "ahora" | "hoy" | "pronto" | "info";
 interface Renglon {
+  clave: string;
   area: string;
   nombre: string;
   modulo: string;
@@ -37,11 +39,37 @@ export function fechaLarga(iso: string): string {
 }
 
 /** Cuánto falta (o cuánto se pasó) de algo que no es de hoy; de hoy no se dice nada. */
-function cuando(fecha: string, hoy: string, urgencia: Urgencia): string | null {
+export function cuando(fecha: string, hoy: string, urgencia: Urgencia): string | null {
   const dias = Math.round((Date.parse(`${fecha}T00:00:00Z`) - Date.parse(`${hoy}T00:00:00Z`)) / 86_400_000);
   if (urgencia === "ahora" && dias < 0) return dias === -1 ? "Atrasado desde ayer" : `Atrasado ${-dias} días`;
   if (urgencia === "pronto" && dias > 0) return dias === 1 ? "Mañana" : `En ${dias} días`;
   return null;
+}
+
+interface EstadoDelDia {
+  hora: string;
+  plan: { planeado: boolean; cerrado: boolean; cosas: { id: string; clave?: string; hecho_at?: string; destino?: string; tocada: boolean }[] } | null;
+}
+
+/** Un renglón discreto bajo «Hoy»: planear por la mañana, el avance del plan y cerrar desde las 18:00. No manda avisos y se oculta. */
+function EntradaDelDia({ claves }: { claves: Set<string> }) {
+  const estado = useAccion<EstadoDelDia>("nucleo.estado_del_dia", {});
+  const oculto = useSyncExternalStore(oirOcultoEnInicio, ocultoEnInicio, () => false);
+  if (oculto || !estado.datos) return null;
+  const { plan, hora } = estado.datos;
+  const cuentan = plan?.cosas.filter((c) => !c.destino) ?? [];
+  // hecha: la marcó aquí o el área ya la tiene hecha (la tocó hoy y ya no está entre lo de hoy)
+  const hechas = cuentan.filter((c) => c.hecho_at || (c.clave && c.tocada && !claves.has(c.clave))).length;
+  const renglon = renglonDelDia(hora, plan ? { planeado: plan.planeado, cerrado: plan.cerrado, hechas, total: cuentan.length } : null);
+  if (!renglon) return null;
+  return (
+    <p className="hoy-dia">
+      <Link href={renglon.ir}>{renglon.texto}</Link>
+      <button type="button" className="boton texto" aria-label="Ocultar este renglón del Inicio" onClick={() => ponerOcultoEnInicio(true)}>
+        Ocultar
+      </button>
+    </p>
+  );
 }
 
 /** Lo que el día tiene que decir, junto de todas las áreas: una línea por cosa y nada de lo que no dice nada. */
@@ -73,11 +101,16 @@ export function ResumenHoy() {
   const { fecha, omitidos } = lectura.datos;
   const renglones = sinRepetidos(lectura.datos.renglones, areas.map((a) => a.area));
   const dia = fechaLarga(fecha);
+  // un renglón fuera de los topes de «Hoy» no se puede dar por hecho solo porque no aparezca
+  const claves = new Set(lectura.datos.renglones.map((r) => r.clave));
   if (renglones.length === 0) {
     return (
-      <p className="hoy-linea">
-        <strong>Hoy</strong> <span>{dia}</span> <span className="gris">Nada pendiente en tus áreas.</span>
-      </p>
+      <>
+        <p className="hoy-linea">
+          <strong>Hoy</strong> <span>{dia}</span> <span className="gris">Nada pendiente en tus áreas.</span>
+        </p>
+        <EntradaDelDia claves={claves} />
+      </>
     );
   }
 
@@ -125,12 +158,12 @@ export function ResumenHoy() {
                   <li key={`${r.tipo}-${i}`} className={`hoy-${r.urgencia}`}>
                     <Link href={r.ir} className="hoy-enlace">
                       <span className="hoy-cuerpo">
-                        <span className="hoy-texto">{taparImportes(r.texto)}</span>
+                        <span className="hoy-texto"><Mascara texto={taparAviso(r.texto, undefined, r.tipo)} /></span>
                         {(hasta || r.detalle) && (
                           <small>
                             {hasta && <b className={r.urgencia === "ahora" ? "rojo" : undefined}>{hasta}</b>}
                             {hasta && r.detalle ? " · " : ""}
-                            {r.detalle ? taparImportes(r.detalle) : null}
+                            {r.detalle ? taparAviso(r.detalle, undefined, r.tipo) : null}
                           </small>
                         )}
                       </span>
@@ -153,6 +186,7 @@ export function ResumenHoy() {
         ))}
       </div>
       {omitidos > 0 && <p className="hoy-mas gris">Y {omitidos} {omitidos === 1 ? "cosa más" : "cosas más"} en tus áreas.</p>}
+      <EntradaDelDia claves={claves} />
       {dialogo}
     </section>
   );

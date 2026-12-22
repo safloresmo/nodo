@@ -159,6 +159,7 @@ export async function correr(codigo: string, o: Opciones = {}) {
       writeString: (ruta: string, t: string) => void archivos.set(ruta, t),
       readString: (ruta: string) => archivos.get(ruta) ?? null,
       fileExists: (ruta: string) => archivos.has(ruta),
+      remove: (ruta: string) => void archivos.delete(ruta),
     }),
   };
   class Alert {

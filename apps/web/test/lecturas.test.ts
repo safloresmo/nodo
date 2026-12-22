@@ -70,4 +70,8 @@ test("se pinta antes de la respuesta lo que solo se mira, no lo que llena un for
   assert.equal(sePintaAntes("nucleo.leer_registros", { coleccion: "c", limite: 100 }), false);
   assert.equal(sePintaAntes("nucleo.describir_coleccion", { coleccion: "c" }), false);
   assert.equal(sePintaAntes("nucleo.listar_llaves", {}), false);
+  assert.equal(seGuarda("nucleo.leer_dia", {}), true, "tu día se ve sin señal");
+  assert.equal(seGuarda("nucleo.planear_dia", { cosas: [], version: 0 }), false, "escribir no se guarda");
+  assert.equal(sePintaAntes("nucleo.leer_dia", {}), false, "lo guardado de otro día no se pinta como si fuera de hoy");
+  assert.equal(sePintaAntes("nucleo.estado_del_dia", {}), false);
 });

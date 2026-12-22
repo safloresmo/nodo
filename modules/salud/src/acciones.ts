@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { type Summaries, bloquesDelPedido, coleccionesDelTablero, validateDashboard, mismoTablero, comprobarRespuesta, computeBlock, pedidoDeCalendario, presupuestoDeLectura, type Source, ventanaDelPedido } from "@nodo/blocks";
 import { DomainError, type Schema } from "@nodo/core";
-import { applyChange, createArea, createDashboard, updateCollection, updateDashboard } from "@nodo/db";
+import { applyChange, createArea, createCollection, createDashboard, updateCollection, updateDashboard } from "@nodo/db";
 import { type ActionContext, type ActionDef, camposDeDinero, defineAction, seedModule } from "@nodo/plugin-sdk";
 import { z } from "zod";
 import { alimentacion, cumplimientoDeHabitos, progresoDeEjercicio, sumarDias, tendenciaDelPeso, volumenDe } from "./calculos.ts";
@@ -9,6 +9,7 @@ import { alta, area, aInstante, cambio, delArea, fecha, habitoDe, hora, huella, 
 import { colecciones as definicionDeColecciones, GRUPOS, MOMENTOS, ORIGENES, ORIGENES_DE_SERVICIO, TIPOS_DE_ENTRENO, TIPOS_DE_SERIE } from "./esquema.ts";
 import { resumenParaCita } from "./cita.ts";
 import { entrenosCompletos, hoyDe, leer } from "./leer.ts";
+import { accionesDeMedicinas, leerMedicinas, medicinasParaCita } from "./medicinas.ts";
 import { accionesDeMeta } from "./meta-acciones.ts";
 import { calcularResumen, paraAgentes, paraBloques } from "./resumen.ts";
 import { tablerosDeSalud } from "./tableros.ts";
@@ -91,13 +92,22 @@ export const acciones: ActionDef[] = [
     permiso: "definicion",
     agentes: false,
     entrada: z.strictObject({ area, motivo }),
-    salida: z.object({ tableros_cambiados: z.array(z.string()).describe("Los tableros que se reemplazaron o se añadieron."), campos_anadidos: z.record(z.string(), z.array(z.string())).describe("Los campos nuevos que se añadieron a cada colección.") }),
+    salida: z.object({ tableros_cambiados: z.array(z.string()).describe("Los tableros que se reemplazaron o se añadieron."), campos_anadidos: z.record(z.string(), z.array(z.string())).describe("Los campos nuevos que se añadieron a cada colección."), colecciones_creadas: z.array(z.string()).describe("Las colecciones nuevas del módulo que faltaban (Medicinas y sus tomas).") }),
     area: delArea,
     ejemplo: (e) => ({ area: e.area, motivo: "ejemplo" }),
     async ejecutar({ tx }, e) {
       const cols = (await tx.query("select key, id, version, schema from collections where area_id = $1 and owner_module = $2 and not archived", [e.area, base.id])).rows;
       if (cols.length === 0) throw new DomainError("invalido", "esa área no es de Salud");
       const campos_anadidos: Record<string, string[]> = {};
+      // las colecciones que el módulo añadió después (Medicinas) se crean si faltan, en el orden de su definición: «tomas» apunta a «medicinas»
+      const creadas: string[] = [];
+      for (const clave of ["medicinas", "tomas"]) {
+        if (cols.some((c) => c.key === clave)) continue;
+        const def = definicionDeColecciones[clave]!;
+        const nueva = await createCollection(tx, { areaId: e.area, key: clave, name: def.nombre, schema: { campos: def.campos, orden: Object.keys(def.campos) }, reason: e.motivo, ownerModule: base.id, moduleWritesOnly: def.soloModulo === true });
+        cols.push({ key: clave, id: nueva.id, version: nueva.snapshot.version, schema: { campos: def.campos } });
+        creadas.push(clave);
+      }
       for (const c of cols) {
         const def = definicionDeColecciones[c.key as string];
         if (!def) continue;
@@ -128,7 +138,7 @@ export const acciones: ActionDef[] = [
           cambiados.push(aparte);
         }
       }
-      return { tableros_cambiados: cambiados, campos_anadidos };
+      return { tableros_cambiados: cambiados, campos_anadidos, colecciones_creadas: creadas };
     },
   }),
 
@@ -153,13 +163,16 @@ export const acciones: ActionDef[] = [
     id: "salud.resumen_para_cita",
     descripcion: "Lo que la persona anotó en los últimos 30, 90 o 180 días, junto para llevarlo a una cita: primero y último peso con su cambio, entrenamientos y semanas en que hubo, hábitos cumplidos de los posibles (desde que existe cada uno), promedio, mínimo y máximo de sueño, pulso y demás medidas, y las citas pasadas y la próxima. Cada parte dice cuántos registros la respaldan y solo sale si hay datos. Solo cuentas sobre lo anotado: no es una valoración médica.",
     permiso: "leer",
-    entrada: z.strictObject({ area, dias: z.union([z.literal(30), z.literal(90), z.literal(180)]).default(90).describe("El periodo en días: 30, 90 o 180."), hoy: fecha.optional().describe("Ver el resumen como si hoy fuera esta fecha.") }),
+    entrada: z.strictObject({ area, dias: z.union([z.literal(30), z.literal(90), z.literal(180)]).default(90).describe("El periodo en días: 30, 90 o 180."), hoy: fecha.optional().describe("Ver el resumen como si hoy fuera esta fecha."), medicinas: z.boolean().default(false).describe("Añade «medicinas»: por medicina, sus horarios y cuántas de las tomas programadas se marcaron. Son datos sensibles: solo si la persona lo pide.") }),
     salida: z.record(z.string(), z.unknown()),
     area: delArea,
     ejemplo: (e) => ({ area: e.area }),
     async ejecutar({ tx }, e) {
       const hoy = e.hoy ?? (await hoyDe(tx));
-      return { ...resumenParaCita(await leer(tx, e.area, hoy, ["pesajes", "entrenos", "metricas", "habitos", "agenda"], 180), hoy, e.dias) };
+      const resumen = resumenParaCita(await leer(tx, e.area, hoy, ["pesajes", "entrenos", "metricas", "habitos", "agenda"], 180), hoy, e.dias);
+      if (!e.medicinas) return { ...resumen };
+      const med = await leerMedicinas(tx, e.area, sumarDias(hoy, -(e.dias - 1)), hoy);
+      return { ...resumen, medicinas: med ? medicinasParaCita(med, hoy, e.dias) : [] };
     },
   }),
 
@@ -196,7 +209,8 @@ export const acciones: ActionDef[] = [
       // un resumen de otra área no se lee aquí: ese bloque sale «sin acceso»
       const resumenes: Summaries = (clave, otra) => (otra && otra !== t.area_id ? undefined : propios(clave));
       const lectura = presupuestoDeLectura();
-      const { rows: cols } = await tx.query("select id, schema from collections where id = any($1::uuid[]) and not archived", [coleccionesDelTablero(bloques)]);
+      // lo que la persona toma es sensible: ningún tablero (ni un enlace público ni un widget, que son de un tablero) lo lee
+      const { rows: cols } = await tx.query("select id, schema from collections where id = any($1::uuid[]) and not archived and not (owner_module = 'salud' and key in ('medicinas', 'tomas'))", [coleccionesDelTablero(bloques)]);
       const fuentes = new Map<string, Source>();
       for (const c of cols) {
         const pedidos = lectura.siguiente();
@@ -477,4 +491,5 @@ export const acciones: ActionDef[] = [
   }),
 
   ...accionesDeMeta,
+  ...accionesDeMedicinas,
 ];

@@ -39,15 +39,21 @@ export function montarWidgets(app: Hono, { pool, registry, limite, ip }: Opcione
     const actor = { userId: w.userId, keyId: w.keyId };
     let datos: BlockData | null = null;
     let abrir: string | null = null;
+    let zona: string | null = null;
+    let sensible = false;
     try {
-      const fila = (await withActor(pool, actor, (tx) => tx.query("select a.module, a.id as area_id from dashboards d join areas a on a.id = d.area_id where d.id = $1", [w.dashboardId]))).rows[0];
+      const fila = (await withActor(pool, actor, (tx) => tx.query("select a.module, a.id as area_id, (select timezone from profiles where user_id = app.user_id()) as zona from dashboards d join areas a on a.id = d.area_id where d.id = $1", [w.dashboardId]))).rows[0];
       const modulo = fila?.module;
+      zona = fila?.zona ?? null;
+      // lo de Salud (medicinas, citas, hábitos, medidas) no se enseña en la pantalla de bloqueo sin que el enlace lo pida
+      sensible = modulo === "salud";
       if (!modulo) datos = { estado: "sin_acceso" };
       else {
         // el tablero se calcula con el mismo código que la web, pero como la llave del widget: lee lo que ella alcanza
         // shortcut: calcula el tablero entero y se queda con un bloque; la caché de 60 s lo hace barato, afinar si un tablero pesa
         const propia = `${modulo}.ver_tablero_${modulo}`;
-        const accion = ["finanzas", "casa", "trabajo", "proyectos", "deseados", "impuestos"].includes(modulo) && registry.has(propia) ? propia : "nucleo.ver_tablero";
+        // la acción propia del módulo, si la tiene: es de «leer» y del área del tablero, así que la llave no alcanza más que antes
+        const accion = registry.has(propia) ? propia : "nucleo.ver_tablero";
         const r = (await runAction(pool, registry, actor, accion, { tablero: w.dashboardId })) as { datos: Record<string, BlockData> };
         datos = r.datos[w.blockId] ?? null;
         abrir = `/a/${fila.area_id}/${w.dashboardId}`;
@@ -57,7 +63,7 @@ export function montarWidgets(app: Hono, { pool, registry, limite, ip }: Opcione
       if (!(error instanceof DomainError && (error.code === "no_existe" || error.code === "sin_permiso"))) throw error;
       datos = { estado: "sin_acceso" };
     }
-    return { vista: widgetView(w.nombre, w.area, datos, new Date(), datos?.estado === "ok" ? abrir : null), datos };
+    return { vista: widgetView(w.nombre, w.area, datos, new Date(), datos?.estado === "ok" ? abrir : null, new Intl.DateTimeFormat("en-CA", { timeZone: zona ?? "UTC" }).format(new Date()), sensible), datos };
   }
 
   const noExiste = () => new Response(JSON.stringify(NO_EXISTE), { status: 404, headers: { "content-type": "application/json", "cache-control": "no-store" } });

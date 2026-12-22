@@ -35,6 +35,7 @@ const MovimientosDeArea = lazy(() => import("./finanzas/MovimientosDeArea.tsx").
 const MesDeArea = lazy(() => import("./finanzas/MesDeArea.tsx").then((m) => ({ default: m.MesDeArea })));
 const MetaDeComidaDeArea = lazy(() => import("./salud/MetaDeComida.tsx").then((m) => ({ default: m.MetaDeComidaDeArea })));
 const ResumenDeCitaDeArea = lazy(() => import("./salud/ResumenDeCita.tsx").then((m) => ({ default: m.ResumenDeCitaDeArea })));
+const MedicinasDeArea = lazy(() => import("./salud/Medicinas.tsx").then((m) => ({ default: m.MedicinasDeArea })));
 const TarjetaDeHoy = lazy(() => import("./finanzas/TarjetaDeHoy.tsx").then((m) => ({ default: m.TarjetaDeHoy })));
 const VenceDeArea = lazy(() => import("./finanzas/VenceDeArea.tsx").then((m) => ({ default: m.VenceDeArea })));
 const PaginaDeRecetario = lazy(() => import("./recetario/PaginaDeRecetario.tsx").then((m) => ({ default: m.PaginaDeRecetario })));
@@ -45,6 +46,7 @@ const Espacio = lazy(() => import("./paginas/Espacio.tsx").then((m) => ({ defaul
 const Espacios = lazy(() => import("./paginas/Espacios.tsx").then((m) => ({ default: m.Espacios })));
 const Recibir = lazy(() => import("./recibir/Recibir.tsx").then((m) => ({ default: m.Recibir })));
 const Semana = lazy(() => import("./paginas/Semana.tsx").then((m) => ({ default: m.Semana })));
+const TuDia = lazy(() => import("./paginas/TuDia.tsx").then((m) => ({ default: m.TuDia })));
 const Yo = lazy(() => import("./paginas/Yo.tsx").then((m) => ({ default: m.Yo })));
 const Entrar = lazy(() => import("./sesion/Entrar.tsx").then((m) => ({ default: m.Entrar })));
 const SolicitarAcceso = lazy(() => import("./sesion/SolicitarAcceso.tsx").then((m) => ({ default: m.SolicitarAcceso })));
@@ -52,6 +54,7 @@ const Invitacion = lazy(() => import("./sesion/Invitacion.tsx").then((m) => ({ d
 const Registro = lazy(() => import("./sesion/Registro.tsx").then((m) => ({ default: m.Registro })));
 const EnlacePublico = lazy(() => import("./publico/EnlacePublico.tsx").then((m) => ({ default: m.EnlacePublico })));
 const Privacidad = lazy(() => import("./publico/Privacidad.tsx").then((m) => ({ default: m.Privacidad })));
+const PaginaDeAuto = lazy(() => import("./auto/PaginaDeAuto.tsx").then((m) => ({ default: m.PaginaDeAuto })));
 const PaginaDeArea = lazy(() => import("./tablero/PaginaDeArea.tsx").then((m) => ({ default: m.PaginaDeArea })));
 const VisorDeSoporte = lazy(() => import("./cuenta/VisorDeSoporte.tsx").then((m) => ({ default: m.VisorDeSoporte })));
 
@@ -203,6 +206,13 @@ function Rutas() {
           </Privada>
         )}
       </Route>
+      <Route path="/a/:area/salud/medicinas">
+        {({ area }) => (
+          <Privada>
+            <MedicinasDeArea areaId={area} />
+          </Privada>
+        )}
+      </Route>
       <Route path="/a/:area/salud/:pagina">
         {({ area, pagina }) => (
           <Privada>
@@ -214,6 +224,13 @@ function Rutas() {
         {(p) => (
           <Privada>
             <PaginaDeRecetario areaId={p.area!} resto={p["*"] ?? ""} />
+          </Privada>
+        )}
+      </Route>
+      <Route path="/a/:area/auto/:auto">
+        {({ area, auto }) => (
+          <Privada>
+            <PaginaDeAuto areaId={area} autoId={auto} />
           </Privada>
         )}
       </Route>
@@ -356,6 +373,16 @@ function Rutas() {
       <Route path="/soporte">
         <Privada>
           <VisorDeSoporte />
+        </Privada>
+      </Route>
+      <Route path="/tu-dia">
+        <Privada>
+          <TuDia cierre={false} />
+        </Privada>
+      </Route>
+      <Route path="/tu-dia/cierre">
+        <Privada>
+          <TuDia cierre />
         </Privada>
       </Route>
       <Route path="/semana">

@@ -13,6 +13,8 @@ const GUARDADAS = new Set([
   "nucleo.estado_de_cuenta",
   "nucleo.listar_areas",
   "nucleo.hoy",
+  "nucleo.leer_dia",
+  "nucleo.estado_del_dia",
   "nucleo.semana",
   "nucleo.listar_espacios",
   "nucleo.listar_tableros",
@@ -28,6 +30,7 @@ const GUARDADAS = new Set([
   "finanzas.que_tarjeta",
   "salud.resumen_salud",
   "salud.resumen_para_cita",
+  "salud.resumen_medicinas",
   "salud.propuesta_de_meta",
   "salud.ver_tablero_salud",
   "trabajo.resumen_trabajo",
@@ -38,6 +41,9 @@ const GUARDADAS = new Set([
   "deseados.resumen_deseados",
   "deseados.valor_de_la_hora",
   "impuestos.resumen_impuestos",
+  "auto.resumen_auto",
+  "auto.ficha_auto",
+  "auto.ver_tablero_auto",
 ]);
 
 /** `leer_registros` solo en páginas chicas (cuentas, categorías, destinos de una relación): no se copian colecciones enteras. */
@@ -53,7 +59,8 @@ export function seGuarda(accion: string, entrada: unknown): boolean {
  * (campos, cuentas para elegir) esperan a la red, para no empezar a escribir sobre algo que ya cambió.
  */
 export function sePintaAntes(accion: string, entrada: unknown): boolean {
-  if (accion === "nucleo.leer_registros" || accion === "nucleo.describir_coleccion" || !GUARDADAS.has(accion)) return false;
+  // «Tu día» depende de la fecha y la hora: lo guardado de ayer no se pinta como si fuera de hoy
+  if (accion === "nucleo.leer_registros" || accion === "nucleo.describir_coleccion" || accion === "nucleo.leer_dia" || accion === "nucleo.estado_del_dia" || !GUARDADAS.has(accion)) return false;
   return !(entrada as { campos?: string[] } | null)?.campos?.includes("categorias_disponibles");
 }
 

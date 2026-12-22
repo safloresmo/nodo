@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { BlockData } from "@nodo/blocks";
 
-// Calendario suscribible de un bloque «calendario»: un evento de día completo por registro.
+// Calendario suscribible de un bloque «calendario»: un evento de día completo por registro (de varios días si trae «hasta»; DTEND es exclusivo).
 
 type Calendario = Extract<BlockData, { estado: "ok"; tipo: "calendario" }>;
 
@@ -39,7 +39,7 @@ export function widgetIcs(nombre: string, semilla: string, datos: Calendario, ah
   const lineas = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Nodo//Widgets//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", `X-WR-CALNAME:${escapar(nombre)}`, "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H"];
   for (const e of datos.eventos) {
     const uid = createHash("sha256").update(`${semilla}:${e.registro}`).digest("hex").slice(0, 32);
-    lineas.push("BEGIN:VEVENT", `UID:${uid}@nodo`, `DTSTAMP:${sello}`, `DTSTART;VALUE=DATE:${compacta(e.fecha)}`, `DTEND;VALUE=DATE:${compacta(siguiente(e.fecha))}`, `SUMMARY:${escapar(e.titulo || "(sin título)")}`, "TRANSP:TRANSPARENT", "END:VEVENT");
+    lineas.push("BEGIN:VEVENT", `UID:${uid}@nodo`, `DTSTAMP:${sello}`, `DTSTART;VALUE=DATE:${compacta(e.fecha)}`, `DTEND;VALUE=DATE:${compacta(siguiente(e.hasta && e.hasta > e.fecha ? e.hasta : e.fecha))}`, `SUMMARY:${escapar(e.titulo || "(sin título)")}`, "TRANSP:TRANSPARENT", "END:VEVENT");
   }
   lineas.push("END:VCALENDAR");
   return `${lineas.map(plegar).join("\r\n")}\r\n`;

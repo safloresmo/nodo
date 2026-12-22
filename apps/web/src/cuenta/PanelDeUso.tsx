@@ -36,7 +36,7 @@ const GRAFICAS = { personas: "Personas", cambios: "Cambios", cuentas: "Cuentas e
 type Grafica = keyof typeof GRAFICAS;
 const ORDENES = { uso: "Uso reciente", cambios: "Más cambios", registro: "Registro reciente" } as const;
 type Orden = keyof typeof ORDENES;
-const MODULOS: Record<string, string> = { libre: "Libre", finanzas: "Finanzas", salud: "Salud", trabajo: "Trabajo", casa: "Casa", proyectos: "Proyectos", deseados: "Deseados", impuestos: "Impuestos", recetario: "Recetario" };
+const MODULOS: Record<string, string> = { libre: "Libre", finanzas: "Finanzas", salud: "Salud", trabajo: "Trabajo", casa: "Casa", proyectos: "Proyectos", deseados: "Deseados", auto: "Auto", impuestos: "Impuestos", recetario: "Recetario" };
 
 const TRABAJOS: Record<string, string> = {
   resumen: "Resumen del día",

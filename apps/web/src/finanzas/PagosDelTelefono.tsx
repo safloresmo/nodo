@@ -50,6 +50,8 @@ export function PagosDelTelefono({ area }: { area: Area }) {
         </>
       )}
 
+      {telefono === "iphone" && conAtajo && <VideoDelAtajo />}
+
       <h2 className="subtitulo">1. Una llave para el teléfono</h2>
       {llave ? (
         <>
@@ -83,7 +85,8 @@ export function PagosDelTelefono({ area }: { area: Area }) {
               </ol>
               <Copiable etiqueta="Tu área" texto={area.area} listo="Área copiada" />
               <ol className="pasos" start={3}>
-                <li>Enciende la automatización y elige «Ejecutar inmediatamente».</li>
+                <li>Regresa con la flecha hasta «Biblioteca», entra a «Automatización» y enciende la que dice Nodo.</li>
+                <li>Vuelve a «Todos los atajos», abre Nodo, toca ▶ una vez y elige «Permitir». Dirá que el aviso llegó sin monto: así está bien.</li>
               </ol>
               <p className="gris">Tu llave es solo tuya: no la compartas ni la dejes ver en una captura. Si compartes el atajo, quítala antes.</p>
             </>
@@ -142,6 +145,19 @@ export function PagosDelTelefono({ area }: { area: Area }) {
         </>
       )}
       <p className="gris">Para que Nodo sugiera la cuenta, anota en cada cuenta los últimos 4 dígitos de su tarjeta, o ponle el mismo nombre que tiene en la Cartera.</p>
+    </div>
+  );
+}
+
+/** Los mismos pasos en un video sin sonido; se descarga solo si se toca. */
+function VideoDelAtajo() {
+  const [abierto, setAbierto] = useState(false);
+  return (
+    <div className="telefono-video">
+      <button type="button" className="boton" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
+        {abierto ? "Cerrar el video" : "Ver cómo se hace (45 segundos)"}
+      </button>
+      {abierto && <video src="/ayuda/atajo-iphone.mp4" poster="/ayuda/atajo-iphone.jpg" width={720} height={1480} controls autoPlay muted playsInline aria-label="Cómo agregar el atajo de Apple Pay, paso a paso y sin sonido. Los mismos pasos están escritos abajo." />}
     </div>
   );
 }

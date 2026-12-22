@@ -28,6 +28,9 @@ export function PaginaDeAgenda({ area, abrir }: { area: Area; abrir: (t: TipoDeC
             titulo="Lo que viene"
             derecha={
               <div className="sal-fila-botones">
+                <Link href={`/a/${area.area}/salud/medicinas`} className="boton enlace-boton">
+                  Medicinas
+                </Link>
                 <Link href={`/a/${area.area}/resumen-cita`} className="boton enlace-boton">
                   Resumen para tu cita
                 </Link>

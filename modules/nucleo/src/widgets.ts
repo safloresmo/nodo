@@ -7,6 +7,16 @@ import { id, tableroRef } from "./comun.ts";
 // Enlaces de widget. Solo los maneja la persona; el enlace sirve en /w/<token>
 // y nada más. Por omisión no caduca (el dueño lo puede cambiar aquí) y se revoca cuando quiera.
 const DIAS_POR_OMISION: number | null = null;
+const LARGO_NOMBRE = 60;
+
+/** El nombre por omisión cabe en el tope: se corta en la última palabra entera (o en seco si no hay espacio) y se marca con «…». */
+function recortar(t: string): string {
+  const limpio = t.trim().replace(/\s+/g, " ");
+  if (limpio.length <= LARGO_NOMBRE) return limpio;
+  const corte = limpio.slice(0, LARGO_NOMBRE - 1);
+  const palabra = corte.lastIndexOf(" ") > 0 && limpio[LARGO_NOMBRE - 1] !== " " ? corte.slice(0, corte.lastIndexOf(" ")) : corte;
+  return `${palabra.trimEnd()}…`;
+}
 
 export const widgets = [
   defineAction({
@@ -33,7 +43,7 @@ export const widgets = [
       const t = (await tx.query("select d.area_id, d.definition, a.workspace_id from dashboards d join areas a on a.id = d.area_id where d.id = $1", [e.tablero])).rows[0];
       const bloque = (t.definition.bloques as { id: string; opciones: { titulo?: string } }[]).find((b) => b.id === e.bloque);
       if (!bloque) throw new DomainError("invalido", `el tablero no tiene un bloque «${e.bloque}»`);
-      const nombre = e.nombre ?? bloque.opciones.titulo ?? bloque.id;
+      const nombre = e.nombre ?? (recortar(bloque.opciones.titulo ?? "") || recortar(bloque.id));
       const dias = e.dias ?? DIAS_POR_OMISION;
       const enlace = newWidgetToken();
       const llave = (await tx.query(

@@ -225,3 +225,53 @@ test("la exportación de datos lleva los bytes del ticket a quien puede leerlo, 
   }
   assert.deepEqual(await exportar(cleo), []);
 });
+
+test("la foto propia de un auto va por el mismo camino: la ve quien lee, la cambia quien escribe y se exporta", async () => {
+  const ws = (await sql("select workspace_id from areas where id = $1", [area]))[0].workspace_id as string;
+  const areaAuto = (await sql("insert into areas (workspace_id, module, name) values ($1, 'auto', 'Auto') returning id", [ws]))[0].id as string;
+  await sql("insert into area_grants (area_id, workspace_id, user_id, level) values ($1, $2, $3, 'read'), ($1, $2, $4, 'write')", [areaAuto, ws, beto.userId, dani.userId]);
+  const esquema = JSON.stringify({ campos: { nombre: { tipo: "texto" } } });
+  const col = async (clave: string) => (await sql("insert into collections (workspace_id, area_id, key, name, schema, owner_module) values ($1, $2, $3, $3, $4, 'auto') returning id", [ws, areaAuto, clave, esquema]))[0].id as string;
+  const [autos, placas] = [await col("autos"), await col("placas")];
+  const nuevo = async (coleccion: string) => {
+    const admin = await base.admin();
+    try {
+      await admin.query("set session_replication_role = replica");
+      return (await admin.query("insert into records (workspace_id, area_id, collection_id, data, created_by) values ($1, $2, $3, '{\"nombre\":\"Norvia\"}', $4) returning id", [ws, areaAuto, coleccion, ana.userId])).rows[0].id as string;
+    } finally {
+      await admin.end();
+    }
+  };
+  const auto = await nuevo(autos);
+  const placa = await nuevo(placas);
+
+  assert.equal((await subir(placa, ana)).status, 404, "la placa no lleva foto");
+  assert.equal((await subir(auto, null)).status, 401);
+  assert.equal((await subir(auto, cleo)).status, 404, "quien no tiene acceso no sabe que existe");
+  assert.equal((await subir(auto, beto)).status, 403, "quien solo lee no la sube");
+  assert.equal((await subir(auto, ana)).status, 204);
+  const r = await pedir(`/api/ticket/${auto}`, beto);
+  assert.equal(r.status, 200);
+  const bytes = Buffer.from(await r.arrayBuffer());
+  assert.ok(!bytes.includes(SECRETO) && !bytes.includes("Exif"), "ni EXIF ni ubicación");
+  assert.equal((await pedir(`/api/ticket/${auto}`, cleo)).status, 404);
+  assert.deepEqual(await (await pedir(`/api/ticket/${auto}/estado`, cleo)).json(), { hay: false, huella: null, ancho: null, alto: null });
+  assert.equal((await pedir(`/api/ticket/${auto}`, beto, { method: "DELETE" })).status, 404, "quien solo lee no la quita");
+  assert.equal((await pedir(`/api/ticket/${auto}`, cleo, { method: "DELETE" })).status, 404);
+  assert.equal((await subir(auto, dani, jpegConExif(300, 150))).status, 204, "quien escribe la cambia");
+
+  const exportar = async (actor: Actor) => {
+    const archivos: string[] = [];
+    const salida = { archivo: async (ruta: string, producir: (w: (t: string | Uint8Array) => Promise<void>) => Promise<void>) => void (await producir(async () => {}), archivos.push(ruta)) };
+    await withActor(pool, actor, (tx) => exportarDatos(tx, salida));
+    return archivos.filter((ruta) => ruta.includes("/tickets/"));
+  };
+  assert.ok((await exportar(beto)).some((ruta) => ruta.endsWith(`/tickets/${auto}.jpg`)), "quien lee la lleva en su exportación");
+  assert.ok(!(await exportar(cleo)).some((ruta) => ruta.includes(auto)));
+
+  assert.equal((await pedir(`/api/ticket/${auto}`, ana, { method: "DELETE" })).status, 204);
+  assert.equal((await pedir(`/api/ticket/${auto}`, ana)).status, 404);
+  assert.equal((await subir(auto, ana)).status, 204);
+  await sql("delete from records where id = $1", [auto]);
+  assert.equal((await sql("select count(*)::int as n from tickets where registro_id = $1", [auto]))[0].n, 0, "al borrar el auto se va su foto");
+});

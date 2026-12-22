@@ -1,0 +1,101 @@
+/* Planear y cerrar el día. Solo variables de @nodo/ui. */
+.tu-dia-pagina .doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: stretch; }
+.tu-dia-pagina .doce > * { grid-column: span var(--n, 6); }
+.tu-dia-pagina .hoja > h2 { margin-bottom: 10px; }
+.tu-dia-pagina .boton { min-height: 44px; }
+.tu-dia-pagina .boton.texto { color: var(--acento); text-underline-offset: 3px; }
+.tu-dia-pagina a.boton { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.tu-dia-pagina .chica { margin: 10px 0 0; font-size: 14px; color: var(--gris); }
+.tu-dia-pagina .rojo { color: var(--rojo); }
+.tu-dia-pagina .renglones { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.tu-dia-pagina .renglones > li { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 6px 0; border-top: 1px solid var(--raya); }
+.tu-dia-pagina .renglones > li:first-child { border-top: 0; }
+.tu-dia-pagina .crece { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.tu-dia-pagina .renglones b { font-weight: 500; }
+.tu-dia-pagina .renglones small { font-size: 13px; color: var(--gris); }
+.tu-dia-pagina .renglones .der { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* elegir */
+.tu-dia-pagina .dos-grupos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; align-content: start; }
+.tu-dia-pagina .grupo-dia { min-width: 0; }
+.tu-dia-pagina .grupo-dia h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--acento); }
+.tu-dia-pagina .cosa { width: 100%; display: flex; align-items: center; gap: 14px; min-height: 63px; padding: 8px 14px; border: 0; border-radius: 12px; background: var(--mesa); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background-color .15s ease; }
+.tu-dia-pagina .cosa + .cosa, .tu-dia-pagina .cosa + .boton, .tu-dia-pagina .cosa + .escribir { margin-top: 6px; }
+.tu-dia-pagina .cosa > span { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.tu-dia-pagina .cosa small { font-size: 13px; color: var(--gris); }
+.tu-dia-pagina .cosa small b { font-weight: 600; }
+.tu-dia-pagina .cosa:disabled { opacity: .55; cursor: default; }
+.tu-dia-pagina .cosa[aria-pressed="true"] { background: var(--suave); }
+.tu-dia-pagina .sal-tilde { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--borde); display: grid; place-items: center; }
+.tu-dia-pagina .sal-tilde::after { content: ""; width: 8px; height: 14px; margin-top: -3px; border: solid var(--sobre-acento); border-width: 0 3px 3px 0; transform: rotate(45deg) scale(0); opacity: 0; }
+.tu-dia-pagina .cosa[aria-pressed="true"] .sal-tilde { background: var(--acento); border-color: var(--acento); }
+.tu-dia-pagina .cosa[aria-pressed="true"] .sal-tilde::after { transform: rotate(45deg) scale(1); opacity: 1; }
+.tu-dia-pagina .boton.otra { width: 100%; min-height: 60px; }
+.tu-dia-pagina .escribir { display: flex; gap: 8px; }
+.tu-dia-pagina .escribir input { flex: 1; min-width: 0; min-height: 44px; border: 1px solid var(--borde); border-radius: var(--radio-control); background: var(--hoja); color: var(--tinta); padding: 0 12px; font: inherit; }
+
+/* lo que elegiste: la hoja de foco siempre clara sobre oscuro (o al revés), sin depender de otra hoja */
+.tu-dia-pagina .hoja.foco { background: var(--tinta); color: var(--hoja); }
+.tu-dia-pagina .hoja.foco > h2 { opacity: .72; }
+.tu-dia-pagina .tu-dia .dicho { margin: 0 0 14px; font-size: 28px; letter-spacing: -.03em; line-height: 1.12; font-weight: 400; text-wrap: balance; }
+.tu-dia-pagina .tu-dia .renglones > li { border-color: color-mix(in srgb, currentColor 20%, transparent); }
+.tu-dia-pagina .tu-dia .renglones small, .tu-dia-pagina .tu-dia .chica { color: inherit; opacity: .74; }
+.tu-dia-pagina .tu-dia .cuando { width: 3.2em; flex: none; font-size: 14px; opacity: .8; font-variant-numeric: tabular-nums; }
+.tu-dia-pagina .tu-dia .renglones > li.hecha b { text-decoration: line-through; text-decoration-thickness: 1px; }
+.tu-dia-pagina .tu-dia .boton { background: color-mix(in srgb, var(--acento) 45%, var(--tinta)); color: var(--hoja); }
+.tu-dia-pagina .tu-dia .boton.pri { background: var(--hoja); color: var(--tinta); }
+.tu-dia-pagina .tu-dia .hecha-texto { flex: none; font-size: 14px; opacity: .8; }
+.tu-dia-pagina .tu-dia .renglones { margin-bottom: 14px; }
+.tu-dia-pagina .tu-dia .chica { margin: 0 0 12px; }
+.tu-dia-pagina .tu-dia .boton.empezar { margin-top: auto; width: 100%; }
+
+.tu-dia-pagina .anteriores .renglones > li { min-height: 44px; }
+.tu-dia-pagina .anteriores .cuando { width: 6em; flex: none; font-size: 14px; color: var(--gris); }
+
+/* cerrar */
+.tu-dia-pagina .cierre-columna { display: flex; flex-direction: column; gap: var(--hueco); min-width: 0; }
+.tu-dia-pagina .cierre > .cierre-columna:first-child { grid-column: span 7; }
+.tu-dia-pagina .cierre > .cierre-columna:last-child { grid-column: span 5; }
+.tu-dia-pagina .cierre-columna > .hoja:not(.nota):not(.cierre-hechos) { flex: 1 1 auto; }
+.tu-dia-pagina .resumen-dia { font-size: 30px; font-weight: 400; letter-spacing: -.03em; line-height: 1.12; margin: 0 0 14px; }
+.tu-dia-pagina .hechos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
+.tu-dia-pagina .hechos > li { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 9px 0; border-top: 1px solid var(--raya); }
+.tu-dia-pagina .hechos .crece { display: flex; flex-direction: column; }
+.tu-dia-pagina .hechos b { font-weight: 500; }
+.tu-dia-pagina .hechos small { font-size: 13px; color: var(--gris); }
+.tu-dia-pagina .hechos small b { color: var(--tinta); }
+.tu-dia-pagina .palomita { width: 22px; height: 22px; flex: none; color: var(--acento, var(--tinta)); }
+.tu-dia-pagina .pendiente { display: grid !important; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 8px !important; padding-block: 12px !important; }
+.tu-dia-pagina .pendiente .segmentos { display: flex; }
+.tu-dia-pagina .pendiente .segmentos button { flex: 1; min-height: 44px; }
+.tu-dia-pagina .segmentos button:disabled { cursor: default; }
+.tu-dia-pagina .otro-dia { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--gris); }
+.tu-dia-pagina .otro-dia input { min-height: 44px; border: 1px solid var(--borde); border-radius: var(--radio-control); background: var(--hoja); color: var(--tinta); padding: 0 10px; font: inherit; }
+.tu-dia-pagina .hoja.nota textarea { background: none; border: 0; resize: none; font: inherit; font-size: 24px; letter-spacing: -.02em; line-height: 1.35; width: 100%; min-height: 96px; padding: 0; color: inherit; field-sizing: content; }
+.tu-dia-pagina .hoja.nota textarea:focus-visible { outline: 2px solid var(--nota-texto); outline-offset: 4px; border-radius: 4px; }
+.tu-dia-pagina .hoja.nota textarea::placeholder { color: inherit; opacity: .6; }
+.tu-dia-pagina .hoja.nota .chica { color: inherit; opacity: .8; }
+.tu-dia-pagina .cerrar-dia .boton.pri { margin-top: 0; }
+.tu-dia-pagina .cerrar-dia .renglones { margin-bottom: 12px; }
+
+/* la barra de abajo del teléfono solo existe al planear */
+.tu-dia-pagina .barra-plan { display: none; }
+@media (max-width: 700px) {
+  .tu-dia-pagina .doce { grid-template-columns: minmax(0, 1fr); }
+  .tu-dia-pagina .doce > * { grid-column: auto; }
+  .tu-dia-pagina .dos-grupos { grid-template-columns: minmax(0, 1fr); }
+  .tu-dia-pagina .hechos { grid-template-columns: minmax(0, 1fr); }
+  .tu-dia-pagina .resumen-dia { font-size: 26px; }
+  .tu-dia-pagina .cierre-columna { display: contents; }
+  .tu-dia-pagina .cierre .cierre-hechos { order: 1; }
+  .tu-dia-pagina .cierre .hoja:not(.nota):not(.cerrar-dia):not(.cierre-hechos) { order: 2; }
+  .tu-dia-pagina .cierre .nota { order: 3; }
+  .tu-dia-pagina .cierre .cerrar-dia { order: 4; }
+  .tu-dia-pagina .cerrar-dia .boton.pri { width: 100%; }
+  .tu-dia-pagina .tu-dia .boton.empezar { display: none; }
+  .tu-dia-pagina:has(.barra-plan) { padding-bottom: 76px; }
+  .tu-dia-pagina .barra-plan { display: flex; align-items: center; justify-content: space-between; gap: 12px; position: fixed; z-index: 14; inset-inline: 0; bottom: calc(61px + env(safe-area-inset-bottom)); padding: 10px 16px; background: var(--hoja); border-top: 1px solid var(--raya); }
+  .tu-dia-pagina .barra-plan span { font-weight: 500; }
+  .tu-dia-pagina .barra-plan .boton { flex: 1; max-width: 220px; }
+  body:has(.barra-plan) .aviso { bottom: calc(140px + env(safe-area-inset-bottom)); }
+}

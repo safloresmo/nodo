@@ -14,3 +14,4 @@ export * from "./cantidades.ts";
 export * from "./receta-de-enlace.ts";
 export * from "./receta-texto.ts";
 export * from "./csv.ts";
+export * from "./medicinas.ts";

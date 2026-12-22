@@ -43,11 +43,16 @@ before(async () => {
   for (let i = 1; i <= 14; i++) await crear(cols.comidas!, { fecha: dia(i), momento: "Comida", calorias: 2050 });
   for (let i = 1; i <= 90; i++) await crear(cols.pesajes!, { fecha: dia(i), kilos: Math.round((80 + (0.2 / 7) * (i - 1)) * 1000) / 1000, origen: "manual" });
   const meta = await crear(cols.metas!, { tipo: "calorias", valor: 2100, desde: dia(40), ritmo: -0.4, minimo: 1800, cambio_max: 100 });
+  const med = await crear(cols.medicinas!, { nombre: "Presionil", forma: "Cápsula", color: "Azul", trae: 28, quedan: 20, por_toma: 1, horarios: ["08:00|Al despertar", "14:00|Con la comida"], activa: true });
+  const toma = await crear(cols.tomas!, { medicina: med.recordId, fecha: hoy, hora: "08:00", cantidad: 1, descontada: 1, omitida: false });
   const ledger = (await withActor(pool, ana, (tx) => tx.query("select id from ledger where target_id = $1", [entreno.recordId]))).rows[0].id;
   ids = { espacio: ws, area, coleccion: cols.entrenos!, registro: entreno.recordId, version: entreno.record.version, renglon: ledger, lote: randomUUID(), tablero: hecha.tableros[0], invitacion: randomUUID() };
   // lo que cada ejemplo con ensayo necesita de verdad
   Object.assign(ejemplos, {
     "salud.marcar_agenda": { area, registro: cita.recordId, version: cita.record.version, motivo: "ensayo" },
+    "salud.marcar_toma": { area, medicina: med.recordId, hora: "14:00", fecha: hoy, motivo: "ensayo" },
+    "salud.deshacer_toma": { area, toma: toma.recordId, motivo: "ensayo" },
+    "salud.surtir_medicina": { area, medicina: med.recordId, motivo: "ensayo" },
     "salud.archivar_entreno": { area, entreno: entreno.recordId, version: entreno.record.version, motivo: "ensayo" },
     "salud.traer_de_area": { area, origen: area, motivo: "ensayo" },
     "salud.decidir_meta": { area, decision: "aceptar", propuesta: 2000, version: meta.record.version, motivo: "ensayo" },
@@ -94,7 +99,7 @@ test("las marcas para agentes: lo que crea áreas o convierte lo importado es de
   const sinAgentes = acciones.filter((a) => a.agentes === false).map((a) => a.id).sort();
   assert.deepEqual(sinAgentes, ["salud.actualizar_salud", "salud.crear_salud", "salud.traer_de_area"]);
   const niveles = Object.fromEntries(acciones.filter((a) => a.agentes !== false).map((a) => [a.id.slice(6), a.permiso]));
-  assert.deepEqual(niveles, { resumen_salud: "leer", resumen_para_cita: "leer", propuesta_de_meta: "leer", validar_salud: "leer", ver_tablero_salud: "leer", registrar_peso: "datos", registrar_entreno: "datos", registrar_comidas: "datos", marcar_habitos: "datos", registrar_metricas: "datos", marcar_agenda: "datos", archivar_entreno: "datos", decidir_meta: "datos", definir_ritmo_de_comida: "datos" });
+  assert.deepEqual(niveles, { resumen_salud: "leer", resumen_para_cita: "leer", propuesta_de_meta: "leer", validar_salud: "leer", ver_tablero_salud: "leer", resumen_medicinas: "leer", marcar_toma: "datos", deshacer_toma: "datos", surtir_medicina: "datos", registrar_peso: "datos", registrar_entreno: "datos", registrar_comidas: "datos", marcar_habitos: "datos", registrar_metricas: "datos", marcar_agenda: "datos", archivar_entreno: "datos", decidir_meta: "datos", definir_ritmo_de_comida: "datos" });
   for (const a of acciones.filter((x) => x.permiso === "datos")) {
     assert.equal(a.prueba, true, `${a.id} escribe datos y debe admitir «prueba»`);
     assert.ok("prueba" in (a.entrada as any).shape && "confirmacion" in (a.entrada as any).shape, `${a.id} no declara prueba y confirmacion`);

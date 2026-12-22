@@ -27,6 +27,8 @@ export interface Pendiente {
   ir?: string;
   /** Sin ella se deduce de `fecha`: atrasado es «ahora», hoy es «hoy» y mañana es «pronto». Lo informativo no vence: «info». */
   urgencia?: "ahora" | "hoy" | "pronto" | "info";
+  /** HH:MM en que empieza, si tiene hora (un turno, una cita): «Tu día» lo cuenta como parte del día y no como algo que elegir. */
+  hora?: string;
   /** Una línea más que explica el texto («$300.00 más que el mes pasado»). */
   detalle?: string;
   /** Lo que el botón del renglón ejecuta con un solo toque, ya con su entrada. */
