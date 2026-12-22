@@ -5,7 +5,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./pasillo": "./src/pasillo.ts",
-    "./cuartos": "./src/cuartos.ts"
+    "./cuartos": "./src/cuartos.ts",
+    "./inventario": "./src/inventario-calculos.ts"
   },
   "dependencies": {
     "@nodo/blocks": "*",

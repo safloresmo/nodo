@@ -290,7 +290,7 @@ test("avisos de la mañana: la cita de hoy y de mañana, lo atrasado, y una rach
   // marcarlo hoy la salva
   await correr("marcar_habitos", { area: a.area, dia: hoy, habitos: { agua: true }, motivo: MOTIVO });
   assert.equal((await withActor(pool, ana, (tx) => avisosSalud.hoy({ tx, userId: ana.userId, area: a.area, hoy }))).filter((p) => p.tipo === "racha").length, 0);
-  assert.deepEqual(avisosSalud.tipos.map((t) => t.id), ["cita", "racha", "toma", "surtir", "conexion"]);
+  assert.deepEqual(avisosSalud.tipos.map((t) => t.id), ["cita", "racha", "toma", "surtir", "nota_del_dia", "conexion"]);
 });
 
 test("un área genérica que lleva el módulo «salud» por su nombre no avisa nada ni rompe la lectura", async () => {

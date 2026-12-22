@@ -1,0 +1,229 @@
+/* Para regalar (en Deseados): personas, fechas, ideas y presupuesto. Solo variables de @nodo/ui. */
+.reg-tabs { display: flex; gap: 4px 18px; margin: 0 0 12px; border-bottom: 1px solid var(--raya); }
+.reg-tabs a { color: var(--gris); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; padding: 0 2px; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.reg-tabs a[aria-current="page"] { color: var(--tinta); font-weight: 600; border-bottom-color: var(--tinta); }
+.reg-tabs a:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; border-radius: 4px; }
+
+.regalos-pagina { display: flex; flex-direction: column; gap: var(--hueco); }
+.regalos-pagina .cab-pagina { align-items: center; }
+.regalos-pagina .atras { margin-bottom: -4px; }
+.regalos-pagina .gris, .ficha-regalo .gris { color: var(--gris); }
+.regalos-pagina .chica, .ficha-regalo .chica { font-size: 13px; color: var(--gris); margin: 0; }
+.regalos-pagina .botones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.regalos-pagina .boton, .ficha-regalo .boton { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.regalos-pagina .boton:not(.pri):not(.texto), .ficha-regalo .boton:not(.pri):not(.texto) { background: var(--suave); color: var(--acento); }
+.regalos-pagina .boton.enlace-boton { text-decoration: none; }
+.regalos-pagina .boton:focus-visible, .ficha-regalo .boton:focus-visible, .regalos-pagina a:focus-visible, .regalos-pagina .interruptor:focus-visible, .regalos-pagina .segmentos button:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.regalos-pagina .cifra { font-size: 32px; font-weight: 500; letter-spacing: -.03em; line-height: 1.05; font-variant-numeric: tabular-nums; margin: 0; }
+.regalos-pagina .cifra small { font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--gris); }
+.regalos-pagina .titulo-grupo { font-size: 20px; font-weight: 500; letter-spacing: -.01em; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 4px 0; margin: 0 0 -6px; }
+.regalos-pagina .titulo-grupo span { font-size: 14px; font-weight: 400; color: var(--gris); letter-spacing: 0; }
+.regalos-pagina .doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: stretch; }
+.regalos-pagina .doce > * { grid-column: span var(--n, 6); }
+.reg-vacio { flex-direction: row; align-items: center; gap: 28px; padding: 28px 32px; }
+.reg-vacio .vacio-dibujo { width: 200px; flex: none; }
+.reg-vacio .cosa-dibujo { width: 100%; max-width: none; }
+.reg-vacio .vacio-texto { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; }
+.reg-vacio h2 { font-size: 22px; font-weight: 500; letter-spacing: -.02em; margin: 0; }
+.reg-vacio p { margin: 0; max-width: 52ch; color: var(--gris); }
+.regalos-pagina .boton.pri { background: var(--acento); color: var(--sobre-acento); }
+
+/* el círculo de una persona: su foto o su inicial, en uno de seis tonos */
+.per { --l: 36px; width: var(--l); height: var(--l); flex: none; border-radius: 50%; overflow: hidden; background: var(--tono); color: var(--sobre-acento); display: inline-grid; place-items: center; font-size: calc(var(--l) * .42); font-weight: 600; line-height: 1; position: relative; }
+.per img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.per.grande { --l: 56px; } .per.enorme { --l: 104px; }
+.t0, .caja-0 { --tono: var(--cat-2); } .t1, .caja-1 { --tono: var(--cat-4); } .t2, .caja-2 { --tono: var(--cat-6); }
+.t3, .caja-3 { --tono: var(--verde); } .t4, .caja-4 { --tono: var(--rojo); } .t5, .caja-5 { --tono: var(--acento); }
+
+/* los regalos dibujados */
+.cosa-foto { height: 184px; position: relative; overflow: hidden; background: var(--suave); display: grid; place-items: center; }
+.cosa-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cosa-dibujo { width: 214px; max-width: 92%; height: auto; }
+.cosa-foto.dib { background: color-mix(in srgb, var(--acento) 13%, var(--hoja)); }
+.cosa-dibujo .sombra { fill: var(--tinta); opacity: .14; }
+.cosa-dibujo .d-t { fill: var(--tono); }
+.cosa-dibujo .d-o { fill: color-mix(in srgb, var(--tono) 78%, var(--tinta)); color: color-mix(in srgb, var(--tono) 78%, var(--tinta)); }
+.cosa-dibujo .d-c { fill: var(--hoja); }
+.cosa-dibujo .d-v { fill: var(--verde); }
+.cosa-dibujo .d-p { fill: color-mix(in srgb, var(--hoja) 80%, var(--tinta)); }
+.cosa-dibujo .sl { fill: none; stroke: currentColor; }
+.cosa-dibujo .d-p.sl { stroke: var(--tono); stroke-width: 3; stroke-linejoin: round; fill: var(--hoja); }
+
+/* el que sigue */
+.sigue-regalo { display: flex; align-items: center; gap: 22px; }
+.sigue-regalo > div { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.sigue-regalo .dicho { font-size: 26px; letter-spacing: -.03em; line-height: 1.14; margin: 0; overflow-wrap: anywhere; }
+.sigue-regalo p { margin: 0; }
+.te-aviso { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font-size: 14px; }
+.tres-ideas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: auto; padding-top: 18px; }
+.tres-ideas a { align-content: start; color: inherit; text-decoration: none; display: grid; grid-template-columns: minmax(0, 1fr); }
+.tres-ideas .cosa-foto { height: 128px; border-radius: 12px; margin-bottom: 8px; }
+.tres-ideas .cosa-dibujo { width: 150px; }
+.tres-ideas b { font-weight: 500; font-size: 15px; overflow-wrap: anywhere; }
+.tres-ideas small { font-size: 14px; color: var(--gris); }
+
+/* la ocasión en marcha */
+.regalos-pagina .cosas { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.regalos-pagina .cosas li { display: flex; flex: 1 0 auto; }
+.regalos-pagina .cosa { width: 100%; display: flex; align-items: center; gap: 14px; min-height: 63px; padding: 8px 14px; border: 0; border-radius: 12px; background: var(--mesa); color: inherit; font: inherit; text-align: left; text-decoration: none; }
+.regalos-pagina .cosa > span:not(.per) { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.regalos-pagina .cosa small { font-size: 13px; color: var(--gris); }
+.regalos-pagina .cosa[aria-pressed="true"] { background: var(--suave); }
+.regalos-pagina .cosa .per { --l: 38px; }
+.regalos-pagina .sal-tilde { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--borde); display: grid; place-items: center; }
+.regalos-pagina .sal-tilde::after { content: ""; width: 8px; height: 14px; margin-top: -3px; border: solid var(--sobre-acento); border-width: 0 3px 3px 0; transform: rotate(45deg); opacity: 0; }
+.regalos-pagina .cosa[aria-pressed="true"] .sal-tilde { background: var(--acento); border-color: var(--acento); }
+.regalos-pagina .cosa[aria-pressed="true"] .sal-tilde::after { opacity: 1; }
+
+/* los próximos doce meses */
+.anio { padding: 4px 26px 0; }
+.anio-linea { list-style: none; margin: 0; padding: 0; position: relative; height: calc(46px + var(--filas, 1) * 96px); }
+.anio-linea::before { content: ""; position: absolute; left: -26px; right: -26px; top: 30px; height: 2px; background: var(--raya); }
+.anio-linea .mes s { position: absolute; top: 24px; height: 14px; width: 1px; background: var(--borde); }
+.anio-linea .mes small { position: absolute; bottom: 0; transform: translateX(-50%); font-size: 13px; color: var(--gris); }
+.hito { position: absolute; top: calc(8px + var(--hilera, 0) * 96px); transform: translateX(-50%); }
+.hito a { display: flex; flex-direction: column; align-items: center; white-space: nowrap; color: inherit; text-decoration: none; min-width: 44px; }
+.hito .per { --l: 46px; box-shadow: 0 0 0 5px var(--hoja); }
+.hito b { font-weight: 500; font-size: 14px; margin-top: 7px; }
+.hito em { font-style: normal; font-size: 13px; color: var(--gris); }
+.hito.fiesta i { width: 16px; height: 16px; margin: 15px 0 0; background: var(--acento); transform: rotate(45deg); box-shadow: 0 0 0 5px var(--hoja); border-radius: 3px; }
+.hito.fiesta b { margin-top: 15px; }
+
+/* las personas */
+.personas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--hueco); }
+.persona { padding: 18px 20px; gap: 14px; color: inherit; text-decoration: none; }
+.persona:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.persona-arriba { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.persona-arriba > div { min-width: 0; }
+.persona h2 { font-size: 18px; font-weight: 500; margin: 0; overflow-wrap: anywhere; }
+.persona-fecha { margin: 0; }
+.persona-fecha b { display: block; font-size: 20px; font-weight: 500; letter-spacing: -.02em; }
+.persona-fecha b.sin-fecha { color: var(--gris); }
+.persona-fecha span { font-size: 14px; color: var(--gris); }
+.regalos-pagina .debe { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; margin: 0 0 6px; }
+.regalos-pagina .debe span { color: var(--gris); }
+.regalos-pagina .debe b { font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.regalos-pagina .barra { height: 10px; border-radius: 5px; overflow: hidden; display: flex; background: color-mix(in srgb, var(--acento) 18%, transparent); }
+.regalos-pagina .barra i { display: block; height: 100%; background: var(--acento); }
+.regalos-pagina .barra.fina { height: 6px; border-radius: 3px; }
+
+/* una persona */
+.persona-hero { flex-direction: row; align-items: center; gap: 24px 32px; padding: 26px 28px; }
+.persona-quien { display: flex; align-items: center; gap: 20px; flex: 5; min-width: 0; }
+.persona-quien > div { min-width: 0; }
+.persona-quien h1 { font-size: 34px; font-weight: 400; letter-spacing: -.03em; line-height: 1.1; overflow-wrap: anywhere; margin: 0; }
+.persona-quien p { margin: 4px 0 0; }
+.persona-hero .botones { flex-direction: column; align-items: stretch; }
+.gustos { margin: 0; flex: 4; min-width: 0; }
+.gustos div { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; padding: 8px 0; border-top: 1px solid var(--raya); }
+.gustos div:first-child { border-top: 0; }
+.gustos dt { font-size: 14px; color: var(--gris); }
+.gustos dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.gustos dd.gris { font-weight: 400; }
+.ideas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hueco); }
+.medicina { padding: 0; overflow: hidden; }
+.medicina-cuerpo { padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 12px; flex: 1; min-width: 0; }
+.medicina h2 { font-size: 17px; font-weight: 500; margin: 0 0 2px; overflow-wrap: anywhere; }
+.enlace-titulo { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; text-decoration: underline; text-decoration-color: var(--borde); text-underline-offset: 3px; }
+.enlace-titulo:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.quedan { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0; }
+.quedan strong { font-size: 24px; font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.quedan > span { font-size: 14px; text-align: right; }
+.idea .botones { margin-top: auto; }
+.idea .quedan .baja { color: var(--verde); font-weight: 500; }
+.idea .quedan .ojo { font-weight: 500; }
+.enlace-tienda { font-size: 14px; color: var(--acento); min-height: 44px; display: inline-flex; align-items: center; width: fit-content; }
+.regalos-pagina .renglones { list-style: none; margin: 0; padding: 0; flex: 1; display: flex; flex-direction: column; }
+.regalos-pagina .renglones > li { display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 9px 0; border-top: 1px solid var(--raya); flex: 1 0 auto; }
+.regalos-pagina .renglones > li:first-child { border-top: 0; }
+.regalos-pagina .renglones .crece { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; overflow-wrap: anywhere; }
+.regalos-pagina .renglones b { font-weight: 500; }
+.regalos-pagina .renglones small { font-size: 13px; color: var(--gris); }
+.regalos-pagina .renglones .der { text-align: right; flex: none; display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
+.mini-dib { position: relative; width: 64px; height: 52px; border-radius: 10px; flex: none; overflow: hidden; display: grid; place-items: center; }
+.mini-dib .cosa-foto { height: 100%; width: 100%; }
+.mini-dib .cosa-dibujo { width: 62px; max-width: none; }
+
+/* el presupuesto */
+.al-fondo { margin-top: auto; padding-top: 14px; display: flex; flex-direction: column; gap: 4px; }
+.regalos-pagina .interruptor { display: flex; align-items: center; gap: 14px; min-height: 52px; width: 100%; padding: 6px 0; border: 0; background: none; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+.regalos-pagina .interruptor > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.regalos-pagina .interruptor small { font-size: 13px; color: var(--gris); }
+.regalos-pagina .interruptor > i { flex: none; width: 46px; height: 28px; border-radius: 14px; background: var(--borde); position: relative; transition: background-color .15s ease; }
+.regalos-pagina .interruptor > i::after { content: ""; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px; border-radius: 50%; background: var(--hoja); transition: transform .18s var(--salida); }
+.regalos-pagina .interruptor[aria-pressed="true"] > i { background: var(--acento); }
+.regalos-pagina .interruptor[aria-pressed="true"] > i::after { transform: translateX(18px); }
+.regalos-pagina .segmentos.ancho { display: flex; }
+.regalos-pagina .segmentos.ancho button { flex: 1; min-height: 44px; }
+.anios-pasados { margin-top: 8px; font-size: 14px; }
+.anios-pasados summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--acento); }
+.anios-pasados ul { list-style: none; margin: 0; padding: 0; }
+.anios-pasados li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--raya); font-variant-numeric: tabular-nums; }
+.anios-pasados li b { font-weight: 500; }
+
+/* añadir y cambiar */
+.ficha-regalo .reg-editor { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.ficha-regalo fieldset { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.ficha-regalo legend { font-size: 14px; font-weight: 500; padding: 0; margin-bottom: 8px; }
+.ficha-regalo .fechas-editor { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 10px; }
+.ficha-regalo .fechas-editor > li { background: var(--mesa); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.ficha-regalo .fechas-editor > li > * { width: 100%; }
+.ficha-regalo .fechas-editor > li > .boton { width: auto; }
+.ficha-regalo .fecha-campos { display: grid; grid-template-columns: 90px minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.ficha-regalo .fecha-fija { margin: 0; color: var(--gris); font-size: 14px; }
+.ficha-regalo .reg-dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ficha-regalo .con-boton { display: flex; gap: 8px; align-items: flex-start; }
+.ficha-regalo .con-boton .campo { flex: 1; min-width: 0; }
+.ficha-regalo .con-boton .boton { margin-top: 24px; }
+.ficha-regalo .reg-nota { min-height: 1.2em; margin: -6px 0 0; font-size: 13px; color: var(--gris); }
+.ficha-regalo .error-texto { color: var(--rojo); }
+.ficha-regalo .campo-foto { display: flex; flex-direction: column; gap: 6px; }
+.ficha-regalo .campo-foto .etiqueta { font-size: 14px; font-weight: 500; }
+.ficha-regalo .campo-foto-fila { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ficha-regalo .campo-foto-fila img { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; }
+.ficha-regalo .precios-vistos { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.ficha-regalo .precios-vistos li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--raya); font-variant-numeric: tabular-nums; }
+.ficha-regalo .precios-vistos b { font-weight: 500; }
+
+@media (max-width: 1000px) {
+  .regalos-pagina .doce { grid-template-columns: minmax(0, 1fr); }
+  .regalos-pagina .doce > * { grid-column: auto; }
+  .personas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ideas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .persona-hero { flex-wrap: wrap; }
+  .persona-hero .botones { flex-direction: row; }
+}
+@media (max-width: 700px) {
+  .regalos-pagina .cab-pagina .botones, .regalos-pagina .cab-pagina .botones .boton { width: 100%; }
+  .regalos-pagina .cab-pagina .botones .boton { flex: 1; }
+  .per.enorme { --l: 76px; }
+  .sigue-regalo { align-items: flex-start; gap: 14px; }
+  .sigue-regalo .dicho { font-size: 22px; }
+  .sigue-regalo .botones .boton { flex: 1; }
+  .tres-ideas { gap: 8px; }
+  .tres-ideas .cosa-foto { height: 88px; }
+  .tres-ideas .cosa-dibujo { width: 104px; }
+  .tres-ideas b { font-size: 14px; line-height: 1.25; }
+  /* las fechas van una sola vez: en la tarjeta de cada persona, no también en una línea del año */
+  .linea-anio { display: none; }
+  .reg-vacio { flex-direction: column; align-items: stretch; padding: 22px 18px; }
+  .reg-vacio .vacio-dibujo { width: 150px; align-self: center; }
+  .reg-vacio .boton { width: 100%; }
+  .personas { grid-template-columns: minmax(0, 1fr); }
+  .persona { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 14px; padding: 16px 18px; }
+  .persona > :nth-child(n+3) { grid-column: 1 / -1; }
+  .persona-fecha { text-align: right; align-self: center; }
+  .persona-fecha b { font-size: 17px; }
+  .persona .per.grande { --l: 46px; }
+  .persona-hero { flex-direction: column; align-items: stretch; padding: 20px 18px; }
+  .persona-hero .botones .boton { flex: 1; }
+  .persona-quien h1 { font-size: 28px; }
+  .ideas { grid-template-columns: minmax(0, 1fr); }
+  .idea .botones .boton { flex: 1; }
+  .ficha-regalo .fecha-campos { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .ficha-regalo .fecha-campos .campo:last-child { grid-column: 1 / -1; }
+  .ficha-regalo .reg-dos { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .regalos-pagina .interruptor > i, .regalos-pagina .interruptor > i::after, .regalos-pagina .boton { transition: none; }
+}

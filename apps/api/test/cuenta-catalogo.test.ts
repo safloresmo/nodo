@@ -38,8 +38,33 @@ const REGISTRO: Record<string, Entrada> = {
   "public.connections.user_id": { que: "cascada", sembrar: async () => {} },
   "public.connector_apps.updated_by": { que: "anonimiza", sembrar: ({ sql, yo }) => sql("insert into connector_apps (connector_id, client_id, secret_enc, secret_version, updated_by) values ('hevy', 'cliente', '\\x0102', 'v1', $1)", [yo]) },
   "public.day_plans.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into day_plans (user_id, day) values ($1, '2026-12-22')", [yo]) },
+  "public.mood_days.user_id": { que: "cascada", sembrar: ({ sql, yo, area }) => sql("insert into mood_days (user_id, area_id, day, mood, note) values ($1, $2, '2026-12-20', 3, 'una nota')", [yo, area]) },
+  "public.mood_settings.user_id": { que: "cascada", sembrar: ({ sql, yo, area }) => sql("insert into mood_settings (user_id, area_id, reminder) values ($1, $2, true)", [yo, area]) },
+  "public.symptom_days.user_id": { que: "cascada", sembrar: async ({ sql, yo, area }) => {
+    const s = (await sql("insert into symptoms (user_id, area_id, name) values ($1, $2, 'Dolor') returning id", [yo, area]))[0].id;
+    await sql("insert into symptom_days (user_id, area_id, symptom_id, day, strength) values ($1, $2, $3, '2026-12-20', 1)", [yo, area, s]);
+  } },
+  "public.symptoms.user_id": { que: "cascada", sembrar: ({ sql, yo, area }) => sql("insert into symptoms (user_id, area_id, name) values ($1, $2, 'Cansancio')", [yo, area]) },
   "public.documents.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into documents (user_id, kind, name, expires_on) values ($1, 'licencia', 'Licencia', '2027-01-10')", [yo]) },
   "public.export_files.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into export_files (user_id) values ($1)", [yo]) },
+  "public.gift_people.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into gift_people (user_id, name) values ($1, 'Elena')", [yo]) },
+  "public.gift_dates.user_id": { que: "cascada", sembrar: async ({ sql, yo }) => {
+    const persona = (await sql("select id from gift_people where user_id = $1 limit 1", [yo]))[0].id;
+    await sql("insert into gift_dates (user_id, recipient_id, kind, month, day) values ($1, $2, 'cumple', 1, 6)", [yo, persona]);
+  } },
+  "public.gift_ideas.user_id": { que: "cascada", sembrar: async ({ sql, yo }) => {
+    const persona = (await sql("select id from gift_people where user_id = $1 limit 1", [yo]))[0].id;
+    await sql("insert into gift_ideas (user_id, recipient_id, name) values ($1, $2, 'Tetera')", [yo, persona]);
+  } },
+  "public.gift_budgets.user_id": { que: "cascada", sembrar: async ({ sql, yo }) => {
+    const persona = (await sql("select id from gift_people where user_id = $1 limit 1", [yo]))[0].id;
+    await sql("insert into gift_budgets (user_id, recipient_id, year, amount_cents) values ($1, $2, 2027, 150000)", [yo, persona]);
+  } },
+  "public.gift_photos.user_id": { que: "cascada", sembrar: async ({ sql, yo }) => {
+    const persona = (await sql("select id from gift_people where user_id = $1 limit 1", [yo]))[0].id;
+    await sql("insert into imagenes (huella, tipo, ancho, alto, tamano, datos) values ($1, 'image/png', 1, 1, 1, '\\x01') on conflict do nothing", ["c".repeat(64)]);
+    await sql("insert into gift_photos (ref_id, user_id, huella) values ($1, $2, $3)", [persona, yo, "c".repeat(64)]);
+  } },
   "public.imagenes_pedidas.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into imagenes_pedidas (user_id) values ($1)", [yo]) },
   "public.instance_invites.created_by": { que: "anonimiza", sembrar: ({ sql, yo }) => sql("insert into instance_invites (code_hash, created_by, expires_at) values ($1, $2, now() + interval '1 day')", [randomUUID(), yo]) },
   "public.invitations.accepted_by": { que: "anonimiza", sembrar: ({ sql, yo, otro, ws }) => sql("insert into invitations (workspace_id, invited_by, accepted_by, accepted_at, role, grants, token_hash, expires_at) values ($1, $2, $3, now(), 'member', '[]', $4, now() + interval '1 day')", [ws, otro, yo, randomUUID()]) },

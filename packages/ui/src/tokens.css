@@ -38,9 +38,28 @@
   --hueco: 12px;
   --salida: cubic-bezier(.23, 1, .32, 1);
   --letra: "Onest Variable", "Onest", system-ui, sans-serif;
+  /* «Cómo te sientes»: los cinco soles de la escala de ánimo (de muy bajo a muy bien) y el paisaje de la captura. Nunca son lo único
+     que distingue un nivel: la altura del sol y la palabra lo dicen también. */
+  --sol-1: #6A5D78;
+  --sol-2: #97607A;
+  --sol-3: #C9695F;
+  --sol-4: #E58A3C;
+  --sol-5: #F0B02E;
+  --paisaje-cielo: #F7E6E4;
+  --paisaje-agua: #D5C6D6;
+  --paisaje-cerro: #8E6A86;
+  --paisaje-cerro-lejos: #C7A6B8;
+  --paisaje-brillo: #FFFFFF;
 }
 
 [data-tema="oscuro"] {
+  --sol-1: #A396B5;
+  --sol-2: #C98BA8;
+  --sol-3: #DB7C70;
+  --paisaje-cielo: #2C2230;
+  --paisaje-agua: #3B2F42;
+  --paisaje-cerro: #5B4560;
+  --paisaje-cerro-lejos: #46354B;
   --mesa: #0E1012;
   --hoja: #1A1D21;
   --tinta: #F1F3F5;
@@ -65,7 +84,7 @@
 [data-area="finanzas"] { --acento: #0E6E7C; --suave: #D8EBEE; }
 [data-area="salud"] { --acento: #A8326B; --suave: #F4DFE9; }
 [data-area="trabajo"] { --acento: #2F5FA8; --suave: #DDE6F5; }
-[data-area="casa"] { --acento: #2A7349; --suave: #DCEDE2; }
+[data-area="casa"] { --acento: #2A7349; --suave: #DCEDE2; --casa-teja: #B4654A; --casa-chimenea: #8C4A35; --casa-marco: #7A5A3E; --casa-suelo: #B88A5A; --casa-tapete: #F6F4EE; }
 [data-area="proyectos"] { --acento: #8A5D0F; --suave: #F1E6CF; }
 [data-area="estudio"] { --acento: #5A47A6; --suave: #E6E1F4; }
 [data-area="viajes"] { --acento: #9A490C; --suave: #F4E3D3; }
@@ -79,7 +98,7 @@
 [data-tema="oscuro"] [data-area="finanzas"] { --acento: #56BAC8; --suave: #15353B; }
 [data-tema="oscuro"] [data-area="salud"] { --acento: #E589B4; --suave: #3B1A2A; }
 [data-tema="oscuro"] [data-area="trabajo"] { --acento: #8FB2EE; --suave: #1B2B47; }
-[data-tema="oscuro"] [data-area="casa"] { --acento: #6FC492; --suave: #17341F; }
+[data-tema="oscuro"] [data-area="casa"] { --acento: #6FC492; --suave: #17341F; --casa-teja: #8F4E39; --casa-chimenea: #6E3B2B; --casa-marco: #54402E; --casa-suelo: #7C5C3B; --casa-tapete: #22262A; }
 [data-tema="oscuro"] [data-area="proyectos"] { --acento: #DDB061; --suave: #3A2C0E; }
 [data-tema="oscuro"] [data-area="estudio"] { --acento: #B3A4F0; --suave: #28224A; }
 [data-tema="oscuro"] [data-area="viajes"] { --acento: #EBA165; --suave: #3D2210; }

@@ -47,6 +47,7 @@ before(async () => {
   const toma = await crear(cols.tomas!, { medicina: med.recordId, fecha: hoy, hora: "08:00", cantidad: 1, descontada: 1, omitida: false });
   const ledger = (await withActor(pool, ana, (tx) => tx.query("select id from ledger where target_id = $1", [entreno.recordId]))).rows[0].id;
   ids = { espacio: ws, area, coleccion: cols.entrenos!, registro: entreno.recordId, version: entreno.record.version, renglon: ledger, lote: randomUUID(), tablero: hecha.tableros[0], invitacion: randomUUID() };
+  const sintoma = (await correr(ana, "salud.elegir_sintoma", { area, nombre: "Cansancio", motivo: "preparo la prueba" })).sintoma as string;
   // lo que cada ejemplo con ensayo necesita de verdad
   Object.assign(ejemplos, {
     "salud.marcar_agenda": { area, registro: cita.recordId, version: cita.record.version, motivo: "ensayo" },
@@ -54,6 +55,8 @@ before(async () => {
     "salud.deshacer_toma": { area, toma: toma.recordId, motivo: "ensayo" },
     "salud.surtir_medicina": { area, medicina: med.recordId, motivo: "ensayo" },
     "salud.archivar_entreno": { area, entreno: entreno.recordId, version: entreno.record.version, motivo: "ensayo" },
+    "salud.anotar_sintomas": { area, sintomas: [{ sintoma, fuerza: 1 }], motivo: "ensayo" },
+    "salud.quitar_sintoma": { area, sintoma, motivo: "ensayo" },
     "salud.traer_de_area": { area, origen: area, motivo: "ensayo" },
     "salud.decidir_meta": { area, decision: "aceptar", propuesta: 2000, version: meta.record.version, motivo: "ensayo" },
     "salud.definir_ritmo_de_comida": { area, ritmo: -0.4, minimo: 1800, cambio_max: 100, version: meta.record.version, motivo: "ensayo" },
@@ -99,7 +102,7 @@ test("las marcas para agentes: lo que crea áreas o convierte lo importado es de
   const sinAgentes = acciones.filter((a) => a.agentes === false).map((a) => a.id).sort();
   assert.deepEqual(sinAgentes, ["salud.actualizar_salud", "salud.crear_salud", "salud.traer_de_area"]);
   const niveles = Object.fromEntries(acciones.filter((a) => a.agentes !== false).map((a) => [a.id.slice(6), a.permiso]));
-  assert.deepEqual(niveles, { resumen_salud: "leer", resumen_para_cita: "leer", propuesta_de_meta: "leer", validar_salud: "leer", ver_tablero_salud: "leer", resumen_medicinas: "leer", marcar_toma: "datos", deshacer_toma: "datos", surtir_medicina: "datos", registrar_peso: "datos", registrar_entreno: "datos", registrar_comidas: "datos", marcar_habitos: "datos", registrar_metricas: "datos", marcar_agenda: "datos", archivar_entreno: "datos", decidir_meta: "datos", definir_ritmo_de_comida: "datos" });
+  assert.deepEqual(niveles, { resumen_salud: "leer", resumen_para_cita: "leer", propuesta_de_meta: "leer", validar_salud: "leer", ver_tablero_salud: "leer", resumen_medicinas: "leer", marcar_toma: "datos", deshacer_toma: "datos", surtir_medicina: "datos", registrar_peso: "datos", registrar_entreno: "datos", registrar_comidas: "datos", marcar_habitos: "datos", registrar_metricas: "datos", marcar_agenda: "datos", archivar_entreno: "datos", decidir_meta: "datos", definir_ritmo_de_comida: "datos", ver_animo: "leer", anotar_animo: "datos", anotar_sintomas: "datos", elegir_sintoma: "datos", quitar_sintoma: "datos", quitar_dia_de_animo: "datos", borrar_animo_y_sintomas: "datos", recordar_animo: "datos" });
   for (const a of acciones.filter((x) => x.permiso === "datos")) {
     assert.equal(a.prueba, true, `${a.id} escribe datos y debe admitir «prueba»`);
     assert.ok("prueba" in (a.entrada as any).shape && "confirmacion" in (a.entrada as any).shape, `${a.id} no declara prueba y confirmacion`);

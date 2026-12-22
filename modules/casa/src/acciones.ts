@@ -10,6 +10,7 @@ import { alta, area, bloquear, cambia, centavos, centavosOCero, delArea, fecha, 
 import { type Datos, type Reg, hoyDe, leer, personaDe, registroDe, nombreDe } from "./leer.ts";
 import { accionesDeConversion } from "./convertir-acciones.ts";
 import { accionesDeAnotaciones } from "./anotaciones.ts";
+import { accionesDeInventario } from "./inventario.ts";
 import { calcularResumen, enPesos, gastosConPartes, menuDelRango, paraBloques, saldosDe } from "./resumen.ts";
 import { SIN_QUEHACERES, hoyEnCasa, hoyEnCasaAnterior, tablerosCasa } from "./tableros.ts";
 import { buscarFoto, limpiar } from "./fotos.ts";
@@ -197,7 +198,7 @@ export const acciones: ActionDef[] = [
       const pedidas = coleccionesDelTablero(bloques as never);
       const lectura = presupuestoDeLectura();
       const compartida = bloques.length > 0 && (await tx.query("select app.area_shared($1) as s", [t.area_id])).rows[0].s;
-      const { rows: cols } = await tx.query("select id, schema from collections where id = any($1::uuid[]) and not archived", [pedidas]);
+      const { rows: cols } = await tx.query("select id, schema from collections where id = any($1::uuid[]) and not archived and not (owner_module = 'casa' and key in ('cosas', 'papeles', 'arreglos'))", [pedidas]);
       const fuentes = new Map<string, Source>();
       for (const c of cols) {
         const pedidos = lectura.siguiente();
@@ -439,11 +440,11 @@ export const acciones: ActionDef[] = [
 
   defineAction({
     id: "casa.actualizar_casa",
-    descripcion: "Pone al día un área de Casa hecha con una versión anterior: crea la colección «menu» (menú de la semana) si falta, añade a las colecciones los campos que faltan (precio, foto y pagos del súper y los vencimientos, cuarto de los quehaceres) y cambia el tablero «Hoy en casa» de fábrica por el de ahora (que ya no repite lo que muestra el panel) si nadie lo editó; uno editado se conserva. No borra ni cambia datos. Solo quien administra el área; repetirla no hace nada.",
+    descripcion: "Pone al día un área de Casa hecha con una versión anterior: crea las colecciones «menu» (menú de la semana) y las del Inventario (cosas, papeles y arreglos) si faltan, añade a las colecciones los campos que faltan (precio, foto y pagos del súper y los vencimientos, cuarto de los quehaceres) y cambia el tablero «Hoy en casa» de fábrica por el de ahora (que ya no repite lo que muestra el panel) si nadie lo editó; uno editado se conserva. No borra ni cambia datos. Solo quien administra el área; repetirla no hace nada.",
     permiso: "definicion",
     agentes: false,
     entrada: z.strictObject({ area, motivo }),
-    salida: z.object({ creadas: z.array(z.string()).describe("Las colecciones nuevas que se crearon (hoy, «menu»)."), campos_anadidos: z.record(z.string(), z.array(z.string())), tableros_cambiados: z.array(z.string()).describe("Los tableros de fábrica sin editar que se reemplazaron."), tableros_editados: z.array(z.string()).describe("Los que alguien editó: se dejan como están.") }),
+    salida: z.object({ creadas: z.array(z.string()).describe("Las colecciones nuevas que se crearon («menu», «cosas», «papeles», «arreglos»)."), campos_anadidos: z.record(z.string(), z.array(z.string())), tableros_cambiados: z.array(z.string()).describe("Los tableros de fábrica sin editar que se reemplazaron."), tableros_editados: z.array(z.string()).describe("Los que alguien editó: se dejan como están.") }),
     area: delArea,
     ejemplo: (e) => ({ area: e.area, motivo: "ejemplo" }),
     async ejecutar({ tx }, e) {
@@ -962,4 +963,5 @@ export const acciones: ActionDef[] = [
 
   ...accionesDeConversion,
   ...accionesDeAnotaciones,
+  ...accionesDeInventario,
 ];

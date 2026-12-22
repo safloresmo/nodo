@@ -32,7 +32,7 @@ interface Fila {
   version: number;
 }
 
-async function hoyDe(tx: Tx, ahora: Date | undefined): Promise<string> {
+export async function hoyDe(tx: Tx, ahora: Date | undefined): Promise<string> {
   const zona: string = (await tx.query("select timezone from profiles where user_id = app.user_id()")).rows[0]?.timezone ?? "UTC";
   return new Intl.DateTimeFormat("en-CA", { timeZone: zona }).format(ahora ?? new Date());
 }

@@ -19,3 +19,5 @@ export * from "./receta-texto.ts";
 export * from "./csv.ts";
 export * from "./documentos.ts";
 export * from "./medicinas.ts";
+export * from "./regalos.ts";
+export * from "./animo.ts";

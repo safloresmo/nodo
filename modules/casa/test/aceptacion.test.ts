@@ -74,12 +74,12 @@ after(async () => {
   await base?.stop();
 });
 
-test("crear_casa: diez colecciones del módulo y cuatro tableros válidos que se calculan sin error", async () => {
-  assert.deepEqual(Object.keys(cols).sort(), ["ausencias", "despensa", "gastos", "hechos", "liquidaciones", "menu", "partes", "quehaceres", "super", "vencimientos"]);
+test("crear_casa: trece colecciones del módulo y cuatro tableros válidos que se calculan sin error", async () => {
+  assert.deepEqual(Object.keys(cols).sort(), ["arreglos", "ausencias", "cosas", "despensa", "gastos", "hechos", "liquidaciones", "menu", "papeles", "partes", "quehaceres", "super", "vencimientos"]);
   assert.equal(tableros.length, 4);
   const filas = await sql("select key, owner_module, module_writes_only from collections where area_id = $1 and key <> 'notas' order by key", [area]);
   assert.ok(filas.every((f) => f.owner_module === "casa"));
-  assert.deepEqual(filas.filter((f) => f.module_writes_only).map((f) => f.key), ["ausencias", "gastos", "hechos", "liquidaciones", "menu", "partes"]);
+  assert.deepEqual(filas.filter((f) => f.module_writes_only).map((f) => f.key), ["arreglos", "ausencias", "cosas", "gastos", "hechos", "liquidaciones", "menu", "papeles", "partes"]);
   for (const t of tableros) {
     const def = (await sql("select definition from dashboards where id = $1", [t]))[0].definition;
     assert.doesNotThrow(() => validateDashboard(def));

@@ -53,7 +53,7 @@ test("en escritorio: deudas con tabla y pago, ingresos con diferencia, inversion
   await page.getByRole("link", { name: "Deudas", exact: true }).click();
 
   // Deudas: 12,000.00 al 12 % con pagos de 2,000.00: 7 pagos y 438.54 de interés; el primero de 120.00 y el último de 438.54
-  await page.getByRole("heading", { name: "Deudas" }).waitFor();
+  await page.getByRole("heading", { name: "Deudas", exact: true }).waitFor();
   await page.getByText("Se liquida el").waitFor();
   assert.match(await page.locator(".fin-lista li").first().innerText(), /7 pagos, con \$438\.54 de intereses/);
   await page.getByRole("button", { name: "Ver tabla de pagos" }).click();

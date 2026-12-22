@@ -163,6 +163,7 @@ function Paleta({ abierta, cerrar, anadir, gasto, nuevaArea, salud }: { abierta:
     const todas: Opcion[] = [{ clave: "inicio", titulo: "Inicio", tipo: "Página", ruta: "/", ir: ir("/") }];
     for (const a of areas) {
       todas.push({ clave: `a:${a.area}`, titulo: a.nombre, detalle: a.espacio, tipo: "Área", ruta: `/a/${a.area}`, ir: ir(`/a/${a.area}`) });
+      if (a.modulo === "deseados") todas.push({ clave: `regalar:${a.area}`, titulo: "Para regalar", detalle: a.nombre, tipo: "Página", ruta: `/a/${a.area}/regalar`, ir: ir(`/a/${a.area}/regalar`) });
       // sin texto solo van las áreas; los tableros salen al buscar
       if (q) for (const t of tableros[a.area] ?? []) todas.push({ clave: `t:${t.tablero}`, titulo: `${a.nombre} · ${t.nombre}`, tipo: "Tablero", ruta: `/a/${a.area}/${t.tablero}`, ir: ir(`/a/${a.area}/${t.tablero}`) });
     }

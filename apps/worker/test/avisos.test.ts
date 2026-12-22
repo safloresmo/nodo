@@ -350,7 +350,7 @@ test("cualquier módulo aporta sus avisos sin tocar el núcleo", async () => {
       ],
     },
   });
-  assert.deepEqual((await correr(quien, "nucleo.listar_dispositivos")).tipos.map((t: { id: string }) => t.id), ["resumen", "vence", "aparta", "amigos", "riego", "documento"]);
+  assert.deepEqual((await correr(quien, "nucleo.listar_dispositivos")).tipos.map((t: { id: string }) => t.id), ["resumen", "vence", "aparta", "amigos", "riego", "documento", "regalo"]);
   assert.throws(() => defineModule({ id: "otro", version: 1, colecciones: {}, tableros: () => [], acciones: [], avisos: { tipos: [{ id: "riego", nombre: "Otro riego", cosa: ["a", "b"] }], hoy: async () => [] } }), /repetido/);
   const s = await sistema(await generarClavesVapid());
   const tel = await dispositivo(quien, "h-1");
@@ -438,7 +438,8 @@ test("los avisos de un área llegan a quien administra su espacio; a quien solo 
   // se cargan aquí y no arriba: registrar sus avisos antes cambiaría la lista de tipos que otra prueba de este archivo fija
   const { modulo: salud, acciones: accionesSalud } = await import("@nodo/salud");
   const { modulo: casa } = await import("@nodo/casa");
-  assert.equal(salud.avisos?.compartidos, undefined);
+  // el recordatorio de la nota del día lo enciende cada quien para sí: lo único de Salud que le llega a quien solo comparte el área
+  assert.deepEqual(salud.avisos?.compartidos, ["nota_del_dia"]);
   assert.deepEqual(casa.avisos?.compartidos, ["casa_turno", "casa_vence", "casa_super"]);
   const hecha = await runAction(pool, createRegistry([...acciones, ...accionesSalud]), ana, "salud.crear_salud", { espacio: espacios.ana, motivo: "preparo la prueba" }) as any;
   await crear(ana, hecha.colecciones.agenda, { fecha: hoy, que: "Dentista", hora: "10:00" });
@@ -448,6 +449,9 @@ test("los avisos de un área llegan a quien administra su espacio; a quien solo 
   assert.ok((await withActor(pool, beto, (tx) => tx.query("select 1 from areas where id = $1", [hecha.area]))).rowCount === 1, "Beto sí lee el área de Salud de Ana");
   assert.deepEqual((await de(ana, reales as never)).filter((p) => p.tipo === "cita").map((p) => p.texto), ["Dentista a las 10:00"]);
   assert.deepEqual((await de(beto, reales as never)).filter((p) => p.tipo === "cita"), [], "la cita de Ana no llega a la pantalla bloqueada de Beto");
+  await sql("insert into mood_settings (user_id, area_id, reminder) values ($1, $2, true)", [ana.userId, hecha.area]);
+  assert.deepEqual((await de(ana, reales as never)).filter((p) => p.tipo === "nota_del_dia").map((p) => p.texto), ["Tu nota del día"]);
+  assert.deepEqual((await de(beto, reales as never)).filter((p) => p.tipo === "nota_del_dia"), [], "que Ana lo encienda no le avisa a Beto");
 });
 
 test("con «nombres en el aviso» la pantalla bloqueada dice qué es, sin cifras; la preferencia es de cada persona y viene apagada", async () => {

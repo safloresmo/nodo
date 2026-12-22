@@ -10,6 +10,7 @@ import { PanelCasa } from "../casa/PanelCasa.tsx";
 import { PanelNomina } from "../trabajo/PanelNomina.tsx";
 import { PanelTrabajo } from "../trabajo/PanelTrabajo.tsx";
 import { PanelDeseados } from "../deseados/PanelDeseados.tsx";
+import { PestanasDeDeseados } from "../regalos/Pestanas.tsx";
 import { PanelFinanzas } from "../finanzas/PanelFinanzas.tsx";
 import { PanelImpuestos } from "../impuestos/PanelImpuestos.tsx";
 import { PanelProyectos } from "../proyectos/PanelProyectos.tsx";
@@ -166,6 +167,7 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
           </div>
         )}
       </div>
+      {area?.modulo === "deseados" && <PestanasDeDeseados areaId={areaId} actual="mi" />}
       {finanzasDelEspacio && <PestanasDeFinanzas area={finanzasDelEspacio} actual={areaId} />}
       {finanzasDelEspacio && lista && lista.length > 0 && <Pestanas areaId={areaId} lista={lista} actual={actual} />}
       {sinPermiso && <p className="pie aviso-permiso">No tienes permiso para editar los tableros de esta área. Pídeselo a quien administra el espacio.</p>}

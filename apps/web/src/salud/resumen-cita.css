@@ -35,3 +35,31 @@
   .rc-pagina .titulo-pagina { font-size: 26px; }
   .rc-pagina .plano-trazo { animation: none; clip-path: none; }
 }
+
+/* lo que entra de «Cómo te sientes»: encendido solo por la persona */
+.rc-sentir { gap: 2px; margin: 0 0 12px; }
+.rc-sentir .interruptor { display: flex; align-items: center; gap: 14px; min-height: 52px; width: 100%; padding: 6px 0; border: 0; background: none; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+.rc-sentir .interruptor > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rc-sentir .interruptor small { font-size: 13px; color: var(--gris); }
+.rc-sentir .interruptor > i { flex: none; width: 46px; height: 28px; border-radius: 14px; background: var(--borde); position: relative; transition: background-color .15s ease; }
+.rc-sentir .interruptor > i::after { content: ""; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px; border-radius: 50%; background: var(--hoja); transition: transform .18s var(--salida); }
+.rc-sentir .interruptor[aria-pressed="true"] > i { background: var(--acento); }
+.rc-sentir .interruptor[aria-pressed="true"] > i::after { transform: translateX(18px); }
+.reparto-animo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.reparto-animo li { display: grid; grid-template-columns: 32px 76px minmax(0, 1fr) 1.6em; align-items: center; gap: 10px; }
+.reparto-animo .sol { width: 32px; height: 32px; }
+.reparto-animo .barra { height: 10px; border-radius: 5px; background: var(--suave); overflow: hidden; }
+.reparto-animo .barra i { display: block; height: 100%; background: var(--acento); border-radius: 5px; }
+.reparto-animo b { font-weight: 500; text-align: right; }
+.rc-pagina .repartido { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; }
+.rc-pagina .repartido span { display: inline-flex; align-items: center; gap: 6px; }
+.rc-pagina .repartido .fuerza { color: var(--acento); width: 15px; height: 12px; }
+.rc-pagina .fuerza rect { fill: currentColor; opacity: .28; }
+.rc-pagina .fuerza rect.si { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .rc-sentir .interruptor > i, .rc-sentir .interruptor > i::after { transition: none; } }
+@media print {
+  .rc-pagina .rc-sentir { display: none !important; }
+  .rc-pagina .reparto-animo .barra { background: Canvas; border: 1px solid GrayText; }
+  .rc-pagina .reparto-animo .barra i { background: CanvasText; }
+  .rc-pagina .reparto-animo .sol { width: 24px; height: 24px; }
+}

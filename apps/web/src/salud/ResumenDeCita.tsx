@@ -7,6 +7,8 @@ import { PALABRA } from "../lib/oculto.ts";
 import { useOculto } from "../lib/useOculto.ts";
 import { type Area, useAreas } from "../marco/areas.tsx";
 import { Atras } from "../ui/Atras.tsx";
+import { FUERZAS } from "@nodo/core";
+import { Fuerza, Sol, nombreDeNivel } from "./AnimoDibujos.tsx";
 import { Cargable, Vacio } from "../ui/Estados.tsx";
 import { Cifra, Seccion } from "./comun.tsx";
 import { cambioDePeso, esSalud, pesoTexto, useCambiosDeSalud } from "./datos.ts";
@@ -32,6 +34,10 @@ interface Resumen {
   habitos: { clave: string; etiqueta: string; por: "dias" | "semanas"; hechos: number; posibles: number; desde: string; registros: number }[];
   medidas: { clave: string; etiqueta: string; unidad: string; promedio: number; minimo: number; maximo: number; registros: number }[];
   citas: { pasadas: Cita[]; proxima: Cita | null };
+  animo?: { dias_anotados: number; reparto: { nivel: number; nombre: string; dias: number }[] };
+  sintomas?: { nombre: string; dias: number; leves: number; medios: number; fuertes: number; ultima_vez: string | null }[];
+  notas?: { fecha: string; nota: string }[];
+  coincidencias?: { titulo: string; con_frase: string; con: string; sin_frase: string; sin: string; que: string; anotados: number }[];
   medicinas?: { nombre: string; horarios: string[]; desde: string; programadas: number; tomadas: number; omitidas: number }[];
 }
 
@@ -60,9 +66,17 @@ function PaginaDeResumen({ area }: { area: Area }) {
   const pedido = Number(new URLSearchParams(useSearch()).get("dias"));
   const dias = PERIODOS.find((n) => n === pedido) ?? 90;
   const [ruta, irA] = useLocation();
-  // las medicinas son sensibles: la sección va apagada hasta que se enciende aquí, y no se recuerda para la próxima vez
-  const con = new URLSearchParams(useSearch()).get("medicinas") === "1";
-  const lectura = useAccion<Resumen>("salud.resumen_para_cita", { area: area.area, dias, ...(con ? { medicinas: true } : {}) });
+  // lo sensible va apagado hasta que se enciende aquí, y no se recuerda para la próxima vez
+  const params = new URLSearchParams(useSearch());
+  const con = params.get("medicinas") === "1";
+  const animo = params.get("animo") === "1";
+  const coinc = params.get("coincidencias") === "1";
+  const notas = animo && params.get("notas") === "1";
+  const aDireccion = (c: { medicinas?: boolean; animo?: boolean; coincidencias?: boolean; notas?: boolean }, n = dias) => {
+    const v = { medicinas: con, animo, coincidencias: coinc, notas, ...c };
+    return `${ruta}?dias=${n}${v.medicinas ? "&medicinas=1" : ""}${v.animo ? "&animo=1" : ""}${v.coincidencias ? "&coincidencias=1" : ""}${v.animo && v.notas ? "&notas=1" : ""}`;
+  };
+  const lectura = useAccion<Resumen>("salud.resumen_para_cita", { area: area.area, dias, ...(con ? { medicinas: true } : {}), ...(animo ? { animo: true } : {}), ...(coinc ? { coincidencias: true } : {}), ...(notas ? { notas: true } : {}) });
   useCambiosDeSalud(lectura.recargar);
   const oculto = useOculto();
   return (
@@ -74,18 +88,43 @@ function PaginaDeResumen({ area }: { area: Area }) {
       <div className="rc-controles">
         <div className="segmentos" role="group" aria-label="Periodo">
           {PERIODOS.map((n) => (
-            <button key={n} type="button" aria-pressed={n === dias} onClick={() => irA(`${ruta}?dias=${n}${con ? "&medicinas=1" : ""}`, { replace: true })}>
+            <button key={n} type="button" aria-pressed={n === dias} onClick={() => irA(aDireccion({}, n), { replace: true })}>
               {n} días
             </button>
           ))}
         </div>
-        <button type="button" className="boton" aria-pressed={con} onClick={() => irA(`${ruta}?dias=${dias}${con ? "" : "&medicinas=1"}`, { replace: true })}>
+        <button type="button" className="boton" aria-pressed={con} onClick={() => irA(aDireccion({ medicinas: !con }), { replace: true })}>
           {con ? "Quitar mis medicinas" : "Incluir mis medicinas"}
         </button>
         <button type="button" className="boton pri" onClick={() => window.print()}>
           Imprimir o guardar en PDF
         </button>
       </div>
+      <section className="hoja rc-sentir" aria-label="Lo que entra a la hoja">
+        <button type="button" className="interruptor" aria-pressed={animo} onClick={() => irA(aDireccion({ animo: !animo }), { replace: true })}>
+          <span>
+            Incluir cómo te sentiste
+            <small>Solo entra a la hoja si tú quieres</small>
+          </span>
+          <i aria-hidden="true" />
+        </button>
+        {animo && (
+          <button type="button" className="interruptor" aria-pressed={notas} onClick={() => irA(aDireccion({ notas: !notas }), { replace: true })}>
+            <span>
+              Incluir mis notas
+              <small>El texto que escribiste cada día</small>
+            </span>
+            <i aria-hidden="true" />
+          </button>
+        )}
+        <button type="button" className="interruptor" aria-pressed={coinc} onClick={() => irA(aDireccion({ coincidencias: !coinc }), { replace: true })}>
+          <span>
+            Incluir las coincidencias
+            <small>Con los días que las respaldan</small>
+          </span>
+          <i aria-hidden="true" />
+        </button>
+      </section>
       <Cargable lectura={lectura} que="tu resumen">
         {(r) => <Hoja r={r} oculto={oculto} />}
       </Cargable>
@@ -94,9 +133,9 @@ function PaginaDeResumen({ area }: { area: Area }) {
 }
 
 function Hoja({ r, oculto }: { r: Resumen; oculto: boolean }) {
-  const { peso, entrenamientos, habitos, medidas, citas, medicinas } = r;
+  const { peso, entrenamientos, habitos, medidas, citas, medicinas, animo, sintomas, coincidencias, notas } = r;
   const hayCitas = citas.pasadas.length > 0 || citas.proxima !== null;
-  const secciones = [peso, entrenamientos, habitos.length > 0 || null, medidas.length > 0 || null, hayCitas || null, medicinas ? true : null].filter(Boolean).length;
+  const secciones = [peso, entrenamientos, habitos.length > 0 || null, medidas.length > 0 || null, hayCitas || null, medicinas ? true : null, animo ? true : null, coincidencias ? true : null].filter(Boolean).length;
   return (
     <>
       <p className="rc-periodo">
@@ -120,6 +159,76 @@ function Hoja({ r, oculto }: { r: Resumen; oculto: boolean }) {
                 <Linea d={{ estado: "ok", tipo: "linea", formato: "numero", nombre: "Peso (kg)", puntos: peso.puntos.map((p) => ({ fecha: p.fecha, valor: p.kg })) }} titulo="Peso" agrupar="dia" coleccion="" forma="linea" />
               )}
               <small className="gris">{registros(peso.registros)}</small>
+            </Seccion>
+          )}
+          {animo && (
+            <Seccion titulo="Ánimo">
+              {oculto ? (
+                <small className="gris">Tienes los datos ocultos: esta parte sale tapada.</small>
+              ) : (
+                <>
+                  <small className="gris">{animo.dias_anotados} {animo.dias_anotados === 1 ? "día anotado" : "días anotados"}</small>
+                  <ul className="reparto-animo">
+                    {animo.reparto.map((x) => (
+                      <li key={x.nivel}>
+                        <Sol nivel={x.nivel} />
+                        <span>{nombreDeNivel(x.nivel)}</span>
+                        <span className="barra" aria-hidden="true">
+                          <i style={{ width: `${(x.dias / Math.max(1, ...animo.reparto.map((y) => y.dias))) * 100}%` }} />
+                        </span>
+                        <b className="num">{x.dias}</b>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </Seccion>
+          )}
+          {animo && !oculto && sintomas && sintomas.length > 0 && (
+            <Seccion titulo="Síntomas">
+              <ul className="rc-lista sint-res">
+                {sintomas.map((s) => (
+                  <li key={s.nombre}>
+                    <strong>{s.nombre}</strong>
+                    <span className="repartido">
+                      {[s.leves, s.medios, s.fuertes].map((n, k) => n > 0 && <span key={k}><Fuerza nivel={k + 1} />{n} {FUERZAS[k + 1]!.toLowerCase()}{n > 1 ? "s" : ""}</span>)}
+                    </span>
+                    <small className="gris">{s.dias} {s.dias === 1 ? "día" : "días"}{s.ultima_vez ? ` · la última vez, el ${conAnio(s.ultima_vez)}` : ""}</small>
+                  </li>
+                ))}
+              </ul>
+            </Seccion>
+          )}
+          {animo && !oculto && notas && notas.length > 0 && (
+            <Seccion titulo="Tus notas">
+              <ul className="rc-lista">
+                {notas.map((n) => (
+                  <li key={n.fecha}>
+                    <small className="gris">{conAnio(n.fecha)}</small>
+                    <span>{n.nota}</span>
+                  </li>
+                ))}
+              </ul>
+            </Seccion>
+          )}
+          {coincidencias && (
+            <Seccion titulo="Lo que coincide">
+              {oculto ? (
+                <small className="gris">Tienes los datos ocultos: esta parte sale tapada.</small>
+              ) : coincidencias.length === 0 ? (
+                <small className="gris">Todavía no alcanza para comparar, o los días con y sin ello salen casi iguales.</small>
+              ) : (
+                <ul className="rc-lista">
+                  {coincidencias.map((c) => (
+                    <li key={c.titulo}>
+                      <strong>{c.titulo}</strong>
+                      <span>{c.con_frase}: {c.con} {c.que}</span>
+                      <span>{c.sin_frase}: {c.sin}</span>
+                      <small className="gris">Lo respaldan {c.anotados} días con las dos cosas anotadas. Coincidir no es causar.</small>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </Seccion>
           )}
           {medicinas && (

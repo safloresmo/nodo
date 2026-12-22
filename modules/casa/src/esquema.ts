@@ -11,6 +11,9 @@ export const MONEDAS = ["MXN", "USD"] as const;
 export const MOMENTOS = ["desayuno", "comida", "cena"] as const;
 export const FRECUENCIAS = ["Diario", "Semanal", "Quincenal", "Mensual", "Cuando haga falta"] as const;
 export const CUARTOS = ["Cocina", "Baño", "Recámara", "Sala", "Comedor", "Lavandería", "Patio", "Toda la casa", "Otro"] as const;
+export const TIPOS_DE_COSA = ["Refrigerador", "Estufa", "Cafetera", "Licuadora", "Televisión", "Mesa", "Lavadora", "Cama", "Sillón", "Computadora", "Herramienta", "Bicicleta", "Otro"] as const;
+export const ESTADOS_DE_COSA = ["Tengo", "Dada", "Vendida"] as const;
+export const TIPOS_DE_PAPEL = ["Recibo", "Manual", "Garantía", "Otro"] as const;
 /** Cada cuántos días toca lo que la plantilla llama «Diario», «Semanal»… */
 export const DIAS_DE_FRECUENCIA: Record<string, number | null> = { Diario: 1, Semanal: 7, Quincenal: 15, Mensual: 30, "Cuando haga falta": null };
 
@@ -59,6 +62,8 @@ export const colecciones: Record<string, ModuleCollection> = {
       ultimo_por: persona("Lo hizo por última vez"),
       pausada: casilla("Pausado"),
       cuarto: texto("Cuarto", { opciones: [...CUARTOS] }),
+      // el aparato del Inventario al que le toca este mantenimiento (el id de la cosa)
+      cosa: { tipo: "texto", etiqueta: "Cosa del inventario", oculto: true },
     },
   },
   vencimientos: {
@@ -160,6 +165,50 @@ export const colecciones: Record<string, ModuleCollection> = {
       porciones: entero("Porciones", { minimo: 1, maximo: 100 }),
     },
   },
+  // Inventario (migración 0065): lo que hay en la casa. Son de Casa y solo las escriben sus acciones. Los papeles llevan su foto
+  // por el camino de la foto del ticket; la garantía de una cosa es un vencimiento de siempre, ligado, nunca copiado.
+  cosas: {
+    nombre: "Inventario",
+    soloModulo: true,
+    campos: {
+      nombre: texto("Qué es", { requerido: true }),
+      cuarto: texto("Cuarto", { opciones: [...CUARTOS] }),
+      tipo: texto("Tipo", { opciones: [...TIPOS_DE_COSA] }),
+      costo: { tipo: "dinero", etiqueta: "Lo que costó", moneda: "MXN" },
+      compra_el: fecha("Comprada el"),
+      tienda: texto("Tienda"),
+      modelo: texto("Modelo"),
+      serie: texto("Número de serie"),
+      garantia: { tipo: "relacion", etiqueta: "Garantía (vencimiento)", coleccion: "vencimientos" },
+      estado: texto("Estado", { opciones: [...ESTADOS_DE_COSA] }),
+      salio_el: fecha("Salió el"),
+      vendida_en: { tipo: "dinero", etiqueta: "Vendida en", moneda: "MXN" },
+      deseado: { tipo: "texto", etiqueta: "Deseado de donde vino", oculto: true },
+      nota: texto("Nota"),
+    },
+  },
+  papeles: {
+    nombre: "Papeles de las cosas",
+    soloModulo: true,
+    campos: {
+      cosa: { tipo: "relacion", etiqueta: "Cosa", coleccion: "cosas", requerido: true },
+      tipo: texto("Papel", { opciones: [...TIPOS_DE_PAPEL], requerido: true }),
+      fecha: fecha("Fecha del papel"),
+      texto: texto("Lo que dice"),
+      enlace: texto("Enlace"),
+    },
+  },
+  arreglos: {
+    nombre: "Mantenimiento de las cosas",
+    soloModulo: true,
+    campos: {
+      cosa: { tipo: "relacion", etiqueta: "Cosa", coleccion: "cosas", requerido: true },
+      fecha: fecha("Se hizo el", { requerido: true }),
+      que: texto("Qué se hizo", { requerido: true }),
+      costo: { tipo: "dinero", etiqueta: "Costó", moneda: "MXN" },
+      quehacer: { tipo: "relacion", etiqueta: "Quehacer", coleccion: "quehaceres" },
+    },
+  },
 };
 
 /**
@@ -171,7 +220,7 @@ export const MIEMBROS: ModuleCollection = { nombre: "Personas de la casa", soloM
 /** Las colecciones donde, con una llave, solo escriben las acciones de Casa (con sesión valen las reglas de persona de la base). */
 export const SOLO_MODULO = Object.entries(colecciones).filter(([, c]) => c.soloModulo).map(([k]) => k);
 /** Colecciones que un área puede no tener (las Casas anteriores): todo lo que lee Casa debe seguir sin ellas. */
-export const OPCIONALES = ["menu"];
+export const OPCIONALES = ["menu", "cosas", "papeles", "arreglos"];
 export const CLAVES = Object.keys(colecciones).filter((k) => !OPCIONALES.includes(k));
 /** Las reglas de persona de cada colección, tal como las guarda la base (`collections.own_rules`). */
 export const PROPIOS = Object.fromEntries(Object.entries(colecciones).map(([k, c]) => [k, c.propios ?? {}]));

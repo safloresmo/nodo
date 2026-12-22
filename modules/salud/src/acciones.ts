@@ -9,6 +9,7 @@ import { alta, area, aInstante, cambio, delArea, fecha, habitoDe, hora, huella, 
 import { colecciones as definicionDeColecciones, GRUPOS, MOMENTOS, ORIGENES, ORIGENES_DE_SERVICIO, TIPOS_DE_ENTRENO, TIPOS_DE_SERIE } from "./esquema.ts";
 import { resumenParaCita } from "./cita.ts";
 import { entrenosCompletos, hoyDe, leer } from "./leer.ts";
+import { accionesDeAnimo, animoParaCita } from "./animo.ts";
 import { accionesDeMedicinas, leerMedicinas, medicinasParaCita } from "./medicinas.ts";
 import { accionesDeMeta } from "./meta-acciones.ts";
 import { calcularResumen, paraAgentes, paraBloques } from "./resumen.ts";
@@ -163,16 +164,17 @@ export const acciones: ActionDef[] = [
     id: "salud.resumen_para_cita",
     descripcion: "Lo que la persona anotó en los últimos 30, 90 o 180 días, junto para llevarlo a una cita: primero y último peso con su cambio, entrenamientos y semanas en que hubo, hábitos cumplidos de los posibles (desde que existe cada uno), promedio, mínimo y máximo de sueño, pulso y demás medidas, y las citas pasadas y la próxima. Cada parte dice cuántos registros la respaldan y solo sale si hay datos. Solo cuentas sobre lo anotado: no es una valoración médica.",
     permiso: "leer",
-    entrada: z.strictObject({ area, dias: z.union([z.literal(30), z.literal(90), z.literal(180)]).default(90).describe("El periodo en días: 30, 90 o 180."), hoy: fecha.optional().describe("Ver el resumen como si hoy fuera esta fecha."), medicinas: z.boolean().default(false).describe("Añade «medicinas»: por medicina, sus horarios y cuántas de las tomas programadas se marcaron. Son datos sensibles: solo si la persona lo pide.") }),
+    entrada: z.strictObject({ area, dias: z.union([z.literal(30), z.literal(90), z.literal(180)]).default(90).describe("El periodo en días: 30, 90 o 180."), hoy: fecha.optional().describe("Ver el resumen como si hoy fuera esta fecha."), medicinas: z.boolean().default(false).describe("Añade «medicinas»: por medicina, sus horarios y cuántas de las tomas programadas se marcaron. Son datos sensibles: solo si la persona lo pide."), animo: z.boolean().default(false).describe("Añade «animo» y «sintomas»: los días de cada nivel y, por síntoma, cuántos días hubo y de qué fuerza. Solo lo de la propia persona, y solo si lo pide."), coincidencias: z.boolean().default(false).describe("Añade «coincidencias»: cuentas de días entre lo que sintió y lo demás que anota, nunca como causa. Solo si la persona lo pide."), notas: z.boolean().default(false).describe("Con «animo», añade el texto de las notas de la persona. Solo en la web, nunca con llave.") }),
     salida: z.record(z.string(), z.unknown()),
     area: delArea,
     ejemplo: (e) => ({ area: e.area }),
-    async ejecutar({ tx }, e) {
+    async ejecutar({ tx, keyId }, e) {
       const hoy = e.hoy ?? (await hoyDe(tx));
       const resumen = resumenParaCita(await leer(tx, e.area, hoy, ["pesajes", "entrenos", "metricas", "habitos", "agenda"], 180), hoy, e.dias);
-      if (!e.medicinas) return { ...resumen };
+      const sentir = e.animo || e.coincidencias ? await animoParaCita(tx, e.area, hoy, e.dias, { animo: e.animo, coincidencias: e.coincidencias, notas: e.notas }, !!keyId) : {};
+      if (!e.medicinas) return { ...resumen, ...sentir };
       const med = await leerMedicinas(tx, e.area, sumarDias(hoy, -(e.dias - 1)), hoy);
-      return { ...resumen, medicinas: med ? medicinasParaCita(med, hoy, e.dias) : [] };
+      return { ...resumen, ...sentir, medicinas: med ? medicinasParaCita(med, hoy, e.dias) : [] };
     },
   }),
 
@@ -492,4 +494,5 @@ export const acciones: ActionDef[] = [
 
   ...accionesDeMeta,
   ...accionesDeMedicinas,
+  ...accionesDeAnimo,
 ];

@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from "react";
+import { Link } from "wouter";
 import { agruparPorCuarto, hayVariosCuartos } from "@nodo/casa/cuartos";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
 import { montoTexto, pesos as pesosCentavos } from "../lib/formato.ts";
@@ -131,6 +132,13 @@ export function PanelCasa({ areaId, alCambiar }: { areaId: string; alCambiar: ()
         })}
       />
       {datos.cuidados && <MantenimientoCasa areaId={areaId} filas={datos.cuidados.mantenimiento} hoy={hoyLocal()} escribe={nivel.escribe} alCambiar={() => { resumen.recargar(); alCambiar(); }} />}
+      <div className="hoja casa-bloque casa-inventario">
+        <h2>Inventario</h2>
+        <p className="gris">Lo que hay en tu casa, por cuarto, con lo que costó, su garantía y sus papeles.</p>
+        <div className="casa-acciones">
+          <Link className="boton" href={`/a/${areaId}/casa/inventario`}>Abrir el inventario</Link>
+        </div>
+      </div>
       {datos.cuidados && <GarantiasCasa areaId={areaId} filas={datos.cuidados.garantias} hoy={hoyLocal()} puedeAnadir={datos.cuidados.con_garantias === true} escribe={nivel.escribe} alCambiar={() => { resumen.recargar(); alCambiar(); }} />}
       {(conGente || pagos.length > 0) && (
       <div className="hoja casa-bloque">

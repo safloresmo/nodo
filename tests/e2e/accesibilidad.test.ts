@@ -199,3 +199,33 @@ test("los diálogos anuncian su título, atrapan el foco y se cierran con Esc de
   assert.deepEqual(faltas, []);
   await contexto.close();
 });
+
+test("el Inventario de Casa: la casa dibujada, la ficha de una cosa y el alta se leen y se recorren, en claro y oscuro, en escritorio y teléfono", async () => {
+  const faltas: string[] = [];
+  for (const tema of ["claro", "oscuro"] as const) {
+    for (const [pantalla, vista] of [["escritorio", { viewport: { width: 1280, height: 900 } }], ["teléfono", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]] as const) {
+      const contexto = await entorno.contexto({ ...vista, colorScheme: tema === "oscuro" ? "dark" : "light" });
+      const page = await contexto.newPage();
+      await registrarse(page, usuarioNuevo("inva"));
+      await page.waitForURL("**/");
+      const { area } = await accion(page, "casa.crear_casa", { espacio: await espacioPersonal(page), nombre: "Casa", motivo: "prueba" });
+      const refri = await accion(page, "casa.anadir_cosa", { area, nombre: "Refrigerador", cuarto: "Cocina", costo: "16000", compra_el: "2025-03-10", garantia_meses: 24, motivo: "prueba" });
+      await accion(page, "casa.anadir_cosa", { area, nombre: "Sillón", cuarto: "Sala", motivo: "prueba" });
+      const donde = `Inventario, ${pantalla}, ${tema}`;
+      await page.goto(`/a/${area}/casa/inventario`);
+      await page.getByRole("group", { name: "Los cuartos de tu casa" }).waitFor();
+      faltas.push(...(await revisar(page, `${donde}, portada`)));
+      faltas.push(...(await recorrerConTeclado(page, `${donde}, portada`, 12)));
+      await page.goto(`/a/${area}/casa/inventario/${refri.cosa}`);
+      await page.getByRole("heading", { name: "Refrigerador", level: 1 }).waitFor();
+      faltas.push(...(await revisar(page, `${donde}, cosa`)));
+      await page.getByRole("button", { name: "Cambiar datos" }).click();
+      const dialogo = page.getByRole("dialog", { name: "Cambiar datos" });
+      await dialogo.waitFor();
+      faltas.push(...(await revisar(page, `${donde}, alta`)));
+      faltas.push(...(await recorrerConTeclado(page, `${donde}, alta`, 14, "dialog[open]")));
+      await contexto.close();
+    }
+  }
+  assert.deepEqual(faltas, []);
+});

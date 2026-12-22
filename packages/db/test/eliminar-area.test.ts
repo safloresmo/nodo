@@ -60,6 +60,11 @@ async function sembrar(area: string, ws: string, dueno: Actor, conAccesos: boole
   const grupo = (await sql("select id from records where collection_id = $1 limit 1", [col]))[0].id as string;
   const enlaceAmigos = (await sql("insert into friend_links (workspace_id, area_id, owner_id, group_id, token_hash, prefix) values ($1, $2, $3, $4, encode(sha256(gen_random_uuid()::text::bytea), 'hex'), 'nodo_c_xxxxx') returning id", [ws, area, dueno.userId, grupo]))[0].id as string;
   await sql("insert into friend_notices (workspace_id, area_id, link_id, group_id, from_n, to_n, amount) values ($1, $2, $3, $4, 2, 1, 500)", [ws, area, enlaceAmigos, grupo]);
+  // lo que una persona anota de cómo se siente: cuelga de su área y cae con ella
+  const sintoma = (await sql("insert into symptoms (user_id, area_id, name) values ($1, $2, 'Cansancio') returning id", [dueno.userId, area]))[0].id as string;
+  await sql("insert into symptom_days (user_id, area_id, symptom_id, day, strength) values ($1, $2, $3, '2026-12-20', 1)", [dueno.userId, area, sintoma]);
+  await sql("insert into mood_days (user_id, area_id, day, mood, note) values ($1, $2, '2026-12-20', 3, 'una nota')", [dueno.userId, area]);
+  await sql("insert into mood_settings (user_id, area_id, reminder) values ($1, $2, true)", [dueno.userId, area]);
   const webhookKey = (await sql("insert into agent_keys (user_id, name, kind) values ($1, $2, 'webhook') returning id", [dueno.userId, randomUUID()]))[0].id as string;
   const webhook = (await sql("insert into webhook_endpoints (user_id, workspace_id, area_id, key_id, nombre, url, eventos) values ($1, $2, $3, $4, 'Avisos', 'https://example.test/hook', array['creado']) returning id", [dueno.userId, ws, area, webhookKey]))[0].id as string;
   await sql("insert into webhook_deliveries (endpoint_id, clave, evento) values ($1, $2, 'creado')", [webhook, `prueba:${enlace}`]);
@@ -282,5 +287,5 @@ test("lo que cuelga de un área tiene que caer con ella: toda llave foránea hac
     order by 1`);
   assert.deepEqual(sinCascada.map((r) => r.fk), ["widgets -> areas", "widgets -> dashboards"], "una tabla nueva que cuelga de un área debe declarar «on delete cascade» (0012) o borrarla en app.delete_area");
   // y toda tabla con area_id es del conjunto que la prueba de eliminación comprueba una por una
-  assert.deepEqual(await tablasConArea(), ["access_invites", "area_grants", "collections", "connections", "dashboards", "friend_links", "friend_notices", "imported_ledger", "key_grants", "ledger", "oauth_requests", "public_links", "records", "support_grants", "support_sessions", "webhook_endpoints", "widgets"]);
+  assert.deepEqual(await tablasConArea(), ["access_invites", "area_grants", "collections", "connections", "dashboards", "friend_links", "friend_notices", "imported_ledger", "key_grants", "ledger", "mood_days", "mood_settings", "oauth_requests", "public_links", "records", "support_grants", "support_sessions", "symptom_days", "symptoms", "webhook_endpoints", "widgets"]);
 });

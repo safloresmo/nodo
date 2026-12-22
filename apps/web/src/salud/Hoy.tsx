@@ -123,6 +123,11 @@ function Contenido({ area, r, abrir, escribe }: { area: Area; r: ResumenSalud; a
         <strong>Tus tomas de hoy y lo que te queda</strong>
       </Link>
 
+      <Link href={`/a/${area.area}/salud/animo`} className="sal-siguiente">
+        <span className="sal-etiqueta">Cómo te sientes</span>
+        <strong>Tu ánimo y tus síntomas de cada día</strong>
+      </Link>
+
       {escribe && (!usaHabitos || !usaComidas) && (
         <div className="sal-empezar">
           <span className="gris">Para empezar:</span>

@@ -142,7 +142,7 @@ Todo está en formatos abiertos que cualquier programa lee: JSON, JSON Lines (un
 
 ## Qué hay
 
-- \`perfil.json\`, \`preferencias.json\`, \`dispositivos.json\`, \`llaves.json\`, \`conexiones.json\`: tu cuenta. \`dia_a_dia.json\`: tus planes de «Tu día», uno por día. \`documentos.json\`: tus documentos de «Yo», sin números completos. Las llaves y las conexiones van solo como datos de referencia (nombre, permisos, fechas): nunca sus secretos ni sus huellas.
+- \`perfil.json\`, \`preferencias.json\`, \`dispositivos.json\`, \`llaves.json\`, \`conexiones.json\`: tu cuenta. \`dia_a_dia.json\`: tus planes de «Tu día», uno por día. \`documentos.json\`: tus documentos de «Yo», sin números completos. \`regalos.json\`: tu lista de «Para regalar». \`animo.json\`: lo que anotaste de cómo te sientes (solo tuyo, con tus notas). Las llaves y las conexiones van solo como datos de referencia (nombre, permisos, fechas): nunca sus secretos ni sus huellas.
 - \`espacios.json\`: tus espacios y con quién los compartes (solo lo que tú ya ves de las demás personas).
 - \`espacios/<espacio>/areas/<área>/\`: cada área que puedes leer, con
   - \`area.json\`: nombre, módulo y tu nivel de acceso.
@@ -192,6 +192,22 @@ export async function exportarDatos(tx: Tx, salida: SalidaDeExportacion, identid
   await documento("dia_a_dia.json", { nota: "Lo que planeaste y cerraste cada día en «Tu día». Cada cosa trae el área de la que salió, su texto, a dónde llevaba y si se hizo.", planes: planes.map((p) => ({ dia: p.day, cosas: p.items, linea: p.note, planeado: iso(p.planned_at), cerrado: iso(p.closed_at) })) });
   const docs = (await tx.query("select kind, name, detail, last_digits, to_char(issued_on, 'YYYY-MM-DD') as issued_on, to_char(expires_on, 'YYYY-MM-DD') as expires_on, notice_days, agenda, checklist, history, archived from documents where user_id = $1 order by expires_on, id", [yo])).rows;
   await documento("documentos.json", { nota: "Tus documentos de «Yo»: cuándo vencen, cuándo avisar, la lista para renovar y las renovaciones pasadas. Solo llevan los últimos dígitos, nunca el número completo.", documentos: docs.map((d) => ({ tipo: d.kind, nombre: d.name, detalle: d.detail, ultimos_digitos: d.last_digits, expedido: d.issued_on, vence: d.expires_on, avisar_dias_antes: d.notice_days, en_agenda: d.agenda, para_renovar: d.checklist, renovaciones: d.history, archivado: d.archived })) });
+  const gente = (await tx.query("select id, name, relation, likes, avoid, size, notify, notice_days, archived from gift_people where user_id = $1 order by created_at, id", [yo])).rows;
+  const fechasDeRegalo = (await tx.query("select recipient_id, kind, label, month, day, year from gift_dates where user_id = $1 order by recipient_id, month, day", [yo])).rows;
+  const ideasDeRegalo = (await tx.query("select recipient_id, name, note, store, link, price_cents, target_cents, prices, status, occasion, occasion_year, to_char(bought_on, 'YYYY-MM-DD') as bought_on, paid_cents, to_char(given_on, 'YYYY-MM-DD') as given_on, given_note, archived from gift_ideas where user_id = $1 order by created_at, id", [yo])).rows;
+  const presupuestosDeRegalo = (await tx.query("select recipient_id, year, amount_cents from gift_budgets where user_id = $1 order by recipient_id, year", [yo])).rows;
+  await documento("regalos.json", {
+    nota: "Tu lista de «Para regalar»: las personas, sus fechas, las ideas con su precio, lo ya comprado y regalado y el presupuesto de cada año. Los montos van en centavos. Solo es tuyo: nadie más lo ve.",
+    personas: gente.map((p) => ({
+      nombre: p.name, relacion: p.relation, le_gusta: p.likes, mejor_no: p.avoid, talla: p.size, avisar: p.notify, avisar_dias_antes: p.notice_days, quitada: p.archived,
+      fechas: fechasDeRegalo.filter((f) => f.recipient_id === p.id).map((f) => ({ tipo: f.kind, etiqueta: f.label, mes: f.month, dia: f.day, anio: f.year })),
+      presupuestos: presupuestosDeRegalo.filter((b) => b.recipient_id === p.id).map((b) => ({ desde_el_anio: b.year, centavos: Number(b.amount_cents) })),
+      ideas: ideasDeRegalo.filter((i) => i.recipient_id === p.id).map((i) => ({ nombre: i.name, nota: i.note, tienda: i.store, enlace: i.link, precio_centavos: i.price_cents === null ? null : Number(i.price_cents), objetivo_centavos: i.target_cents === null ? null : Number(i.target_cents), precios_vistos: i.prices, estado: i.status, ocasion: i.occasion, ocasion_anio: i.occasion_year, comprado_el: i.bought_on, pagado_centavos: i.paid_cents === null ? null : Number(i.paid_cents), regalado_el: i.given_on, nota_del_regalo: i.given_note, quitada: i.archived })),
+    })),
+  });
+  const sentir = (await tx.query("select a.name as area, to_char(d.day, 'YYYY-MM-DD') as day, d.mood, d.note from mood_days d join areas a on a.id = d.area_id where d.user_id = $1 order by a.name, d.day", [yo])).rows;
+  const sint = (await tx.query("select a.name as area, s.name, s.archived, to_char(d.day, 'YYYY-MM-DD') as day, d.strength from symptom_days d join symptoms s on s.id = d.symptom_id join areas a on a.id = d.area_id where d.user_id = $1 order by a.name, d.day, s.name", [yo])).rows;
+  await documento("animo.json", { nota: "Lo que anotaste en «Cómo te sientes»: ánimo de 1 (muy bajo) a 5 (muy bien), tus notas y la fuerza de cada síntoma de 0 (nada) a 3 (fuerte). Solo es tuyo: nadie más de tus espacios lo ve.", dias: sentir.map((r) => ({ area: r.area, dia: r.day, animo: r.mood, nota: r.note })), sintomas: sint.map((r) => ({ area: r.area, dia: r.day, sintoma: r.name, quitado: r.archived, fuerza: r.strength })) });
   const llaves = (await tx.query(
     `select k.id, k.name, k.kind, k.prefix, k.created_at, k.expires_at, k.revoked_at, k.last_used_at,
             coalesce((select json_agg(json_build_object('area', g.area_id, 'nivel', g.level) order by g.area_id) from key_grants g where g.key_id = k.id), '[]') as areas,

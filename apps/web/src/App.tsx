@@ -35,6 +35,7 @@ const MovimientosDeArea = lazy(() => import("./finanzas/MovimientosDeArea.tsx").
 const MesDeArea = lazy(() => import("./finanzas/MesDeArea.tsx").then((m) => ({ default: m.MesDeArea })));
 const MetaDeComidaDeArea = lazy(() => import("./salud/MetaDeComida.tsx").then((m) => ({ default: m.MetaDeComidaDeArea })));
 const ResumenDeCitaDeArea = lazy(() => import("./salud/ResumenDeCita.tsx").then((m) => ({ default: m.ResumenDeCitaDeArea })));
+const AnimoDeArea = lazy(() => import("./salud/Animo.tsx").then((m) => ({ default: m.AnimoDeArea })));
 const MedicinasDeArea = lazy(() => import("./salud/Medicinas.tsx").then((m) => ({ default: m.MedicinasDeArea })));
 const TarjetaDeHoy = lazy(() => import("./finanzas/TarjetaDeHoy.tsx").then((m) => ({ default: m.TarjetaDeHoy })));
 const VenceDeArea = lazy(() => import("./finanzas/VenceDeArea.tsx").then((m) => ({ default: m.VenceDeArea })));
@@ -49,6 +50,9 @@ const Semana = lazy(() => import("./paginas/Semana.tsx").then((m) => ({ default:
 const TuDia = lazy(() => import("./paginas/TuDia.tsx").then((m) => ({ default: m.TuDia })));
 const PaginaDeDocumentos = lazy(() => import("./documentos/Documentos.tsx").then((m) => ({ default: m.PaginaDeDocumentos })));
 const FichaDeDocumento = lazy(() => import("./documentos/Documentos.tsx").then((m) => ({ default: m.FichaDeDocumento })));
+const PaginaDeRegalos = lazy(() => import("./regalos/Regalos.tsx").then((m) => ({ default: m.PaginaDeRegalos })));
+const PaginaDePersona = lazy(() => import("./regalos/Regalos.tsx").then((m) => ({ default: m.PaginaDePersona })));
+const IrAPersona = lazy(() => import("./regalos/Regalos.tsx").then((m) => ({ default: m.IrAPersona })));
 const Yo = lazy(() => import("./paginas/Yo.tsx").then((m) => ({ default: m.Yo })));
 const Entrar = lazy(() => import("./sesion/Entrar.tsx").then((m) => ({ default: m.Entrar })));
 const SolicitarAcceso = lazy(() => import("./sesion/SolicitarAcceso.tsx").then((m) => ({ default: m.SolicitarAcceso })));
@@ -57,6 +61,7 @@ const Registro = lazy(() => import("./sesion/Registro.tsx").then((m) => ({ defau
 const EnlacePublico = lazy(() => import("./publico/EnlacePublico.tsx").then((m) => ({ default: m.EnlacePublico })));
 const CuentaPublica = lazy(() => import("./publico/CuentaPublica.tsx").then((m) => ({ default: m.CuentaPublica })));
 const Privacidad = lazy(() => import("./publico/Privacidad.tsx").then((m) => ({ default: m.Privacidad })));
+const PaginaDeInventario = lazy(() => import("./casa/inventario/PaginaDeInventario.tsx").then((m) => ({ default: m.PaginaDeInventario })));
 const PaginaDeAuto = lazy(() => import("./auto/PaginaDeAuto.tsx").then((m) => ({ default: m.PaginaDeAuto })));
 const PaginaDeArea = lazy(() => import("./tablero/PaginaDeArea.tsx").then((m) => ({ default: m.PaginaDeArea })));
 const VisorDeSoporte = lazy(() => import("./cuenta/VisorDeSoporte.tsx").then((m) => ({ default: m.VisorDeSoporte })));
@@ -153,6 +158,27 @@ function Rutas() {
           </MarcoPublico>
         )}
       </Route>
+      <Route path="/a/:area/regalar">
+        {({ area }) => (
+          <Privada>
+            <PaginaDeRegalos areaId={area} />
+          </Privada>
+        )}
+      </Route>
+      <Route path="/a/:area/regalar/:persona">
+        {({ area, persona }) => (
+          <Privada>
+            <PaginaDePersona areaId={area} id={persona} />
+          </Privada>
+        )}
+      </Route>
+      <Route path="/regalos/:id">
+        {({ id }) => (
+          <Privada>
+            <IrAPersona id={id} />
+          </Privada>
+        )}
+      </Route>
       <Route path="/a/:area/colecciones">
         {({ area }) => (
           <Privada>
@@ -209,6 +235,13 @@ function Rutas() {
           </Privada>
         )}
       </Route>
+      <Route path="/a/:area/salud/animo">
+        {({ area }) => (
+          <Privada>
+            <AnimoDeArea areaId={area} />
+          </Privada>
+        )}
+      </Route>
       <Route path="/a/:area/salud/medicinas">
         {({ area }) => (
           <Privada>
@@ -227,6 +260,13 @@ function Rutas() {
         {(p) => (
           <Privada>
             <PaginaDeRecetario areaId={p.area!} resto={p["*"] ?? ""} />
+          </Privada>
+        )}
+      </Route>
+      <Route path="/a/:area/casa/inventario/:cosa?">
+        {({ area, cosa }) => (
+          <Privada>
+            <PaginaDeInventario areaId={area} cosaId={cosa} />
           </Privada>
         )}
       </Route>

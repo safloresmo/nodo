@@ -18,13 +18,26 @@ export const avisosSalud: AvisosDeModulo = {
     { id: "racha", nombre: "Rachas por romperse", cosa: ["racha", "rachas"] },
     { id: "toma", nombre: "Tomas de medicinas", cosa: ["toma", "tomas"] },
     { id: "surtir", nombre: "Medicinas por surtir", cosa: ["medicina por surtir", "medicinas por surtir"] },
+    { id: "nota_del_dia", nombre: "Recordatorio de tu nota del día", cosa: ["nota del día", "notas del día"] },
     { id: "conexion", nombre: "Conexiones por volver a autorizar", cosa: ["conexión", "conexiones"] },
   ],
 
+  // el recordatorio de la nota del día es de cada quien: le llega también a quien solo comparte el área
+  compartidos: ["nota_del_dia"],
+
   async hoy({ tx, area, hoy, completo, ahora }) {
-    // una conexión de esta área cuya autorización ya no sirve: hasta que la persona vuelva a autorizar no llega nada
-    const { rows: porAutorizar } = await tx.query("select id, name from connections where area_id = $1 and status = 'reautorizar' order by name", [area]);
-    const conexiones: Pendiente[] = porAutorizar.map((c) => ({ clave: `salud:conexion:${c.id}`, tipo: "conexion", fecha: hoy, texto: `${c.name} necesita volver a autorizarse` }));
+    // una conexión de esta área cuya autorización ya no sirve: hasta que la persona vuelva a autorizar no llega nada. En la misma consulta,
+    // si el recordatorio opcional de «Cómo te sientes» está encendido y hoy aún no hay nada anotado (Hoy no admite una consulta más)
+    const { rows: previos } = await tx.query(
+      `select 'conexion' as k, id::text as id, name, false as toca from connections where area_id = $1 and status = 'reautorizar'
+       union all
+       select 'nota', null, null, exists (select 1 from mood_settings where user_id = app.user_id() and area_id = $1 and reminder)
+         and not exists (select 1 from mood_days where user_id = app.user_id() and area_id = $1 and day = $2)
+       order by 3 nulls last`,
+      [area, hoy],
+    );
+    const conexiones: Pendiente[] = previos.filter((c) => c.k === "conexion").map((c) => ({ clave: `salud:conexion:${c.id}`, tipo: "conexion", fecha: hoy, texto: `${c.name} necesita volver a autorizarse` }));
+    const recordar = previos.some((c) => c.k === "nota" && c.toca === true);
     // un área de módulo «salud» que aún es genérica (la que dejó una importación) no tiene nada que avisar; las comidas y las
     // métricas del reloj no las usa ningún aviso, así que no se leen
     const datos = await leer(tx, area, hoy, ["pesajes", "entrenos", "habitos", "agenda", "metas"]).catch((e: unknown) => {
@@ -43,6 +56,8 @@ export const avisosSalud: AvisosDeModulo = {
       for (const t of r.tomas_hoy.filter((x: TomaDelDia) => x.estado === "pendiente")) pendientes.push({ clave: `salud:toma:${t.medicina}:${t.fecha}:${t.hora}`, tipo: "toma", fecha: hoy, texto: `${t.nombre}, ${t.momento.toLowerCase()}`, hora: t.hora, ir: `/a/${area}/salud/medicinas`, urgencia: "hoy" });
       if (r.surtir) pendientes.push({ clave: `salud:surtir:${r.surtir.medicina}:${hoy}`, tipo: "surtir", fecha: hoy, texto: `${r.surtir.nombre} toca surtir`, ir: `/a/${area}/salud/medicinas`, urgencia: "hoy", ...(r.surtir.hasta ? { detalle: `Te alcanza hasta el ${new Intl.DateTimeFormat("es-MX", { weekday: "long", day: "numeric", timeZone: "UTC" }).format(new Date(`${r.surtir.hasta}T00:00:00Z`))}` } : {}) });
     }
+
+    if (recordar) pendientes.push({ clave: `salud:animo:${area}:${hoy}`, tipo: "nota_del_dia", fecha: hoy, texto: "Tu nota del día", ir: `/a/${area}/salud/animo`, urgencia: "hoy" });
 
     for (const a of datos.agenda) {
       if (enMedicinas.has(a.id) || a.d.hecho === true || a.d.fecha > manana || a.d.fecha < sumarDias(hoy, -ATRASO_MAXIMO)) continue;

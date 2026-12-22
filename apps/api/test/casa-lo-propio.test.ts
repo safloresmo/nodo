@@ -306,9 +306,26 @@ test("hacer el quehacer de otra persona pasa el turno por la acción, y quien lo
   await correr(ana, "nucleo.deshacer_carga", { lote: deAnaHecho.lote, motivo: "ya basta" });
 });
 
+// el Inventario es de la casa y no de cada quien: sin reglas de persona, pero con llave solo lo escriben las acciones de Casa
+const INVENTARIO = ["cosas", "papeles", "arreglos"];
+test("el Inventario: ninguna llave lo escribe por la vía genérica, y quien no es de la casa tampoco con sesión", async () => {
+  const cosa = await correr(ana, "casa.anadir_cosa", { area, nombre: "Estufa", cuarto: "Cocina", motivo: "recorrido" });
+  const datos: Record<string, object> = { cosas: { nombre: "Otra", cuarto: "Sala" }, papeles: { cosa: cosa.cosa, tipo: "Recibo" }, arreglos: { cosa: cosa.cosa, fecha: "2026-12-01", que: "Limpiar" } };
+  const [viva] = await sql("select id, version from records where collection_id = $1 and data ->> 'nombre' = 'Estufa'", [cols.cosas]);
+  for (const clave of INVENTARIO) {
+    const alta = { coleccion: cols[clave], datos: datos[clave], motivo: "recorrido", unidad: "centavos" };
+    for (const quien of ["ana", "beto", "carla", "dani"]) await assert.rejects(correr(llaves[quien]!, "nucleo.crear_registro", alta), rechazada(), `${quien} · llave · ${clave}`);
+    for (const quien of [carla, dani]) await assert.rejects(correr(quien, "nucleo.crear_registro", alta), rechazada(), `sesión ajena · ${clave}`);
+  }
+  for (const quien of ["ana", "beto"]) {
+    await assert.rejects(correr(llaves[quien]!, "nucleo.cambiar_registro", { coleccion: cols.cosas, registro: viva.id, campos: { serie: "X" }, version: viva.version, motivo: "recorrido" }), rechazada());
+    await assert.rejects(correr(llaves[quien]!, "nucleo.archivar_registro", { coleccion: cols.cosas, registro: viva.id, version: viva.version, motivo: "recorrido" }), rechazada());
+  }
+});
+
 test("las reglas de persona de la base son las que declara el módulo, colección por colección", async () => {
   const filas = await sql("select key, own_rules, module_writes_only from collections where area_id = $1 and owner_module = 'casa'", [area]);
-  assert.deepEqual(filas.map((f) => f.key).sort(), [...COLECCIONES].sort());
+  assert.deepEqual(filas.map((f) => f.key).sort(), [...COLECCIONES, ...INVENTARIO].sort());
   for (const f of filas) {
     assert.deepEqual(f.own_rules, PROPIOS[f.key], `own_rules de ${f.key}`);
     assert.deepEqual((await sql("select app.casa_own_rules($1) as r", [f.key]))[0].r, PROPIOS[f.key], `casa_own_rules de ${f.key}`);
