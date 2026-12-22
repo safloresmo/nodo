@@ -13,7 +13,7 @@ const PREFIJO = "nodo-cascaron-";
 const NOMBRE = PREFIJO + VERSION;
 const LISTA = Array.isArray(ARCHIVOS) ? ARCHIVOS : [];
 // lo que nunca pasa por aquí: la API (también OAuth y los documentos), MCP, los widgets, el estado y los metadatos
-const AJENAS = ["/api/", "/mcp", "/w/", "/e/", "/estado", "/.well-known/", "/sw.js"];
+const AJENAS = ["/api/", "/mcp", "/w/", "/e/", "/c/", "/estado", "/.well-known/", "/sw.js"];
 const manejable = (ruta) => !AJENAS.some((p) => ruta === p.replace(/\/$/, "") || ruta.startsWith(p));
 
 self.addEventListener("install", (e) => {

@@ -38,6 +38,7 @@ const REGISTRO: Record<string, Entrada> = {
   "public.connections.user_id": { que: "cascada", sembrar: async () => {} },
   "public.connector_apps.updated_by": { que: "anonimiza", sembrar: ({ sql, yo }) => sql("insert into connector_apps (connector_id, client_id, secret_enc, secret_version, updated_by) values ('hevy', 'cliente', '\\x0102', 'v1', $1)", [yo]) },
   "public.day_plans.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into day_plans (user_id, day) values ($1, '2026-12-22')", [yo]) },
+  "public.documents.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into documents (user_id, kind, name, expires_on) values ($1, 'licencia', 'Licencia', '2027-01-10')", [yo]) },
   "public.export_files.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into export_files (user_id) values ($1)", [yo]) },
   "public.imagenes_pedidas.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into imagenes_pedidas (user_id) values ($1)", [yo]) },
   "public.instance_invites.created_by": { que: "anonimiza", sembrar: ({ sql, yo }) => sql("insert into instance_invites (code_hash, created_by, expires_at) values ($1, $2, now() + interval '1 day')", [randomUUID(), yo]) },
@@ -59,6 +60,12 @@ const REGISTRO: Record<string, Entrada> = {
   } },
   "public.recetario_miembros.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into recetario_miembros (user_id) values ($1)", [yo]) },
   "public.recetas.autor_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into recetas (autor_id, nombre, tipo_comida) values ($1, 'Sopa', 'comida')", [yo]) },
+  "public.friend_links.owner_id": { que: "cascada", sembrar: async ({ sql, yo, ws, area }) => {
+    const grupo = (await sql("select id from records where created_by = $1 limit 1", [yo]))[0].id;
+    await sql("insert into friend_links (workspace_id, area_id, owner_id, group_id, token_hash, prefix) values ($1, $2, $3, $4, $5, 'nodo_c_aaaaa')", [ws, area, yo, grupo, "a".repeat(64)]);
+  } },
+  "public.recetas_precios.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into recetas_precios (user_id, clave, nombre, centavos, cantidad, base) values ($1, 'cebolla', 'Cebolla', 4000, 1000, 'g')", [yo]) },
+  "public.recetas_sin_contar.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("with r as (insert into recetas (autor_id, nombre, tipo_comida) values ($1, 'Sopa', 'comida') returning id) insert into recetas_sin_contar (user_id, receta_id, clave) select $1, id, 'sal' from r", [yo]) },
   "public.recetas_favoritas.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("with r as (insert into recetas (autor_id, nombre, tipo_comida) values ($1, 'Sopa', 'comida') returning id) insert into recetas_favoritas (user_id, receta_id) select $1, id from r", [yo]) },
   "public.recetas_reportes.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("with r as (insert into recetas (autor_id, nombre, tipo_comida) values ($1, 'Sopa', 'comida') returning id) insert into recetas_reportes (receta_id, user_id, motivo) select id, $1, 'spam' from r", [yo]) },
   "public.recetas_moderacion.admin_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("with r as (insert into recetas (autor_id, nombre, tipo_comida) values ($1, 'Sopa', 'comida') returning id) insert into recetas_moderacion (receta_id, admin_id, accion, motivo) select id, $1, 'archivar', 'prueba' from r", [yo]) },

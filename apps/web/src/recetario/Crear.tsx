@@ -1,4 +1,4 @@
-import { LIMITES_RECETA as L, dividirIngredientes, dividirPasos, entenderReceta, esEnlaceHttps, ingredienteEscrito, ingredienteTexto } from "@nodo/core";
+import { LIMITES_RECETA as L, dividirIngredientes, dividirPasos, entenderReceta, esEnlaceHttps, ingredienteEscrito, ingredienteTexto, revisarReceta } from "@nodo/core";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
@@ -406,7 +406,7 @@ function Armador({ area, id, receta, inicial }: { area: string; id?: string; rec
             alCambiar={(pasos) => poner({ pasos })}
             alSalir={(f) => void (pendiente.current = f && (() => { const pasos = f(); return pasos && { pasos }; }))}
           />
-          <Vista b={b} />
+          <Vista b={b} hayFoto={hayFoto} />
           <p className="gris">La receta la verá quien tenga el Recetario.</p>
           {error && (
             <p className="error-formulario" role="alert">
@@ -444,7 +444,10 @@ function Armador({ area, id, receta, inicial }: { area: string; id?: string; rec
   );
 }
 
-function Vista({ b }: { b: Borrador }) {
+const lista = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} y ${xs.at(-1)}` : xs[0]);
+
+function Vista({ b, hayFoto }: { b: Borrador; hayFoto: boolean }) {
+  const { faltan, vacios } = revisarReceta({ ingredientes: b.ings, pasos: b.pasos, cocina: b.cocina, minutos_preparacion: b.prep, minutos_coccion: b.coc, con_foto: hayFoto });
   const datos = [b.prep + b.coc > 0 ? minutosTexto(b.prep + b.coc) : null, `${b.porciones} ${b.porciones === 1 ? "porción" : "porciones"}`, TIPOS.find(([k]) => k === b.tipo)?.[1]].filter(Boolean).join(" · ");
   return (
     <section className="rec-vista" aria-labelledby="rec-vista">
@@ -457,6 +460,12 @@ function Vista({ b }: { b: Borrador }) {
         ))}
       </ul>
       {b.fuente.trim() && <p className="gris">Fuente: {b.fuente.trim()}</p>}
+      {(faltan.length > 0 || vacios.length > 0) && (
+        <p className="gris rec-revision">
+          {faltan.length > 0 && <>Los pasos mencionan {lista(faltan)} y no están en los ingredientes. Si ya los tienes en cuenta, déjalo así. </>}
+          {vacios.length > 0 && <>Sin {lista(vacios)}: puedes guardar igual.</>}
+        </p>
+      )}
     </section>
   );
 }

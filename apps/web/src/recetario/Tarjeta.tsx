@@ -1,5 +1,8 @@
+import { pesosCortos } from "@nodo/core";
 import { useState } from "react";
 import { Link } from "wouter";
+import { taparImportes } from "../lib/oculto.ts";
+import { useOculto } from "../lib/useOculto.ts";
 import { DIFICULTADES, etiquetaDe, minutosTexto, viaje } from "./datos.ts";
 import type { Resumen } from "./tipos.ts";
 
@@ -24,9 +27,19 @@ export function FotoDeReceta({ r, grande, alRomper }: { r: Pick<Resumen, "id" | 
 }
 
 /** Una receta en la lista: abre su ficha y se guarda con un toque, sin abrirla. Sin foto, el nombre va en el fondo y no se repite abajo. */
+/** «$25 por porción», «$25 por porción, faltan 2 precios» o «Sin precios todavía»; sin el dato (otras listas), nada. */
+export function textoDeCosto(c: Resumen["costo"]): string | null {
+  if (!c) return null;
+  if (c.por_porcion_centavos === null) return "Sin precios todavía";
+  const base = `${c.completo ? "" : "Al menos "}${pesosCortos(c.por_porcion_centavos)} por porción`;
+  return c.completo ? base : `${base}, ${c.faltan === 1 ? "falta 1 precio" : `faltan ${c.faltan} precios`}`;
+}
+
 export function Tarjeta({ r, href, ocupada, alGuardar }: { r: Resumen; href: string; ocupada: boolean; alGuardar: () => void }) {
   const [rota, setRota] = useState(false);
   const foto = r.con_foto && !rota;
+  useOculto();
+  const costo = textoDeCosto(r.costo);
   return (
     <li className="rec-item">
       <Link href={href} className="rec-tarjeta" onClick={() => (viaje.adentro = true)}>
@@ -37,6 +50,7 @@ export function Tarjeta({ r, href, ocupada, alGuardar }: { r: Resumen; href: str
             {r.minutos_total > 0 && `${minutosTexto(r.minutos_total)} · `}
             {etiquetaDe(DIFICULTADES, r.dificultad)}
           </small>
+          {costo && <small className="rec-costo-nota">{taparImportes(costo)}</small>}
           {r.extra?.map((t) => (
             <small key={t} className="rec-casa-nota">
               {t}

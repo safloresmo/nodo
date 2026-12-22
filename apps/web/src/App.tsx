@@ -47,12 +47,15 @@ const Espacios = lazy(() => import("./paginas/Espacios.tsx").then((m) => ({ defa
 const Recibir = lazy(() => import("./recibir/Recibir.tsx").then((m) => ({ default: m.Recibir })));
 const Semana = lazy(() => import("./paginas/Semana.tsx").then((m) => ({ default: m.Semana })));
 const TuDia = lazy(() => import("./paginas/TuDia.tsx").then((m) => ({ default: m.TuDia })));
+const PaginaDeDocumentos = lazy(() => import("./documentos/Documentos.tsx").then((m) => ({ default: m.PaginaDeDocumentos })));
+const FichaDeDocumento = lazy(() => import("./documentos/Documentos.tsx").then((m) => ({ default: m.FichaDeDocumento })));
 const Yo = lazy(() => import("./paginas/Yo.tsx").then((m) => ({ default: m.Yo })));
 const Entrar = lazy(() => import("./sesion/Entrar.tsx").then((m) => ({ default: m.Entrar })));
 const SolicitarAcceso = lazy(() => import("./sesion/SolicitarAcceso.tsx").then((m) => ({ default: m.SolicitarAcceso })));
 const Invitacion = lazy(() => import("./sesion/Invitacion.tsx").then((m) => ({ default: m.Invitacion })));
 const Registro = lazy(() => import("./sesion/Registro.tsx").then((m) => ({ default: m.Registro })));
 const EnlacePublico = lazy(() => import("./publico/EnlacePublico.tsx").then((m) => ({ default: m.EnlacePublico })));
+const CuentaPublica = lazy(() => import("./publico/CuentaPublica.tsx").then((m) => ({ default: m.CuentaPublica })));
 const Privacidad = lazy(() => import("./publico/Privacidad.tsx").then((m) => ({ default: m.Privacidad })));
 const PaginaDeAuto = lazy(() => import("./auto/PaginaDeAuto.tsx").then((m) => ({ default: m.PaginaDeAuto })));
 const PaginaDeArea = lazy(() => import("./tablero/PaginaDeArea.tsx").then((m) => ({ default: m.PaginaDeArea })));
@@ -370,6 +373,18 @@ function Rutas() {
           </Privada>
         )}
       </Route>
+      <Route path="/documentos">
+        <Privada>
+          <PaginaDeDocumentos />
+        </Privada>
+      </Route>
+      <Route path="/documentos/:id">
+        {({ id }) => (
+          <Privada>
+            <FichaDeDocumento id={id} />
+          </Privada>
+        )}
+      </Route>
       <Route path="/soporte">
         <Privada>
           <VisorDeSoporte />
@@ -406,11 +421,17 @@ function Rutas() {
 export function App() {
   // un enlace público se abre sin sesión: ni se pregunta por ella ni se pone ninguna cookie
   const [esEnlace, enlace] = useRoute("/e/:token");
+  const [esCuenta, cuenta] = useRoute("/c/:token");
   // antes del return: si no, al tapar no se vuelven a pintar las cifras
   useOculto();
   if (esEnlace && enlace) return (
       <Suspense fallback={<Cargando que="el enlace" />}>
         <EnlacePublico token={enlace.token} />
+      </Suspense>
+    );
+  if (esCuenta && cuenta) return (
+      <Suspense fallback={<Cargando que="la cuenta" />}>
+        <CuentaPublica token={cuenta.token} />
       </Suspense>
     );
   return (

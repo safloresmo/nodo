@@ -46,9 +46,9 @@ after(async () => {
   await base?.stop();
 });
 
-test("el contrato de Finanzas declara solo movimientos, cuotas, rendimientos y retiro, y la base lo guarda igual", async () => {
+test("el contrato de Finanzas declara solo movimientos, cuotas, rendimientos, retiro, tandas y cuentas entre amigos, y la base lo guarda igual", async () => {
   const declaradas = Object.entries((await import("@nodo/finanzas")).modulo.colecciones).filter(([, d]) => d.soloModulo).map(([k]) => k).sort();
-  assert.deepEqual(declaradas, ["aportaciones_retiro", "condiciones", "cuotas", "movimientos", "plan", "retenciones", "topes_de_retiro", "umas"]);
+  assert.deepEqual(declaradas, ["aportaciones_retiro", "condiciones", "cuotas", "grupo_gastos", "grupo_pagos", "grupo_partes", "grupo_personas", "grupos", "movimientos", "plan", "retenciones", "tanda_lugares", "tanda_pagos", "tandas", "topes_de_retiro", "umas"]);
   const enBase = (await consulta("select key from collections where area_id = $1 and module_writes_only order by key", [area])).map((r) => r.key);
   assert.deepEqual(enBase, declaradas);
 });
@@ -85,6 +85,19 @@ test("recorrido: toda colección de Finanzas, toda acción genérica de escritur
     umas: { ejercicio: 2026, valor_anual: 100000 },
     plan: { gasto: "50_30_20" },
   };
+  // las de tandas y cuentas entre amigos van ligadas entre sí (números seguidos, partes que suman): las escribe su acción. Una de cada queda viva y otra, quitada
+  for (const cual of ["viva", "quitada"]) {
+    await correr(ana, "finanzas.crear_tanda", { area, nombre: `Tanda ${cual}`, rol: "participo", aportacion: "100.00", frecuencia: "mensual", primera_fecha: "2027-01-10", participantes: [{ nombre: "Yo", tuyo: true }, { nombre: "Eva" }], motivo: "prueba" });
+    await correr(ana, "finanzas.anotar_pago_de_tanda", { area, tanda: `Tanda ${cual}`, sin_movimiento: true, motivo: "prueba" });
+    await correr(ana, "finanzas.crear_cuenta_de_amigos", { area, nombre: `Viaje ${cual}`, tu_nombre: "Ana", amigos: ["Eva"], motivo: "prueba" });
+    await correr(ana, "finanzas.anotar_gasto_de_amigos", { area, grupo: `Viaje ${cual}`, concepto: "Cena", monto: "100.00", division: "igual", anotar: false, motivo: "prueba" });
+    await correr(ana, "finanzas.anotar_pago_de_amigos", { area, grupo: `Viaje ${cual}`, de: "Eva", a: "yo", anotar: false, motivo: "prueba" });
+  }
+  await correr(ana, "finanzas.quitar_tanda", { area, tanda: "Tanda quitada", motivo: "prueba" });
+  await correr(ana, "finanzas.quitar_cuenta_de_amigos", { area, grupo: "Viaje quitada", motivo: "prueba" });
+  const porAccion = new Set(["tandas", "tanda_lugares", "tanda_pagos", "grupos", "grupo_personas", "grupo_gastos", "grupo_partes", "grupo_pagos"]);
+  const deLaAccion = async (clave: string, archivado: boolean) => (await consulta("select id, version, data from records where collection_id = $1 and archived = $2 order by id limit 1", [col[clave], archivado]))[0];
+  for (const clave of porAccion) datos[clave] = (await deLaAccion(clave, false)).data;
   // las condiciones y las reglas no se pisan: cada registro de la prueba lleva su propia fecha de vigencia
   let dia = 0;
   let otro = 0;
@@ -107,12 +120,12 @@ test("recorrido: toda colección de Finanzas, toda acción genérica de escritur
     for (const clave of Object.keys(datos)) {
       const donde = col[clave]!;
       // un registro vivo, uno archivado y un lote de esa colección, escritos por la persona, para que cada acción tenga sobre qué actuar
-      const vivo = (await persona(clave, unico(clave, datos[clave]))).registro;
-      const archivado = (await persona(clave, unico(clave, { ...datos[clave], ...(clave === "cuentas" ? { nombre: `Vieja ${nivel}` } : {}) }))).registro;
+      const vivo = porAccion.has(clave) ? (await deLaAccion(clave, false)).id : (await persona(clave, unico(clave, datos[clave]))).registro;
+      const archivado = porAccion.has(clave) ? (await deLaAccion(clave, true)).id : (await persona(clave, unico(clave, { ...datos[clave], ...(clave === "cuentas" ? { nombre: `Vieja ${nivel}` } : {}) }))).registro;
       const [{ version }] = await consulta("select version from records where id = $1", [vivo]);
       const [{ version: vA }] = await consulta("select version from records where id = $1", [archivado]);
       const cerrado = solo.has(clave) ? "bloqueada" : "abierta";
-      await correr(ana, "nucleo.archivar_registro", { coleccion: donde, registro: archivado, version: vA, motivo: "para restaurar" }).catch(() => undefined);
+      if (!porAccion.has(clave)) await correr(ana, "nucleo.archivar_registro", { coleccion: donde, registro: archivado, version: vA, motivo: "para restaurar" }).catch(() => undefined);
       const [{ id: renglon }] = await consulta("select id from ledger where target_id = $1 and action = 'create'", [vivo]);
       const lote = randomUUID();
       const entradas: Record<string, unknown> = {
@@ -120,7 +133,7 @@ test("recorrido: toda colección de Finanzas, toda acción genérica de escritur
         crear_registros: { coleccion: donde, registros: [{ datos: datos[clave] }], motivo: "agente", unidad: "centavos", lote },
         cambiar_registro: { coleccion: donde, registro: vivo, campos: { nota: "agente" }, version, motivo: "agente" },
         archivar_registro: { coleccion: donde, registro: vivo, version, motivo: "agente" },
-        restaurar_registro: { coleccion: donde, registro: archivado, version: vA + 1, motivo: "agente" },
+        restaurar_registro: { coleccion: donde, registro: archivado, version: porAccion.has(clave) ? vA : vA + 1, motivo: "agente" },
         deshacer: { renglon, motivo: "agente" },
         deshacer_carga: { lote: solo.has(clave) ? compra.operacion : lote, motivo: "agente" },
       };

@@ -120,7 +120,7 @@ export const acciones: ActionDef[] = [
 
   defineAction({
     id: "casa.resumen_casa",
-    descripcion: "Lo que la página muestra, ya calculado y desde quien pregunta: lo que te toca hoy y esta semana, los quehaceres por urgencia, el súper, lo que vence (lo vencido primero), lo que falta en la despensa y los saldos entre personas con los pagos mínimos para quedar a mano. Con «campos», solo esas partes.",
+    descripcion: "Lo que la página muestra, ya calculado y desde quien pregunta: lo que te toca hoy y esta semana, los quehaceres por urgencia, el súper, lo que vence (lo vencido primero), lo que falta en la despensa y los saldos entre personas con los pagos mínimos para quedar a mano. En «super», «con_precio» y «con_foto» dicen si el área ya puede guardar precio y foto (no si hay renglones que los tengan: eso es «renglones_con_precio» y «renglones_con_foto»). Con «campos», solo esas partes.",
     permiso: "leer",
     entrada: z.strictObject({
       area,

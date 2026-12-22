@@ -71,7 +71,7 @@ test("subir, buscar con filtros y ver escalada, con nombres en vez de ids", asyn
   assert.equal((await correr(beto, "buscar_recetas", { orden: "rapidas" })).recetas[0].nombre, "Té de limón");
   const v = await correr(beto, "ver_receta", { receta: "arroz CON pollo", porciones: 6 });
   assert.equal(v.autor, "ana");
-  assert.deepEqual(v.ingredientes.map((i: any) => i.texto), ["3 tazas de Arroz", "1 1/2 × Pollo"]);
+  assert.deepEqual(v.ingredientes.map((i: any) => i.texto), ["3 tazas de arroz", "1 1/2 pollos"]);
   assert.equal((await correr(beto, "ver_receta", { receta: "Arroz con pollo" })).ingredientes[0].cantidad, 2, "la receta no cambia");
 });
 
@@ -121,10 +121,108 @@ test("guardar en favoritos y reportar (uno por receta)", async () => {
 test("al súper: escala, filtra por ingrediente y usa la acción de Casa", async () => {
   llamadas.length = 0;
   const r = await correr(beto, "receta_al_super", { receta: "Arroz con pollo", porciones: 16, ingredientes: ["arroz"] });
-  assert.deepEqual(r.agregados, [{ ingrediente: "Arroz", repetido: false }]);
+  assert.deepEqual(r.agregados, [{ ingrediente: "Arroz", cantidad: 4, unidad: "taza", texto: "4 tazas de arroz", repetido: false }]);
   assert.equal((llamadas[0] as any).cantidad, "4 tazas");
+  const pollo = await correr(beto, "receta_al_super", { receta: "Arroz con pollo", porciones: 16, ingredientes: ["pollo"] });
+  assert.deepEqual(pollo.agregados, [{ ingrediente: "Pollo", cantidad: 2, unidad: "pieza", texto: "2 pollos", repetido: false }]);
   await assert.rejects(() => correr(beto, "receta_al_super", { receta: "Arroz con pollo", ingredientes: ["trufa"] }), falla("no_existe"));
   await assert.rejects(() => correr(ana, "receta_al_super", { receta: "Arroz con pollo" }), falla("sin_permiso"));
+});
+
+test("la revisión avisa sin cambiar nada y cada quien ve solo lo suyo", async () => {
+  await correr(ana, "subir_receta", receta("Sopa sin nada", { pasos: ["Sofríe la cebolla con aceite y sal."], ingredientes: [{ cantidad: 1, unidad: "taza", nombre: "caldo" }] }));
+  const antes = (await correr(ana, "ver_receta", { receta: "Sopa sin nada" })).version;
+  const mia = (await correr(ana, "validar_recetario", {})).avisos.find((a: any) => a.nombre === "Sopa sin nada");
+  assert.deepEqual([mia.faltan_en_la_lista, mia.datos_vacios], [["sal", "aceite", "cebolla"], ["tipo de cocina", "tiempos", "foto"]]);
+  assert.equal((await correr(ana, "ver_receta", { receta: "Sopa sin nada" })).version, antes, "no cambió nada");
+  assert.equal((await correr(beto, "validar_recetario", {})).avisos.some((a: any) => a.nombre === "Sopa sin nada"), false);
+  await assert.rejects(() => correr(beto, "validar_recetario", { receta: "Sopa sin nada" }), falla("no_existe"));
+  assert.equal((await correr(ana, "validar_recetario", { receta: "Sopa sin nada" })).revisadas, 1);
+});
+
+const chilaquiles = (extra: object = {}) =>
+  receta("Chilaquiles", { porciones: 4, ingredientes: [{ cantidad: 500, unidad: "g", nombre: "Tortillas" }, { cantidad: 4, unidad: "pieza", nombre: "Huevos" }, { cantidad: 2, unidad: "pieza", nombre: "Chile serrano" }, { cantidad: 1, unidad: "rama", nombre: "Epazote" }], ...extra });
+const linea = (c: any, nombre: string) => c.ingredientes.find((i: any) => i.ingrediente === nombre);
+
+test("costo de cocinar: precios por presentación, «al menos», por porción y escalado", async () => {
+  await correr(ana, "subir_receta", chilaquiles());
+  let c = await correr(ana, "costo_receta", { receta: "Chilaquiles" });
+  assert.deepEqual([c.total_centavos, c.por_porcion_centavos, c.faltan, c.al_menos], [null, null, 4, false], "sin ningún precio no se inventa nada");
+  await correr(ana, "poner_precio", { ingrediente: "tortilla", precio: 24, por: "kilo" });
+  await correr(ana, "poner_precio", { ingrediente: "huevo", precio: "48", por: "docena" });
+  await correr(ana, "poner_precio", { ingrediente: "chile serrano", precio: 50, por: "kilo" });
+  c = await correr(ana, "costo_receta", { receta: "Chilaquiles" });
+  assert.deepEqual([c.total_centavos, c.por_porcion_centavos, c.faltan, c.al_menos, c.con_precio], [2800, 700, 2, true, 2]);
+  assert.equal(linea(c, "Tortillas").costo_centavos, 1200);
+  assert.equal(linea(c, "Tortillas").precio.frase, "$24 el kilo");
+  assert.match(linea(c, "Tortillas").precio.origen, /^Lo anotaste el \d+ de \w+$/);
+  assert.equal(linea(c, "Chile serrano").estado, "sin_conversion", "piezas de un ingrediente que se compra por kilo");
+  assert.equal(linea(c, "Epazote").estado, "sin_precio");
+  await correr(ana, "poner_precio", { ingrediente: "chile serrano", precio: 3, por: "pieza" });
+  await correr(ana, "poner_precio", { ingrediente: "epazote", precio: 2, por: "unidad", unidad: "rama" });
+  c = await correr(ana, "costo_receta", { receta: "Chilaquiles" });
+  assert.deepEqual([c.total_centavos, c.completo, c.faltan, c.al_menos], [3600, true, 0, false]);
+  const doble = await correr(ana, "costo_receta", { receta: "Chilaquiles", porciones: 8 });
+  assert.equal(doble.total_centavos, 2 * 1200 + 2 * 1600 + 2 * 600 + 2 * 200, "al duplicar las porciones cambia el total");
+  assert.equal(doble.por_porcion_centavos, c.por_porcion_centavos);
+});
+
+test("«no contarlo» excluye el ingrediente y un precio solo de una receta no sale de ella", async () => {
+  await correr(ana, "no_contar", { receta: "Chilaquiles", ingrediente: "epazote" });
+  let c = await correr(ana, "costo_receta", { receta: "Chilaquiles" });
+  assert.deepEqual([linea(c, "Epazote").estado, c.ingredientes_contados, c.completo, c.total_centavos], ["no_contada", 3, true, 3400]);
+  await assert.rejects(() => correr(ana, "no_contar", { receta: "Chilaquiles", ingrediente: "trufa" }), falla("no_existe"));
+  await correr(ana, "no_contar", { receta: "Chilaquiles", ingrediente: "epazote", contar: true });
+  await correr(ana, "poner_precio", { ingrediente: "tortillas", precio: 30, por: "kilo", receta: "Chilaquiles", solo_esta_receta: true });
+  c = await correr(ana, "costo_receta", { receta: "Chilaquiles" });
+  assert.equal(linea(c, "Tortillas").costo_centavos, 1500, "el precio de la receta gana al de todas");
+  await correr(ana, "quitar_precio", { ingrediente: "tortillas", receta: "Chilaquiles", solo_esta_receta: true });
+  assert.equal(linea(await correr(ana, "costo_receta", { receta: "Chilaquiles" }), "Tortillas").costo_centavos, 1200);
+  await assert.rejects(() => correr(ana, "poner_precio", { ingrediente: "x", precio: 0, por: "kilo" }), falla("invalido"));
+  await assert.rejects(() => correr(ana, "poner_precio", { ingrediente: "x", precio: 5, por: "unidad" }), falla("invalido"));
+});
+
+test("los precios son de cada quien aunque la receta sea pública", async () => {
+  const deBeto = await correr(beto, "costo_receta", { receta: "Chilaquiles" });
+  assert.deepEqual([deBeto.total_centavos, deBeto.con_precio, deBeto.ingredientes.every((i: any) => i.precio === null)], [null, 0, true]);
+  await correr(beto, "poner_precio", { ingrediente: "tortillas", precio: 100, por: "kilo" });
+  assert.equal(linea(await correr(ana, "costo_receta", { receta: "Chilaquiles" }), "Tortillas").costo_centavos, 1200, "lo de beto no mueve lo de ana");
+  assert.equal(linea(await correr(beto, "costo_receta", { receta: "Chilaquiles" }), "Tortillas").costo_centavos, 5000);
+  assert.equal(await correr(beto, "quitar_precio", { ingrediente: "tortillas" }).then((r) => r.quitados), 1);
+  assert.equal(linea(await correr(ana, "costo_receta", { receta: "Chilaquiles" }), "Tortillas").costo_centavos, 1200);
+});
+
+test("la lista de recetas trae el costo por porción y el tope solo cuenta recetas con todos los precios", async () => {
+  const lista = (extra: object) => correr(ana, "buscar_recetas", { texto: "chilaquiles", ...extra });
+  assert.equal((await lista({})).recetas[0].costo, undefined);
+  const r = (await lista({ con_costo: true })).recetas[0];
+  assert.deepEqual([r.costo.por_porcion_centavos, r.costo.completo], [900, true]);
+  assert.equal((await lista({ hasta_por_porcion: 9 })).recetas.length, 1);
+  assert.equal((await lista({ hasta_por_porcion: "8.99" })).recetas.length, 0);
+  await correr(ana, "quitar_precio", { ingrediente: "epazote" });
+  assert.equal((await lista({ hasta_por_porcion: 100 })).recetas.length, 0, "con un precio que falta no cuenta, aunque lo que suma sea poco");
+  assert.equal((await lista({ con_costo: true })).recetas[0].costo.completo, false);
+  await assert.rejects(() => lista({ hasta_por_porcion: "mucho" }), falla("invalido"));
+});
+
+test("los precios que ya anota Casa se reutilizan, sin copiarlos, y se dice de dónde y cuándo", async () => {
+  const admin = await base.admin();
+  const casa = (await admin.query("select id from areas where workspace_id = $1 and module = 'casa'", [espacioBeto])).rows[0].id;
+  const col = (await admin.query("insert into collections (workspace_id, area_id, key, name, schema, owner_module) values ($1, $2, 'super', 'Súper', '{}', 'casa') returning id", [espacioBeto, casa])).rows[0].id;
+  const compra = (d: object) => admin.query("insert into records (workspace_id, area_id, collection_id, data, created_by) values ($1, $2, $3, $4, $5)", [espacioBeto, casa, col, JSON.stringify({ comprado: true, ...d }), beto.userId]);
+  await compra({ cosa: "Tortillas", cantidad: "2 kg", precio: 4800, lugar: "Mercado", comprado_el: "2026-12-19" });
+  await compra({ cosa: "Huevos", cantidad: "12", precio: 5000, comprado_el: "2026-12-05" });
+  await compra({ cosa: "Epazote", cantidad: "algo", precio: 900, comprado_el: "2026-12-05" });
+  await admin.end();
+  const c = await correr(beto, "costo_receta", { receta: "Chilaquiles" });
+  assert.deepEqual(linea(c, "Tortillas").precio, { centavos: 4800, frase: "$48 por 2000 g", origen: "Mercado, 19 de diciembre", fuente: "casa", fecha: "2026-12-19" });
+  assert.equal(linea(c, "Tortillas").costo_centavos, 1200);
+  assert.equal(linea(c, "Huevos").costo_centavos, 1667, "12 piezas a $50");
+  assert.equal(linea(c, "Epazote").estado, "sin_precio", "una cantidad que no se entiende no se usa");
+  assert.equal((await withActor(pool, beto, async (tx) => (await tx.query("select count(*) as n from recetas_precios")).rows[0].n)), "0", "no se copió nada");
+  await correr(beto, "poner_precio", { ingrediente: "tortillas", precio: 20, por: "kilo" });
+  assert.equal(linea(await correr(beto, "costo_receta", { receta: "Chilaquiles" }), "Tortillas").precio.fuente, "propio", "lo que anotas aquí gana a lo de Casa");
+  assert.equal(linea(await correr(ana, "costo_receta", { receta: "Chilaquiles" }), "Huevos").precio.fuente, "propio", "Casa de beto no llega a ana");
 });
 
 test("quitar archiva el área y borra solo la pertenencia", async () => {

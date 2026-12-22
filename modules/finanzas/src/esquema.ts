@@ -1,5 +1,7 @@
 import type { FieldDef } from "@nodo/core";
 import type { ModuleCollection } from "@nodo/plugin-sdk";
+import { DIVISIONES, MAX_PERSONAS } from "./amigos.ts";
+import { FRECUENCIAS_DE_TANDA, MAX_LUGARES, ROLES_DE_TANDA } from "./tandas.ts";
 
 // Las colecciones de Finanzas. Son del módulo: sus campos propios no cambian (la base lo impide) y
 // se les pueden añadir campos. La moneda de cada dinero vive en el campo «moneda» del mismo registro.
@@ -277,6 +279,128 @@ export const colecciones: Record<string, ModuleCollection> = {
       valor_anual: { tipo: "dinero", etiqueta: "Valor anual", moneda: "MXN", requerido: true, minimo: 1 },
       fuente: texto("Fuente"),
       nota: texto("Nota"),
+    },
+  },
+  // «Tandas»: la persona anota su tanda; Nodo solo lleva la cuenta. Los nombres no son cuentas de Nodo. El dinero que mueve va a la cuenta de la tanda
+  // (clase «préstamo») como traspaso, nunca como gasto ni ingreso. Las reglas que no pueden fallar las repite la base (migración 0062).
+  tandas: {
+    nombre: "Tandas",
+    soloModulo: true,
+    campos: {
+      nombre: texto("Nombre", { requerido: true }),
+      rol: texto("Qué haces", { requerido: true, opciones: [...ROLES_DE_TANDA] }),
+      aportacion: { tipo: "dinero", etiqueta: "Lo que pone cada número en cada turno", moneda: "MXN", requerido: true, minimo: 1 },
+      frecuencia: texto("Cada cuánto", { requerido: true, opciones: [...FRECUENCIAS_DE_TANDA] }),
+      primera_fecha: { tipo: "fecha", etiqueta: "Día del primer turno", requerido: true },
+      // la cuenta de contraparte: su saldo es lo que la tanda te debe (a favor) o lo que le debes
+      cuenta: relacion("Cuenta de la tanda", "cuentas", { requerido: true }),
+      organiza: texto("Quien la organiza"),
+      cuenta_pago: relacion("Cuenta de la que pones", "cuentas"),
+      nota: texto("Nota"),
+    },
+  },
+  // un número de la tanda: quien lo tiene (un nombre escrito, no una cuenta de Nodo) y cuándo le toca. Alguien puede tener dos
+  tanda_lugares: {
+    nombre: "Números de las tandas",
+    soloModulo: true,
+    campos: {
+      tanda: relacion("Tanda", "tandas", { requerido: true }),
+      nombre: texto("Nombre", { requerido: true }),
+      numero: { tipo: "entero", etiqueta: "Número de turno", requerido: true, minimo: 1, maximo: MAX_LUGARES },
+      tuyo: { tipo: "booleano", etiqueta: "Es tuyo" },
+      entregado: { tipo: "fecha", etiqueta: "Entregado el" },
+      entregado_monto: { tipo: "dinero", etiqueta: "Lo que se entregó", moneda: "MXN", minimo: 1 },
+      // el lote con que se anotó la entrega: con él se deshace
+      entrega_operacion: texto("Lote de la entrega"),
+    },
+  },
+  // lo que un número puso en un turno; varios pagos de un mismo turno suman, sin pasar de la aportación
+  tanda_pagos: {
+    nombre: "Pagos de las tandas",
+    soloModulo: true,
+    campos: {
+      tanda: relacion("Tanda", "tandas", { requerido: true }),
+      lugar: relacion("Número", "tanda_lugares", { requerido: true }),
+      turno: { tipo: "entero", etiqueta: "Turno que se paga", requerido: true, minimo: 1, maximo: MAX_LUGARES },
+      fecha: { tipo: "fecha", etiqueta: "Día en que pagó", requerido: true },
+      monto: { tipo: "dinero", etiqueta: "Monto", moneda: "MXN", requerido: true, minimo: 1 },
+      // el lote con que se anotó el pago (y su movimiento, si lo hubo): con él se deshace
+      lote: texto("Lote del pago"),
+    },
+  },
+  // «Cuentas entre amigos»: un viaje, una cena o un depa con gente que no tiene cuenta en Nodo. Los nombres son texto de quien lo anota. El dinero de tus
+  // cuentas solo se mueve por lo que anotas en tus movimientos y va contra la cuenta del grupo (clase «préstamo»); ver amigos.ts. Reglas en la migración 0063.
+  grupos: {
+    nombre: "Cuentas entre amigos",
+    soloModulo: true,
+    campos: {
+      nombre: texto("Nombre", { requerido: true }),
+      desde: { tipo: "fecha", etiqueta: "Desde" },
+      hasta: { tipo: "fecha", etiqueta: "Hasta" },
+      nota: texto("Nota"),
+      cuenta: relacion("Cuenta del grupo", "cuentas", { requerido: true }),
+    },
+  },
+  grupo_personas: {
+    nombre: "Personas de las cuentas entre amigos",
+    soloModulo: true,
+    campos: {
+      grupo: relacion("Grupo", "grupos", { requerido: true }),
+      nombre: texto("Nombre", { requerido: true }),
+      numero: { tipo: "entero", etiqueta: "Número", requerido: true, minimo: 1, maximo: MAX_PERSONAS },
+      tuyo: { tipo: "booleano", etiqueta: "Eres tú" },
+    },
+  },
+  grupo_gastos: {
+    nombre: "Gastos de las cuentas entre amigos",
+    soloModulo: true,
+    campos: {
+      grupo: relacion("Grupo", "grupos", { requerido: true }),
+      concepto: texto("Qué fue", { requerido: true }),
+      monto: { tipo: "dinero", etiqueta: "Cuánto", moneda: "MXN", requerido: true, minimo: 1 },
+      fecha: { tipo: "fecha", etiqueta: "Cuándo", requerido: true },
+      pago: relacion("Quién pagó", "grupo_personas", { requerido: true }),
+      division: texto("Cómo se divide", { requerido: true, opciones: [...DIVISIONES] }),
+      // lo que no se pidió en un gasto por consumo (lo compartido y la propina), para mostrarlo
+      compartido: { tipo: "dinero", etiqueta: "Lo compartido", moneda: "MXN", minimo: 0 },
+      anotado: { tipo: "booleano", etiqueta: "Anotado en tus movimientos" },
+      categoria: relacion("Categoría", "categorias"),
+      cuenta_pago: relacion("Cuenta de la que pagaste", "cuentas"),
+      // el lote de lo que se anotó y los movimientos que escribió (texto: así deshacer no depende del orden)
+      lote: texto("Lote"),
+      mov_gasto: texto("Movimiento de tu parte"),
+      mov_banco: texto("Movimiento de tu cuenta"),
+      mov_grupo: texto("Movimiento de la cuenta del grupo"),
+    },
+  },
+  grupo_partes: {
+    nombre: "Partes de las cuentas entre amigos",
+    soloModulo: true,
+    campos: {
+      grupo: relacion("Grupo", "grupos", { requerido: true }),
+      gasto: relacion("Gasto", "grupo_gastos", { requerido: true }),
+      persona: relacion("Persona", "grupo_personas", { requerido: true }),
+      monto: { tipo: "dinero", etiqueta: "Le toca", moneda: "MXN", requerido: true, minimo: 0 },
+      unidades: { tipo: "entero", etiqueta: "Partes", minimo: 1, maximo: 100 },
+      pedido: { tipo: "dinero", etiqueta: "Lo que pidió", moneda: "MXN", minimo: 0 },
+    },
+  },
+  grupo_pagos: {
+    nombre: "Pagos de las cuentas entre amigos",
+    soloModulo: true,
+    campos: {
+      grupo: relacion("Grupo", "grupos", { requerido: true }),
+      de: relacion("Quién paga", "grupo_personas", { requerido: true }),
+      a: relacion("A quién", "grupo_personas", { requerido: true }),
+      monto: { tipo: "dinero", etiqueta: "Monto", moneda: "MXN", requerido: true, minimo: 1 },
+      fecha: { tipo: "fecha", etiqueta: "Día", requerido: true },
+      anotado: { tipo: "booleano", etiqueta: "Anotado en tus movimientos" },
+      // lo que de verdad pasó por tus cuentas: nunca más de lo que la cuenta del grupo llevaba
+      movido: { tipo: "dinero", etiqueta: "Lo que se movió en tus cuentas", moneda: "MXN", minimo: 0 },
+      cuenta_pago: relacion("Cuenta", "cuentas"),
+      lote: texto("Lote"),
+      mov_banco: texto("Movimiento de tu cuenta"),
+      mov_grupo: texto("Movimiento de la cuenta del grupo"),
     },
   },
   // el plan para el dinero del área: un solo registro vivo. Solo lo escribe «elegir_plan»

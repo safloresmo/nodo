@@ -1,6 +1,6 @@
 import { DomainError } from "@nodo/core";
 import type { Tx } from "@nodo/db";
-import { type ActionDef, avisosRegistrados, defineAction, servicioDePush, tiposDeAviso, ventanasDeSemana } from "@nodo/plugin-sdk";
+import { type ActionDef, avisosPersonalesRegistrados, avisosRegistrados, defineAction, servicioDePush, tiposDeAviso, ventanasDeSemana } from "@nodo/plugin-sdk";
 import { z } from "zod";
 import { id } from "./comun.ts";
 import { enOrden } from "./registros.ts";
@@ -71,6 +71,19 @@ export async function leerHoy({ tx, userId, ahora }: { tx: Tx; userId: string; a
       await tx.query("release savepoint hoy_area");
     } catch {
       await tx.query("rollback to savepoint hoy_area");
+    }
+  }
+  // lo que es de la persona y no de un área (sus documentos): va con su propio nombre y sin botón
+  for (const [, personal] of avisosPersonalesRegistrados()) {
+    await tx.query("savepoint hoy_personal");
+    try {
+      const items = (await personal.hoy({ tx, userId, hoy, ahora: reloj, completo: true })).map((p) => ({ ...p, urgencia: p.urgencia ?? (p.fecha < hoy ? "ahora" : p.fecha === hoy ? "hoy" : "pronto") }));
+      items.sort((x, y) => PRIORIDAD[x.urgencia] - PRIORIDAD[y.urgencia] || x.fecha.localeCompare(y.fecha));
+      omitidos += Math.max(0, items.length - POR_AREA);
+      for (const p of items.slice(0, POR_AREA)) renglones.push({ clave: p.clave, area: userId, nombre: personal.nombre, modulo: personal.modulo, tipo: p.tipo, texto: p.texto, ...(p.detalle ? { detalle: p.detalle } : {}), fecha: p.fecha, urgencia: p.urgencia, ir: p.ir ?? "/yo", escribe: false });
+      await tx.query("release savepoint hoy_personal");
+    } catch {
+      await tx.query("rollback to savepoint hoy_personal");
     }
   }
   // el tope total quita primero lo menos urgente, sin mover el orden de las áreas de la persona

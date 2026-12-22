@@ -43,6 +43,8 @@ Un área de Finanzas se crea con `finanzas.crear_finanzas` (cuentas, movimientos
 - **Atajo del teléfono**: `POST /api/v1/acciones/finanzas.registrar_pago` con `Authorization: Bearer nodo_…` de una llave `datos` solo en esa área y el cuerpo `{ "area", "comercio", "monto", "terminacion", "motivo" }`. El aviso cae en «por confirmar»; la persona lo acomoda desde su hoja. El mismo aviso en menos de 2 minutos cuenta como reintento.
 - **Migrar desde «yo»**: `DATABASE_URL_APP=… npm run migrar-yo -- --prueba --usuario <uuid> --area <uuid> exportacion.sql` lee la exportación, la escribe en un área de Finanzas vacía y verifica los seis puntos del plan; con `--prueba` lo deshace todo y solo imprime el reporte. Sin `--prueba` imprime el lote con el que `nucleo.deshacer_carga` archiva lo importado. Repetirlo no duplica nada.
 
+- **Tandas**: un área de Finanzas guarda sus tandas (`finanzas.crear_tanda`, `ver_tandas`, `anotar_pago_de_tanda`, `cobrar_tanda`, `entregar_tanda`, `cambiar_orden_de_tanda`, `cambiar_tanda`, `quitar_tanda`). Los nombres son texto de quien las anota; Nodo no le escribe a nadie. Cada tanda tiene una cuenta de clase «préstamo» y todo el dinero que pone o cobra pasa por ella como traspaso: no es gasto ni ingreso y el patrimonio no cambia (positiva, te deben; negativa, debes). Lo que junta quien la organiza es dinero ajeno y se resta de «puedes gastar». Las áreas anteriores se ponen al día con `finanzas.actualizar_area`.
+
 ## Configuración
 
 Las variables se declaran en `.env.schema` (Varlock) y se pueden fijar en `.env.local` o como variables de entorno.

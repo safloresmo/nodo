@@ -222,11 +222,11 @@ test("en Yo está «Agregar atajo» solo en un iPhone, «Conectar Google Pay» e
   await page.goto("/yo");
   const agregar = page.getByRole("link", { name: "Agregar atajo" });
   await agregar.waitFor();
-  assert.deepEqual((await columna(page).allTextContents()).slice(0, 2), ["Atajo de Apple Pay", "Conectar"], "antes de los avisos");
+  assert.deepEqual((await columna(page).allTextContents()).slice(0, 3), ["Atajo de Apple Pay", "Documentos", "Conectar"], "antes de los avisos");
   if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/telefono-yo.png`, fullPage: true });
 
   const estado = await contexto.storageState();
-  for (const [userAgent, primero] of [[ANDROID, "Pagos con Google Pay"], [undefined, "Conectar"]] as const) {
+  for (const [userAgent, primero] of [[ANDROID, "Pagos con Google Pay"], [undefined, "Documentos"]] as const) {
     const otro = await entorno.contexto({ viewport: { width: 390, height: 844 }, storageState: estado, ...(userAgent ? { userAgent } : {}) });
     const p = await otro.newPage();
     await p.goto("/yo");

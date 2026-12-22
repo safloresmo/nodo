@@ -227,7 +227,7 @@ function Cuerpo({ area }: { area: Area }) {
     lectura.recargar();
   };
 
-  const opciones = useAccion<{ cuentas: { cuenta: string; nombre: string }[]; categorias_disponibles: { categoria: string; nombre: string }[] }>("finanzas.resumen", { area: area.area, campos: ["cuentas", "categorias_disponibles"] });
+  const opciones = useAccion<{ cuentas: { cuenta: string; nombre: string; tanda?: boolean }[]; categorias_disponibles: { categoria: string; nombre: string }[] }>("finanzas.resumen", { area: area.area, campos: ["cuentas", "categorias_disponibles"] });
   const [bajando, setBajando] = useState(false);
   async function descargar() {
     setBajando(true);
@@ -256,7 +256,7 @@ function Cuerpo({ area }: { area: Area }) {
   }
 
   const activos = [filtros.cuenta, filtros.categoria, filtros.clase, filtros.min, filtros.max].filter(Boolean).length;
-  const cuentas = opciones.datos?.cuentas ?? [];
+  const cuentas = (opciones.datos?.cuentas ?? []).filter((c) => !c.tanda);
   const categorias = opciones.datos?.categorias_disponibles ?? [];
   const nombreDeCategoria = filas.find((m) => m.categoria === filtros.categoria)?.categoria_nombre ?? "Otra categoría";
 

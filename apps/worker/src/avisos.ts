@@ -1,5 +1,5 @@
 import type { Tx } from "@nodo/db";
-import { type AvisosDeModulo, type Pendiente, type TipoDeAviso, TIPO_RESUMEN, avisosRegistrados } from "@nodo/plugin-sdk";
+import { type AvisosDeModulo, type Pendiente, type TipoDeAviso, TIPO_RESUMEN, avisosPersonalesRegistrados, avisosRegistrados } from "@nodo/plugin-sdk";
 import type { ContextoTrabajo, Manejador } from "./cola.ts";
 import { type Resultado, type Suscripcion, type Vapid, enviarPush } from "./push.ts";
 
@@ -75,10 +75,9 @@ export async function ajustesDe(tx: Tx): Promise<AjustesDeAvisos> {
  */
 export async function pendientesDe(tx: Tx, userId: string, hoy: string, avisos: [string, AvisosDeModulo][], apagados: string[], ahora = new Date()): Promise<Pendiente[]> {
   const porModulo = new Map(avisos);
-  if (!porModulo.size) return [];
-  // la seguridad por filas deja ver solo las áreas que la persona puede leer
-  const { rows: areas } = await tx.query("select id, module, app.is_admin(workspace_id) as duena from areas where not archived and module = any($1::text[]) order by workspace_id, position, name", [[...porModulo.keys()]]);
   const vistos = new Map<string, Pendiente>();
+  // la seguridad por filas deja ver solo las áreas que la persona puede leer
+  const { rows: areas } = porModulo.size ? await tx.query("select id, module, app.is_admin(workspace_id) as duena from areas where not archived and module = any($1::text[]) order by workspace_id, position, name", [[...porModulo.keys()]]) : { rows: [] };
   for (const area of areas) {
     await tx.query("savepoint area");
     try {
@@ -89,6 +88,17 @@ export async function pendientesDe(tx: Tx, userId: string, hoy: string, avisos: 
     } catch (error) {
       await tx.query("rollback to savepoint area");
       console.error(`avisos: un área de «${area.module}» no se pudo leer (${error instanceof Error ? error.name : "error"})`);
+    }
+  }
+  // lo que es de la persona y no de un área (sus documentos)
+  for (const [nombre, personal] of avisosPersonalesRegistrados()) {
+    await tx.query("savepoint personal");
+    try {
+      for (const p of await personal.hoy({ tx, userId, hoy, ahora })) if (!apagados.includes(p.tipo) && !vistos.has(p.clave)) vistos.set(p.clave, p);
+      await tx.query("release savepoint personal");
+    } catch (error) {
+      await tx.query("rollback to savepoint personal");
+      console.error(`avisos: lo personal «${nombre}» no se pudo leer (${error instanceof Error ? error.name : "error"})`);
     }
   }
   return [...vistos.values()];
@@ -157,7 +167,7 @@ export function manejadoresDeAvisos(config: ConfigDeAvisos): Record<string, Mane
         if (ajustes.apagados.includes(TIPO_RESUMEN.id)) return null;
         const subs = await pendientesDeAviso(tx, t.key);
         if (!subs.length) return null;
-        const tipos = new Map(avisos().flatMap(([, a]) => a.tipos.map((x) => [x.id, x] as const)));
+        const tipos = new Map([...avisos(), ...avisosPersonalesRegistrados()].flatMap(([, a]) => a.tipos.map((x) => [x.id, x] as const)));
         const mensaje = componerResumen(await pendientesDe(tx, t.userId, dia, avisos(), ajustes.apagados, t.ahora), tipos, dia, ajustes.conMontos, ajustes.conNombres);
         return mensaje && { subs, mensaje };
       });

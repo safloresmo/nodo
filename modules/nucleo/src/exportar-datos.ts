@@ -142,7 +142,7 @@ Todo está en formatos abiertos que cualquier programa lee: JSON, JSON Lines (un
 
 ## Qué hay
 
-- \`perfil.json\`, \`preferencias.json\`, \`dispositivos.json\`, \`llaves.json\`, \`conexiones.json\`: tu cuenta. \`dia_a_dia.json\`: tus planes de «Tu día», uno por día. Las llaves y las conexiones van solo como datos de referencia (nombre, permisos, fechas): nunca sus secretos ni sus huellas.
+- \`perfil.json\`, \`preferencias.json\`, \`dispositivos.json\`, \`llaves.json\`, \`conexiones.json\`: tu cuenta. \`dia_a_dia.json\`: tus planes de «Tu día», uno por día. \`documentos.json\`: tus documentos de «Yo», sin números completos. Las llaves y las conexiones van solo como datos de referencia (nombre, permisos, fechas): nunca sus secretos ni sus huellas.
 - \`espacios.json\`: tus espacios y con quién los compartes (solo lo que tú ya ves de las demás personas).
 - \`espacios/<espacio>/areas/<área>/\`: cada área que puedes leer, con
   - \`area.json\`: nombre, módulo y tu nivel de acceso.
@@ -190,6 +190,8 @@ export async function exportarDatos(tx: Tx, salida: SalidaDeExportacion, identid
   await documento("dispositivos.json", { dispositivos: dispositivos.map((d) => ({ id: d.id, etiqueta: d.etiqueta, agregado: iso(d.created_at), ultimo_aviso: iso(d.last_ok_at), rechazos: d.failures })) });
   const planes = (await tx.query("select to_char(day, 'YYYY-MM-DD') as day, items, note, planned_at, closed_at from day_plans where user_id = $1 order by day", [yo])).rows;
   await documento("dia_a_dia.json", { nota: "Lo que planeaste y cerraste cada día en «Tu día». Cada cosa trae el área de la que salió, su texto, a dónde llevaba y si se hizo.", planes: planes.map((p) => ({ dia: p.day, cosas: p.items, linea: p.note, planeado: iso(p.planned_at), cerrado: iso(p.closed_at) })) });
+  const docs = (await tx.query("select kind, name, detail, last_digits, to_char(issued_on, 'YYYY-MM-DD') as issued_on, to_char(expires_on, 'YYYY-MM-DD') as expires_on, notice_days, agenda, checklist, history, archived from documents where user_id = $1 order by expires_on, id", [yo])).rows;
+  await documento("documentos.json", { nota: "Tus documentos de «Yo»: cuándo vencen, cuándo avisar, la lista para renovar y las renovaciones pasadas. Solo llevan los últimos dígitos, nunca el número completo.", documentos: docs.map((d) => ({ tipo: d.kind, nombre: d.name, detalle: d.detail, ultimos_digitos: d.last_digits, expedido: d.issued_on, vence: d.expires_on, avisar_dias_antes: d.notice_days, en_agenda: d.agenda, para_renovar: d.checklist, renovaciones: d.history, archivado: d.archived })) });
   const llaves = (await tx.query(
     `select k.id, k.name, k.kind, k.prefix, k.created_at, k.expires_at, k.revoked_at, k.last_used_at,
             coalesce((select json_agg(json_build_object('area', g.area_id, 'nivel', g.level) order by g.area_id) from key_grants g where g.key_id = k.id), '[]') as areas,

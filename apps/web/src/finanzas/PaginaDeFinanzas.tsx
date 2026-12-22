@@ -1,3 +1,4 @@
+import { useSearch } from "wouter";
 import { Atras } from "../ui/Atras.tsx";
 import { useAreas } from "../marco/areas.tsx";
 import { PAGINAS, Pestanas } from "./comun.tsx";
@@ -8,13 +9,16 @@ import { Inversiones } from "./Inversiones.tsx";
 import { Proyecciones } from "./Proyecciones.tsx";
 import { PagosDelTelefono } from "./PagosDelTelefono.tsx";
 import { RendimientosDelArea } from "./RendimientosDelArea.tsx";
+import { PaginaDeAmigos } from "./Amigos.tsx";
+import { Tandas } from "./Tandas.tsx";
 import "./finanzas.css";
 
-const TITULO: Record<string, string> = { ...Object.fromEntries(PAGINAS), historial: "Historial de «yo»", telefono: "Pagos desde el teléfono" };
+const TITULO: Record<string, string> = { ...Object.fromEntries(PAGINAS), amigos: "Entre amigos", historial: "Historial de «yo»", telefono: "Pagos desde el teléfono" };
 
 /** Las páginas de Finanzas que miran hacia adelante: proyecciones, deudas, ingresos, inversiones y el historial de «yo». */
 export function PaginaDeFinanzas({ areaId, pagina }: { areaId: string; pagina: string }) {
   const { areas } = useAreas();
+  const busqueda = useSearch();
   const area = areas.find((a) => a.area === areaId);
   if (!area || area.modulo !== "finanzas" || !TITULO[pagina] || (pagina === "historial" && area.nivel !== "definicion")) {
     return (
@@ -22,6 +26,15 @@ export function PaginaDeFinanzas({ areaId, pagina }: { areaId: string; pagina: s
         <div className="estado">
           <p>Esta página no existe, el área no es de Finanzas o no tienes acceso a ella.</p>
         </div>
+      </div>
+    );
+  }
+  if (pagina === "amigos") return <PaginaDeAmigos areaId={area.area} grupo={new URLSearchParams(busqueda).get("cuenta") ?? undefined} />;
+  // las tandas llevan su propio encabezado, con «Nueva tanda» a la derecha
+  if (pagina === "tandas") {
+    return (
+      <div className="pagina">
+        <Tandas area={area} />
       </div>
     );
   }

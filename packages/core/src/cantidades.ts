@@ -33,15 +33,34 @@ export function cantidadTexto(cantidad: number | null | undefined, unidad: strin
   return `${c} ${UNIDADES.has(base) ? (cantidad > 1 ? `${base}s` : base) : u}`;
 }
 
+/** «Tortillas» se dice «tortillas» tras la cantidad; un nombre con otra mayúscula («Chile Serrano», «TV») se deja como está. */
+const comoSeDice = (nombre: string): string => (/^\p{Lu}[^\p{Lu}]*$/u.test(nombre.trim()) ? nombre.trim().toLowerCase() : nombre);
+
+/** El plural de «cebolla» o «tortilla de harina» solo si es seguro: una palabra que acaba en vocal sin acento, sola o antes de «de». */
+function plural(nombre: string): string | null {
+  const [primera = "", ...resto] = nombre.trim().split(/\s+/);
+  if (!/^[a-zñ]+[aeo]$/i.test(primera) || (resto.length && !["de", "del"].includes(resto[0]!.toLowerCase()))) return null;
+  return [`${primera}s`, ...resto].join(" ");
+}
+
+/** Lo que se cuenta por piezas: «1/2 cebolla», «1 cebolla», «2 cebollas»; cuando el plural no es seguro, «2 piezas de chile serrano». */
+function enPiezas(cantidad: number, c: string, nombre: string): string {
+  const yaPlural = /s$/i.test(nombre.trim());
+  if (cantidad <= 1) return yaPlural ? `${c} pieza de ${nombre}` : `${c} ${nombre}`;
+  if (yaPlural) return `${c} ${nombre}`;
+  const p = plural(nombre);
+  return p ? `${c} ${p}` : `${c} piezas de ${nombre}`;
+}
+
 /**
  * La línea de un ingrediente: «2 tazas de arroz», «3 dientes de ajo», «al gusto sal» se dice «sal, al gusto». Las piezas no llevan
- * unidad ni «de» y el nombre no se pluraliza («4 × tortilla de harina»): la cantidad queda siempre al principio, como en el resto.
+ * unidad: «1/2 cebolla», «2 cebollas», «2 piezas de chile serrano» si no hay un plural seguro. La cantidad queda siempre al principio.
  */
 export function ingredienteTexto(i: { cantidad?: number | null; unidad?: string | null; nombre: string }): string {
   const c = cantidadTexto(i.cantidad, i.unidad);
   if (i.cantidad == null) return c ? `${i.nombre}, ${c}` : i.nombre;
   const sinUnidad = !i.unidad?.trim() || SIN_UNIDAD.has(i.unidad.trim().toLowerCase());
-  return sinUnidad ? `${c} × ${i.nombre}` : `${c} de ${i.nombre}`;
+  return sinUnidad ? enPiezas(i.cantidad, c, comoSeDice(i.nombre)) : `${c} de ${comoSeDice(i.nombre)}`;
 }
 
 /** El ingrediente como se escribiría para volver a entenderlo: «2 tazas de arroz», «4 tortilla de harina», «sal al gusto». */

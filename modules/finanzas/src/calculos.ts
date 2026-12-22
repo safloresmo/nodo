@@ -193,7 +193,7 @@ export const cobraEn = (termina: string | null | undefined, fecha: string): bool
 export const cargoVigente = (r: { estado?: string | null; siguiente_fecha: string; termina?: string | null }): boolean => (r.estado ?? "activo") === "activo" && cobraEn(r.termina, r.siguiente_fecha);
 
 export interface Vence {
-  tipo: "cuota" | "recurrente";
+  tipo: "cuota" | "recurrente" | "tanda";
   fecha: string;
   concepto: string;
   monto: number | null;

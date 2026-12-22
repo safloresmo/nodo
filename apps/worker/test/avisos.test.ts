@@ -350,7 +350,7 @@ test("cualquier módulo aporta sus avisos sin tocar el núcleo", async () => {
       ],
     },
   });
-  assert.deepEqual((await correr(quien, "nucleo.listar_dispositivos")).tipos.map((t: { id: string }) => t.id), ["resumen", "vence", "aparta", "riego"]);
+  assert.deepEqual((await correr(quien, "nucleo.listar_dispositivos")).tipos.map((t: { id: string }) => t.id), ["resumen", "vence", "aparta", "amigos", "riego", "documento"]);
   assert.throws(() => defineModule({ id: "otro", version: 1, colecciones: {}, tableros: () => [], acciones: [], avisos: { tipos: [{ id: "riego", nombre: "Otro riego", cosa: ["a", "b"] }], hoy: async () => [] } }), /repetido/);
   const s = await sistema(await generarClavesVapid());
   const tel = await dispositivo(quien, "h-1");

@@ -68,7 +68,6 @@
     .rec-renglon { grid-template-columns: 7em 9em minmax(0, 1fr) auto; }
   .rec-renglon .campo:nth-child(3) { grid-column: auto; }
   .rec-paso { grid-template-columns: minmax(0, 1fr) auto; }
-  .rec-ficha { max-width: 760px; }
 }
 
 /* pestañas, chips y tarjetas */
@@ -78,8 +77,8 @@
 .rec-chips { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; padding: 0 0 10px; margin: 0 -2px 10px; scrollbar-width: none; }
 .rec-chips::-webkit-scrollbar { display: none; }
 .rec-chips-wrap { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
-.pagina-recetario .boton:not(.pri), dialog.rec-cocinar .boton:not(.pri) { background: color-mix(in srgb, var(--acento) 16%, transparent); }
-.rec-chips button { flex: none; scroll-snap-align: start; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--acento) 16%, transparent); color: var(--acento); font: inherit; font-weight: 500; cursor: pointer; }
+.pagina-recetario .boton:not(.pri), .pagina-recetario .cab-area .boton:not(.pri), dialog.rec-cocinar .boton:not(.pri) { background: var(--suave); color: var(--acento); }
+.rec-chips button { flex: none; scroll-snap-align: start; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--suave); color: var(--acento); font: inherit; font-weight: 500; cursor: pointer; }
 .rec-chips button[aria-pressed="true"] { background: var(--acento); color: var(--sobre-acento); }
 .rec-rejilla { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .rec-item { position: relative; }
@@ -164,6 +163,7 @@ ol.rec-renglones-lista { list-style: decimal; padding-left: 1.6em; }
 .rec-vista { display: grid; gap: 4px; padding: 14px; border: 1px solid var(--raya); border-radius: var(--radio-hoja); }
 .rec-vista h3 { margin: 0; font-size: 14px; font-weight: 500; color: var(--gris); }
 .rec-vista-nombre { margin: 0; font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
+.rec-revision { margin: 6px 0 0; font-size: 13px; }
 .rec-vista ul { margin: 4px 0; padding-left: 1.2em; }
 .rec-pie-armador { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0 12px; }
 .rec-pie-armador .enlace-boton { display: inline-flex; align-items: center; text-decoration: none; }
@@ -186,3 +186,91 @@ ol.rec-renglones-lista { list-style: decimal; padding-left: 1.6em; }
 .rec-falta small { display: block; }
 .rec-marcar-todo { justify-self: start; }
 .rec-tarjeta .rec-casa-nota { color: var(--acento); }
+
+/* costo de cocinar */
+.rec-ingredientes-lista li { display: flex; align-items: center; gap: 8px; }
+.rec-ingredientes-lista li label { flex: 1; min-width: 0; }
+.rec-ing-texto { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.rec-ing-texto small { color: var(--gris); font-size: 13px; }
+.rec-precio, .rec-precio-boton { flex: none; font-variant-numeric: tabular-nums; font-weight: 600; }
+.rec-precio-boton { min-height: 44px; min-width: 44px; padding: 0 8px; border: 0; background: none; color: var(--tinta); font: inherit; font-weight: 600; cursor: pointer; border-radius: var(--radio-control); }
+.rec-precio-boton:hover { background: var(--suave); }
+.rec-precio-accion { flex: none; min-height: 44px; }
+.rec-ingredientes-lista .rec-total-fila { justify-content: space-between; min-height: 48px; font-variant-numeric: tabular-nums; }
+.rec-costo { display: grid; gap: 6px; }
+.rec-costo h3 { margin: 0; }
+.rec-cifra { margin: 0; font-size: 30px; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.rec-cifra small { font-size: 14px; font-weight: 400; color: var(--gris); letter-spacing: 0; }
+.rec-barra { display: flex; height: 10px; margin: 8px 0 2px; border-radius: 5px; overflow: hidden; gap: 2px; }
+.rec-barra i { display: block; min-width: 3px; }
+.rec-leyenda { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
+.rec-leyenda li { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.rec-leyenda li i { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+.rec-leyenda li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rec-leyenda li b { font-variant-numeric: tabular-nums; }
+.rec-costo-nota { color: var(--acento); font-weight: 500; }
+.rec-precio-forma { display: grid; gap: 12px; }
+.rec-precio-forma p { margin: 0; }
+.rec-dos-campos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.rec-resultado { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; padding: 12px; border-radius: var(--radio-control); background: var(--suave); }
+.rec-resultado span { font-size: 13px; color: var(--acento); }
+.rec-resultado strong { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rec-resultado small { grid-column: 1 / -1; color: var(--gris); }
+.rec-interruptor { display: flex; align-items: center; gap: 14px; min-height: 52px; width: 100%; padding: 6px 0; border: 0; background: none; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+.rec-interruptor > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rec-interruptor small { font-size: 13px; color: var(--gris); }
+.rec-interruptor > i { flex: none; width: 46px; height: 28px; border-radius: 14px; background: var(--borde); position: relative; transition: background-color .15s ease; }
+.rec-interruptor > i::after { content: ""; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px; border-radius: 50%; background: var(--hoja); transition: transform .18s var(--salida); }
+.rec-interruptor[aria-pressed="true"] > i { background: var(--acento); }
+.rec-interruptor[aria-pressed="true"] > i::after { transform: translateX(18px); }
+.rec-no-contar { width: 100%; justify-content: center; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .rec-interruptor > i, .rec-interruptor > i::after { transition: none; } }
+
+/* cabecera de la lista y chips en una sola fila */
+.pagina-recetario .cab-area { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; }
+.rec-chips-fila { gap: 8px; }
+.rec-chips-grupo { display: flex; gap: 8px; flex: none; }
+@media (min-width: 900px) { .rec-chips-fila { flex-wrap: wrap; overflow: visible; } .rec-chips-grupo { flex-wrap: wrap; } }
+
+/* ficha: tarjeta de arriba y dos columnas abajo */
+.rec-ficha { gap: var(--hueco); }
+.rec-atras { min-height: 44px; padding: 0 12px 0 2px; border: 0; background: none; color: var(--gris); font: inherit; cursor: pointer; }
+.rec-hoja { background: var(--hoja); border-radius: var(--radio-hoja); padding: 20px; min-width: 0; }
+.rec-hoja > h3, .rec-hoja .rec-porciones h3 { margin: 0; font-size: 18px; font-weight: 500; }
+.rec-hero { display: grid; gap: 16px; padding: 0; overflow: hidden; }
+.rec-hero .rec-foto.grande { border-radius: 0; aspect-ratio: 16 / 10; }
+.rec-hero-datos { display: flex; flex-direction: column; gap: 12px; padding: 4px 20px 20px; min-width: 0; }
+.rec-hero-cab h1 { margin: 0 0 4px; font-size: 28px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; overflow-wrap: anywhere; text-wrap: balance; }
+.rec-hero-datos p { margin: 0; }
+.rec-hero.sin-foto .rec-hero-datos { padding-top: 0; }
+.rec-hero.sin-foto .rec-hero-cab { margin: 0 -20px; padding: 28px 20px; text-align: center; background: linear-gradient(135deg, color-mix(in srgb, var(--acento) 26%, var(--hoja)), color-mix(in srgb, var(--acento) 8%, var(--hoja))); }
+.rec-hechos { display: grid; grid-template-columns: 1fr 1fr; margin: 0; border-top: 1px solid var(--raya); }
+.rec-hechos > div { padding: 10px 0; border-bottom: 1px solid var(--raya); }
+.rec-hechos > div:nth-child(odd) { padding-right: 12px; }
+.rec-hechos dt { color: var(--gris); font-size: 13px; }
+.rec-hechos dd { margin: 0; font-weight: 500; font-size: 17px; font-variant-numeric: tabular-nums; }
+.rec-hero .rec-acciones { margin-top: auto; padding-top: 4px; gap: 8px; }
+.rec-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hueco); align-items: start; }
+.rec-pila { display: grid; gap: var(--hueco); min-width: 0; }
+.rec-ficha .rec-ingredientes-lista { margin: 8px 0 0; }
+.rec-ficha .rec-ingredientes-lista li { min-height: 62px; padding: 9px 0; gap: 12px; }
+.rec-ficha .rec-pasos { list-style: none; padding: 0; counter-reset: p; gap: 0; margin: 8px 0 0; font-size: 17px; }
+.rec-ficha .rec-pasos li { counter-increment: p; display: flex; gap: 14px; padding: 11px 0; border-top: 1px solid var(--raya); }
+.rec-ficha .rec-pasos li:first-child { border-top: 0; }
+.rec-ficha .rec-pasos li::before { content: counter(p); color: var(--acento); font-weight: 500; flex: none; min-width: 1.2em; }
+.rec-ficha .rec-ayuda { margin-top: 10px; }
+@media (min-width: 900px) {
+  .rec-hero { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); min-height: 380px; }
+  .rec-hero .rec-foto.grande { aspect-ratio: auto; height: 100%; min-height: 380px; }
+  .rec-hoja.rec-hero { padding: 0; }
+  .rec-hero-datos { padding: 28px; }
+  .rec-hero.sin-foto { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .rec-hero.sin-foto .rec-hero-datos { padding: 0 28px 28px; }
+  .rec-hero.sin-foto .rec-hero-cab { margin: 0 -28px; padding: 36px 28px; }
+  .rec-hero-cab h1 { font-size: 34px; }
+  .rec-hoja { padding: 28px; }
+  .rec-cuerpo { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+}
+@media (max-width: 520px) {
+  .rec-hero .rec-acciones .boton { flex: 1 1 auto; justify-content: center; }
+}

@@ -4,6 +4,7 @@ import type { Datos } from "./leer.ts";
 import { lecturaDePlan, type TipoDePlan } from "./plan-de-gasto.ts";
 import { ocurrencias, proyectar } from "./planeacion.ts";
 import { entradaDeProyeccion } from "./series.ts";
+import { dineroAjeno } from "./tandas-datos.ts";
 
 // «Puedes gastar»: el efectivo y las cuentas de diario en pesos (el ahorro se dice aparte, no se invita a gastarlo) menos lo que ya está comprometido hasta el próximo ingreso
 // y menos el siguiente pago de cada tarjeta: eso ya se gastó, aunque se pague unos días después. Además dice cuánto conviene gastar para cumplir el plan y ahorrar.
@@ -18,7 +19,7 @@ export const hayOtrasMonedas = (datos: Datos) => datos.cuentas.some((c) => c.d.m
 
 export interface RenglonRestado {
   /** `tarjeta`: el siguiente pago de una tarjeta, que cae después del próximo ingreso. */
-  tipo: "cargo_fijo" | "pago" | "tarjeta" | "meta";
+  tipo: "cargo_fijo" | "pago" | "tarjeta" | "meta" | "tanda";
   concepto: string;
   /** Null en lo apartado para una meta: no tiene fecha. */
   fecha: string | null;
@@ -117,6 +118,10 @@ export function puedesGastar(datos: Datos, hoy: string): PuedesGastar | null {
     const g = guardado.get(m.id) ?? 0;
     if (m.d.moneda === BASE && m.d.cuenta && delDisponible.has(m.d.cuenta) && g > 0) restas.push({ tipo: "meta", concepto: m.d.nombre, fecha: null, monto: g });
   }
+
+  // lo que guardas de otros en una tanda que organizas está en tu cuenta pero no es tuyo
+  const deOtros = dineroAjeno(datos);
+  if (deOtros > 0) restas.push({ tipo: "tanda", concepto: "Dinero de una tanda que guardas", fecha: null, monto: deOtros });
 
   const antesDeTarjetas = disponible - restas.reduce((a, r) => a + r.monto, 0);
   // el siguiente pago de cada tarjeta, si no estaba ya arriba

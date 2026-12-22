@@ -22,6 +22,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { type Auth, RUTA_CONSENTIMIENTO, RUTA_ENTRAR, recursoMcp } from "./auth.ts";
+import { montarAmigos } from "./amigos.ts";
 import { montarEnlaces } from "./enlaces.ts";
 import { montarConexiones } from "./conexiones.ts";
 import { guardiaDeCuenta, montarDescargas } from "./cuenta.ts";
@@ -178,7 +179,7 @@ export function createApp(config: AppConfig): Hono {
       await next();
       // el token de un widget va en la ruta (y alguien puede pegar una llave tras /mcp/): no se escribe
       const etiqueta = /^\/api\/auth\/(sign-in|sign-up|sign-out)/.test(c.req.path) ? "sesion: " : "";
-      console.log(`${etiqueta}${c.req.method} ${c.req.path.startsWith("/w/") ? "/w/…" : c.req.path.startsWith("/e/") ? "/e/…" : c.req.path.startsWith("/mcp/") ? "/mcp/…" : c.req.path} ${c.res.status} ${Date.now() - inicio}ms`);
+      console.log(`${etiqueta}${c.req.method} ${c.req.path.startsWith("/w/") ? "/w/…" : c.req.path.startsWith("/e/") ? "/e/…" : c.req.path.startsWith("/c/") ? "/c/…" : c.req.path.startsWith("/mcp/") ? "/mcp/…" : c.req.path} ${c.res.status} ${Date.now() - inicio}ms`);
     });
   }
 
@@ -190,6 +191,12 @@ export function createApp(config: AppConfig): Hono {
   });
   // lo mismo para los enlaces públicos y su página: el token va en la ruta, ningún buscador la guarda y no hay cookies
   app.use("/e/*", async (c, next) => {
+    await next();
+    c.res.headers.set("referrer-policy", "no-referrer");
+    c.res.headers.set("x-robots-tag", "noindex, nofollow, noarchive");
+  });
+  // lo mismo para la página de una cuenta entre amigos, con el token en la ruta
+  app.use("/c/*", async (c, next) => {
     await next();
     c.res.headers.set("referrer-policy", "no-referrer");
     c.res.headers.set("x-robots-tag", "noindex, nofollow, noarchive");
@@ -262,6 +269,16 @@ export function createApp(config: AppConfig): Hono {
   montarEnlaces(app, {
     pool: config.pool,
     registry: config.registry,
+    limite: (clave, tope) => {
+      if (!cuentas.has(tope)) cuentas.set(tope, limiter(tope));
+      return cuentas.get(tope)!(clave);
+    },
+    ip: ipDe,
+  });
+
+  montarAmigos(app, {
+    pool: config.pool,
+    origin: config.origin,
     limite: (clave, tope) => {
       if (!cuentas.has(tope)) cuentas.set(tope, limiter(tope));
       return cuentas.get(tope)!(clave);

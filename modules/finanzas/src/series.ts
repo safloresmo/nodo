@@ -3,6 +3,7 @@ import { type Mov, aPesos, cargoVigente, diasEntre, esApoyo, mesDe, saldos, suma
 import type { Datos } from "./leer.ts";
 import { type EntradaProyeccion, posicion, proyectar } from "./planeacion.ts";
 import { deTerceros } from "./retiro.ts";
+import { cuentasDeTanda, dineroAjeno, pagosPendientesDeTandas, cobrosEsperados } from "./tandas-datos.ts";
 
 // Las series y tablas que alimentan las gráficas del tablero. Puras: la fecha de hoy llega como argumento.
 // Todo en centavos de la moneda base; lo demás de otras monedas no se mezcla.
@@ -113,6 +114,7 @@ export function entradaDeProyeccion(datos: Datos, hoy: string, meses: number): E
     recurrentes: datos.recurrentes.map((r) => r.d),
     ingresos: datos.ingresos_recurrentes.map((i) => i.d),
     metas: datos.metas.map((m) => ({ nombre: m.d.nombre, objetivo: m.d.objetivo, moneda: m.d.moneda, limite: m.d.limite, guardado: aportado.get(m.id) ?? 0 })),
+    tandas: pagosPendientesDeTandas(datos, hoy, sumarDias(hoy, 31 * (meses + 1))).map((p) => ({ nombre: p.nombre, fecha: p.fecha, monto: p.resta, cuenta: p.cuenta, cuenta_tanda: p.cuenta_tanda })),
   };
 }
 
@@ -150,7 +152,7 @@ export function dineroPorDia(datos: Datos, hoy: string, dias = 60): (Punto & { d
   const alDia = gastoDeSiempre(datos, hoy)?.al_dia ?? 0;
   const porFecha = new Map<string, typeof p.eventos>();
   for (const e of p.eventos) if (e.moneda === BASE) porFecha.set(e.fecha, [...(porFecha.get(e.fecha) ?? []), e]);
-  let saldo = propias.reduce((a, c) => a + c.saldo, 0);
+  let saldo = propias.reduce((a, c) => a + c.saldo, 0) - dineroAjeno(datos);
   return Array.from({ length: dias + 1 }, (_, k) => {
     const fecha = sumarDias(hoy, k);
     const suyos = porFecha.get(fecha) ?? [];
@@ -218,7 +220,10 @@ export function usoDeCredito(datos: Datos): { nombre: string; usado: number; lim
 /** Lo que entra y sale en los próximos días según la proyección, en orden de fecha. */
 export function proximosMovimientos(datos: Datos, hoy: string, dias = 45): { concepto: string; fecha: string; monto: number }[] {
   const p = proyectar(entradaDeProyeccion(datos, hoy, 3));
-  return p.eventos.filter((e) => e.moneda === BASE && e.fecha <= sumarDias(hoy, dias)).map((e) => ({ concepto: e.concepto, fecha: e.fecha, monto: e.monto }));
+  const lista = p.eventos.filter((e) => e.moneda === BASE && e.fecha <= sumarDias(hoy, dias)).map((e) => ({ concepto: e.concepto, fecha: e.fecha, monto: e.monto }));
+  // tu turno de una tanda es una entrada esperada: se ve en el calendario, pero no es ingreso ni entra a ninguna proyección de dinero libre
+  const cobros = cobrosEsperados(datos, hoy, dias).map((c) => ({ concepto: `Tanda ${c.nombre}, tu turno (entrada esperada)`, fecha: c.fecha, monto: c.monto }));
+  return [...lista, ...cobros].sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
 }
 
 /** Entradas, salidas y neto de cada mes próximo; en las salidas van los pagos de deudas, los cargos fijos y el gasto de siempre de los días que faltan. */
@@ -235,8 +240,9 @@ export function flujoProyectado(datos: Datos, hoy: string, meses = 6): { mes: st
 /** Lo que se debe en cada tarjeta o préstamo con saldo en contra, de mayor a menor. */
 export function deudasPorCuenta(datos: Datos): { nombre: string; deuda: number }[] {
   const saldo = saldos(datos.movimientos.map((m) => m.d));
+  const deTanda = cuentasDeTanda(datos);
   return datos.cuentas
-    .filter((c) => DE_DEUDA.includes(c.d.clase) && c.d.moneda === BASE && (saldo.get(c.id) ?? 0) < 0)
+    .filter((c) => DE_DEUDA.includes(c.d.clase) && !deTanda.has(c.id) && c.d.moneda === BASE && (saldo.get(c.id) ?? 0) < 0)
     .map((c) => ({ nombre: c.d.nombre, deuda: -(saldo.get(c.id) ?? 0) }))
     .sort((a, b) => b.deuda - a.deuda);
 }

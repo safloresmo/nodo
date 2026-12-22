@@ -88,7 +88,7 @@ export function TarjetasDeCuentas({ areaId, solo, abrir, respaldo, marca }: { ar
   }, [marca, recargar]);
   // mientras llega, o si falla, se ven las fichas de siempre: nunca un hueco
   if (!lectura.datos) return respaldo;
-  const grupos = porBanco(lectura.datos.cuentas.filter((c) => !solo || solo.includes(c.cuenta)));
+  const grupos = porBanco(lectura.datos.cuentas.filter((c) => !c.tanda && (!solo || solo.includes(c.cuenta))));
   const grupo = grupos.find((g) => g.clave === abierta);
   const editar = (c: CuentaDeTarjeta) => {
     setAbierta(null);

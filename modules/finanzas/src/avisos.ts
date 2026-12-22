@@ -1,5 +1,6 @@
 import type { AvisosDeModulo, Pendiente } from "@nodo/plugin-sdk";
 import { estadoDeCuenta, loQueVence, mesesDespues, proximoPago, sumarDias } from "./calculos.ts";
+import { gruposDelArea } from "./amigos-datos.ts";
 import { leer } from "./leer.ts";
 import { planPagaPrimero, planVivo } from "./plan-de-gasto.ts";
 import { calcularResumen } from "./resumen.ts";
@@ -16,7 +17,7 @@ const dinero = (centavos: number, moneda: string): string =>
   `$${(centavos / 100).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${moneda === "MXN" ? "" : ` ${moneda}`}`;
 
 export const avisosFinanzas: AvisosDeModulo = {
-  tipos: [{ id: "vence", nombre: "Lo que vence", cosa: ["pago", "pagos"] }, { id: "aparta", nombre: "Aparta lo que cobraste", cosa: ["recordatorio", "recordatorios"] }],
+  tipos: [{ id: "vence", nombre: "Lo que vence", cosa: ["pago", "pagos"] }, { id: "aparta", nombre: "Aparta lo que cobraste", cosa: ["recordatorio", "recordatorios"] }, { id: "amigos", nombre: "Pagos de cuentas entre amigos", cosa: ["pago por confirmar", "pagos por confirmar"] }],
 
   async hoy({ tx, area, hoy, completo, escribe }) {
     const datos = await leer(tx, area);
@@ -53,6 +54,19 @@ export const avisosFinanzas: AvisosDeModulo = {
     if (guardado?.gasto === "paga_primero") {
       const p = planPagaPrimero(datos, hoy, { porcentaje: guardado.apartar_pct, monto: guardado.apartar_monto });
       if (p.recordar && p.recordar.fecha >= sumarDias(hoy, -3)) pendientes.push({ clave: `finanzas:aparta:${area}:${p.recordar.fecha}`, tipo: "aparta", fecha: hoy, texto: `Cobraste ${dinero(p.recordar.importe, "MXN")}: aparta ${dinero(p.recordar.apartar, "MXN")}`, urgencia: "hoy", ir: `/a/${area}` });
+    }
+    // «ya le pagué» que dejó alguien con el enlace de una cuenta entre amigos: hasta que lo confirmas no cambia ningún saldo. Solo se lee si hay cuentas entre amigos
+    if (datos.grupos?.length) {
+      const grupos = gruposDelArea(datos);
+      const { rows } = await tx.query("select id, group_id, from_n, to_n, amount from friend_notices where area_id = $1 order by created_at limit 10", [area]);
+      for (const r of rows) {
+        const g = grupos.find((x) => x.id === r.group_id);
+        const de = g?.personas.find((p) => p.d.numero === r.from_n);
+        const a = g?.personas.find((p) => p.d.numero === r.to_n);
+        if (!g || !de || !a) continue;
+        const contigo = a.id === g.tu.id;
+        pendientes.push({ clave: `finanzas:amigos:${r.id}`, tipo: "amigos", fecha: hoy, urgencia: "hoy", texto: contigo ? `${de.d.nombre} dice que ya te pagó` : `${de.d.nombre} dice que ya le pagó a ${a.d.nombre}`, detalle: g.d.nombre, monto: dinero(Number(r.amount), "MXN"), ir: `/a/${area}/finanzas/amigos?cuenta=${g.id}` });
+      }
     }
     if (completo) pendientes.push(...delDia(datos, area, hoy));
     return pendientes;

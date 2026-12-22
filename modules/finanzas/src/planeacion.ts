@@ -166,10 +166,12 @@ export interface EntradaProyeccion {
   recurrentes: { nombre: string; monto: number | null; moneda: string | null; frecuencia: Frecuencia | null; dia: number | null; siguiente_fecha: string; cuenta: string | null; estado: string | null; termina?: string | null }[];
   ingresos: (IngresoPlan & { cuenta: string | null })[];
   metas: { nombre: string; objetivo: number | null; moneda: string; limite: string | null; guardado: number }[];
+  /** Lo que falta por poner de las tandas en que participas, en pesos: cada pago, con su día y la cuenta de la que sueles ponerlo. */
+  tandas?: { nombre: string; fecha: string; monto: number; cuenta: string | null; cuenta_tanda?: string }[];
 }
 export interface EventoProyectado {
   fecha: string;
-  tipo: "ingreso" | "cargo_fijo" | "pago";
+  tipo: "ingreso" | "cargo_fijo" | "pago" | "tanda";
   concepto: string;
   /** La cuenta que se mueve (la que paga o la que recibe); null si no se sabe de dónde sale. */
   cuenta: string | null;
@@ -304,6 +306,11 @@ export function proyectar(e: EntradaProyeccion): Proyeccion {
     if (!ingresoVigente(i.estado) || !i.monto || (i.cuenta && !cuenta) || (cuenta && i.moneda && i.moneda !== cuenta.moneda)) continue;
     const moneda = cuenta?.moneda ?? i.moneda ?? "MXN";
     for (const fecha of repetidos(i)) eventos.push({ fecha, tipo: "ingreso", concepto: i.nombre, cuenta: cuenta?.id ?? null, monto: i.monto, moneda, contra: null });
+  }
+  // lo que falta por poner de una tanda sale de la cuenta que se eligió, como un cargo fijo; lo que se cobra al final no se proyecta (ver «proximosMovimientos»)
+  for (const t of e.tandas ?? []) {
+    const cuenta = t.cuenta ? porId.get(t.cuenta) : undefined;
+    if (t.fecha <= hasta) eventos.push({ fecha: t.fecha, tipo: "tanda", concepto: `Tanda ${t.nombre}`, cuenta: cuenta && cuenta.moneda === "MXN" ? cuenta.id : null, monto: -t.monto, moneda: "MXN", contra: t.cuenta_tanda && porId.has(t.cuenta_tanda) ? { cuenta: t.cuenta_tanda, abono: t.monto } : null });
   }
   if (eventos.length > TOPE_DE_EVENTOS) throw new DomainError("invalido", `la proyección junta ${eventos.length} eventos y el tope es ${TOPE_DE_EVENTOS}: pausa cargos fijos o pide menos meses`);
   eventos.sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : Math.sign(b.monto) - Math.sign(a.monto) || (a.concepto < b.concepto ? -1 : a.concepto > b.concepto ? 1 : 0)));

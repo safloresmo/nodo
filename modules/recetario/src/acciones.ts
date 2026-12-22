@@ -1,7 +1,8 @@
-import { DomainError, esEnlaceHttps, ingredienteTexto, normalizeConcept } from "@nodo/core";
+import { DomainError, PRESENTACIONES, aBase, claveDeIngrediente, esEnlaceHttps, fraseDePrecio, ingredienteTexto, normalizeConcept, pesosToCents, revisarReceta } from "@nodo/core";
 import { createArea, updateArea } from "@nodo/db";
 import { type ActionContext, type ActionDef, camposDeDinero, defineAction } from "@nodo/plugin-sdk";
 import { z } from "zod";
+import { cargarPrecios, costoDe, lineaDeCosto, todoLoSinContar } from "./costo.ts";
 import { type Ingrediente, escalarIngredientes, texto } from "./escalar.ts";
 
 // Las acciones del Recetario (docs/adr/0015-recetario-publico.md). Las recetas no son registros: viven en tablas propias con su
@@ -11,6 +12,8 @@ import { type Ingrediente, escalarIngredientes, texto } from "./escalar.ts";
 export const base = { id: "recetario", version: 1, colecciones: {}, tableros: () => [] };
 
 const PAGINA = 24;
+/** Con el tope de precio se revisan hasta tantas recetas por página (el costo se calcula al leer, no en la base). */
+const BARRIDO = 400;
 const TIPOS = ["desayuno", "comida", "cena", "postre", "botana", "bebida"] as const;
 const DIFICULTADES = ["facil", "media", "dificil"] as const;
 const MOTIVOS = ["spam", "ofensivo", "no_es_receta", "otro"] as const;
@@ -155,11 +158,15 @@ export function accionesRecetario(casa: ActionDef[] = []): ActionDef[] {
         pestana: z.enum(["todas", "guardadas", "mias"]).default("todas"),
         despues: id.optional().describe("El id de la última receta de la página anterior."),
         con_ingredientes: z.boolean().optional().describe("Agrega a cada receta los nombres de sus ingredientes."),
+        con_costo: z.boolean().optional().describe("Agrega a cada receta «costo»: lo que cuesta por porción con TUS precios (los de Recetario y los de tu súper de Casa); solo con los precios de quien pregunta, null sin ninguno."),
+        hasta_por_porcion: z.union([z.number(), z.string()]).optional().describe("Solo recetas que cuestan hasta esto (pesos) por porción con tus precios. Cuenta solo las que tienen todos los precios; implica «con_costo»."),
       }),
       salida: z.object({ recetas: z.array(salidaLibre), siguiente: id.nullable() }),
       area: delRecetario,
       ejemplo: () => ({ texto: "arroz" }),
       async ejecutar({ tx }, e) {
+        const tope = e.hasta_por_porcion === undefined ? null : pesosToCents(e.hasta_por_porcion);
+        if (e.hasta_por_porcion !== undefined && (tope === null || tope < 0)) throw new DomainError("invalido", "«hasta_por_porcion» es una cantidad en pesos, como 25 o 25.50");
         const p: unknown[] = [];
         const v = (x: unknown) => `$${p.push(x)}`;
         const donde: string[] = [e.pestana === "mias" ? "r.autor_id = app.user_id()" : "not r.archivada"];
@@ -183,13 +190,32 @@ export function accionesRecetario(casa: ActionDef[] = []): ActionDef[] {
           `with pagina as (
              select r.*, (f.user_id is not null) as guardada, (r.autor_id = app.user_id()) as mia
              from recetas r left join recetas_favoritas f on f.receta_id = r.id and f.user_id = app.user_id()
-             where ${donde.join(" and ")} order by ${orden} limit ${PAGINA + 1})
+             where ${donde.join(" and ")} order by ${orden} limit ${tope === null ? PAGINA + 1 : BARRIDO})
            select pagina.*, a.nombre as autor from pagina left join lateral app.autor_de_receta(pagina.autor_id) a on true order by ${orden.replaceAll("r.", "pagina.").replace("recetas", "pagina")}`,
           p,
         );
-        const hay = rows.length > PAGINA;
-        const vistas = rows.slice(0, PAGINA);
-        return { recetas: vistas.map((r) => ({ ...resumenDe(r), ...(e.con_ingredientes ? { ingredientes: (r.ingredientes as { nombre: string }[]).map((i) => i.nombre) } : {}) })), siguiente: hay ? (vistas.at(-1)!.id as string) : null };
+        const costos = e.con_costo || tope !== null ? await cargarPrecios(tx) : null;
+        const omitidos = costos ? await todoLoSinContar(tx) : null;
+        const conCosto = await Promise.all(
+          rows.map(async (r) => {
+            if (!costos) return { r, costo: null };
+            const { costo } = await costoDe(tx, r as { id: string; porciones: number; ingredientes: Ingrediente[] }, undefined, costos, omitidos!.get(r.id) ?? new Set());
+            return { r, costo };
+          }),
+        );
+        // con tope solo cuentan las recetas con todos sus precios; si el barrido se llenó y no alcanzó, se sigue desde donde quedó
+        const buenas = tope === null ? conCosto : conCosto.filter((x) => x.costo!.completo && x.costo!.por_porcion_centavos! <= tope);
+        const hay = tope === null ? rows.length > PAGINA : buenas.length > PAGINA || rows.length === BARRIDO;
+        const vistas = buenas.slice(0, PAGINA);
+        const ultimo = buenas.length > PAGINA ? vistas.at(-1)!.r : rows.at(-1);
+        return {
+          recetas: vistas.map(({ r, costo }) => ({
+            ...resumenDe(r),
+            ...(e.con_ingredientes ? { ingredientes: (r.ingredientes as { nombre: string }[]).map((i) => i.nombre) } : {}),
+            ...(costo ? { costo: { por_porcion_centavos: costo.por_porcion_centavos, completo: costo.completo, faltan: costo.faltan, con_precio: costo.con_precio } } : {}),
+          })),
+          siguiente: hay && ultimo ? (ultimo.id as string) : null,
+        };
       },
     }),
 
@@ -300,7 +326,7 @@ export function accionesRecetario(casa: ActionDef[] = []): ActionDef[] {
 
     defineAction({
       id: "recetario.receta_al_super",
-      descripcion: "Añade ingredientes de una receta a la lista del súper de tu área de Casa (con las cantidades escaladas a «porciones»). Sin «ingredientes», todos; lo que ya está sin comprar no se repite. Pide permiso de «datos» en Casa.",
+      descripcion: "Añade ingredientes de una receta a la lista del súper de tu área de Casa (con las cantidades escaladas a «porciones»). Cada agregado dice su cantidad, su unidad y su «texto» («1/2 cebolla»), ya escalados. Sin «ingredientes», todos; lo que ya está sin comprar no se repite. Pide permiso de «datos» en Casa.",
       permiso: "datos",
       entrada: z.strictObject({
         receta: recetaRef,
@@ -309,7 +335,7 @@ export function accionesRecetario(casa: ActionDef[] = []): ActionDef[] {
         casa: id.optional().describe("El área de Casa; sin ella, la tuya."),
         prueba: camposDeDinero.prueba,
       }),
-      salida: z.object({ receta: z.string(), agregados: z.array(z.object({ ingrediente: z.string(), repetido: z.boolean() })) }),
+      salida: z.object({ receta: z.string(), agregados: z.array(z.object({ ingrediente: z.string(), cantidad: z.number().nullable(), unidad: z.string().nullable(), texto: z.string(), repetido: z.boolean() })) }),
       area: delRecetario,
       ejemplo: () => ({ receta: "Arroz con pollo", ingredientes: ["arroz"] }),
       async ejecutar(ctx, e) {
@@ -327,19 +353,137 @@ export function accionesRecetario(casa: ActionDef[] = []): ActionDef[] {
         }
         const lista = quiero ? todos.filter((i) => elegidos.has(i)) : todos;
         if (!lista.length) throw new DomainError("no_existe", "ninguno de esos ingredientes está en la receta");
-        const agregados: { ingrediente: string; repetido: boolean }[] = [];
+        const agregados: { ingrediente: string; cantidad: number | null; unidad: string | null; texto: string; repetido: boolean }[] = [];
         // las colecciones del súper son del módulo Casa: su acción corre con su nombre y aquí se restituye el de Recetario
         await ctx.tx.query("select set_config('nodo.module', 'casa', true)");
         try {
           for (const i of lista) {
             const entrada = anadirAlSuper.entrada.parse({ area: casaArea, cosa: i.nombre, ...(texto(i) ? { cantidad: texto(i).slice(0, 60) } : {}), nota: `Para «${r.nombre}»`.slice(0, 500), motivo: `ingredientes de la receta «${r.nombre}»`, prueba: e.prueba });
             const hecho = (await anadirAlSuper.ejecutar(ctx, entrada)) as { repetido: boolean };
-            agregados.push({ ingrediente: i.nombre, repetido: hecho.repetido });
+            agregados.push({ ingrediente: i.nombre, cantidad: i.cantidad ?? null, unidad: i.unidad ?? null, texto: ingredienteTexto(i), repetido: hecho.repetido });
           }
         } finally {
           await ctx.tx.query("select set_config('nodo.module', 'recetario', true)");
         }
         return { receta: r.nombre, agregados };
+      },
+    }),
+
+    defineAction({
+      id: "recetario.costo_receta",
+      descripcion: "Lo que cuesta cocinar una receta con TUS precios: el total, el costo por porción y cada ingrediente con su precio, de dónde salió (lo anotaste en el Recetario o es de tu súper de Casa) y de cuándo. Con «porciones» las cantidades se escalan. Si faltan precios (o una unidad no se puede convertir, p. ej. tazas de un sólido que se compra por kilo) el total es «al menos» y dice cuántos faltan: nunca inventa un precio. Los precios son de cada persona y nadie ve los de otra, aunque la receta sea pública. Dinero en centavos.",
+      permiso: "leer",
+      entrada: z.strictObject({ receta: recetaRef, porciones: z.number().int().min(1).max(100).optional() }),
+      salida: salidaLibre,
+      area: delRecetario,
+      ejemplo: () => ({ receta: "Arroz con pollo", porciones: 6 }),
+      async ejecutar(ctx, e) {
+        const r = await receta(ctx, e.receta);
+        const { costo, ingredientes, porciones } = await costoDe(ctx.tx, r as { id: string; porciones: number; ingredientes: Ingrediente[] }, e.porciones, await cargarPrecios(ctx.tx));
+        return {
+          receta: r.nombre,
+          porciones,
+          porciones_originales: r.porciones,
+          total_centavos: costo.total_centavos,
+          por_porcion_centavos: costo.por_porcion_centavos,
+          al_menos: !costo.completo && costo.con_precio > 0,
+          completo: costo.completo,
+          ingredientes_contados: costo.contados,
+          con_precio: costo.con_precio,
+          faltan: costo.faltan,
+          ingredientes: costo.lineas.map((l) => lineaDeCosto(l, ingredientes[l.indice]!, ingredienteTexto(ingredientes[l.indice]!))),
+        };
+      },
+    }),
+
+    defineAction({
+      id: "recetario.poner_precio",
+      descripcion: `Anota lo que pagas por un ingrediente: «precio» en pesos por una presentación («por»: ${PRESENTACIONES.map((p) => p.id).join(", ")} o «unidad», que es la unidad de la receta: rama, diente…). Se convierte a lo que usa la receta (g, ml, piezas); de volumen a peso solo con equivalencias seguras: si no se puede, anota el precio por «unidad» o en la unidad de la receta. Vale para todas tus recetas con ese ingrediente, salvo con «solo_esta_receta». Es privado: nadie más lo ve. Volver a anotarlo lo reemplaza.`,
+      permiso: "datos",
+      entrada: z.strictObject({
+        ingrediente: z.string().trim().min(1).max(120),
+        precio: z.union([z.number(), z.string()]).describe("En pesos, p. ej. 50 o «32.50»."),
+        por: z.enum(["kilo", "medio_kilo", "cuarto_kilo", "litro", "medio_litro", "docena", "pieza", "unidad"]).describe("«kilo», «docena»… o «unidad» (la unidad de la receta, con «unidad»)."),
+        unidad: z.string().trim().min(1).max(30).optional().describe("Con por = «unidad»: la unidad del ingrediente en la receta («rama», «diente», «g»). Si mandas «receta» y el ingrediente está en ella, se toma de ahí."),
+        receta: recetaRef.optional().describe("La receta de donde viene el ingrediente."),
+        solo_esta_receta: z.boolean().default(false).describe("El precio solo vale en «receta»."),
+      }),
+      salida: z.object({ ingrediente: z.string(), precio: z.string(), solo_esta_receta: z.boolean() }),
+      area: delRecetario,
+      ejemplo: () => ({ ingrediente: "cebolla", precio: 40, por: "kilo" as const }),
+      async ejecutar(ctx, e) {
+        const centavos = pesosToCents(e.precio);
+        if (centavos === null || centavos < 1 || centavos > 100_000_000) throw new DomainError("invalido", "el precio es una cantidad en pesos mayor que cero, como 50 o 32.50");
+        if (e.solo_esta_receta && !e.receta) throw new DomainError("invalido", "«solo_esta_receta» necesita «receta»");
+        const r = e.receta ? await receta(ctx, e.receta) : null;
+        const clave = claveDeIngrediente(e.ingrediente);
+        let cantidad = 1;
+        let base: string;
+        if (e.por === "unidad") {
+          const enReceta = (r?.ingredientes as Ingrediente[] | undefined)?.find((i) => claveDeIngrediente(i.nombre) === clave);
+          const unidad = e.unidad ?? enReceta?.unidad ?? null;
+          base = aBase(1, unidad).base;
+          if (!unidad && !enReceta) throw new DomainError("invalido", "con por = «unidad» di la «unidad» o la «receta» donde está el ingrediente");
+        } else {
+          const p = PRESENTACIONES.find((x) => x.id === e.por)!;
+          [cantidad, base] = [p.cantidad, p.base];
+        }
+        const receta_id = e.solo_esta_receta ? r!.id : null;
+        await ctx.tx.query("delete from recetas_precios where user_id = $1 and clave = $2 and receta_id is not distinct from $3", [ctx.userId, clave, receta_id]);
+        await ctx.tx.query("insert into recetas_precios (user_id, clave, nombre, receta_id, centavos, cantidad, base) values ($1, $2, $3, $4, $5, $6, $7)", [ctx.userId, clave, e.ingrediente, receta_id, centavos, cantidad, base]);
+        return { ingrediente: e.ingrediente, precio: fraseDePrecio({ centavos, cantidad, base }), solo_esta_receta: e.solo_esta_receta };
+      },
+    }),
+
+    defineAction({
+      id: "recetario.quitar_precio",
+      descripcion: "Quita un precio que anotaste en el Recetario (el de todas tus recetas, o con «solo_esta_receta» el de una receta). No toca los precios de tu súper de Casa.",
+      permiso: "datos",
+      entrada: z.strictObject({ ingrediente: z.string().trim().min(1).max(120), receta: recetaRef.optional(), solo_esta_receta: z.boolean().default(false) }),
+      salida: z.object({ quitados: z.number().int() }),
+      area: delRecetario,
+      ejemplo: () => ({ ingrediente: "cebolla" }),
+      async ejecutar(ctx, e) {
+        if (e.solo_esta_receta && !e.receta) throw new DomainError("invalido", "«solo_esta_receta» necesita «receta»");
+        const r = e.receta ? await receta(ctx, e.receta) : null;
+        const { rowCount } = await ctx.tx.query("delete from recetas_precios where user_id = $1 and clave = $2 and receta_id is not distinct from $3", [ctx.userId, claveDeIngrediente(e.ingrediente), e.solo_esta_receta ? r!.id : null]);
+        return { quitados: rowCount ?? 0 };
+      },
+    }),
+
+    defineAction({
+      id: "recetario.no_contar",
+      descripcion: "«No contarlo, ya lo tengo»: excluye un ingrediente del costo de esa receta (y no cuenta como precio que falta). Con «contar: true» vuelve a contarse. Es solo tuyo.",
+      permiso: "datos",
+      entrada: z.strictObject({ receta: recetaRef, ingrediente: z.string().trim().min(1).max(120), contar: z.boolean().default(false) }),
+      salida: z.object({ ingrediente: z.string(), contado: z.boolean() }),
+      area: delRecetario,
+      ejemplo: () => ({ receta: "Arroz con pollo", ingrediente: "sal" }),
+      async ejecutar(ctx, e) {
+        const r = await receta(ctx, e.receta);
+        const clave = claveDeIngrediente(e.ingrediente);
+        if (!(r.ingredientes as Ingrediente[]).some((i) => claveDeIngrediente(i.nombre) === clave)) throw new DomainError("no_existe", `«${e.ingrediente}» no es un ingrediente de la receta`);
+        if (e.contar) await ctx.tx.query("delete from recetas_sin_contar where user_id = $1 and receta_id = $2 and clave = $3", [ctx.userId, r.id, clave]);
+        else await ctx.tx.query("insert into recetas_sin_contar (user_id, receta_id, clave) values ($1, $2, $3) on conflict do nothing", [ctx.userId, r.id, clave]);
+        return { ingrediente: e.ingrediente, contado: e.contar };
+      },
+    }),
+
+    defineAction({
+      id: "recetario.validar_recetario",
+      descripcion: "Revisa tus recetas y avisa, sin cambiar nada: qué ingredientes comunes (sal, aceite, agua, ajo…) aparecen en los pasos y no en la lista, y qué datos faltan (tipo de cocina, tiempos, foto). Solo tus recetas, nunca las de otras personas. Con «receta», solo esa.",
+      permiso: "leer",
+      entrada: z.strictObject({ receta: recetaRef.optional() }),
+      salida: z.object({ revisadas: z.number().int(), avisos: z.array(z.object({ receta: id, nombre: z.string(), faltan_en_la_lista: z.array(z.string()), datos_vacios: z.array(z.string()) })) }),
+      area: delRecetario,
+      ejemplo: () => ({}),
+      async ejecutar(ctx, e) {
+        const propias = e.receta ? [await receta(ctx, e.receta, { propia: true, archivada: false })] : (await ctx.tx.query("select * from recetas where autor_id = app.user_id() and not archivada order by nombre limit 200")).rows;
+        const avisos = propias.flatMap((r) => {
+          const { faltan, vacios } = revisarReceta({ ingredientes: r.ingredientes, pasos: r.pasos, cocina: r.cocina, minutos_preparacion: r.minutos_preparacion, minutos_coccion: r.minutos_coccion, con_foto: r.foto_huella !== null });
+          return faltan.length || vacios.length ? [{ receta: r.id as string, nombre: r.nombre as string, faltan_en_la_lista: faltan, datos_vacios: vacios }] : [];
+        });
+        return { revisadas: propias.length, avisos };
       },
     }),
 

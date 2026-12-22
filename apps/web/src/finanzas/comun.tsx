@@ -31,6 +31,7 @@ export const PAGINAS = [
   ["ingresos", "Ingresos"],
   ["inversiones", "Inversiones"],
   ["rendimientos", "Rendimientos"],
+  ["tandas", "Tandas"],
 ] as const;
 
 export function Pestanas({ area, actual }: { area: Area; actual: string }) {
@@ -47,6 +48,7 @@ export function Pestanas({ area, actual }: { area: Area; actual: string }) {
           {nombre}
         </Link>
       ))}
+      <Link replace href={`/a/${area.area}/finanzas/amigos`} aria-current={actual === "amigos" ? "page" : undefined}>Entre amigos</Link>
       {area.nivel !== "leer" && telefonoActual() && <Link replace href={`/a/${area.area}/finanzas/telefono`} aria-current={actual === "telefono" ? "page" : undefined}>Pagos del teléfono</Link>}
       {impuestos.map((i) => (
         <Link key={i.area} href={`/a/${i.area}`} aria-current={i.area === actual ? "page" : undefined}>

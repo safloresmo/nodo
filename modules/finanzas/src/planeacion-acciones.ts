@@ -1,3 +1,4 @@
+import { cuentasDeTanda } from "./tandas-datos.ts";
 import { randomUUID } from "node:crypto";
 import { DomainError, pesosToCents, redondeoMitad } from "@nodo/core";
 import { applyChange } from "@nodo/db";
@@ -50,8 +51,9 @@ export const accionesDePlaneacion: ActionDef[] = [
       const saldo = saldos(datos.movimientos.map((m) => m.d));
       const elegida = e.cuenta ? cuentaDe(datos, e.cuenta).id : null;
       const simulado = e.pago === undefined ? null : centavos(e.pago, "pago");
+      const deTanda = cuentasDeTanda(datos);
       const deudas = datos.cuentas
-        .filter((c) => DEUDAS.includes(c.d.clase) && (!elegida || c.id === elegida))
+        .filter((c) => DEUDAS.includes(c.d.clase) && !deTanda.has(c.id) && (!elegida || c.id === elegida))
         .map((c) => {
           const s = saldo.get(c.id) ?? 0;
           const debe = Math.max(0, -s);

@@ -1,5 +1,6 @@
 import { saldos } from "./calculos.ts";
 import type { Datos } from "./leer.ts";
+import { cuentasDeTanda } from "./tandas-datos.ts";
 import { redondeoMitad } from "@nodo/core";
 import { mesesDespues } from "./calculos.ts";
 import { amortizar, diaDePago, primerPago, saldoConInteres } from "./planeacion.ts";
@@ -111,7 +112,8 @@ export function simular(deudas: EntradaDeSimulacion[], extra: number): Simulacio
 
 export function estrategiaDeDeudas(datos: Datos, hoy: string, estrategia: Estrategia, pagoExtra: number): EstrategiaDeDeudas {
   const saldo = saldos(datos.movimientos.map((m) => m.d));
-  const todas = datos.cuentas.filter((c) => ["credito", "prestamo"].includes(c.d.clase) && c.d.moneda === BASE && -(saldo.get(c.id) ?? 0) > 0);
+  const deTanda = cuentasDeTanda(datos);
+  const todas = datos.cuentas.filter((c) => ["credito", "prestamo"].includes(c.d.clase) && !deTanda.has(c.id) && c.d.moneda === BASE && -(saldo.get(c.id) ?? 0) > 0);
   const lista = todas.map((c): DeudaOrdenada => {
     const debe = -(saldo.get(c.id) ?? 0);
     const cuotas = datos.cuotas.filter((q) => q.d.cuenta === c.id && q.d.fecha >= hoy);

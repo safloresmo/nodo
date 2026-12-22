@@ -279,7 +279,7 @@ function FaltaDeLaSemana({ areaId, platos, cerrar, alTerminar }: { areaId: strin
     const r = recetas?.get(id);
     if (!r) return [];
     const porciones = Math.min(100, platos.filter((p) => p.receta === id).reduce((s, p) => s + (p.porciones ?? r.porciones_originales), 0));
-    return [{ id, r, porciones, lineas: r.ingredientes.map((i) => ingredienteTexto({ ...i, cantidad: i.cantidad == null ? null : escalar(i.cantidad, i.unidad, r.porciones_originales, porciones) })) }];
+    return [{ id, r, porciones, lineas: r.ingredientes.map((i) => ingredienteTexto({ ...i, cantidad: i.cantidad == null ? null : escalar(i.cantidad, i.unidad, r.porciones_originales, porciones, i.nombre) })) }];
   });
   const sinLeer = recetas ? ids.filter((id) => !recetas.get(id)).length : 0;
 

@@ -16,10 +16,16 @@ test("medios en piezas", () => {
   assert.equal(escalar(1, "pieza", 10, 1), 0.5);
 });
 
-test("dos decimales en lo demás", () => {
-  assert.equal(escalar(250, "g", 3, 4), 333.33);
-  assert.equal(escalar(1, null, 3, 1), 0.33);
+test("gramos sin fracciones raras y piezas sueltas en medios", () => {
+  assert.equal(escalar(250, "g", 3, 4), 333);
+  assert.equal(escalar(1, null, 3, 1), 0.5);
   assert.equal(escalar(0, "taza", 2, 4), 0);
+});
+
+test("frijoles refritos de 2 a 3 porciones: lo entero sube y la cebolla llega a 1", () => {
+  const frijoles = [{ cantidad: 0.5, unidad: "pieza", nombre: "cebolla" }, { cantidad: 3, unidad: "diente", nombre: "ajo" }, { cantidad: 1, unidad: "taza", nombre: "frijoles" }];
+  assert.deepEqual(escalarIngredientes(frijoles, 2, 3).map((i) => i.cantidad), [1, 5, 1.5]);
+  assert.deepEqual(escalarIngredientes(frijoles, 2, 3).map(texto), ["1", "5 dientes", "1 1/2 tazas"]);
 });
 
 test("mismas porciones no cambia nada", () => {
@@ -29,7 +35,7 @@ test("mismas porciones no cambia nada", () => {
 test("el texto se lee como se diría", () => {
   assert.equal(texto({ cantidad: 1.5, unidad: "taza", nombre: "arroz" }), "1 1/2 tazas");
   assert.equal(texto({ cantidad: 0.25, unidad: "cucharadita", nombre: "sal" }), "1/4 cucharadita");
-  assert.equal(texto({ cantidad: 333.33, unidad: "g", nombre: "harina" }), "333.33 g");
+  assert.equal(texto({ cantidad: 333, unidad: "g", nombre: "harina" }), "333 g");
   assert.equal(texto({ nombre: "sal" }), "");
 });
 
@@ -49,10 +55,21 @@ test("la unidad concuerda con la cantidad y la frase lleva «de»", () => {
   assert.equal(frase(2, "bolsa", "arroz"), "2 bolsa de arroz", "una unidad desconocida se deja tal cual");
 });
 
-test("las piezas no llevan unidad ni «de» y el nombre no se pluraliza", () => {
-  assert.equal(ingredienteTexto({ cantidad: 4, unidad: "pieza", nombre: "tortilla de harina" }), "4 × tortilla de harina");
-  assert.equal(ingredienteTexto({ cantidad: 1, unidad: "piezas", nombre: "pollo" }), "1 × pollo");
-  assert.equal(ingredienteTexto({ cantidad: 1.5, unidad: null, nombre: "huevo" }), "1 1/2 × huevo");
+test("las piezas no llevan unidad ni «×» y el plural solo va si es seguro", () => {
+  const f = (cantidad: number, nombre: string, unidad: string | null = "pieza") => ingredienteTexto({ cantidad, unidad, nombre });
+  assert.equal(f(0.5, "cebolla"), "1/2 cebolla");
+  assert.equal(f(1, "cebolla"), "1 cebolla");
+  assert.equal(f(2, "cebolla"), "2 cebollas");
+  assert.equal(f(1.5, "huevo", null), "1 1/2 huevos");
+  assert.equal(f(4, "tortilla de harina"), "4 tortillas de harina");
+  assert.equal(f(2, "chile serrano"), "2 piezas de chile serrano");
+  assert.equal(f(2, "limón"), "2 piezas de limón");
+  assert.equal(f(2, "huevos"), "2 huevos");
+  assert.equal(f(1, "papas"), "1 pieza de papas");
+  assert.equal(f(1, "pollo", "piezas"), "1 pollo");
+  assert.equal(f(2, "Cebolla"), "2 cebollas", "tras la cantidad el nombre va en minúscula");
+  assert.equal(ingredienteTexto({ cantidad: 500, unidad: "g", nombre: "Tortillas" }), "500 g de tortillas");
+  assert.equal(ingredienteTexto({ cantidad: 2, unidad: "taza", nombre: "Salsa Verde" }), "2 tazas de Salsa Verde", "con otra mayúscula se respeta");
   assert.equal(texto({ cantidad: 4, unidad: "pieza", nombre: "tortilla" }), "4");
 });
 

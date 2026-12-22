@@ -162,6 +162,7 @@ before(async () => {
   ids.token = (await ok("ana", "nucleo.crear_llave", { nombre: "atajo", areas: [{ area: ids.areaLecturas, nivel: "leer" }] })).token;
   await sql("insert into connections (user_id, connector_id, name, sync_every, secret_enc, secret_version, last_four) values ($1, 'hevy', 'Mi Hevy', 30, '\\x4345524f5f534543524554', 'v1', '9999')", [ids.ana]);
   await sql("insert into push_subscriptions (user_id, endpoint, p256dh, auth, etiqueta) values ($1, 'https://push.ejemplo/ana-secreto', $2, $3, 'iPhone')", [ids.ana, "p".repeat(87), "a".repeat(22)]);
+  await sql("insert into documents (user_id, kind, name, last_digits, expires_on) values ($1, 'licencia', 'Licencia de Ana', '2040', '2027-01-10'), ($2, 'ine', 'INE de Beto', null, '2029-12-31')", [ids.ana, ids.beto]);
   await sql("insert into day_plans (user_id, day, items, note, planned_at) values ($1, '2026-12-21', '[{\"id\":\"m-1\",\"texto\":\"Plan de Ana\",\"area_nombre\":\"Casa\"}]', 'Línea de Ana', now()), ($2, '2026-12-21', '[{\"id\":\"m-2\",\"texto\":\"Plan de Beto\"}]', null, now())", [ids.ana, ids.beto]);
 });
 after(async () => {
@@ -192,7 +193,7 @@ test("exportar: el zip trae las áreas propias y las ajenas que ella lee, cada c
 
   const zip = leerZip(res.bytes);
   const nombres = [...zip.keys()];
-  for (const f of ["LEEME.md", "indice.json", "perfil.json", "preferencias.json", "dispositivos.json", "llaves.json", "conexiones.json", "espacios.json", "dia_a_dia.json"]) assert.ok(zip.has(f), f);
+  for (const f of ["LEEME.md", "indice.json", "perfil.json", "preferencias.json", "dispositivos.json", "llaves.json", "conexiones.json", "espacios.json", "dia_a_dia.json", "documentos.json"]) assert.ok(zip.has(f), f);
   const indice = JSON.parse(zip.get("indice.json")!.toString());
   const areas = indice.contenido.filter((x: any) => x.area);
   assert.deepEqual(areas.map((a: any) => a.nombre).sort(), ["Compras", "Finanzas", "Lecturas"], "las dos propias y la de Beto que ella lee; nada más");
@@ -251,6 +252,8 @@ test("exportar: nada de secretos ni de lo privado de otras personas", async () =
   assert.equal(conexiones[0].nombre, "Mi Hevy");
   assert.ok(!("secreto" in conexiones[0]) && !("last_four" in conexiones[0]));
   assert.deepEqual(JSON.parse(zip.get("dispositivos.json")!.toString()).dispositivos.map((d: any) => Object.keys(d).sort()), [["agregado", "etiqueta", "id", "rechazos", "ultimo_aviso"]]);
+  const docs = JSON.parse(zip.get("documentos.json")!.toString()).documentos;
+  assert.deepEqual(docs.map((d: any) => [d.nombre, d.ultimos_digitos, d.vence]), [["Licencia de Ana", "2040", "2027-01-10"]], "solo sus documentos");
   const dias = JSON.parse(zip.get("dia_a_dia.json")!.toString()).planes;
   assert.deepEqual(dias.map((d: any) => [d.dia, d.linea, d.cosas.map((c: any) => c.texto)]), [["2026-12-21", "Línea de Ana", ["Plan de Ana"]]], "solo el plan propio");
   // Beto no recibe lo de Ana, ni siquiera lo que ella comparte con él

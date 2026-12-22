@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Campo, Selector } from "../ui/Campo.tsx";
 import { useAreas } from "../marco/areas.tsx";
 import { Dialogo } from "../ui/Dialogo.tsx";
-import { ORDENES, SIN_FILTROS, TIEMPOS, TIPOS, type Filtros, entradaDeBusqueda } from "./datos.ts";
+import { ORDENES, SIN_FILTROS, TIEMPOS, TIPOS, TOPE_COSTO, type Filtros, entradaDeBusqueda } from "./datos.ts";
 import { ConLoQueTengo } from "./ConLoQueTengo.tsx";
 import { Rejilla, useListado } from "./Rejilla.tsx";
 
@@ -31,7 +31,7 @@ export function Lista({ area, filtros, cambiar }: { area: string; filtros: Filtr
     if (i && !filtros.ingredientes.some((x) => x.toLowerCase() === i.toLowerCase()) && filtros.ingredientes.length < 10) poner({ ingredientes: [...filtros.ingredientes, i] });
     setIngrediente("");
   }
-  const filtrada = activos > 0 || !!filtros.tipo_comida || !!texto.trim();
+  const filtrada = activos > 0 || !!filtros.tipo_comida || !!texto.trim() || filtros.costo;
 
   return (
     <>
@@ -41,20 +41,25 @@ export function Lista({ area, filtros, cambiar }: { area: string; filtros: Filtr
           {activos ? `Filtros (${activos})` : "Filtros"}
         </button>
       </div>
-      <div className="rec-chips" role="group" aria-label="Tipo de comida">
-        {[["", "Todas"], ...TIPOS].map(([k, t]) => (
-          <button key={k} type="button" aria-pressed={filtros.tipo_comida === k} onClick={() => poner({ tipo_comida: k })}>
-            {t}
-          </button>
-        ))}
-      </div>
-      {casas.length > 0 && (
-        <div className="rec-chips" role="group" aria-label="Con lo que tengo">
-          <button type="button" aria-pressed={enCasa} onClick={() => setEnCasa(!enCasa)}>
-            Con lo que tengo
-          </button>
+      <div className="rec-chips rec-chips-fila">
+        <div className="rec-chips-grupo" role="group" aria-label="Tipo de comida">
+          {[["", "Todas"], ...TIPOS].map(([k, t]) => (
+            <button key={k} type="button" aria-pressed={filtros.tipo_comida === k} onClick={() => poner({ tipo_comida: k })}>
+              {t}
+            </button>
+          ))}
         </div>
-      )}
+        <div className="rec-chips-grupo" role="group" aria-label="Más filtros">
+          <button type="button" aria-pressed={filtros.costo} onClick={() => poner({ costo: !filtros.costo })}>
+            Hasta ${TOPE_COSTO} por porción
+          </button>
+          {casas.length > 0 && (
+            <button type="button" aria-pressed={enCasa} onClick={() => setEnCasa(!enCasa)}>
+              Con lo que tengo
+            </button>
+          )}
+        </div>
+      </div>
       <Dialogo abierto={filtrando} onCerrar={() => setFiltrando(false)} titulo="Filtros">
         <div className="rec-filtros-campos">
           <Selector etiqueta="Orden" value={filtros.orden} onChange={(e) => poner({ orden: e.target.value })}>
@@ -110,7 +115,7 @@ export function Lista({ area, filtros, cambiar }: { area: string; filtros: Filtr
       {enCasa && casas.length > 0 ? (
         <ConLoQueTengo area={area} entrada={entradaDeBusqueda({ ...filtros, pestana: "todas" })} casas={casas} />
       ) : (
-      <Rejilla area={area} listado={listado} vacio={<p className="gris">{filtrada ? "No hay recetas con esos filtros." : "Todavía no hay recetas. Las que se suban aparecerán aquí."}</p>} />
+      <Rejilla area={area} listado={listado} vacio={<p className="gris">{filtros.costo ? `Ninguna receta cuesta hasta $${TOPE_COSTO} por porción con tus precios. Solo cuentan las que tienen todos sus precios.` : filtrada ? "No hay recetas con esos filtros." : "Todavía no hay recetas. Las que se suban aparecerán aquí."}</p>} />
       )}
     </>
   );

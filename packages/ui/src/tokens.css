@@ -71,6 +71,10 @@
 [data-area="viajes"] { --acento: #9A490C; --suave: #F4E3D3; }
 [data-area="deseados"] { --acento: #5F6B14; --suave: #E7EBCB; }
 [data-area="auto"] { --acento: #475479; --suave: #E1E5F0; }
+/* Recetario: terracota (blanco sobre él, 7.3:1; sobre su suave, 5.8:1) */
+[data-area="recetario"] { --acento: #8E3F29; --suave: #F5E3DC; }
+/* Documentos (en Yo, sin área): azul acero */
+[data-area="documentos"] { --acento: #345C74; --suave: #D9E7EF; }
 
 [data-tema="oscuro"] [data-area="finanzas"] { --acento: #56BAC8; --suave: #15353B; }
 [data-tema="oscuro"] [data-area="salud"] { --acento: #E589B4; --suave: #3B1A2A; }
@@ -81,3 +85,5 @@
 [data-tema="oscuro"] [data-area="viajes"] { --acento: #EBA165; --suave: #3D2210; }
 [data-tema="oscuro"] [data-area="deseados"] { --acento: #BDCB5A; --suave: #2B3010; }
 [data-tema="oscuro"] [data-area="auto"] { --acento: #A9B7E0; --suave: #252C42; }
+[data-tema="oscuro"] [data-area="recetario"] { --acento: #EBA58D; --suave: #3E2118; }
+[data-tema="oscuro"] [data-area="documentos"] { --acento: #93BFDA; --suave: #18303E; }

@@ -14,7 +14,7 @@ import { Cancelada, useDinero } from "./dinero.tsx";
 import "./finanzas.css";
 
 interface Datos {
-  cuentas: { cuenta: string; nombre: string; clase: string; moneda: string }[];
+  cuentas: { cuenta: string; nombre: string; clase: string; moneda: string; tanda?: boolean }[];
   categorias_disponibles: { categoria: string; nombre: string; tipo: string | null }[];
 }
 const ULTIMA = "nodo.finanzas.cuenta";
@@ -48,7 +48,7 @@ function Formulario({ area, datos, concepto: inicial, frase: fraseInicial, desde
   const [dinero, dialogo] = useDinero();
   const cuentas = useMemo(() => {
     const ultima = localStorage.getItem(ULTIMA);
-    return [...datos.cuentas.filter((c) => c.clase !== "inversion" && c.clase !== "retiro")].sort((a, b) => Number(b.cuenta === ultima) - Number(a.cuenta === ultima));
+    return [...datos.cuentas.filter((c) => c.clase !== "inversion" && c.clase !== "retiro" && !c.tanda)].sort((a, b) => Number(b.cuenta === ultima) - Number(a.cuenta === ultima));
   }, [datos.cuentas]);
   const leer = (texto: string) => leerFrase(texto, { hoy: hoyLocal(), cuentas: cuentas.map((c) => ({ cuenta: c.cuenta, nombre: c.nombre })), categorias: datos.categorias_disponibles, movimientos: previos });
   // sin cuenta en la frase va la de la última vez; si coinciden dos, se elige a mano

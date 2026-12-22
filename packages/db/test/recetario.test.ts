@@ -205,3 +205,27 @@ test("la fuente: solo su autor la cambia y la base exige el nombre, https y los 
   await falla(() => poner(ana, "fuente_url = 'https://ejemplo.mx/a'"));
   assert.equal(await n(ana, "select count(*) as n from recetas where id = $1 and fuente_nombre is null and fuente_url is null", [r]), 1);
 });
+
+test("los precios de cocinar son de cada quien: nadie ve ni toca los de otro, aunque la receta sea pública", async () => {
+  const poner = (a: Actor, clave: string, receta_id: string | null = null) =>
+    withActor(pool, a, (tx) => tx.query("insert into recetas_precios (user_id, clave, nombre, receta_id, centavos, cantidad, base) values ($1, $2, $2, $3, 5000, 1000, 'g')", [a.userId, clave, receta_id]));
+  await poner(ana, "cebolla");
+  await poner(ana, "ajo", receta);
+  await poner(beto, "cebolla");
+  assert.equal(await n(ana, "select count(*) as n from recetas_precios"), 2);
+  assert.equal(await n(beto, "select count(*) as n from recetas_precios"), 1);
+  assert.equal(await n(dueno, "select count(*) as n from recetas_precios"), 0, "ni quien administra la instalación");
+  assert.equal(await n(caro, "select count(*) as n from recetas_precios"), 0);
+  await falla(() => poner(ana, "cebolla"));
+  await falla(() => withActor(pool, beto, (tx) => tx.query("insert into recetas_precios (user_id, clave, nombre, centavos, cantidad, base) values ($1, 'x', 'x', 100, 1, 'g')", [ana.userId])));
+  await falla(() => withActor(pool, beto, (tx) => tx.query("insert into recetas_precios (user_id, clave, nombre, centavos, cantidad, base) values ($1, 'cero', 'cero', 0, 1, 'g')", [beto.userId])));
+  await withActor(pool, beto, async (tx) => {
+    assert.equal((await tx.query("update recetas_precios set centavos = 1 where user_id = $1", [ana.userId])).rowCount, 0);
+    assert.equal((await tx.query("delete from recetas_precios where user_id = $1", [ana.userId])).rowCount, 0);
+  });
+  assert.equal(await n(ana, "select min(centavos) as n from recetas_precios"), 5000);
+  await withActor(pool, ana, (tx) => tx.query("insert into recetas_sin_contar (user_id, receta_id, clave) values ($1, $2, 'ajo')", [ana.userId, receta]));
+  assert.equal(await n(beto, "select count(*) as n from recetas_sin_contar"), 0);
+  assert.equal(await n(ana, "select count(*) as n from recetas_sin_contar"), 1);
+  await falla(() => withActor(pool, beto, (tx) => tx.query("insert into recetas_sin_contar (user_id, receta_id, clave) values ($1, $2, 'ajo')", [ana.userId, receta])));
+});

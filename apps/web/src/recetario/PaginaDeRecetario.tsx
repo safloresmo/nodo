@@ -45,6 +45,7 @@ export function PaginaDeRecetario({ areaId, resto }: { areaId: string; resto: st
 
   return (
     <div className="pagina-area pagina-recetario">
+      {abierta !== "ficha" && (
       <div className="cab-area">
         <h1 className="titulo-pagina">{area?.nombre ?? "Recetario"}</h1>
         {area?.nivel === "definicion" && (abierta === "recetas" || abierta === "mias") && (
@@ -58,6 +59,7 @@ export function PaginaDeRecetario({ areaId, resto }: { areaId: string; resto: st
           </details>
         )}
       </div>
+      )}
       {(abierta === "recetas" || abierta === "crear" || abierta === "mias") && (
         <nav className="rec-tabs" aria-label="Recetario">
           {([["recetas", "Recetas", r.recetas], ["crear", "Crear", r.crear], ["mias", "Mías", r.mias]] as const).map(([k, t, href]) => (

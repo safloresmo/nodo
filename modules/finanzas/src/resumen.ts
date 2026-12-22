@@ -7,6 +7,8 @@ import { type CostoDeFijos, costoDeFijos } from "./costo-de-fijos.ts";
 import { apartadoMensual } from "./planeacion.ts";
 import { type LecturaDePlan, lecturaDePlan } from "./plan-de-gasto.ts";
 import { type PuedesGastar, puedesGastar } from "./puedes-gastar.ts";
+import { restosPorCuenta } from "./amigos-datos.ts";
+import { cuentasDeTanda, pagosPendientesDeTandas } from "./tandas-datos.ts";
 import { type RendimientoDeCuenta, rendimientosDelArea } from "./rendimientos.ts";
 import { type LecturaDeRetiro, deTerceros, lecturaDeRetiro } from "./retiro.ts";
 import { type AgruparIngreso, type Punto, deudasPorCuenta, dineroPorDia, evolucionDeInversiones, flujoProyectado, gastoDeSiempre, gastoPorDia, gastoPorMes, ingresoPorDia, ingresoPorFuente, ingresoPorMes, inversionesPorCuenta, pagosDeDeudaPorMes, patrimonioPorSemana, proximosMovimientos, rendimientoPorCuenta, saldoPorSemana, totalesDeInversiones, usoDeCredito } from "./series.ts";
@@ -34,7 +36,7 @@ export interface Totales {
 export interface Resumen {
   hoy: string;
   mes: string;
-  cuentas: { cuenta: string; version: number; nombre: string; clase: string; moneda: string; saldo: number; valor: number; terminaciones: string[] | null; logo: string | null; logo_confirmado: boolean }[];
+  cuentas: { cuenta: string; version: number; nombre: string; clase: string; moneda: string; saldo: number; valor: number; terminaciones: string[] | null; logo: string | null; logo_confirmado: boolean; tanda?: true }[];
   por_moneda: Record<string, Totales>;
   total_en_pesos: { disponible: number; inversiones: number; tienes: number; deuda: number; neto: number; tipo_cambio: number; fecha: string } | null;
   categorias: { categoria: string | null; nombre: string; gasto_mes: number; tope_mensual: number | null; restante: number | null }[];
@@ -69,21 +71,25 @@ export function calcularResumen(datos: Datos, hoy: string): Resumen {
   const mes = mesDe(hoy);
   const movimientos = datos.movimientos.map((m) => m.d);
   const saldo = saldos(movimientos);
+  const deTanda = cuentasDeTanda(datos);
   const cuentas = [...datos.cuentas]
     .sort((a, b) => ORDEN.indexOf(a.d.clase) - ORDEN.indexOf(b.d.clase) || (a.d.nombre < b.d.nombre ? -1 : 1))
     .map((c) => {
       const s = saldo.get(c.id) ?? 0;
-      return { cuenta: c.id, version: c.version, nombre: c.d.nombre, clase: c.d.clase, moneda: c.d.moneda, saldo: s, valor: valorDeCuenta(c.d.clase, s + deTerceros(datos, c.id, hoy), datos.valuaciones.filter((v) => v.d.cuenta === c.id).map((v) => v.d), hoy), terminaciones: c.d.terminaciones, ...logoDe(c.d.marca, c.d.nombre, c.d.banco) };
+      return { cuenta: c.id, version: c.version, nombre: c.d.nombre, clase: c.d.clase, moneda: c.d.moneda, saldo: s, valor: valorDeCuenta(c.d.clase, s + deTerceros(datos, c.id, hoy), datos.valuaciones.filter((v) => v.d.cuenta === c.id).map((v) => v.d), hoy), terminaciones: c.d.terminaciones, ...logoDe(c.d.marca, c.d.nombre, c.d.banco), ...(deTanda.has(c.id) ? { tanda: true as const } : {}) };
     });
 
   const por_moneda: Record<string, Totales> = {};
+  // lo que una cuenta entre amigos lleva y no se explica con lo que se debe (un «te deben» que nadie debe) no es patrimonio hasta que se cuadre
+  const restos = restosPorCuenta(datos);
   for (const c of cuentas) {
     const t = (por_moneda[c.moneda] ??= vacio());
     if (DISPONIBLES.includes(c.clase)) t.disponible += c.saldo;
     if (DE_INVERSION.includes(c.clase)) t.inversiones += c.valor;
     if (DEUDAS.includes(c.clase)) {
-      if (c.saldo < 0) t.deuda -= c.saldo;
-      else t.a_favor += c.saldo;
+      const s = c.saldo - (restos.get(c.cuenta) ?? 0);
+      if (s < 0) t.deuda -= s;
+      else t.a_favor += s;
     }
   }
   // el patrimonio no cuenta dos veces: las metas son dinero apartado dentro de una cuenta y las compras a meses ya están completas en su tarjeta
@@ -130,7 +136,7 @@ export function calcularResumen(datos: Datos, hoy: string): Resumen {
     });
 
   const versiones = new Map([...datos.cuotas, ...datos.recurrentes].map((r) => [r.id, r.version]));
-  const vence = loQueVence(
+  const venceSinTandas = loQueVence(
     datos.cuotas.map((q) => ({ registro: q.id, fecha: q.d.fecha, monto: q.d.monto, moneda: q.d.moneda, concepto: q.d.concepto ?? "Cuota" })),
     datos.recurrentes.map((r) => ({ registro: r.id, nombre: r.d.nombre, siguiente_fecha: r.d.siguiente_fecha, monto: r.d.monto, moneda: r.d.moneda, estado: r.d.estado, termina: r.d.termina })),
     hoy,
@@ -141,6 +147,12 @@ export function calcularResumen(datos: Datos, hoy: string): Resumen {
     const tarjeta = datos.cuentas.find((c) => c.id === datos.cuotas.find((q) => q.id === v.registro)?.d.cuenta)?.d;
     return { ...v, version: versiones.get(v.registro) ?? 1, ...(cargo?.termina ? { termina: cargo.termina } : {}), ...(cargo ? logoDe(cargo.marca, cargo.nombre) : logoDe(tarjeta?.marca, tarjeta?.nombre, tarjeta?.banco)) };
   });
+
+  // lo que falta por poner de tus tandas es un pago como cualquiera: «Lo que vence» lo lista, pero se anota desde Tandas, no con «Registrar»
+  const vence = [
+    ...venceSinTandas,
+    ...pagosPendientesDeTandas(datos, hoy, sumarDias(hoy, 30)).map((p) => ({ tipo: "tanda" as const, fecha: p.fecha, concepto: `Tanda ${p.nombre}`, monto: p.resta, moneda: "MXN" as string | null, registro: p.tanda, vencido: false, version: 1, ...logoDe(null) })),
+  ].sort((x, y) => (x.fecha < y.fecha ? -1 : x.fecha > y.fecha ? 1 : x.concepto < y.concepto ? -1 : 1));
 
   const guardado = new Map<string, number>();
   for (const a of datos.aportes) guardado.set(a.d.meta, (guardado.get(a.d.meta) ?? 0) + a.d.monto);
@@ -278,7 +290,7 @@ export function paraBloques(r: Resumen, datos?: Datos, area?: string): Summaries
     gasto_mes: () => cifra(mxn.gasto_mes),
     ingreso_mes: () => cifra(mxn.ingreso_mes, "Sin el apoyo familiar ni los regalos, que van aparte."),
     apoyo_mes: () => cifra(apoyoDelMes(necesita().movimientos.map((m) => m.d), r.mes, "MXN", r.hoy), "Apoyo familiar y regalos del mes: entran a tu cuenta pero no son ingreso propio."),
-    saldos: () => ({ tabla: { columnas: [columna("nombre", "Cuenta", "texto"), columna("clase", "Clase", "texto"), columna("saldo", "Saldo", "dinero")], filas: r.cuentas.map((c) => ({ registro: c.cuenta, version: c.version, valores: { nombre: c.nombre, clase: c.clase, saldo: c.saldo, moneda: c.moneda, logo: c.logo } })) } }),
+    saldos: () => ({ tabla: { columnas: [columna("nombre", "Cuenta", "texto"), columna("clase", "Clase", "texto"), columna("saldo", "Saldo", "dinero")], filas: r.cuentas.filter((c) => !c.tanda).map((c) => ({ registro: c.cuenta, version: c.version, valores: { nombre: c.nombre, clase: c.clase, saldo: c.saldo, moneda: c.moneda, logo: c.logo } })) } }),
     vence_30: () => ({ tabla: { columnas: [columna("concepto", "Concepto", "texto"), columna("fecha", "Fecha", "fecha"), columna("monto", "Monto", "dinero")], filas: filasDeVence(r.vence) } }),
     vence_7: () => ({ tabla: { columnas: [columna("concepto", "Concepto", "texto"), columna("fecha", "Fecha", "fecha"), columna("monto", "Monto", "dinero")], filas: filasDeVence(r.vence.filter((v) => v.fecha <= sumarDias(r.hoy, 7))) } }),
     categorias: () => ({ tabla: { columnas: [columna("nombre", "Categoría", "texto"), columna("gasto_mes", "Gastado", "dinero"), columna("tope_mensual", "Tope", "dinero"), columna("restante", "Queda", "dinero")], filas: r.categorias.map((c) => ({ registro: c.categoria ?? "sin", version: 1, valores: { ...c, moneda: "MXN", ...(area ? { enlace: `/a/${area}/movimientos?periodo=mes&categoria=${encodeURIComponent(c.categoria ?? "sin categoría")}` } : {}) } })) } }),

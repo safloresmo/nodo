@@ -24,6 +24,8 @@ const GUARDADAS = new Set([
   "finanzas.ver_tablero_finanzas",
   "casa.ver_tablero_casa",
   "finanzas.resumen",
+  "finanzas.ver_tandas",
+  "finanzas.ver_cuentas_de_amigos",
   "finanzas.movimientos",
   "finanzas.cierre_de_mes",
   "finanzas.cierre_del_anio",

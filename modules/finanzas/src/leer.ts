@@ -2,6 +2,8 @@ import { DomainError, normalizeConcept } from "@nodo/core";
 import type { Tx } from "@nodo/db";
 import type { Clase, ClaseMovimiento, Mov } from "./calculos.ts";
 import { type FlujoDeFondo, fondosLigados } from "./fondo.ts";
+import type { Division } from "./amigos.ts";
+import type { DatosDeTanda, LugarDeTanda, PagoDeTanda } from "./tandas.ts";
 
 // Leer lo vivo de un área de Finanzas. Todo pasa por la transacción de quien llama, así que la
 // seguridad por filas decide qué se ve.
@@ -215,11 +217,32 @@ export interface Datos {
   fondos?: FlujoDeFondo[];
   /** Vacío si el área no tiene la colección «plan» o no se eligió ninguno. */
   plan?: Reg<PlanGuardado>[];
+  /** Vacíos si el área es anterior a las tandas. */
+  tandas?: Reg<DatosDeTanda>[];
+  tanda_lugares?: Reg<Omit<LugarDeTanda, "id"> & { tanda: string }>[];
+  tanda_pagos?: Reg<PagoDeTanda & { tanda: string; lote?: string | null }>[];
+  /** Cuentas entre amigos. Vacíos si el área es anterior a ellas. */
+  grupos?: Reg<DatosDeGrupo>[];
+  grupo_personas?: Reg<PersonaDeGrupo>[];
+  grupo_gastos?: Reg<GastoGuardado>[];
+  grupo_partes?: Reg<ParteGuardada>[];
+  grupo_pagos?: Reg<PagoGuardado>[];
+}
+
+export interface DatosDeGrupo { nombre: string; desde?: string | null; hasta?: string | null; nota?: string | null; cuenta: string }
+export interface PersonaDeGrupo { grupo: string; nombre: string; numero: number; tuyo?: boolean | null }
+export interface GastoGuardado {
+  grupo: string; concepto: string; monto: number; fecha: string; pago: string; division: Division; compartido?: number | null; anotado?: boolean | null;
+  categoria?: string | null; cuenta_pago?: string | null; lote?: string | null; mov_gasto?: string | null; mov_banco?: string | null; mov_grupo?: string | null;
+}
+export interface ParteGuardada { grupo: string; gasto: string; persona: string; monto: number; unidades?: number | null; pedido?: number | null }
+export interface PagoGuardado {
+  grupo: string; de: string; a: string; monto: number; fecha: string; anotado?: boolean | null; movido?: number | null; cuenta_pago?: string | null; lote?: string | null; mov_banco?: string | null; mov_grupo?: string | null;
 }
 
 const CLAVES = ["cuentas", "movimientos", "cuotas", "categorias", "recurrentes", "metas", "aportes", "por_confirmar", "tipos_de_cambio"] as const;
 /** Las que llegaron con las versiones 2 a 4 del módulo: un área anterior no las tiene hasta que se actualiza. */
-const OPCIONALES = ["ingresos_recurrentes", "valuaciones", "condiciones", "retenciones", "regimenes_de_retiro", "aportaciones_retiro", "topes_de_retiro", "umas", "plan"] as const;
+const OPCIONALES = ["ingresos_recurrentes", "valuaciones", "condiciones", "retenciones", "regimenes_de_retiro", "aportaciones_retiro", "topes_de_retiro", "umas", "plan", "tandas", "tanda_lugares", "tanda_pagos", "grupos", "grupo_personas", "grupo_gastos", "grupo_partes", "grupo_pagos"] as const;
 
 /** Las colecciones del módulo en un área, por clave. Si no hay, el área no es de Finanzas. */
 export async function coleccionesDe(tx: Tx, area: string): Promise<Record<string, string>> {
@@ -241,7 +264,7 @@ export async function leer(tx: Tx, area: string): Promise<Datos> {
   const colecciones = await coleccionesDe(tx, area);
   const { rows } = await tx.query("select id, collection_id, version, data from records where area_id = $1 and not archived and collection_id = any($2::uuid[]) order by id", [area, Object.values(colecciones)]);
   const clave = new Map(Object.entries(colecciones).map(([k, id]) => [id, k]));
-  const datos: Datos = { area, colecciones, cuentas: [], movimientos: [], cuotas: [], categorias: [], recurrentes: [], metas: [], aportes: [], por_confirmar: [], tipos_de_cambio: [], ingresos_recurrentes: [], valuaciones: [], condiciones: [], retenciones: [], regimenes_de_retiro: [], aportaciones_retiro: [], topes_de_retiro: [], umas: [], subvalores: [], plan: [] };
+  const datos: Datos = { area, colecciones, cuentas: [], movimientos: [], cuotas: [], categorias: [], recurrentes: [], metas: [], aportes: [], por_confirmar: [], tipos_de_cambio: [], ingresos_recurrentes: [], valuaciones: [], condiciones: [], retenciones: [], regimenes_de_retiro: [], aportaciones_retiro: [], topes_de_retiro: [], umas: [], subvalores: [], plan: [], tandas: [], tanda_lugares: [], tanda_pagos: [], grupos: [], grupo_personas: [], grupo_gastos: [], grupo_partes: [], grupo_pagos: [] };
   for (const r of rows) (datos as unknown as Record<string, Reg<unknown>[]>)[clave.get(r.collection_id)!]?.push({ id: r.id, version: r.version, d: r.data });
   // el desglose por subcuenta no es el valor de la cuenta: los demás cálculos solo ven el de toda la cuenta
   datos.subvalores = datos.valuaciones.filter((v) => v.d.subcuenta);

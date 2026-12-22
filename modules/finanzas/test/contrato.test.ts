@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import { DomainError } from "@nodo/core";
-import { type Actor, type Pool, applyChange, createPool, withActor } from "@nodo/db";
+import { type Actor, type Pool, applyChange, createPool, hashFriendToken, withActor } from "@nodo/db";
 import { type Base, startDatabase } from "@nodo/db/testing";
 import { type Example, createRegistry, runAction } from "@nodo/plugin-sdk";
 import { validateDashboard } from "@nodo/blocks";
@@ -67,6 +67,41 @@ before(async () => {
     "finanzas.saldo_inicial": { area, cuenta: "Azul", saldo: "-10.00", motivo: "ensayo" },
     "finanzas.ajustar_cuota": { area, cuota: cuota.recordId, version: cuota.record.version, monto: "310.00", motivo: "ensayo" },
   });
+  // dos tandas para lo que necesita una: una que participas y una que organizas
+  const tanda = (nombre: string, rol: string) => ({ area, nombre, rol, aportacion: "100.00", frecuencia: "semanal", primera_fecha: "2026-12-18", participantes: ["Ana", "Beto", "Caro"].map((n) => ({ nombre: n, tuyo: n === "Caro" })), motivo: "preparo la prueba" });
+  await correr(ana, "finanzas.crear_tanda", tanda("Oficina", "participo"));
+  await correr(ana, "finanzas.crear_tanda", tanda("Familia", "organizo"));
+  Object.assign(ejemplos, {
+    "finanzas.anotar_pago_de_tanda": { area, tanda: "Oficina", cuenta: "Nómina", motivo: "ensayo" },
+    "finanzas.cobrar_tanda": { area, tanda: "Oficina", cuenta: "Nómina", motivo: "ensayo" },
+    "finanzas.entregar_tanda": { area, tanda: "Familia", cuenta: "Nómina", monto: "100.00", motivo: "ensayo" },
+    "finanzas.cambiar_orden_de_tanda": { area, tanda: "Familia", numero: 2, direccion: "bajar", motivo: "ensayo" },
+    "finanzas.cambiar_tanda": { area, tanda: "Familia", organiza: "Ana", motivo: "ensayo" },
+    "finanzas.quitar_tanda": { area, tanda: "Familia", motivo: "ensayo" },
+  });
+  // una cuenta entre amigos con una deuda, un pago, un enlace y un aviso, para lo que necesita ids de verdad
+  await correr(ana, "finanzas.crear_cuenta_de_amigos", { area, nombre: "Playa", tu_nombre: "Ana", amigos: ["Bruno", "Celia"], motivo: "preparo la prueba" });
+  const gastoDeAmigos = await correr(ana, "finanzas.anotar_gasto_de_amigos", { area, grupo: "Playa", concepto: "Súper", monto: "300.00", division: "igual", anotar: false, motivo: "preparo la prueba" });
+  const pagoDeAmigos = await correr(ana, "finanzas.anotar_pago_de_amigos", { area, grupo: "Playa", de: "Celia", a: "yo", monto: "10.00", anotar: false, motivo: "preparo la prueba" });
+  const enlaceDeAmigos = await correr(ana, "finanzas.compartir_cuenta_de_amigos", { area, grupo: "Playa", motivo: "preparo la prueba" });
+  const admin = await base.admin();
+  await admin.query("select app.friend_notice_add($1, 2, 1, 5000)", [hashFriendToken(enlaceDeAmigos.token)]);
+  const aviso = (await admin.query("select id from friend_notices")).rows[0].id as string;
+  await admin.end();
+  Object.assign(ejemplos, {
+    "finanzas.cambiar_cuenta_de_amigos": { area, grupo: "Playa", agregar: ["Dani"], motivo: "ensayo" },
+    "finanzas.anotar_gasto_de_amigos": { area, grupo: "Playa", concepto: "Taxi", monto: "100.00", division: "igual", anotar: false, motivo: "ensayo" },
+    "finanzas.cambiar_gasto_de_amigos": { area, grupo: "Playa", gasto: gastoDeAmigos.gasto, monto: "330.00", motivo: "ensayo" },
+    "finanzas.quitar_gasto_de_amigos": { area, grupo: "Playa", gasto: gastoDeAmigos.gasto, motivo: "ensayo" },
+    "finanzas.anotar_pago_de_amigos": { area, grupo: "Playa", de: "Bruno", a: "yo", monto: "10.00", anotar: false, motivo: "ensayo" },
+    "finanzas.quitar_pago_de_amigos": { area, grupo: "Playa", pago: pagoDeAmigos.pago, motivo: "ensayo" },
+    "finanzas.confirmar_aviso_de_amigos": { area, grupo: "Playa", aviso, anotar: false, motivo: "ensayo" },
+    "finanzas.descartar_aviso_de_amigos": { area, grupo: "Playa", aviso, motivo: "ensayo" },
+    "finanzas.compartir_cuenta_de_amigos": { area, grupo: "Playa", motivo: "ensayo" },
+    "finanzas.cuadrar_cuenta_de_amigos": { area, grupo: "Playa", como: "sin_contar", motivo: "ensayo" },
+    "finanzas.cambiar_enlace_de_amigos": { area, grupo: "Playa", apagar: true, motivo: "ensayo" },
+    "finanzas.quitar_cuenta_de_amigos": { area, grupo: "Playa", motivo: "ensayo" },
+  });
   lector = await withActor(pool, ana, async (tx) => {
     const k = (await tx.query("insert into agent_keys (user_id, name, kind, token_hash, prefix) values ($1, 'lector', 'llave', $2, 'nodo_xxxxx') returning id", [ana.userId, randomUUID()])).rows[0].id;
     await tx.query("insert into key_grants (key_id, area_id, workspace_id, level) values ($1, $2, $3, 'read')", [k, area, ws]);
@@ -99,14 +134,14 @@ test("toda acción que escribe exige motivo", () => {
 
 test("las marcas para agentes: lo que administra o cuadra contra el banco no se ofrece; lo de dinero admite ensayo", () => {
   const sinAgentes = acciones.filter((a) => a.agentes === false).map((a) => a.id).sort();
-  assert.deepEqual(sinAgentes, ["finanzas.actualizar_area", "finanzas.ajustar_saldo", "finanzas.crear_finanzas", "finanzas.historial_de_yo", "finanzas.importar_de_yo"]);
+  assert.deepEqual(sinAgentes, ["finanzas.actualizar_area", "finanzas.ajustar_saldo", "finanzas.cambiar_enlace_de_amigos", "finanzas.compartir_cuenta_de_amigos", "finanzas.crear_finanzas", "finanzas.historial_de_yo", "finanzas.importar_de_yo"]);
   for (const a of acciones.filter((x) => x.permiso === "datos")) {
     assert.equal(a.prueba, true, `${a.id} mueve datos y debe admitir «prueba»`);
     assert.ok("prueba" in (a.entrada as any).shape && "confirmacion" in (a.entrada as any).shape, `${a.id} no declara prueba y confirmacion`);
   }
   // lo que saca dinero de una cuenta o cambia lo que se debe pagar pide confirmación desde $5,000, y con una llave un cambio de condiciones de rendimiento siempre espera a una persona; corregir un texto o una fecha no mueve dinero y no la pide
   const piden = acciones.filter((a) => a.confirmar).map((a) => a.id).sort();
-  assert.deepEqual(piden, ["finanzas.acomodar_pago", "finanzas.ajustar_cuota", "finanzas.aportar_a_retiro", "finanzas.cambiar_condiciones", "finanzas.definir_condiciones", "finanzas.fijar_retencion", "finanzas.fijar_tope_de_retiro", "finanzas.fijar_uma", "finanzas.pagar_tarjeta", "finanzas.registrar_compra_a_meses", "finanzas.registrar_movimiento", "finanzas.registrar_recurrente", "finanzas.registrar_rendimiento", "finanzas.registrar_traspaso", "finanzas.saldo_inicial"]);
+  assert.deepEqual(piden, ["finanzas.acomodar_pago", "finanzas.ajustar_cuota", "finanzas.anotar_gasto_de_amigos", "finanzas.anotar_pago_de_amigos", "finanzas.anotar_pago_de_tanda", "finanzas.aportar_a_retiro", "finanzas.cambiar_condiciones", "finanzas.cambiar_gasto_de_amigos", "finanzas.cobrar_tanda", "finanzas.confirmar_aviso_de_amigos", "finanzas.cuadrar_cuenta_de_amigos", "finanzas.definir_condiciones", "finanzas.entregar_tanda", "finanzas.fijar_retencion", "finanzas.fijar_tope_de_retiro", "finanzas.fijar_uma", "finanzas.pagar_tarjeta", "finanzas.registrar_compra_a_meses", "finanzas.registrar_movimiento", "finanzas.registrar_recurrente", "finanzas.registrar_rendimiento", "finanzas.registrar_traspaso", "finanzas.saldo_inicial"]);
 });
 
 test("sin el permiso declarado, toda acción responde sin_permiso y no deja nada en el libro", async () => {

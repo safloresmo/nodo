@@ -1,0 +1,63 @@
+/* La página pública de una cuenta entre amigos (/c/<token>): sin sesión, en el acento de Finanzas. */
+
+.cp .barra-superior, .cp .contenido { width: 100%; max-width: 980px; margin-inline: auto; }
+.cp .contenido { gap: var(--hueco); }
+.cp .barra-superior .derecha { margin-left: auto; display: flex; align-items: center; }
+
+/* gente: un color de las categorías por persona, con el texto que pide cada uno */
+.cp-per { --l: 44px; width: var(--l); height: var(--l); flex: none; border-radius: 50%; background: var(--c); color: var(--tinta); display: inline-grid; place-items: center; font-size: calc(var(--l) * .43); font-weight: 700; line-height: 1; }
+.cp-per.grande { --l: 56px; }
+.cp-per[data-c="1"] { --c: var(--cat-1); } .cp-per[data-c="2"] { --c: var(--cat-2); } .cp-per[data-c="3"] { --c: var(--cat-3); }
+.cp-per[data-c="4"] { --c: var(--cat-4); } .cp-per[data-c="5"] { --c: var(--cat-5); } .cp-per[data-c="6"] { --c: var(--cat-6); }
+.cp-per[data-c="2"], .cp-per[data-c="4"], .cp-per[data-c="6"] { color: var(--foco-texto); }
+
+.cp-hero { padding: 0; overflow: hidden; }
+.cp-foto, .cp-dibujo { width: 100%; height: 210px; display: block; }
+.cp-foto { object-fit: cover; background: var(--suave); }
+.cp-dibujo { background: var(--suave); color: var(--acento); overflow: hidden; }
+.cp-dibujo svg { width: 100%; height: 100%; display: block; }
+.cp-hero > .cp-texto { padding: 18px 22px 20px; }
+.cp-hero h1 { font-size: 28px; font-weight: 500; letter-spacing: -.03em; line-height: 1.12; overflow-wrap: anywhere; }
+.cp-hero p { margin-top: 4px; overflow-wrap: anywhere; }
+.cp-hero .cp-nota { margin-top: 10px; color: var(--tinta); white-space: pre-wrap; }
+
+.cp-quien > .gris { margin-top: 4px; }
+.cp-elige { display: flex; flex-wrap: wrap; gap: 6px; }
+.cp-elige button { flex: 1 1 76px; min-height: 44px; border: 0; background: none; font: inherit; font-size: 14px; color: var(--gris); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 8px; border-radius: 12px; cursor: pointer; }
+.cp-elige button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--acento); color: var(--tinta); font-weight: 600; }
+.cp-elige button:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
+.cp-nombre { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+
+.cp-dicho { background: var(--foco); color: var(--foco-texto); }
+.cp-dicho .dicho { font-size: 34px; letter-spacing: -.035em; line-height: 1.1; overflow-wrap: anywhere; }
+.cp-dicho .sub { margin-top: 6px; opacity: .8; }
+
+.cp-pagos { display: flex; flex-wrap: wrap; gap: var(--hueco); }
+.cp-pagar { flex: 1 1 320px; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 16px; }
+.cp-pagar > div { flex: 1 1 160px; min-width: 0; }
+.cp-pagar h2 { font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
+.cp-pagar .cifra { font-size: 34px; letter-spacing: -.035em; line-height: 1.1; font-weight: 500; }
+.cp-pagar .chica { color: var(--gris); font-size: 14px; }
+.cp-pagar .boton { min-height: 44px; white-space: normal; line-height: 1.25; text-align: center; }
+.cp-pagar .boton.cp-espera { flex: 1 1 100%; opacity: 1; background: var(--suave); color: var(--tinta); }
+.cp-problema { flex: 1 1 100%; color: var(--rojo); font-size: 14px; }
+
+.cp-renglones { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.cp-renglones > li { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 56px; padding: 10px 0; border-top: 1px solid var(--raya); }
+.cp-renglones > li:first-child { border-top: 0; }
+.cp-renglones .crece { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cp-renglones .der { display: flex; flex-direction: column; align-items: flex-end; text-align: right; flex: none; max-width: 45%; }
+.cp-renglones b { font-weight: 500; overflow-wrap: anywhere; }
+.cp-renglones small { color: var(--gris); font-size: 14px; overflow-wrap: anywhere; }
+.cp-renglones .cp-total { min-height: 48px; }
+.cp-renglones .cp-total b { font-size: 17px; }
+
+.cp-pie { display: flex; flex-direction: column; gap: 2px; padding: 8px 4px 6px; color: var(--gris); font-size: 14px; line-height: 1.5; max-width: 80ch; }
+.cp-pie a { color: var(--tinta); text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 44px; width: fit-content; }
+
+@media (max-width: 640px) {
+  .cp-foto, .cp-dibujo { height: 150px; }
+  .cp-dicho .dicho { font-size: 28px; }
+  .cp-pagar .boton { width: 100%; }
+}
+.cp-titulo { padding: 8px 4px 4px; }

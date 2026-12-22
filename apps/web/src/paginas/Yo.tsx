@@ -126,6 +126,16 @@ function Perfil() {
           </section>
         )}
         <section className="hoja">
+          <h2>Documentos</h2>
+          <Link href="/documentos" className="renglon-enlace">
+            <span>
+              Licencia, INE, pasaporte y más
+              <small className="gris">Cuándo vencen y qué hace falta para renovar. Solo tú los ves.</small>
+            </span>
+            <span aria-hidden="true">›</span>
+          </Link>
+        </section>
+        <section className="hoja">
           <h2>Conectar</h2>
           <Link href="/integraciones" className="renglon-enlace">
             <span>

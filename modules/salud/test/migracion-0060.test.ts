@@ -35,7 +35,7 @@ test("0060: se aplica sobre una base en la 0059 sin tocar lo que había y deja l
     const poner = (actor: Actor, registro: string) => withActor(pool, actor, async (tx) => (await tx.query("select app.ticket_poner($1, 'image/jpeg', 1, 1, $2, 1000000) as r", [registro, FOTO])).rows[0].r as string);
 
     assert.equal(await poner(ana, med), "no_existe", "antes de la 0060 una medicina no admite foto");
-    assert.deepEqual((await base.migrar()).map((n) => n.slice(0, 4)), ["0060"]);
+    assert.ok((await base.migrar()).some((n) => n.startsWith("0060")));
     assert.deepEqual(await base.migrar(), []);
     assert.deepEqual((await admin.query("select id, version, data, archived from records order by id")).rows, antes, "ni un registro cambió");
 

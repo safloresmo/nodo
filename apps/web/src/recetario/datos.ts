@@ -41,12 +41,16 @@ export interface Filtros {
   cocina: string;
   ingredientes: string[];
   orden: string;
+  /** Hasta $25 por porción, con los precios de la persona. */
+  costo: boolean;
 }
-export const SIN_FILTROS: Filtros = { pestana: "todas", texto: "", tiempo: "", tipo_comida: "", cocina: "", ingredientes: [], orden: "recientes" };
+export const TOPE_COSTO = 25;
+export const SIN_FILTROS: Filtros = { pestana: "todas", texto: "", tiempo: "", tipo_comida: "", cocina: "", ingredientes: [], orden: "recientes", costo: false };
 
 /** Los filtros como los pide `recetario.buscar_recetas`: lo vacío no se manda. */
 export function entradaDeBusqueda(f: Filtros, despues?: string): Record<string, unknown> {
-  const e: Record<string, unknown> = { pestana: f.pestana, orden: f.orden };
+  const e: Record<string, unknown> = { pestana: f.pestana, orden: f.orden, con_costo: true };
+  if (f.costo) e.hasta_por_porcion = TOPE_COSTO;
   if (f.texto.trim()) e.texto = f.texto.trim();
   if (f.tiempo) e.tiempo = f.tiempo;
   if (f.tipo_comida) e.tipo_comida = f.tipo_comida;
@@ -62,17 +66,7 @@ export function minutosTexto(m: number): string {
   return m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${Math.floor(m / 60)} h`;
 }
 
-const CUARTOS = new Set(["taza", "tazas", "cucharada", "cucharadas", "cucharadita", "cucharaditas"]);
-const MEDIOS = new Set(["pieza", "piezas"]);
-
-/** La cantidad para `hasta` porciones, redondeada como la del servidor: cuartos en tazas y cucharadas, medios en piezas, 2 decimales en lo demás. */
-export function escalar(cantidad: number, unidad: string | null | undefined, desde: number, hasta: number): number {
-  const v = (cantidad * hasta) / desde;
-  const u = (unidad ?? "").trim().toLowerCase();
-  const paso = CUARTOS.has(u) ? 0.25 : MEDIOS.has(u) ? 0.5 : 0;
-  if (!paso) return Math.round(v * 100) / 100;
-  return v > 0 ? Math.max(paso, Math.round(v / paso) * paso) : 0;
-}
+export { escalar } from "@nodo/core";
 
 /** Las direcciones del Recetario dentro de un área: cada pestaña, ficha y edición tiene la suya. */
 export const rutas = (area: string) => ({

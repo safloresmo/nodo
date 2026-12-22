@@ -106,7 +106,7 @@ function Boton({ area, texto, accionId, entrada, alHecho }: { area: Area; texto:
 }
 
 function Acomodar({ area, registro, version, alHecho }: { area: Area; registro: string; version: number; alHecho: () => void }) {
-  const datos = useAccion<{ cuentas: { cuenta: string; nombre: string }[]; categorias_disponibles: { categoria: string; nombre: string }[]; por_confirmar: { pago: string; cuenta_sugerida: string | null }[] }>("finanzas.resumen", { area: area.area, campos: ["cuentas", "categorias_disponibles", "por_confirmar"] });
+  const datos = useAccion<{ cuentas: { cuenta: string; nombre: string; tanda?: boolean }[]; categorias_disponibles: { categoria: string; nombre: string }[]; por_confirmar: { pago: string; cuenta_sugerida: string | null }[] }>("finanzas.resumen", { area: area.area, campos: ["cuentas", "categorias_disponibles", "por_confirmar"] });
   const avisar = useAviso();
   const [dinero, dialogo] = useDinero();
   const [cuenta, setCuenta] = useState("");
@@ -129,7 +129,7 @@ function Acomodar({ area, registro, version, alHecho }: { area: Area; registro: 
     <div className="acomodar">
       <Selector etiqueta="Cuenta" ayuda={sugerida ? `Sugerida por la terminación: ${sugerida}` : "No sé cuál es: elige una."} value={cuenta} onChange={(e) => setCuenta(e.target.value)}>
         <option value="">{sugerida ?? "Elige una cuenta"}</option>
-        {datos.datos.cuentas.map((c) => (
+        {datos.datos.cuentas.filter((c) => !c.tanda).map((c) => (
           <option key={c.cuenta} value={c.cuenta}>
             {c.nombre}
           </option>

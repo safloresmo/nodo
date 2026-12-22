@@ -508,15 +508,18 @@ test("rechazar la invitación también libera sus turnos, y un lote ajeno no se 
 test("precio, lugar y despensa del súper; un área sin poner al día sigue igual, sin precios", async () => {
   // precio y lugar de un renglón, y el total
   const sin0 = (await resumen(ana)).super.sin_precio;
+  const antes = (await resumen(ana)).super;
+  // «con_precio» es que el área puede guardarlo, no que haya renglones con precio
+  assert.deepEqual([antes.con_precio, antes.renglones_con_precio], [true, 0]);
   await correr(ana, "anadir_al_super", { cosa: "Lenteja", cantidad: "2", precio: "45.50", motivo: "falta" });
   await correr(ana, "anadir_al_super", { cosa: "Pimienta", motivo: "falta" });
   await correr(ana, "cambiar_renglon", { producto: "Pimienta", lugar: "Mercado", precio: "12", motivo: "dónde" });
   let r = (await resumen(ana)).super;
-  assert.deepEqual([r.con_precio, r.total_estimado, r.sin_precio], [true, "57.50", sin0]);
+  assert.deepEqual([r.con_precio, r.total_estimado, r.sin_precio, r.renglones_con_precio], [true, "57.50", sin0, 2]);
   assert.deepEqual(r.pendientes.find((p: any) => p.cosa === "Pimienta").lugar, "Mercado");
   await correr(ana, "cambiar_renglon", { producto: "Pimienta", precio: null, lugar: null, motivo: "quitar" });
   r = (await resumen(ana)).super;
-  assert.deepEqual([r.total_estimado, r.sin_precio], ["45.50", sin0 + 1]);
+  assert.deepEqual([r.total_estimado, r.sin_precio, r.renglones_con_precio], ["45.50", sin0 + 1, 1]);
   await assert.rejects(correr(ana, "cambiar_renglon", { producto: "Pimienta", motivo: "nada" }), falla("invalido"));
 
   // comprar suma a la despensa solo si el producto está ahí y la cantidad es de piezas

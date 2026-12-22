@@ -130,7 +130,7 @@ const registrados = new Map<string, AvisosDeModulo>();
 
 /** Un módulo aporta sus avisos con `avisos` en `defineModule`; esto es lo que eso llama. Repetir el mismo módulo lo reemplaza. */
 export function registrarAvisos(modulo: string, avisos: AvisosDeModulo): void {
-  const usados = new Set([TIPO_RESUMEN.id, ...[...registrados].filter(([m]) => m !== modulo).flatMap(([, a]) => a.tipos.map((t) => t.id))]);
+  const usados = new Set([TIPO_RESUMEN.id, ...[...registrados].filter(([m]) => m !== modulo).flatMap(([, a]) => a.tipos.map((t) => t.id)), ...[...personales.values()].flatMap((a) => a.tipos.map((t) => t.id))]);
   for (const t of avisos.tipos) {
     if (!/^[a-z_]{1,30}$/.test(t.id)) throw new Error(`tipo de aviso inválido: ${t.id}`);
     if (usados.has(t.id)) throw new Error(`tipo de aviso repetido: ${t.id}`);
@@ -141,5 +141,31 @@ export function registrarAvisos(modulo: string, avisos: AvisosDeModulo): void {
 
 export const avisosRegistrados = (): [modulo: string, avisos: AvisosDeModulo][] => [...registrados];
 
-/** Los tipos que la persona puede apagar: el resumen y los de cada módulo. */
-export const tiposDeAviso = (): TipoDeAviso[] => [TIPO_RESUMEN, ...[...registrados.values()].flatMap((a) => a.tipos)];
+/**
+ * Avisos de lo que es de la persona y no de un área (sus documentos). Corren como la persona, una vez por resumen, y la seguridad por
+ * filas hace que cada quien lea solo lo suyo. Lo que dicen no lleva datos del documento: un tipo y un plazo.
+ */
+export interface AvisosPersonales {
+  /** Cómo se agrupa en «Hoy» y qué acento lleva (un módulo sin área). */
+  modulo: string;
+  nombre: string;
+  tipos: TipoDeAviso[];
+  hoy(ctx: { tx: Tx; userId: string; hoy: string; ahora?: Date; completo?: boolean }): Promise<Pendiente[]>;
+}
+
+const personales = new Map<string, AvisosPersonales>();
+
+export function registrarAvisosPersonales(id: string, avisos: AvisosPersonales): void {
+  const usados = new Set([TIPO_RESUMEN.id, ...[...registrados.values()].flatMap((a) => a.tipos.map((t) => t.id)), ...[...personales].filter(([m]) => m !== id).flatMap(([, a]) => a.tipos.map((t) => t.id))]);
+  for (const t of avisos.tipos) {
+    if (!/^[a-z_]{1,30}$/.test(t.id)) throw new Error(`tipo de aviso inválido: ${t.id}`);
+    if (usados.has(t.id)) throw new Error(`tipo de aviso repetido: ${t.id}`);
+    usados.add(t.id);
+  }
+  personales.set(id, avisos);
+}
+
+export const avisosPersonalesRegistrados = (): [id: string, avisos: AvisosPersonales][] => [...personales];
+
+/** Los tipos que la persona puede apagar: el resumen y los de cada módulo y de lo personal. */
+export const tiposDeAviso = (): TipoDeAviso[] => [TIPO_RESUMEN, ...[...registrados.values()].flatMap((a) => a.tipos), ...[...personales.values()].flatMap((a) => a.tipos)];

@@ -102,6 +102,7 @@ before(async () => {
   await sql("insert into notification_settings (user_id) values ($1)", [ana.userId]);
   await sql("insert into area_order (user_id) values ($1)", [ana.userId]);
   await sql("insert into day_plans (user_id, day, items, note) values ($1, '2026-12-22', '[{\"id\":\"a\",\"texto\":\"Comprar macetas\"}]', 'Un día tranquilo')", [ana.userId]);
+  await sql("insert into documents (user_id, kind, name, expires_on) values ($1, 'licencia', 'Licencia', '2027-01-10')", [ana.userId]);
   await sql("insert into jobs (kind, user_id, key) values ('resumen', $1, 'resumen:2026-12-14'), ('logo', $1, 'logo:visa.com')", [ana.userId]);
   // invitaciones que hizo, y una que le hicieron
   await sql("insert into invitations (workspace_id, invited_by, role, grants, token_hash, expires_at) values ($1, $2, 'member', '[]', $3, now() + interval '1 day')", [ids.hogar, ana.userId, randomUUID()]);
@@ -178,7 +179,7 @@ test("el borrado definitivo no corre antes del plazo, y a los 30 días no deja n
 
   // nada la nombra: ni una sola fila de ninguna tabla con referencia a una persona
   for (const { t, c } of await columnasDePersona()) assert.equal(await n(`${t} where ${c} = $1`, [ana.userId]), 0, `${t}.${c}`);
-  for (const t of ["agent_keys", "key_grants", "widgets", "connections", "connection_uses", "key_connections", "push_subscriptions", "notification_settings", "area_order", "day_plans", "jobs"]) {
+  for (const t of ["agent_keys", "key_grants", "widgets", "connections", "connection_uses", "key_connections", "push_subscriptions", "notification_settings", "area_order", "day_plans", "documents", "jobs"]) {
     assert.equal(await n(`${t} where ${t === "key_grants" ? "key_id" : t === "widgets" ? "owner_id" : "user_id"} = $1`, [t === "key_grants" ? ids.llave : ana.userId]), 0, t);
   }
   assert.equal(await n("agent_keys where id = any ($1)", [[ids.llave, ids.oauth, ids.widgetKey]]), 0);
@@ -249,7 +250,7 @@ test("un espacio que ella eligió eliminar se borra con todo; uno que se quedó 
 test("todas las columnas que apuntan a una persona están en la lista de lo que el borrado atiende", async () => {
   // si una migración nueva añade una, esta prueba falla hasta que se decida qué pasa con ella en app.purge_person_data
   const conocidas = new Set(
-    ["access_invites.invited_by", "access_invites.invitee_id", "agent_keys.user_id", "area_grants.user_id", "area_order.user_id", "connections.user_id", "connector_apps.updated_by", "day_plans.user_id", "export_files.user_id", "fotos_de_perfil.user_id", "fotos_de_perfil_cambios.user_id", "imagenes_de_registro.user_id", "imagenes_pedidas.user_id", "instance_invites.created_by", "invitations.accepted_by", "invitations.invited_by", "jobs.user_id", "key_connections.user_id", "ledger.actor_user_id", "memberships.user_id", "notification_settings.user_id", "oauth_requests.user_id", "public_links.owner_id", "push_subscriptions.user_id", "records.created_by", "support_grants.granted_by", "support_sessions.operator_id", "tickets.user_id", "ubicaciones_cache.user_id", "ubicar_pedidas.user_id", "recetario_miembros.user_id", "recetas.autor_id", "recetas_favoritas.user_id", "recetas_moderacion.admin_id", "recetas_reportes.user_id", "vistas_de_enlace.user_id", "vistas_pedidas.user_id", "webhook_endpoints.user_id", "widgets.owner_id", "workspaces.owner_id"],
+    ["access_invites.invited_by", "access_invites.invitee_id", "agent_keys.user_id", "area_grants.user_id", "area_order.user_id", "connections.user_id", "connector_apps.updated_by", "day_plans.user_id", "documents.user_id", "export_files.user_id", "fotos_de_perfil.user_id", "fotos_de_perfil_cambios.user_id", "friend_links.owner_id", "imagenes_de_registro.user_id", "imagenes_pedidas.user_id", "instance_invites.created_by", "invitations.accepted_by", "invitations.invited_by", "jobs.user_id", "key_connections.user_id", "ledger.actor_user_id", "memberships.user_id", "notification_settings.user_id", "oauth_requests.user_id", "public_links.owner_id", "push_subscriptions.user_id", "recetario_miembros.user_id", "recetas.autor_id", "recetas_favoritas.user_id", "recetas_moderacion.admin_id", "recetas_precios.user_id", "recetas_reportes.user_id", "recetas_sin_contar.user_id", "records.created_by", "support_grants.granted_by", "support_sessions.operator_id", "tickets.user_id", "ubicaciones_cache.user_id", "ubicar_pedidas.user_id", "vistas_de_enlace.user_id", "vistas_pedidas.user_id", "webhook_endpoints.user_id", "widgets.owner_id", "workspaces.owner_id"],
   );
   const hay = new Set((await columnasDePersona()).map(({ t, c }) => `${t}.${c}`));
   assert.deepEqual([...hay].filter((x) => !conocidas.has(x)), [], "una tabla nueva con referencia a una persona: decide en app.purge_person_data y en infra/purgas.sql qué pasa con ella");

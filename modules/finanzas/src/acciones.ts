@@ -14,6 +14,8 @@ import { accionesDeCierre } from "./cierre-de-mes.ts";
 import { accionesDeMovimientos } from "./movimientos-acciones.ts";
 import { accionesDeRendimientos } from "./rendimientos-acciones.ts";
 import { accionesDeRetiro } from "./retiro-acciones.ts";
+import { accionesDeAmigos } from "./amigos-acciones.ts";
+import { accionesDeTandas } from "./tandas-acciones.ts";
 import { type Cuenta, type Datos, type Reg, categoriaDe, cuentaDe, hoyDe, leer, metaDe } from "./leer.ts";
 import { calcularResumen, enPesos, paraBloques } from "./resumen.ts";
 import { saldoPorDia } from "./saldo-por-dia.ts";
@@ -713,7 +715,7 @@ export const acciones: ActionDef[] = [
 
   defineAction({
     id: "finanzas.actualizar_area",
-    descripcion: "Pone al día un área de Finanzas hecha con una versión anterior: crea las colecciones nuevas (ingresos recurrentes, valores de inversiones, condiciones de rendimiento y retención, regímenes, aportaciones y topes de retiro y UMA), añade los campos que faltan y trae el tablero con gráficas: reemplaza el de siempre si nadie lo editó, y si lo editaron deja el suyo y añade el nuevo aparte; el tablero de Ingresos sin editar pasa a agrupar «De dónde viene» por categoría, y «Inversiones» junta lo que rinde con tasa, las inversiones y el retiro: si «Inversiones» no se editó, se reemplaza, y «Rendimientos» y «Retiro» sin editar se archivan (los editados se dejan y se dicen en «tableros_editados»). No borra datos. Solo quien administra el área; repetirla no hace nada.",
+    descripcion: "Pone al día un área de Finanzas hecha con una versión anterior: crea las colecciones nuevas (ingresos recurrentes, valores de inversiones, condiciones de rendimiento y retención, regímenes, aportaciones y topes de retiro y UMA, las tandas y las cuentas entre amigos), añade los campos que faltan y trae el tablero con gráficas: reemplaza el de siempre si nadie lo editó, y si lo editaron deja el suyo y añade el nuevo aparte; el tablero de Ingresos sin editar pasa a agrupar «De dónde viene» por categoría, y «Inversiones» junta lo que rinde con tasa, las inversiones y el retiro: si «Inversiones» no se editó, se reemplaza, y «Rendimientos» y «Retiro» sin editar se archivan (los editados se dejan y se dicen en «tableros_editados»). No borra datos. Solo quien administra el área; repetirla no hace nada.",
     permiso: "definicion",
     agentes: false,
     entrada: z.strictObject({ area, motivo }),
@@ -758,4 +760,6 @@ export const acciones: ActionDef[] = [
   ...accionesDeCierre,
   ...accionesDeRendimientos,
   ...accionesDeRetiro(dosLados),
+  ...accionesDeTandas(dosLados),
+  ...accionesDeAmigos(dosLados),
 ];

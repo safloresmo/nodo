@@ -1,3 +1,4 @@
+import { cuentasDeTanda } from "./tandas-datos.ts";
 import { centsToPesos } from "@nodo/core";
 import { cargoVigente } from "./calculos.ts";
 import { amortizar, primerPago } from "./planeacion.ts";
@@ -33,7 +34,9 @@ export function validarFinanzas(datos: Datos): Hallazgo[] {
   const cuenta = new Map(datos.cuentas.map((c) => [c.id, c]));
   const categoria = new Map(datos.categorias.map((c) => [c.id, c]));
 
+  const deTanda = cuentasDeTanda(datos);
   for (const c of datos.cuentas) {
+    if (deTanda.has(c.id)) continue; // su saldo a favor o en contra es lo normal de una tanda
     const saldo = saldoDe(datos, c.id);
     if (c.d.clase === "credito" || c.d.clase === "prestamo") {
       if (saldo > 0) h.push({ nivel: "aviso", registro: c.id, mensaje: `«${c.d.nombre}» tiene saldo a favor (${centsToPesos(saldo)}): se pagó de más o se deshizo una compra ya pagada` });

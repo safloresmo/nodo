@@ -37,6 +37,7 @@ export interface CuentaDeTarjeta {
   valor: string;
   terminaciones?: string[] | null;
   logo?: string | null;
+  tanda?: boolean;
 }
 export interface GrupoDeCuentas {
   clave: string;

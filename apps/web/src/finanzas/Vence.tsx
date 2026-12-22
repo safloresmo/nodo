@@ -1,4 +1,5 @@
 import { pesosToCents } from "@nodo/core";
+import { Link } from "wouter";
 import { Atras } from "../ui/Atras.tsx";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
 import { diaMes, pesos } from "../lib/formato.ts";
@@ -14,7 +15,7 @@ import { SaldoPorDia } from "./SaldoPorDia.tsx";
 import "./finanzas.css";
 
 interface Vence {
-  tipo: "cuota" | "recurrente";
+  tipo: "cuota" | "recurrente" | "tanda";
   fecha: string;
   concepto: string;
   monto: string | null;
@@ -96,6 +97,10 @@ export function PorVencer({ area, dias, conTarjetas }: { area: Area; dias: numbe
                 <button type="button" className="boton" onClick={() => void registrar(v)}>
                   Registrar
                 </button>
+              ) : v.tipo === "tanda" ? (
+                <Link className="boton" href={`/a/${area.area}/finanzas/tandas`}>
+                  Ver tanda
+                </Link>
               ) : (
                 <span />
               )}

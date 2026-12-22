@@ -127,7 +127,7 @@ function Paleta({ abierta, cerrar, anadir, gasto, nuevaArea, salud }: { abierta:
     setVistos(recientes(usuario));
     if (!d.open) d.showModal();
     // las cuentas solo sirven para nombrar la de la frase; sin ellas la hoja las lee sola
-    if (finanzas) leer<{ cuentas: { cuenta: string; nombre: string }[] }>("finanzas.resumen", { area: finanzas.area, campos: ["cuentas"] }).then((r) => vigente && setCuentas(r.cuentas), () => {});
+    if (finanzas) leer<{ cuentas: { cuenta: string; nombre: string; tanda?: boolean }[] }>("finanzas.resumen", { area: finanzas.area, campos: ["cuentas"] }).then((r) => vigente && setCuentas(r.cuentas.filter((c) => !c.tanda)), () => {});
     Promise.all(areas.map((a) => leer<{ tableros: { tablero: string; nombre: string }[] }>("nucleo.listar_tableros", { area: a.area }).then((r) => [a.area, r.tableros] as const, () => [a.area, []] as const))).then((pares) => vigente && setTableros(Object.fromEntries(pares)));
     return () => {
       vigente = false;
@@ -171,6 +171,7 @@ function Paleta({ abierta, cerrar, anadir, gasto, nuevaArea, salud }: { abierta:
       { clave: "espacios", titulo: "Mis espacios", tipo: "Acción", ir: () => irA("/espacios") },
       { clave: "planear-dia", titulo: "Planea tu día", tipo: "Acción", ir: () => irA("/tu-dia") },
       { clave: "cerrar-dia", titulo: "Cierra tu día", tipo: "Acción", ir: () => irA("/tu-dia/cierre") },
+      { clave: "documentos", titulo: "Mis documentos", tipo: "Acción", ir: () => irA("/documentos") },
       // el botón ya sabe cambiarlo, y el de ocultar enseña la nota la primera vez
       { clave: "tema", titulo: "Cambiar tema", tipo: "Acción", ir: () => setTimeout(() => document.querySelector<HTMLButtonElement>("button.tema")?.click(), 0) },
       { clave: "ocultar", titulo: oculto ? "Mostrar datos sensibles" : "Ocultar datos sensibles", tipo: "Acción", ir: () => setTimeout(() => document.querySelector<HTMLButtonElement>("button.ocultar")?.click(), 0) },
@@ -179,6 +180,7 @@ function Paleta({ abierta, cerrar, anadir, gasto, nuevaArea, salud }: { abierta:
     // la misma hoja del botón «+», vacía, para quien está en computadora y no tiene ese botón
     const deFinanzas = areas.filter((a) => a.modulo === "finanzas" && a.nivel !== "leer");
     for (const a of deFinanzas) todas.push({ clave: `g:${a.area}`, titulo: deFinanzas.length > 1 ? `Anotar gasto o ingreso en ${a.nombre}` : "Anotar gasto o ingreso", detalle: a.nombre, tipo: "Acción", ir: () => gasto(a.area) });
+    for (const a of areas.filter((y) => y.modulo === "finanzas")) todas.push({ clave: `amigos:${a.area}`, titulo: "Cuentas entre amigos", detalle: a.nombre, tipo: "Página", ruta: `/a/${a.area}/finanzas/amigos`, ir: ir(`/a/${a.area}/finanzas/amigos`) });
     if (telefonoActual()) for (const a of deFinanzas) todas.push({ clave: `tel:${a.area}`, titulo: telefonoActual() === "android" ? "Pagos del teléfono: Google Pay" : "Pagos del teléfono: agregar atajo de Apple Pay", detalle: a.nombre, tipo: "Página", ruta: `/a/${a.area}/finanzas/telefono`, ir: ir(`/a/${a.area}/finanzas/telefono`) });
     // la captura rápida de Salud va por su nombre, sin pasar por las colecciones
     const dePersona = areas.filter((a) => esSalud(a) && a.nivel !== "leer");

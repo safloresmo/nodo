@@ -69,7 +69,7 @@ test("agregar el Recetario abre «Recetas» solo para ver; crear escribiendo, ve
   await campo.press("Enter");
   await pegar(campo, "• 3 dientes de ajo\n- sal al gusto\n1/2 cebolla");
   await page.getByRole("button", { name: "Corregir o quitar: sal, al gusto" }).waitFor();
-  await page.getByRole("button", { name: "Corregir o quitar: 1/2 × cebolla" }).waitFor();
+  await page.getByRole("button", { name: "Corregir o quitar: 1/2 cebolla" }).waitFor();
   assert.equal(await page.getByRole("button", { name: /^Corregir o quitar/ }).count(), 5);
   // se corrige y se reordena
   await page.getByRole("button", { name: "Corregir o quitar: 400 g de pollo" }).click();
@@ -93,7 +93,8 @@ test("agregar el Recetario abre «Recetas» solo para ver; crear escribiendo, ve
   await receta.getByText("2 tazas de arroz", { exact: true }).waitFor();
   await receta.getByText("500 g de pollo", { exact: true }).waitFor();
   await receta.getByText("sal, al gusto", { exact: true }).waitFor();
-  await receta.getByText("45 min · Fácil · Cena").waitFor();
+  await receta.getByText("45 min", { exact: true }).waitFor();
+  await receta.getByText("Cena", { exact: true }).waitFor();
   assert.equal(await receta.getByRole("button", { name: "Reportar" }).count(), 0);
   await receta.getByRole("button", { name: "Una porción más" }).click();
   await receta.getByText("2 1/2 tazas de arroz", { exact: true }).waitFor();
@@ -171,14 +172,14 @@ test("el borrador sobrevive a recargar, no guarda la foto, ofrece seguir o empez
   await page.getByRole("button", { name: "Siguiente" }).click();
   await page.getByLabel("Añadir un ingrediente").fill("2 huevos");
   await page.getByLabel("Añadir un ingrediente").press("Enter");
-  await page.getByRole("button", { name: "Corregir o quitar: 2 × huevos" }).waitFor();
+  await page.getByRole("button", { name: "Corregir o quitar: 2 huevos" }).waitFor();
   await page.waitForTimeout(500);
   await page.reload();
   await page.getByText("Tienes una receta a medias").waitFor();
   await page.getByText("La foto no se guarda en el borrador").waitFor();
   await page.getByRole("button", { name: "Seguir con tu borrador" }).click();
   // vuelve al paso donde se quedó
-  await page.getByRole("button", { name: "Corregir o quitar: 2 × huevos" }).waitFor();
+  await page.getByRole("button", { name: "Corregir o quitar: 2 huevos" }).waitFor();
   await page.getByRole("button", { name: "Lo básico" }).click();
   assert.equal(await page.getByLabel(/^Nombre/).inputValue(), "Receta a medias");
   await page.waitForTimeout(500);
@@ -252,7 +253,8 @@ test("editar carga todo y no pierde lo que no se toca; Editar y Archivar solo de
   const ajena = await subir(page, "Receta ajena");
   await page.goto(`${entorno.url}/a/${area}/recetario/receta/${r.id}`);
   await page.getByRole("heading", { name: "Receta por editar" }).waitFor();
-  await page.getByText("35 min · Media · Comida · mexicana").waitFor();
+  await page.getByText("35 min", { exact: true }).waitFor();
+  await page.getByText("Comida · mexicana", { exact: true }).waitFor();
   await page.getByLabel("Más acciones de la receta").click();
   await page.getByRole("link", { name: "Editar" }).click();
   await page.waitForURL(/\/editar$/);
@@ -407,7 +409,7 @@ for (const esquema of ["light", "dark"] as const) {
     assert.ok(Math.abs((await page.getByRole("searchbox", { name: "Buscar" }).boundingBox())!.y - filtros.y) < 12, "el buscador y «Filtros» van en una fila");
     for (const c of [recetas, crear, mias, filtros, todas]) assert.ok(c.height >= 44, `controles de 44 px o más (${c.height})`);
     assert.ok((await tarjeta.boundingBox())!.y <= 360, "la primera tarjeta empieza arriba");
-    const chips = (await page.getByRole("group", { name: "Tipo de comida" }).boundingBox())!;
+    const chips = (await page.locator(".rec-chips-fila").boundingBox())!;
     assert.ok(chips.x + chips.width <= 390, "los chips deslizan dentro de su fila");
     assert.equal(await page.getByLabel("Orden").count(), 0, "el orden está dentro de Filtros");
     assert.ok((await page.getByRole("button", { name: `Guardar «Tacos de papa ${esquema}»` }).boundingBox())!.height >= 44);
@@ -435,7 +437,7 @@ for (const esquema of ["light", "dark"] as const) {
     assert.equal(await enlace.getAttribute("rel"), "noreferrer noopener");
     assert.match(await enlace.innerText(), /abre otra pestaña/);
     await receta.getByText("· CC BY 4.0").waitFor();
-    for (const frase of ["4 × tortilla de harina", "400 g de papa", "3 dientes de ajo", "1/2 taza de leche", "2 tazas de arroz"]) await receta.getByText(frase, { exact: true }).waitFor();
+    for (const frase of ["4 tortillas de harina", "400 g de papa", "3 dientes de ajo", "1/2 taza de leche", "2 tazas de arroz"]) await receta.getByText(frase, { exact: true }).waitFor();
     await sinDesborde(page);
     if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/ficha-${esquema}.png`, fullPage: true });
 
@@ -540,3 +542,26 @@ test("«Con lo que tengo»: ordena por lo que caduca pronto y por lo que ya hay,
   await page.getByText(/Tienes \d+ de \d+/).first().waitFor({ state: "detached" });
   await contexto.close();
 });
+
+for (const [nombre, opciones] of [["390", TELEFONO], ["1280", { viewport: { width: 1280, height: 800 } }]] as const) {
+  test(`escalar frijoles de 2 a 3 porciones, piezas sin «×» y la revisión al editar (${nombre} px)`, async () => {
+    const { contexto, page, area } = await persona(`revision${nombre}`, opciones);
+    const r = await subir(page, "Frijoles refritos", { porciones: 2, ingredientes: [{ cantidad: 0.5, unidad: "pieza", nombre: "cebolla" }, { cantidad: 3, unidad: "diente", nombre: "ajo" }, { cantidad: 1, unidad: "taza", nombre: "frijoles cocidos" }], pasos: ["Sofríe la cebolla con aceite y sal.", "Agrega los frijoles."] });
+    await page.goto(`${entorno.url}/a/${area}/recetario/receta/${r.id}`);
+    const receta = page.getByRole("article");
+    await receta.getByText("1/2 cebolla", { exact: true }).waitFor();
+    await receta.getByRole("button", { name: "Una porción más" }).click();
+    for (const frase of ["1 cebolla", "5 dientes de ajo", "1 1/2 tazas de frijoles cocidos"]) await receta.getByText(frase, { exact: true }).waitFor();
+    if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/frijoles-${nombre}.png`, fullPage: true });
+
+    await page.goto(`${entorno.url}/a/${area}/recetario/receta/${r.id}/editar`);
+    await page.getByRole("button", { name: "Pasos", exact: false }).last().click();
+    await page.getByText(/Los pasos mencionan sal y aceite/).waitFor();
+    await page.getByText(/Sin tipo de cocina, tiempos y foto: puedes guardar igual/).waitFor();
+    if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/revision-${nombre}.png`, fullPage: true });
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await page.waitForURL(/\/recetario\/receta\/[^/]+$/);
+    await sinDesborde(page);
+    await contexto.close();
+  });
+}
