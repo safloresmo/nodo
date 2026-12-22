@@ -64,6 +64,20 @@
 .hoy-enlace strong { white-space: nowrap; font-weight: 500; font-variant-numeric: tabular-nums; }
 .hoy-accion { flex: none; min-height: 44px; }
 .hoy-mas { margin: 12px 0 0; font-size: 13px; }
+.semana-ir { margin: -8px 4px 0; font-size: 14px; }
+.semana-rango { margin: -10px 0 0; }
+.semana-areas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 14px 24px; align-items: start; }
+.semana-area { min-width: 0; border-inline-start: 3px solid var(--acento); }
+.semana-area h2 { margin: 0 0 4px; font-size: 15px; font-weight: 600; color: var(--acento); letter-spacing: .02em; }
+.semana-area h2 a { color: inherit; text-decoration: none; }
+.semana-area ul { list-style: none; padding: 0; margin: 0; }
+.semana-area li { border-bottom: 1px solid var(--raya); }
+.semana-area li:last-child { border-bottom: 0; }
+.semana-enlace { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; min-height: 48px; padding: 10px 0; color: inherit; text-decoration: none; }
+.semana-enlace:focus-visible, .semana-area h2 a:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 4px; }
+.semana-texto { font-size: 15px; overflow-wrap: anywhere; min-width: 0; }
+.semana-enlace strong { font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.semana-enlace small { flex-basis: 100%; font-size: 13px; color: var(--gris); }
 .hoy-linea { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 4px 4px; font-size: 14px; }
 .hoy-linea strong { font-size: 16px; font-weight: 500; }
 .hoy-esqueleto { min-height: 148px; gap: 12px; }

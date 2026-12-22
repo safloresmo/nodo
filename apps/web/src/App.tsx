@@ -38,6 +38,7 @@ const Notas = lazy(() => import("./notas/Notas.tsx").then((m) => ({ default: m.N
 const Espacio = lazy(() => import("./paginas/Espacio.tsx").then((m) => ({ default: m.Espacio })));
 const Espacios = lazy(() => import("./paginas/Espacios.tsx").then((m) => ({ default: m.Espacios })));
 const Recibir = lazy(() => import("./recibir/Recibir.tsx").then((m) => ({ default: m.Recibir })));
+const Semana = lazy(() => import("./paginas/Semana.tsx").then((m) => ({ default: m.Semana })));
 const Yo = lazy(() => import("./paginas/Yo.tsx").then((m) => ({ default: m.Yo })));
 const Entrar = lazy(() => import("./sesion/Entrar.tsx").then((m) => ({ default: m.Entrar })));
 const SolicitarAcceso = lazy(() => import("./sesion/SolicitarAcceso.tsx").then((m) => ({ default: m.SolicitarAcceso })));
@@ -311,6 +312,11 @@ function Rutas() {
       <Route path="/soporte">
         <Privada>
           <VisorDeSoporte />
+        </Privada>
+      </Route>
+      <Route path="/semana">
+        <Privada>
+          <Semana />
         </Privada>
       </Route>
       <Route path="/">

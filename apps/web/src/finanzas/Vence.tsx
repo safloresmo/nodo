@@ -10,6 +10,7 @@ import { Cargando, ErrorCarga } from "../ui/Estados.tsx";
 import { LogoDeMarca } from "../ui/LogoDeMarca.tsx";
 import { Cancelada, useDinero } from "./dinero.tsx";
 import { CostoDeSuscripciones } from "./PanelFinanzas.tsx";
+import { SaldoPorDia } from "./SaldoPorDia.tsx";
 import "./finanzas.css";
 
 interface Vence {
@@ -134,6 +135,7 @@ export function PaginaVence({ area }: { area: Area }) {
       <section className="hoja" data-area="finanzas">
         <PorVencer area={area} dias={30} conTarjetas />
       </section>
+      <SaldoPorDia area={area} />
       <CostoDeSuscripciones area={area} />
     </div>
   );

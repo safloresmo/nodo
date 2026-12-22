@@ -13,6 +13,7 @@ const GUARDADAS = new Set([
   "nucleo.estado_de_cuenta",
   "nucleo.listar_areas",
   "nucleo.hoy",
+  "nucleo.semana",
   "nucleo.listar_espacios",
   "nucleo.listar_tableros",
   "nucleo.ver_tablero",

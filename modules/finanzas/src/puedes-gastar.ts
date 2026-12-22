@@ -10,8 +10,11 @@ import { entradaDeProyeccion } from "./series.ts";
 // Solo lectura y puro: los vencimientos salen de la misma proyección que alimenta «Vence» y los saldos previstos,
 // así que una compra a meses ya dentro del pago de su tarjeta no se cuenta otra vez.
 
-const DISPONIBLES = ["efectivo", "corriente"];
-const BASE = "MXN";
+export const DISPONIBLES = ["efectivo", "corriente"];
+export const BASE = "MXN";
+
+/** Hay cuentas en otra moneda que no se cuentan. */
+export const hayOtrasMonedas = (datos: Datos) => datos.cuentas.some((c) => c.d.moneda !== BASE && ([...DISPONIBLES, "ahorro"].includes(c.d.clase) || ["credito", "prestamo"].includes(c.d.clase)));
 
 export interface RenglonRestado {
   /** `tarjeta`: el siguiente pago de una tarjeta, que cae después del próximo ingreso. */
@@ -139,7 +142,7 @@ export function puedesGastar(datos: Datos, hoy: string): PuedesGastar | null {
     faltarian: Math.max(0, -puedes),
     por_juntar: Math.max(0, porPagar - Math.max(0, antesDeTarjetas)),
     por_dia: puedes > 0 ? Math.floor(puedes / dias) : null,
-    sin_contar_otras_monedas: datos.cuentas.some((c) => c.d.moneda !== BASE && ([...DISPONIBLES, "ahorro"].includes(c.d.clase) || ["credito", "prestamo"].includes(c.d.clase))),
+    sin_contar_otras_monedas: hayOtrasMonedas(datos),
     proximo_pago: pagoQueSigue(p.eventos, hasta, hoy),
     conviene: armarConviene(datos, hoy, ingreso?.fecha ?? null, puedes),
   };

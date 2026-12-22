@@ -6,6 +6,8 @@ export const NOVEDADES: Novedad[] = [
   {
     fecha: "2026-12-21",
     puntos: [
+      "En Inicio, «Tu semana» junta los últimos 7 días de tus áreas en una página: lo gastado y lo ingresado, entrenos, horas trabajadas, quehaceres, tareas terminadas y más, junto a la semana anterior. Solo sale lo que tiene algo anotado.",
+      "En Finanzas, «Lo que vence» ahora dice si te alcanza los próximos 30 días: qué día queda más bajo tu dinero de diario, o cuánto te faltaría, con los ingresos, cargos fijos y pagos que ya anotaste. No cuenta tu ahorro, el súper ni otros gastos sin fecha.",
       "En Recetario, el filtro «Con lo que tengo» ordena las recetas con lo que hay en la despensa de tu Casa: primero las que usan algo que caduca en 7 días o menos, luego las que ya casi tienes completas, y cada tarjeta dice «Tienes 5 de 8». Revisa las primeras 120 recetas y lo dice si había más; compara nombres, así que puede fallar. Lo caducado ya no cuenta como «Tienes en la despensa», tampoco en «Agregar al súper».",
       "En Finanzas, una meta con fecha límite dice cuánto apartar al mes para llegar: lo que falta entre los meses que quedan, contando este. Es solo una cuenta; no aparta dinero ni cambia lo que puedes gastar.",
       "En Finanzas, un cargo fijo puede llevar «Termina el»: una suscripción por seis meses o un préstamo sin tabla. El cobro de ese día cuenta; después ya no sale en «Lo que vence», ni en tus avisos, ni en las proyecciones ni en «Puedes gastar», y el cargo se queda guardado con su historial. Si quitas la fecha, vuelve a contar. Tu cuenta de cargos fijos dice cuántos terminan antes de un año. Si no ves el campo en tu área, abre el menú «···» del área y toca «Poner al día los tableros».",

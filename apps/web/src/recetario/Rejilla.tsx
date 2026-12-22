@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { type Dispatch, type SetStateAction, useCallback, useEffect, useState } from "react";
 import { type ErrorDeAccion, accion } from "../lib/api.ts";
 import { useAviso } from "../ui/Aviso.tsx";
 import { rutas } from "./datos.ts";
@@ -45,7 +45,7 @@ export function useListado(entrada: Record<string, unknown>) {
 }
 
 /** Las tarjetas y «Cargar más»; guardar una receta cambia solo esa tarjeta. */
-export function Rejilla({ area, listado, vacio }: { area: string; listado: ReturnType<typeof useListado>; vacio: React.ReactNode }) {
+export function Rejilla<T extends Resumen>({ area, listado, vacio }: { area: string; listado: Omit<ReturnType<typeof useListado>, "items" | "setItems"> & { items: T[] | null; setItems: Dispatch<SetStateAction<T[] | null>> }; vacio: React.ReactNode }) {
   const { items, setItems, siguiente, error, mas, cargarMas } = listado;
   const avisar = useAviso();
   const [ocupadas, setOcupadas] = useState<Set<string>>(new Set());

@@ -14,6 +14,7 @@ import { accionesDeRendimientos } from "./rendimientos-acciones.ts";
 import { accionesDeRetiro } from "./retiro-acciones.ts";
 import { type Cuenta, type Datos, type Reg, categoriaDe, cuentaDe, hoyDe, leer, metaDe } from "./leer.ts";
 import { calcularResumen, enPesos, paraBloques } from "./resumen.ts";
+import { saldoPorDia } from "./saldo-por-dia.ts";
 import { accionesDePlan } from "./plan-acciones.ts";
 import { BLOQUES_ANTERIORES, BLOQUES_CON_GRAFICAS_ANTERIORES, MARCAS, conLibre, conRendimientos, deudasAnterior, finanzasAhora, finanzasAnterior, finanzasAnteriorAlReparto, finanzasSinRendimientos, ingresosAnterior, ingresosAnteriorAlReparto, inversionesAnterior, inversionesAntiguas, inversionesUnidoAnterior, retiroAnterior, tableroDeRendimientos, tableroFinanzas, proyeccionesAnteriores } from "./tableros.ts";
 import { conceptosParecidos, validarFinanzas } from "./validar.ts";
@@ -177,11 +178,11 @@ export const acciones: ActionDef[] = [
 
   defineAction({
     id: "finanzas.resumen",
-    descripcion: "Lo que la página muestra, ya calculado: saldos por cuenta, disponible, inversiones, deuda, lo que tienes y el patrimonio neto por moneda (con el total en pesos si hay un tipo de cambio reciente), gasto del mes contra el tope de cada categoría, tarjetas con su estado de cuenta estimado, lo que vence en 30 días, metas y «puedes_gastar» (efectivo y cuentas de diario en pesos, sin el ahorro, que va aparte en «ahorro», menos lo que vence antes de tu próximo ingreso, o hasta fin de mes si no se conoce, y lo apartado en metas dentro de ese dinero). Con «campos», solo esas partes.",
+    descripcion: "Lo que la página muestra, ya calculado: saldos por cuenta, disponible, inversiones, deuda, lo que tienes y el patrimonio neto por moneda (con el total en pesos si hay un tipo de cambio reciente), gasto del mes contra el tope de cada categoría, tarjetas con su estado de cuenta estimado, lo que vence en 30 días, metas, «saldo_por_dia» (solo si se pide: el saldo de diario día por día en 30 días con lo ya anotado) y «puedes_gastar» (efectivo y cuentas de diario en pesos, sin el ahorro, que va aparte en «ahorro», menos lo que vence antes de tu próximo ingreso, o hasta fin de mes si no se conoce, y lo apartado en metas dentro de ese dinero). Con «campos», solo esas partes.",
     permiso: "leer",
     entrada: z.strictObject({
       area,
-      campos: z.array(z.enum(["cuentas", "por_moneda", "total_en_pesos", "categorias", "categorias_disponibles", "tarjetas", "vence", "metas", "por_confirmar", "rendimientos", "retiro", "puedes_gastar", "cargos_repetidos", "costo_de_fijos", "plan"])).optional().describe("Solo estas partes: cuesta menos."),
+      campos: z.array(z.enum(["cuentas", "por_moneda", "total_en_pesos", "categorias", "categorias_disponibles", "tarjetas", "vence", "metas", "por_confirmar", "rendimientos", "retiro", "puedes_gastar", "saldo_por_dia", "cargos_repetidos", "costo_de_fijos", "plan"])).optional().describe("Solo estas partes: cuesta menos."),
       hoy: fecha.optional().describe("Ver el resumen como si hoy fuera esta fecha."),
     }),
     salida: z.record(z.string(), z.unknown()),
@@ -190,7 +191,8 @@ export const acciones: ActionDef[] = [
     async ejecutar({ tx }, e) {
       const datos = await leer(tx, e.area);
       const r = calcularResumen(datos, e.hoy ?? (await hoyDe(tx)));
-      const todo = r as unknown as Record<string, unknown>;
+      // el saldo día por día solo se calcula si se pide por nombre
+      const todo = { ...r, ...(e.campos?.includes("saldo_por_dia") ? { saldo_por_dia: saldoPorDia(datos, r.hoy) } : {}) } as unknown as Record<string, unknown>;
       const pedido = e.campos ? Object.fromEntries(e.campos.map((k) => [k, todo[k]])) : todo;
       return enPesos(pedido) as Record<string, unknown>;
     },

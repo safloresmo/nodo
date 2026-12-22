@@ -1,5 +1,5 @@
 import { DomainError } from "@nodo/core";
-import { type ActionDef, avisosRegistrados, defineAction, servicioDePush, tiposDeAviso } from "@nodo/plugin-sdk";
+import { type ActionDef, avisosRegistrados, defineAction, servicioDePush, tiposDeAviso, ventanasDeSemana } from "@nodo/plugin-sdk";
 import { z } from "zod";
 import { id } from "./comun.ts";
 import { enOrden } from "./registros.ts";
@@ -36,6 +36,16 @@ const renglon = z.object({
   accion: z.object({ nombre: z.string(), entrada: z.record(z.string(), z.unknown()) }).optional().describe("Lo que el botón del renglón ejecuta con un toque."),
 });
 
+const renglonDeSemana = z.object({
+  texto: z.string(),
+  valor: z.string().optional(),
+  dinero: z.number().int().optional().describe("Centavos de los últimos 7 días."),
+  antes: z.number().int().optional().describe("Centavos de los 7 días anteriores."),
+  nota: z.string().optional(),
+  enlace: z.string().describe("Dónde se ve, dentro de la web."),
+});
+const POR_AREA_SEMANA = 4;
+
 export const avisos: ActionDef[] = [
   defineAction({
     id: "nucleo.hoy",
@@ -70,6 +80,39 @@ export const avisos: ActionDef[] = [
       const quedan = new Set(renglones.map((_, i) => i).sort((i, j) => PRIORIDAD[renglones[i]!.urgencia] - PRIORIDAD[renglones[j]!.urgencia] || i - j).slice(0, TOPE));
       omitidos += renglones.length - quedan.size;
       return { fecha: hoy, omitidos, renglones: renglones.filter((_, i) => quedan.has(i)) };
+    },
+  }),
+  defineAction({
+    id: "nucleo.semana",
+    descripcion: "Tu semana: un repaso de los últimos 7 días (hoy incluido) de cada área, comparado con los 7 anteriores cuando tiene sentido. Un área sin nada que decir no aparece. Solo lee.",
+    permiso: "leer",
+    entrada: z.strictObject({}),
+    salida: z.object({
+      desde: z.string().describe("El primer día (AAAA-MM-DD)."),
+      hasta: z.string().describe("El último día, hoy (AAAA-MM-DD)."),
+      areas: z.array(z.object({ area: id, nombre: z.string(), modulo: z.string(), renglones: z.array(renglonDeSemana) })),
+    }),
+    ejemplo: () => ({}),
+    async ejecutar({ tx, userId, ahora }, _e) {
+      const zona = (await tx.query("select timezone from profiles where user_id = app.user_id()")).rows[0]?.timezone ?? "UTC";
+      const reloj = ahora ?? new Date();
+      const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: zona }).format(reloj);
+      const porModulo = new Map(avisosRegistrados());
+      const areas: { area: string; nombre: string; modulo: string; renglones: z.infer<typeof renglonDeSemana>[] }[] = [];
+      for (const a of await enOrden(tx)) {
+        const modulo = porModulo.get(a.modulo);
+        if (!modulo?.semana) continue;
+        // un área que falla no calla a las demás
+        await tx.query("savepoint semana_area");
+        try {
+          const items = (await modulo.semana({ tx, userId, area: a.area, hoy, ahora: reloj, escribe: a.nivel !== "leer" })).slice(0, POR_AREA_SEMANA);
+          if (items.length) areas.push({ area: a.area, nombre: a.nombre, modulo: a.modulo, renglones: items.map((r) => ({ ...r, enlace: r.enlace ?? `/a/${a.area}` })) });
+          await tx.query("release savepoint semana_area");
+        } catch {
+          await tx.query("rollback to savepoint semana_area");
+        }
+      }
+      return { desde: ventanasDeSemana(hoy).desde, hasta: hoy, areas };
     },
   }),
   defineAction({

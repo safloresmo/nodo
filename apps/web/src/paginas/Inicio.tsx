@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import { acentoDe, useAreas } from "../marco/areas.tsx";
 import { CrearArea } from "./CrearArea.tsx";
 import { ResumenHoy } from "./Hoy.tsx";
@@ -64,6 +64,11 @@ export function Inicio() {
         </button>
       </div>
       <ResumenHoy />
+      <p className="semana-ir">
+        <Link href="/semana" className="boton texto">
+          Tu semana
+        </Link>
+      </p>
       <div className="vistazos">
         {areas.map((a) => (
           <Vistazo key={a.area} area={a} />

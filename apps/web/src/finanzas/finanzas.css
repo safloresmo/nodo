@@ -210,3 +210,6 @@ details.fin-eventos summary { cursor: pointer; min-height: 36px; display: flex; 
 .ticket-elegido { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .ticket-elegido img { width: 48px; height: 48px; object-fit: cover; border-radius: var(--radio-control); flex: none; }
 .ticket-elegido span { min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+
+.fin-saldo { margin-bottom: 14px; }
+.fin-saldo-frase { margin: 0 0 8px; font-size: 17px; }

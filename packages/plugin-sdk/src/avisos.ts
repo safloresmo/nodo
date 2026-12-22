@@ -48,6 +48,33 @@ export interface ContextoAvisos {
   escribe?: boolean;
 }
 
+/** Una línea del repaso de la semana. El dinero va en centavos para que la web pueda taparlo; lo demás ya viene dicho. */
+export interface RenglonDeSemana {
+  texto: string;
+  valor?: string;
+  /** Centavos de los últimos 7 días. */
+  dinero?: number;
+  /** Centavos de los 7 días anteriores, para decir cuánto más o menos. */
+  antes?: number;
+  /** Una línea que acompaña («2 más que la semana anterior»). Sin dinero: el dinero va en `dinero` y `antes`. */
+  nota?: string;
+  /** Dentro de la web; sin él, el área. */
+  enlace?: string;
+}
+
+/** Los últimos 7 días (hoy incluido) y los 7 anteriores, como fechas AAAA-MM-DD. */
+export function ventanasDeSemana(hoy: string): { desde: string; hasta: string; antesDesde: string; antesHasta: string } {
+  const mover = (n: number) => new Date(Date.parse(`${hoy}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+  return { desde: mover(-6), hasta: hoy, antesDesde: mover(-13), antesHasta: mover(-7) };
+}
+
+/** «2 más que la semana anterior»; sin semana anterior con la que comparar, nada. */
+export function contraLaAnterior(actual: number, antes: number | null | undefined): string | undefined {
+  if (antes === null || antes === undefined) return undefined;
+  const dif = actual - antes;
+  return dif === 0 ? "Igual que la semana anterior" : `${Math.abs(dif)} ${dif > 0 ? "más" : "menos"} que la semana anterior`;
+}
+
 export interface AvisosDeModulo {
   tipos: TipoDeAviso[];
   /**
@@ -58,6 +85,8 @@ export interface AvisosDeModulo {
   compartidos?: string[];
   /** Lo que toca o vence desde antes de hoy hasta mañana, en un área de este módulo. */
   hoy(ctx: ContextoAvisos): Promise<Pendiente[]>;
+  /** Hasta 4 renglones de los últimos 7 días (hoy incluido) de un área de este módulo, con los 7 anteriores para comparar. Sin dato, sin renglón. Solo lee. */
+  semana?(ctx: ContextoAvisos): Promise<RenglonDeSemana[]>;
 }
 
 /** Los servicios de push de los navegadores: el servidor visitará la dirección de la suscripción, así que no puede ser cualquiera. */
