@@ -10,6 +10,8 @@ import {
   type Tarifa,
   type Turno,
   aInstante,
+  aguinaldoYVacaciones,
+  aniversarioDe,
   aLocal,
   aniosCumplidos,
   cuenta,
@@ -390,4 +392,80 @@ test("sueldo fijo: la hora extra va con el equivalente por hora y las normales n
   // 315000 / 7 / 8 = 5625 por hora: 2 h extra al doble
   assert.equal(d.base + d.extra, 2 * 2 * 5625);
   assert.equal(d.sin_tarifa, false);
+});
+
+const empA = (extra: Partial<Parameters<typeof aguinaldoYVacaciones>[0]> = {}) => ({ ingreso: "2020-03-15" as string | null, hasta: null, periodo: "Semanal" as const, sueldo_periodo: 700_000 as number | null, ...extra });
+const estimar = (e: ReturnType<typeof empA>, hoy: string, registrado: number | null = null) => aguinaldoYVacaciones(e, e.ingreso ? vacaciones({ ingreso: e.ingreso, vacaciones_dias: null }, [], hoy) : null, hoy, registrado);
+
+test("aguinaldo y vacaciones: 7,000 por semana son 1,000 al día y 15,000 de aguinaldo completo", () => {
+  const r = estimar(empA(), "2026-12-22");
+  assert.equal(r.sueldo_diario, 100_000);
+  assert.equal(r.aguinaldo!.monto_al_cierre, 1_500_000);
+  // 356 de 365 días del año
+  assert.equal(r.aguinaldo!.monto_acumulado, 1_463_014);
+  // 6 años: 22 días de vacaciones, 25 % de prima
+  assert.deepEqual([r.prima!.dias, r.prima!.porcentaje, r.prima!.monto, r.prima!.fecha, r.prima!.ya_toco], [22, 25, 550_000, "2026-03-15", true]);
+  assert.deepEqual([r.vacaciones!.restantes, r.vacaciones!.limite], [22, "2026-09-15"]);
+  assert.equal(r.estimado, true);
+  assert.match(r.nota, /Antes de impuestos/);
+  assert.equal(estimar(empA(), "2026-12-22", 1_000_000).aguinaldo!.monto_registrado, 1_000_000);
+});
+
+test("aguinaldo y vacaciones: pago mensual se divide entre 30, quincenal entre 15, catorcenal entre 14", () => {
+  assert.equal(estimar(empA({ periodo: "Mensual", sueldo_periodo: 3_000_000 }), "2026-12-22").sueldo_diario, 100_000);
+  assert.equal(estimar(empA({ periodo: "Quincenal", sueldo_periodo: 1_500_000 }), "2026-12-22").sueldo_diario, 100_000);
+  assert.equal(estimar(empA({ periodo: "Catorcenal", sueldo_periodo: 1_400_000 }), "2026-12-22").aguinaldo!.monto_al_cierre, 1_500_000);
+});
+
+test("aguinaldo y vacaciones: año bisiesto cuenta 366 días", () => {
+  const r = estimar(empA(), "2028-07-01");
+  assert.equal(r.aguinaldo!.dias_del_anio, 366);
+  assert.equal(r.aguinaldo!.monto_al_cierre, 1_500_000);
+  // 183 días corridos hasta el 1 de julio de 2028: 15 × 100,000 × 183 / 366
+  assert.equal(r.aguinaldo!.monto_acumulado, 750_000);
+});
+
+test("aguinaldo y vacaciones: ingreso a mitad de año es proporcional y con menos de un año muestra el primer aniversario", () => {
+  const r = estimar(empA({ ingreso: "2026-07-01" }), "2026-12-22");
+  assert.equal(r.aguinaldo!.dias_trabajados, 184);
+  assert.equal(r.aguinaldo!.monto_al_cierre, 756_164);
+  assert.deepEqual([r.prima!.dias, r.prima!.monto, r.prima!.fecha, r.prima!.ya_toco], [12, 300_000, "2027-07-01", false]);
+  assert.deepEqual([r.vacaciones!.restantes, r.vacaciones!.proximo_aniversario, r.vacaciones!.limite], [0, "2027-07-01", "2028-01-01"]);
+});
+
+test("aguinaldo y vacaciones: un empleo que terminó corta ahí y no promete vacaciones", () => {
+  const r = estimar(empA({ hasta: "2026-06-30" }), "2026-12-22");
+  assert.equal(r.terminado, true);
+  assert.deepEqual([r.aguinaldo!.dias_trabajados, r.aguinaldo!.monto_al_cierre, r.aguinaldo!.monto_acumulado], [181, 743_836, 743_836]);
+  assert.equal(r.vacaciones!.limite, null);
+});
+
+test("aguinaldo y vacaciones: el día del aniversario ya toca el primer año; con 29 de febrero se cumple el 1 de marzo", () => {
+  const r = estimar(empA({ ingreso: "2025-12-22" }), "2026-12-22");
+  assert.deepEqual([r.prima!.dias, r.prima!.monto, r.prima!.fecha, r.prima!.ya_toco, r.vacaciones!.limite], [12, 300_000, "2026-12-22", true, "2027-06-22"]);
+  assert.equal(aniversarioDe("2024-02-29", 1), "2025-03-01");
+  assert.equal(aniversarioDe("2024-02-29", 4), "2028-02-29");
+  const b = estimar(empA({ ingreso: "2024-02-29" }), "2027-02-28");
+  assert.deepEqual([b.prima!.fecha, b.vacaciones!.proximo_aniversario], ["2026-03-01", "2027-03-01"]);
+});
+
+test("aguinaldo y vacaciones: días de aguinaldo y prima propios", () => {
+  const r = estimar(empA({ aguinaldo_dias: 30, prima_vacacional: 50 }), "2026-12-22");
+  assert.equal(r.aguinaldo!.monto_al_cierre, 3_000_000);
+  assert.deepEqual([r.prima!.porcentaje, r.prima!.monto], [50, 1_100_000]);
+  assert.equal(estimar(empA({ aguinaldo_dias: 0, prima_vacacional: 0 }), "2026-12-22").aguinaldo!.monto_al_cierre, 0);
+});
+
+test("aguinaldo y vacaciones: sin sueldo solo días, sin ingreso dice qué falta", () => {
+  const h = estimar(empA({ sueldo_periodo: null }), "2026-12-22");
+  assert.deepEqual([h.sin_sueldo, h.sueldo_diario, h.aguinaldo!.monto_al_cierre, h.aguinaldo!.monto_acumulado, h.prima!.monto, h.prima!.dias], [true, null, null, null, null, 22]);
+  const s = estimar(empA({ ingreso: null }), "2026-12-22");
+  assert.deepEqual([s.falta, s.aguinaldo, s.prima, s.vacaciones], ["ingreso", null, null, null]);
+});
+
+test("aguinaldo y vacaciones: redondea una sola vez, al final de cada importe", () => {
+  // 1,000.00 por semana: 142.857… al día; 15 días son 2,142.857…, no 15 × 142.86
+  const r = estimar(empA({ sueldo_periodo: 100_000 }), "2026-12-22");
+  assert.equal(r.sueldo_diario, 14_286);
+  assert.equal(r.aguinaldo!.monto_al_cierre, 214_286);
 });

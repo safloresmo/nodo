@@ -167,3 +167,24 @@ dialog.captura-salud input.sal-gigante { font-size: 32px; font-weight: 500; font
 
 .sal-empezar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; font-size: 0.9rem; }
 .sal-empezar .boton { min-height: 44px; }
+
+/* repetir un entrenamiento: las series sugeridas se distinguen de las hechas */
+.sal-repetir { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.sal-repetir .boton { white-space: normal; text-align: left; height: auto; min-height: 44px; line-height: 1.25; }
+.sal-sugeridas { color: var(--gris); font-size: 13px; margin: 0 0 8px; }
+.sal-series li.sugerida { grid-template-columns: 1.6em minmax(0, 1fr) 1em minmax(0, 1fr) 44px 44px; }
+.sal-series li.sugerida:not(.hecha) input:not([type="checkbox"]) { border-style: dashed; color: var(--gris); }
+.sal-hecha { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; cursor: pointer; }
+.sal-series .sal-hecha input { width: 24px; min-width: 24px; min-height: 24px; height: 24px; padding: 0; accent-color: var(--acento); }
+.sal-historial-acciones { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 480px) {
+  .sal-historial li:has(.sal-historial-acciones) { grid-template-columns: 4.2em minmax(0, 1fr); }
+  .sal-historial-acciones { grid-column: 1 / -1; justify-content: flex-start; }
+}
+.sal-recientes { margin-bottom: 8px; }
+.sal-recientes h3 { font-size: 13px; font-weight: 500; color: var(--gris); margin: 0 0 6px; }
+.sal-recientes .boton { min-height: 44px; }
+.sal-ejercicios li { grid-template-columns: minmax(0, 1fr) auto; }
+.sal-ejercicios .boton { white-space: normal; text-align: left; height: auto; min-height: 44px; justify-self: start; }
+.sal-progreso h3 { font-size: 14px; font-weight: 500; margin: 12px 0 4px; }
+.sal-progreso p { overflow-wrap: anywhere; }

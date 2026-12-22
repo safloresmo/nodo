@@ -8,6 +8,7 @@ import type { ModuleCollection } from "@nodo/plugin-sdk";
 export const ETAPAS = ["Idea", "Diseño", "Construcción", "Pruebas", "Lanzado", "En pausa"] as const;
 export const PRIORIDADES = ["Alta", "Media", "Baja"] as const;
 export const ESTADOS_DE_TAREA = ["Por hacer", "En curso"] as const;
+export const REPETICIONES = ["Cada semana", "Cada dos semanas", "Cada mes", "Cada año"] as const;
 export const INTERESES = ["Mucho", "Algo", "Poco"] as const;
 
 const texto = (etiqueta: string, extra: Partial<FieldDef> = {}): FieldDef => ({ tipo: "texto", etiqueta, ...extra });
@@ -46,6 +47,9 @@ export const colecciones: Record<string, ModuleCollection> = {
       depende_de: relacion("Depende de", "tareas"),
       horas: { tipo: "numero", etiqueta: "Horas estimadas", minimo: 0, maximo: 200 },
       hecha_el: fecha("Hecha el"),
+      repite: opcion("Se repite", REPETICIONES),
+      // el día del mes de la serie: un 31 que cayó en febrero vuelve al 31 en los meses largos
+      repite_dia: { tipo: "entero", etiqueta: "Día del mes de la serie", oculto: true, minimo: 1, maximo: 31 },
     },
   },
   hitos: {

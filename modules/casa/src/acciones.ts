@@ -4,13 +4,13 @@ import { DomainError, type Schema, normalizeConcept } from "@nodo/core";
 import { applyChange, createArea, createCollection, createDashboard, updateCollection, updateDashboard } from "@nodo/db";
 import { type ActionContext, type ActionDef, camposDeDinero, defineAction } from "@nodo/plugin-sdk";
 import { z } from "zod";
-import { FRECUENCIAS, colecciones as definicion } from "./esquema.ts";
+import { FRECUENCIAS, MOMENTOS, OPCIONALES, colecciones as definicion } from "./esquema.ts";
 import { type Pago, despuesDeHacer, diferenciaConElAnterior, vencimientoDeGarantia, piezasDeCantidad, elegirDeLaRotacion, estadoDeQuehacer, quienToca, repartir, siguienteVencimiento, transferencias } from "./calculos.ts";
 import { alta, area, bloquear, cambia, centavos, centavosOCero, delArea, fecha, huella, id, moneda, monto, motivo, persona as personaEntrada, pesos, puedeDefinir } from "./comun.ts";
 import { type Datos, type Reg, hoyDe, leer, personaDe, registroDe, nombreDe } from "./leer.ts";
 import { accionesDeConversion } from "./convertir-acciones.ts";
 import { accionesDeAnotaciones } from "./anotaciones.ts";
-import { calcularResumen, enPesos, gastosConPartes, paraBloques, saldosDe } from "./resumen.ts";
+import { calcularResumen, enPesos, gastosConPartes, menuDelRango, paraBloques, saldosDe } from "./resumen.ts";
 import { SIN_QUEHACERES, hoyEnCasa, hoyEnCasaAnterior, tablerosCasa } from "./tableros.ts";
 import { buscarFoto, limpiar } from "./fotos.ts";
 
@@ -23,6 +23,7 @@ export const base = { id: "casa", version: 1, colecciones: definicion, tableros:
 const FRECUENCIA_DE: Record<number, (typeof FRECUENCIAS)[number]> = { 1: "Diario", 7: "Semanal", 15: "Quincenal", 30: "Mensual" };
 const texto = z.string().trim().min(1).max(200);
 const sinPagos = () => new DomainError("invalido", "esta área todavía no guarda pagos: quien la administra la pone al día («actualizar_casa»)");
+const sinMenu = () => new DomainError("invalido", "esta área todavía no guarda el menú: quien la administra la pone al día («actualizar_casa»)");
 const sinPrecios = () => new DomainError("invalido", "esta área todavía no guarda precios: quien la administra la pone al día («actualizar_casa»)");
 
 /** Siembra las colecciones (del módulo, con sus reglas en la base) y los tableros de Casa en un área. */
@@ -121,8 +122,9 @@ export const acciones: ActionDef[] = [
     permiso: "leer",
     entrada: z.strictObject({
       area,
-      campos: z.array(z.enum(["personas", "anotaciones_sin_cuenta", "para_empezar", "armar", "cuidados", "te_toca", "toca_hoy", "quehaceres", "semana", "hechos_30_dias", "super", "vence", "vencidos", "despensa", "saldos", "gastos_recientes"])).optional().describe("Solo estas partes: cuesta menos."),
+      campos: z.array(z.enum(["personas", "anotaciones_sin_cuenta", "para_empezar", "armar", "cuidados", "te_toca", "toca_hoy", "quehaceres", "semana", "hechos_30_dias", "super", "vence", "vencidos", "despensa", "saldos", "gastos_recientes", "menu"])).optional().describe("Solo estas partes: cuesta menos."),
       hoy: fecha.optional().describe("Ver el resumen como si hoy fuera esta fecha."),
+      menu_dias: z.number().int().min(1).max(31).optional().describe("Con «menu» en «campos»: cuántos días del menú, desde hoy (por omisión 7)."),
     }),
     salida: z.record(z.string(), z.unknown()),
     area: delArea,
@@ -130,7 +132,9 @@ export const acciones: ActionDef[] = [
     async ejecutar(ctx, e) {
       const { datos, hoy } = await ahora(ctx, e.area, e.hoy);
       const r = calcularResumen(datos, hoy, yoDe(ctx)) as unknown as Record<string, unknown>;
-      const pedido = e.campos ? Object.fromEntries([["hoy", r.hoy], ["yo", r.yo], ...e.campos.map((k) => [k, r[k]])]) : r;
+      const pedido = e.campos ? Object.fromEntries([["hoy", r.hoy], ["yo", r.yo], ...e.campos.filter((k) => k !== "menu").map((k) => [k, r[k]])]) : r;
+      // el menú solo sale si se pide: así el resumen de siempre no cambia
+      if (e.campos?.includes("menu")) Object.assign(pedido, { menu: datos.conMenu ? menuDelRango(datos, hoy, e.menu_dias ?? 7) : [], menu_disponible: datos.conMenu });
       return enPesos(pedido) as Record<string, unknown>;
     },
   }),
@@ -413,19 +417,24 @@ export const acciones: ActionDef[] = [
 
   defineAction({
     id: "casa.actualizar_casa",
-    descripcion: "Pone al día un área de Casa hecha con una versión anterior: añade a las colecciones los campos que faltan (precio, foto y pagos del súper y los vencimientos) y cambia el tablero «Hoy en casa» de fábrica por el de ahora (que ya no repite lo que muestra el panel) si nadie lo editó; uno editado se conserva. No borra ni cambia datos. Solo quien administra el área; repetirla no hace nada.",
+    descripcion: "Pone al día un área de Casa hecha con una versión anterior: crea la colección «menu» (menú de la semana) si falta, añade a las colecciones los campos que faltan (precio, foto y pagos del súper y los vencimientos) y cambia el tablero «Hoy en casa» de fábrica por el de ahora (que ya no repite lo que muestra el panel) si nadie lo editó; uno editado se conserva. No borra ni cambia datos. Solo quien administra el área; repetirla no hace nada.",
     permiso: "definicion",
     agentes: false,
     entrada: z.strictObject({ area, motivo }),
-    salida: z.object({ campos_anadidos: z.record(z.string(), z.array(z.string())), tableros_cambiados: z.array(z.string()).describe("Los tableros de fábrica sin editar que se reemplazaron."), tableros_editados: z.array(z.string()).describe("Los que alguien editó: se dejan como están.") }),
+    salida: z.object({ creadas: z.array(z.string()).describe("Las colecciones nuevas que se crearon (hoy, «menu»)."), campos_anadidos: z.record(z.string(), z.array(z.string())), tableros_cambiados: z.array(z.string()).describe("Los tableros de fábrica sin editar que se reemplazaron."), tableros_editados: z.array(z.string()).describe("Los que alguien editó: se dejan como están.") }),
     area: delArea,
     ejemplo: (e) => ({ area: e.area, motivo: "ejemplo" }),
     async ejecutar({ tx }, e) {
       const { rows } = await tx.query("select id, key, version, schema from collections where area_id = $1 and owner_module = $2 and not archived", [e.area, base.id]);
       if (rows.length === 0) throw new DomainError("invalido", "esa área no es de Casa");
       const campos_anadidos: Record<string, string[]> = {};
+      const creadas: string[] = [];
       for (const [clave, def] of Object.entries(definicion)) {
         const hay = rows.find((r) => r.key === clave);
+        if (!hay && OPCIONALES.includes(clave)) {
+          await createCollection(tx, { areaId: e.area, key: clave, name: def.nombre, schema: { campos: def.campos, orden: Object.keys(def.campos) }, reason: e.motivo, ownerModule: base.id, moduleWritesOnly: def.soloModulo === true, ...(def.propios ? { ownRules: def.propios } : {}) });
+          creadas.push(clave);
+        }
         if (!hay) continue;
         const actuales = (hay.schema as Schema).campos;
         const faltan = Object.keys(def.campos).filter((k) => !(k in actuales));
@@ -448,7 +457,7 @@ export const acciones: ActionDef[] = [
           tableros_cambiados.push("Hoy en casa");
         } else if (![conNotas, ids].some((i) => mismoTablero(t.definition, hoyEnCasa(i) as never))) tableros_editados.push("Hoy en casa");
       }
-      return { campos_anadidos, tableros_cambiados, tableros_editados };
+      return { creadas, campos_anadidos, tableros_cambiados, tableros_editados };
     },
   }),
 
@@ -871,6 +880,56 @@ export const acciones: ActionDef[] = [
       const hecho = await alta(ctx.tx, datos, "liquidaciones", { fecha: dia, de: de.id, a: a.id, monto: centavosPagados, moneda: e.moneda, nota: e.nota ?? null }, e.motivo);
       const despues = await leer(ctx.tx, e.area);
       return { liquidacion: hecho.recordId, version: hecho.record.version, monto: pesos(centavosPagados), saldos: saldosTuyos(despues, dia, yo) };
+    },
+  }),
+
+  // ---------- menú de la semana ----------
+
+  defineAction({
+    id: "casa.poner_en_menu",
+    descripcion: "Pone en el menú de la casa lo que se cocina un día: una receta del Recetario (manda su id en «receta» y su nombre en «nombre») o texto libre como «Sobras». Si ese mismo platillo ya está ese día y momento, no lo repite y lo dice. Solo en áreas con la colección «menu» (quien administra la crea con «actualizar_casa»). No agrega nada al súper: para eso está «receta_al_super» del Recetario.",
+    permiso: "datos",
+    prueba: true,
+    entrada: z.strictObject({
+      area,
+      fecha: fecha.describe("El día, AAAA-MM-DD."),
+      momento: z.enum(MOMENTOS).default("comida"),
+      nombre: texto.describe("Qué se cocina: el nombre de la receta o texto libre."),
+      receta: z.string().trim().min(1).max(100).optional().describe("El id de la receta del Recetario, si es una."),
+      porciones: z.number().int().min(1).max(100).optional(),
+      motivo,
+      prueba: camposDeDinero.prueba,
+    }),
+    salida: z.object({ registro: id, version: z.number().int(), repetido: z.boolean().describe("true si ya estaba y no se escribió nada."), prueba: z.literal(true).optional() }),
+    area: delArea,
+    ejemplo: (e) => ({ area: e.area, fecha: "2026-12-21", momento: "cena" as const, nombre: "Sopa de lentejas", motivo: "ejemplo" }),
+    async ejecutar(ctx, e) {
+      await ctx.tx.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [`menu:${e.area}:${e.fecha}`]);
+      const datos = await leer(ctx.tx, e.area);
+      if (!datos.conMenu) throw sinMenu();
+      const ya = datos.menu.find((m) => m.d.fecha === e.fecha && m.d.momento === e.momento && normalizeConcept(m.d.nombre) === normalizeConcept(e.nombre));
+      if (ya) return { registro: ya.id, version: ya.version, repetido: true };
+      const hecho = await alta(ctx.tx, datos, "menu", { fecha: e.fecha, momento: e.momento, nombre: e.nombre, receta: e.receta ?? null, porciones: e.porciones ?? null }, e.motivo);
+      return { registro: hecho.recordId, version: hecho.record.version, repetido: false };
+    },
+  }),
+
+  defineAction({
+    id: "casa.quitar_del_menu",
+    descripcion: "Quita un platillo del menú (se archiva, no se borra; «deshacer» lo devuelve). Manda su «registro» y la «version» que leíste en «resumen_casa» con «menu»; si cambió, responde «conflicto».",
+    permiso: "datos",
+    prueba: true,
+    entrada: z.strictObject({ area, registro: id.describe("El renglón del menú."), version: z.number().int().min(1), motivo, prueba: camposDeDinero.prueba }),
+    salida: z.object({ registro: id, nombre: z.string(), prueba: z.literal(true).optional() }),
+    area: delArea,
+    ejemplo: (e) => ({ area: e.area, registro: "00000000-0000-4000-8000-000000000000", version: 1, motivo: "ejemplo" }),
+    async ejecutar(ctx, e) {
+      const datos = await leer(ctx.tx, e.area);
+      if (!datos.conMenu) throw sinMenu();
+      const m = datos.menu.find((x) => x.id === e.registro);
+      if (!m) throw new DomainError("no_existe", "ese platillo no está en el menú de esta área");
+      await applyChange(ctx.tx, { collectionId: datos.colecciones.menu!, recordId: m.id, change: { kind: "archive", version: e.version }, reason: e.motivo });
+      return { registro: m.id, nombre: m.d.nombre };
     },
   }),
 

@@ -1,10 +1,12 @@
-import { comercioNormalizado } from "@nodo/finanzas/frase";
+import { type FraseLeida, comercioNormalizado } from "@nodo/finanzas/frase";
 import { useEffect, useState } from "react";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
 import { type Area, useAreas } from "../marco/areas.tsx";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
 import { Cancelada, useDinero } from "./dinero.tsx";
+import { Gasto } from "./Gasto.tsx";
+import { Dividir } from "./Dividir.tsx";
 import { Rendimientos } from "./Rendimientos.tsx";
 import { Retiro } from "./Retiro.tsx";
 import "./finanzas.css";
@@ -25,9 +27,26 @@ export function AccionesDeRegistro({ coleccion, registro, version, datos, alHech
   if (clave === "por_confirmar") return <Acomodar area={area} registro={registro} version={version} alHecho={alHecho} />;
   if (clave === "recurrentes") return <Boton area={area} texto="Registrar este cargo" accionId="finanzas.registrar_recurrente" entrada={{ recurrente: registro, version }} alHecho={alHecho} />;
   if (clave === "ingresos_recurrentes" && (datos.estado === "activo" || datos.estado === "estimado" || !datos.estado)) return <Boton area={area} texto="Registrar lo que cayó" accionId="finanzas.registrar_ingreso" entrada={{ ingreso: registro, version }} alHecho={alHecho} />;
-  if (clave === "movimientos" && !datos.operacion && datos.categoria) return <OtrosDelComercio area={area} coleccion={coleccion} registro={registro} datos={datos} alHecho={alHecho} />;
+  const divisible = clave === "movimientos" && (datos.clase === "gasto" || datos.clase === "ingreso") && !datos.operacion && !datos.fuente && datos.bruto == null && datos.retencion == null && datos.imss == null && !datos.cfdi;
+  // un gasto o ingreso suelto: no un cargo fijo, una compra a meses ni un rendimiento
+  const suelto = divisible && datos.origen !== "recurrente" && datos.meses == null && datos.periodo_desde == null;
+  if (divisible) return <div className="acciones-registro acciones-grupo"><Dividir area={area} registro={registro} version={version} datos={datos} alHecho={alHecho} />{suelto && <OtraVez area={area} datos={datos} alHecho={alHecho} />}{datos.categoria ? <OtrosDelComercio area={area} coleccion={coleccion} registro={registro} datos={datos} alHecho={alHecho} /> : null}</div>;
   if (clave === "movimientos" && datos.operacion) return <Boton area={area} texto="Deshacer operación" accionId="finanzas.deshacer_operacion" entrada={{ movimiento: registro }} alHecho={alHecho} />;
   return null;
+}
+
+/** «Anotar otra vez»: abre la hoja de anotar con el monto, el concepto, la cuenta y la categoría de este movimiento y la fecha de hoy. No guarda nada hasta que la persona lo confirme. */
+function OtraVez({ area, datos, alHecho }: { area: Area; datos: Record<string, unknown>; alHecho: () => void }) {
+  const [abierta, setAbierta] = useState(false);
+  const desde: FraseLeida = { clase: datos.clase === "ingreso" ? "ingreso" : "gasto", monto: Math.abs(Number(datos.importe ?? 0)) || null, concepto: String(datos.concepto ?? ""), cuenta: datos.cuenta ? String(datos.cuenta) : null, cuentaDudosa: false, categoria: datos.categoria ? String(datos.categoria) : null, fecha: null, dudas: [] };
+  return (
+    <>
+      <button type="button" className="boton" onClick={() => setAbierta(true)}>
+        Anotar otra vez
+      </button>
+      {abierta && <Gasto area={area} desde={desde} alCerrar={() => setAbierta(false)} alGuardar={alHecho} />}
+    </>
+  );
 }
 
 /** Cuadrar con el banco: el saldo real entra como un ajuste (no es gasto ni ingreso del mes). Una tarjeta que se debe va en negativo. */
@@ -181,11 +200,11 @@ function OtrosDelComercio({ area, coleccion, registro, datos, alHecho }: { area:
     }
   }
   return (
-    <div className="acciones-registro">
+    <>
       <button type="button" className="boton" disabled={ocupado} onClick={() => void cambiar()}>
         Cambiar también los otros {otros.length} de {nombre}
       </button>
       {dialogo}
-    </div>
+    </>
   );
 }

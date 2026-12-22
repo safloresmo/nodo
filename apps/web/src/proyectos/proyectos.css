@@ -3,9 +3,9 @@
 .proy-rapido { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 12px; min-width: 0; }
 .proy-bloque { min-width: 0; }
 .proy-filas { list-style: none; margin: 0; padding: 0; }
-.proy-filas li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 6px 0; border-top: 1px solid var(--raya); }
+.proy-filas li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 6px 0; border-top: 1px solid var(--raya); }
 .proy-filas li.hecha .proy-texto { color: var(--gris); text-decoration: line-through; }
-.proy-texto { min-width: 0; overflow-wrap: anywhere; }
+.proy-texto { flex: 1 1 12em; min-width: 0; overflow-wrap: anywhere; }
 .proy-texto small { display: block; color: var(--gris); font-size: 13px; }
 .proy-texto.rojo small { color: var(--rojo); }
 
@@ -50,3 +50,15 @@ dialog.ficha .proy-hito > .boton { grid-column: 1 / -1; justify-self: start; }
 .proy-barra .boton { flex: none; min-height: 44px; }
 .proy-barra > .campo > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .proy-barra > .campo { position: relative; }
+
+/* tareas que se repiten y la revisión de la semana */
+.proy-botones { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.proy-botones .boton { min-height: 44px; }
+.proy-filas li > .proy-editar { flex: 1 0 100%; display: grid; gap: 10px; padding-bottom: 8px; min-width: 0; }
+.proy-editar .campo { min-width: 0; }
+.proy-editar > .boton, .proy-editar > .proy-botones { justify-self: start; justify-content: flex-start; }
+dialog.ficha .proy-tarea-nueva { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+dialog.ficha .proy-tarea-nueva > :first-child { grid-column: 1 / -1; }
+dialog.ficha .proy-tarea-nueva > .boton { grid-column: 1 / -1; justify-self: start; }
+.proy-revisar { margin-top: 12px; min-height: 44px; align-self: flex-start; }
+dialog.ficha.proy-revision { width: min(640px, calc(100vw - 24px)); }

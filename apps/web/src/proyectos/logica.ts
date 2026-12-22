@@ -64,3 +64,25 @@ export function ultimaActividad(actividadReal: string | null, hoy: string): stri
 
 /** ¿Hay algo que contar en los tableros? Con puros proyectos y ninguna tarea, hito o nota, no. */
 export const sinTrabajo = (r: { tareas: number; hitos: number; bitacora: number }): boolean => r.tareas + r.hitos + r.bitacora === 0;
+
+/** Las etapas en que un proyecto avanza: sin una tarea abierta, no se sabe qué sigue. */
+const ETAPAS_ACTIVAS = ["Diseño", "Construcción", "Pruebas"];
+const masDias = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+export interface TareaDeRevision {
+  tarea: string;
+  version: number;
+  que: string;
+  proyecto: string;
+  vence: string | null;
+}
+
+/** Lo que la revisión de la semana recorre, con lo que ya da el resumen: lo atrasado, lo activo sin tarea abierta y lo que vence en 7 días. */
+export function revisionDeLaSemana<P extends Pick<FilaProyecto, "etapa" | "tareas_abiertas">>(r: { hoy: string; proyectos: P[]; atrasado: { tareas: (TareaDeRevision & { dias: number })[] }; proximas: TareaDeRevision[] }) {
+  const limite = masDias(r.hoy, 7);
+  return {
+    atrasadas: r.atrasado.tareas,
+    sinSiguiente: r.proyectos.filter((p) => ETAPAS_ACTIVAS.includes(p.etapa) && p.tareas_abiertas === 0),
+    proximas: r.proximas.filter((t) => t.vence !== null && t.vence >= r.hoy && t.vence <= limite),
+  };
+}

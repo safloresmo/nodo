@@ -48,6 +48,8 @@ export const coleccionesDeTurnos: Record<string, ModuleCollection> = {
       dias_para_pago: entero("Días entre el cierre del periodo y el pago", { minimo: 0, maximo: 45 }),
       ingreso: fecha("Fecha de ingreso"),
       vacaciones_dias: entero("Vacaciones por año si no son las de la ley", { minimo: 0, maximo: 60 }),
+      aguinaldo_dias: entero("Aguinaldo: días al año si te dan más de los 15 de la ley", { minimo: 0, maximo: 120 }),
+      prima_vacacional: numero("Prima vacacional: porcentaje si te dan más del 25 % de la ley", { minimo: 0, maximo: 100 }),
       jornada_horas: numero("Horas de un día completo (por omisión 7.5, o sea 7 h 30 min)", { minimo: 1, maximo: 24 }),
       medio_dia_horas: numero("Hasta cuántas horas cuenta como medio día (por omisión 4)", { minimo: 0.5, maximo: 12 }),
       hasta: fecha("Dejé de trabajar aquí el"),

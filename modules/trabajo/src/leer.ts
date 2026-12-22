@@ -149,7 +149,7 @@ export async function leer(tx: Tx, area: string, ahora = Date.now()): Promise<Da
     const reg = <T>(x: T): Reg<T> => ({ id: r.id, version: r.version, d: x });
     switch (clave.get(r.collection_id)) {
       case "empleos":
-        datos.empleos.push(reg({ id: r.id, nombre: String(d.nombre ?? ""), moneda: String(d.moneda ?? "MXN"), periodo: (PERIODOS as readonly string[]).includes(d.periodo_pago as string) ? (d.periodo_pago as TipoDePeriodo) : null, ancla: t(d.ancla_pago), dias_para_pago: n(d.dias_para_pago) ?? 0, ingreso: t(d.ingreso), vacaciones_dias: n(d.vacaciones_dias), hasta: t(d.hasta), jornada_horas: n(d.jornada_horas), medio_dia_horas: n(d.medio_dia_horas), sueldo_periodo: n(d.sueldo_periodo), bono_por_dia: n(d.bono_por_dia), fondo_cuenta: t(d.fondo_cuenta) }));
+        datos.empleos.push(reg({ id: r.id, nombre: String(d.nombre ?? ""), moneda: String(d.moneda ?? "MXN"), periodo: (PERIODOS as readonly string[]).includes(d.periodo_pago as string) ? (d.periodo_pago as TipoDePeriodo) : null, ancla: t(d.ancla_pago), dias_para_pago: n(d.dias_para_pago) ?? 0, ingreso: t(d.ingreso), vacaciones_dias: n(d.vacaciones_dias), aguinaldo_dias: n(d.aguinaldo_dias), prima_vacacional: n(d.prima_vacacional), hasta: t(d.hasta), jornada_horas: n(d.jornada_horas), medio_dia_horas: n(d.medio_dia_horas), sueldo_periodo: n(d.sueldo_periodo), bono_por_dia: n(d.bono_por_dia), fondo_cuenta: t(d.fondo_cuenta) }));
         break;
       case "tarifas":
         datos.tarifas.push(reg({ empleo: String(d.empleo ?? ""), desde: FECHA(d.desde), hasta: t(d.hasta), por_hora: c(d.por_hora) }));

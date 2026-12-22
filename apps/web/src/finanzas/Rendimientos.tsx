@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
-import { hoyLocal, numero } from "../lib/formato.ts";
+import { fechaCorta, hoyLocal, numero } from "../lib/formato.ts";
 import type { Area } from "../marco/areas.tsx";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
@@ -71,13 +71,13 @@ export function Rendimientos({ area, cuenta, moneda, alHecho }: { area: Area; cu
               Llevas {importe(r.tope.aportado, moneda)} de {importe(r.tope.tope, moneda)} aportados{r.tope.excedido ? ": ya pasaste el tope" : r.tope.queda === "0.00" ? ": el tope está completo; lo que genera sigue rindiendo" : `; te quedan ${importe(r.tope.queda, moneda)}`}.
             </p>
           )}
-          {r.siguiente && <p className="fin-datos">Desde el {r.siguiente.desde}: {tramosTexto(r.siguiente.tramos, moneda)}</p>}
+          {r.siguiente && <p className="fin-datos">Desde el {fechaCorta(r.siguiente.desde)}: {tramosTexto(r.siguiente.tramos, moneda)}</p>}
           {r.periodos.length > 0 && (
             <ul className="fin-lista">
               {r.periodos.map((p) => (
                 <li key={p.desde}>
                   <div className="fin-renglon">
-                    <span>Real del {p.desde} al {p.hasta}</span>
+                    <span>Real del {fechaCorta(p.desde)} al {fechaCorta(p.hasta)}</span>
                     <span className="fin-cifra">{importe(p.real.neto, moneda)}</span>
                   </div>
                   <div className="fin-datos">
@@ -98,7 +98,7 @@ export function Rendimientos({ area, cuenta, moneda, alHecho }: { area: Area; cu
           <ul className="fin-lista">
             {[...historial].reverse().map((h) => (
               <li key={h.condicion}>
-                <span className="fin-cifra">Desde el {h.desde}</span>
+                <span className="fin-cifra">Desde el {fechaCorta(h.desde)}</span>
                 <span className="fin-datos">{tramosTexto(h.tramos, moneda)}</span>
               </li>
             ))}

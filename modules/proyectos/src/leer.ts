@@ -58,7 +58,7 @@ export function desdeFilas(area: string, colecciones: Record<string, string>, ro
         datos.proyectos.push(reg({ id: r.id, nombre: String(d.nombre ?? ""), etapa: String(d.etapa ?? "Idea"), avance: n(d.avance), inicio: t(d.inicio), objetivo: t(d.objetivo), etapa_desde: t(d.etapa_desde), siguiente: t(d.siguiente), descripcion: t(d.descripcion), enlace: t(d.enlace), portada: t(d.portada), favorito: d.favorito === true, creado }));
         break;
       case "tareas":
-        datos.tareas.push(reg({ id: r.id, tarea: String(d.tarea ?? ""), proyecto: t(d.proyecto), hecha: d.hecha === true, hecha_el: t(d.hecha_el), vence: t(d.vence), prioridad: t(d.prioridad), estado: t(d.estado), depende_de: t(d.depende_de), horas: n(d.horas) }));
+        datos.tareas.push(reg({ id: r.id, tarea: String(d.tarea ?? ""), proyecto: t(d.proyecto), hecha: d.hecha === true, hecha_el: t(d.hecha_el), vence: t(d.vence), prioridad: t(d.prioridad), estado: t(d.estado), depende_de: t(d.depende_de), horas: n(d.horas), repite: t(d.repite), repite_dia: n(d.repite_dia) }));
         break;
       case "hitos":
         datos.hitos.push(reg({ id: r.id, hito: String(d.hito ?? ""), proyecto: t(d.proyecto), fecha: String(d.fecha ?? ""), cumplido: d.cumplido === true, cumplido_el: t(d.cumplido_el) }));

@@ -36,7 +36,7 @@ export function PaginaDeSalud({ areaId, pagina }: { areaId: string; pagina: stri
   const { areas, recargar } = useAreas();
   const area = areas.find((a) => a.area === areaId);
   const nivel = useNivel(areaId);
-  const [captura, setCaptura] = useState<TipoDeCaptura | null>(null);
+  const [captura, setCaptura] = useState<{ tipo: TipoDeCaptura; repetir?: string } | null>(null);
   const traer = pagina === "traer";
   if (!area || !esSalud(area) || (!VALIDAS.includes(pagina) && !traer)) {
     return (
@@ -50,7 +50,7 @@ export function PaginaDeSalud({ areaId, pagina }: { areaId: string; pagina: stri
       </div>
     );
   }
-  const abrir = nivel.escribe ? setCaptura : () => {};
+  const abrir = (tipo: TipoDeCaptura, repetir?: string) => nivel.escribe && setCaptura({ tipo, ...(repetir ? { repetir } : {}) });
   return (
     <div className="pagina sal-pagina">
       {traer && <Atras a={`/a/${areaId}/salud/hoy`} nombre={area.nombre} />}
@@ -83,7 +83,7 @@ export function PaginaDeSalud({ areaId, pagina }: { areaId: string; pagina: stri
         )}
         {traer && (nivel.escribe ? <Traer area={area} /> : <p>Para traer datos hace falta poder escribir en esta área.</p>)}
       </div>
-      {captura && <CapturaSalud area={area} tipo={captura} alCerrar={() => setCaptura(null)} />}
+      {captura && <CapturaSalud area={area} tipo={captura.tipo} repetir={captura.repetir} alCerrar={() => setCaptura(null)} />}
     </div>
   );
 }

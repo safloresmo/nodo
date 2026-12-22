@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Anotacion, type Hito, type Proyecto, type Tarea, avanceReal, bloqueadaPor, bloqueos, cargaDeLaSemana, diasDeAtraso, diasEnEtapa, filasDeProyectos, lunesDe, proximas, sumarDias, ultimaActividad } from "../src/calculos.ts";
+import { type Anotacion, type Hito, type Proyecto, type Tarea, avanceReal, bloqueadaPor, bloqueos, cargaDeLaSemana, diasDeAtraso, diasEnEtapa, filasDeProyectos, lunesDe, proximas, siguienteRepeticion, sumarDias, ultimaActividad } from "../src/calculos.ts";
 
 // Cifras inventadas y hechas a mano. Hoy es miércoles 2026-12-16: la semana va del lunes 14 al domingo 20.
 const HOY = "2026-12-16";
 
 const proyecto = (id: string, nombre: string, etapa: string, extra: Partial<Proyecto> = {}): Proyecto => ({ id, nombre, etapa, avance: null, inicio: null, objetivo: null, etapa_desde: null, siguiente: null, descripcion: null, enlace: null, portada: null, favorito: false, creado: "2026-10-01", ...extra });
-const tarea = (id: string, extra: Partial<Tarea> = {}): Tarea => ({ id, tarea: id, proyecto: "p1", hecha: false, hecha_el: null, vence: null, prioridad: null, estado: null, depende_de: null, horas: null, ...extra });
+const tarea = (id: string, extra: Partial<Tarea> = {}): Tarea => ({ id, tarea: id, proyecto: "p1", hecha: false, hecha_el: null, vence: null, prioridad: null, estado: null, depende_de: null, horas: null, repite: null, repite_dia: null, ...extra });
 const hito = (id: string, extra: Partial<Hito> = {}): Hito => ({ id, hito: id, proyecto: "p1", fecha: "2026-12-31", cumplido: false, cumplido_el: null, ...extra });
 const nota = (id: string, fecha: string, horas: number | null, proyecto: string | null = "p1"): Anotacion => ({ id, fecha, proyecto, horas });
 
@@ -156,4 +156,38 @@ test("actividad real: el alta no cuenta; sin nada más es null", () => {
   assert.equal(f.pi!.actividad_real, null);
   assert.equal(f.pi!.ultima_actividad, "2026-10-01");
   assert.equal(f.pn!.actividad_real, "2026-12-15");
+});
+
+test("siguienteRepeticion: cada periodo, siempre después del día en que se hizo", () => {
+  const f = (v: string, r: string, h: string, dia: number | null = null) => siguienteRepeticion(v, r, h, dia)?.vence;
+  assert.equal(f("2026-12-16", "Cada semana", "2026-12-16"), "2026-12-23");
+  assert.equal(f("2026-12-16", "Cada dos semanas", "2026-12-16"), "2026-12-30");
+  assert.equal(f("2026-12-22", "Cada mes", "2026-12-22"), "2027-01-22");
+  assert.equal(f("2026-12-22", "Cada año", "2026-12-22"), "2027-12-22");
+  // hecha antes de tiempo: la siguiente es la que sigue, no la misma
+  assert.equal(f("2026-12-30", "Cada semana", "2026-12-16"), "2027-01-06");
+  assert.equal(siguienteRepeticion("2026-12-16", "A veces", "2026-12-16"), null);
+});
+
+test("siguienteRepeticion: atrasada varias veces salta a la que sigue, sin crear una por cada atraso", () => {
+  assert.equal(siguienteRepeticion("2026-11-25", "Cada semana", "2026-12-16")?.vence, "2026-12-23");
+  assert.equal(siguienteRepeticion("2026-09-10", "Cada mes", "2026-12-16")?.vence, "2027-01-10");
+  assert.equal(siguienteRepeticion("2024-02-29", "Cada año", "2026-12-16")?.vence, "2027-02-28");
+});
+
+test("siguienteRepeticion: el 31 cae en el último día del mes corto y vuelve al 31 en los largos", () => {
+  const ene = siguienteRepeticion("2026-01-31", "Cada mes", "2026-01-31")!;
+  assert.deepEqual(ene, { vence: "2026-02-28", dia: 31 });
+  const mar = siguienteRepeticion(ene.vence, "Cada mes", "2026-02-28", ene.dia)!;
+  assert.deepEqual(mar, { vence: "2026-03-31", dia: 31 });
+  assert.equal(siguienteRepeticion("2026-03-31", "Cada mes", "2026-03-31", 31)?.vence, "2026-04-30");
+  // bisiesto: el 29 de febrero vuelve cada cuatro años y cae en el 28 los demás
+  const feb = siguienteRepeticion("2028-02-29", "Cada año", "2028-02-29")!;
+  assert.deepEqual(feb, { vence: "2029-02-28", dia: 29 });
+  assert.equal(siguienteRepeticion(feb.vence, "Cada año", "2029-02-28", feb.dia)?.vence, "2030-02-28");
+  assert.equal(siguienteRepeticion("2031-02-28", "Cada año", "2031-02-28", 29)?.vence, "2032-02-29");
+  // si alguien movió la fecha a mano, el día guardado ya no vale
+  assert.deepEqual(siguienteRepeticion("2026-02-10", "Cada mes", "2026-02-10", 31), { vence: "2026-03-10", dia: 10 });
+  // atrasada: de enero 31 a febrero, marzo y abril, sin quedarse en 28
+  assert.equal(siguienteRepeticion("2026-01-31", "Cada mes", "2026-03-15")?.vence, "2026-03-31");
 });

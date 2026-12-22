@@ -213,3 +213,14 @@ details.fin-eventos summary { cursor: pointer; min-height: 36px; display: flex; 
 
 .fin-saldo { margin-bottom: 14px; }
 .fin-saldo-frase { margin: 0 0 8px; font-size: 17px; }
+
+/* Dividir un movimiento en categorías */
+.dividir { display: grid; gap: 12px; }
+.dividir-parte { display: grid; gap: 8px; margin: 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--raya); }
+.dividir-parte { grid-template-columns: minmax(0, 7.5em) minmax(0, 1fr); }
+.dividir-parte > :not(.campo) { grid-column: 1 / -1; }
+.dividir-parte legend { padding: 0; font-size: 15px; font-weight: 500; color: var(--gris); }
+.dividir-parte .acciones-registro { margin: 0; }
+.acciones-grupo .boton { min-height: 44px; }
+.dividir-resto { margin: 0; font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.dividir-resto.descuadre { color: var(--rojo); }

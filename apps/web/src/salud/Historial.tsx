@@ -14,7 +14,7 @@ interface Reg {
 }
 
 /** Lo último que se registró en una colección, del día más reciente al más viejo, con «Quitar» y su «Deshacer». */
-export function Historial({ area, clave, campos, vacio, linea, quitarComo = "registro", nombreDelRegistro }: { area: Area; clave: string; campos: string[]; vacio: ReactNode; linea: (d: Record<string, unknown>) => { titulo: string; detalle?: string }; quitarComo?: "registro" | "entreno"; nombreDelRegistro: string }) {
+export function Historial({ area, clave, campos, vacio, linea, quitarComo = "registro", nombreDelRegistro, repetir }: { area: Area; clave: string; campos: string[]; vacio: ReactNode; linea: (d: Record<string, unknown>) => { titulo: string; detalle?: string }; quitarComo?: "registro" | "entreno"; nombreDelRegistro: string; /** Abre la hoja de registrar con este registro como punto de partida. */ repetir?: (registro: string) => void }) {
   const coleccion = coleccionDe(area, clave);
   const lectura = useAccion<{ registros: Reg[] }>(coleccion ? "nucleo.leer_registros" : null, { coleccion, campos: ["fecha", ...campos], limite: 100 });
   useCambiosDeSalud(lectura.recargar);
@@ -64,9 +64,16 @@ export function Historial({ area, clave, campos, vacio, linea, quitarComo = "reg
                       {l.detalle && <small>{l.detalle}</small>}
                     </span>
                     {escribe && (
-                      <button type="button" className="boton" disabled={ocupado === r.registro} onClick={() => void quitar(r)} aria-label={`Quitar ${l.titulo}, ${String(r.datos.fecha)}`}>
-                        Quitar
-                      </button>
+                      <span className="sal-historial-acciones">
+                        {repetir && (
+                          <button type="button" className="boton" onClick={() => repetir(r.registro)} aria-label={`Repetir ${l.titulo}, ${String(r.datos.fecha)}`}>
+                            Repetir
+                          </button>
+                        )}
+                        <button type="button" className="boton" disabled={ocupado === r.registro} onClick={() => void quitar(r)} aria-label={`Quitar ${l.titulo}, ${String(r.datos.fecha)}`}>
+                          Quitar
+                        </button>
+                      </span>
                     )}
                   </li>
                 );

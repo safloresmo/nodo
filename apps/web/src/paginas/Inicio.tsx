@@ -1,12 +1,14 @@
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { acentoDe, useAreas } from "../marco/areas.tsx";
-import { CrearArea } from "./CrearArea.tsx";
+import { perezoso } from "../lib/perezoso.ts";
 import { ResumenHoy } from "./Hoy.tsx";
 import { Vistazo } from "./Vistazo.tsx";
 import { ordenadas, usePlantillas } from "./Plantillas.tsx";
 import "./paginas.css";
 import { OfertaRecetario } from "../marco/OfertaRecetario.tsx";
+
+const CrearArea = perezoso(() => import("./CrearArea.tsx").then((m) => m.CrearArea));
 
 export function Inicio() {
   // el orden es el de la persona (el servidor lo da); aquí no se reordena
@@ -19,7 +21,11 @@ export function Inicio() {
     setElegida(plantilla);
     setCreando(true);
   };
-  const dialogo = <CrearArea abierto={creando} onCerrar={() => setCreando(false)} alCrear={(a) => ir(`/a/${a}`)} plantilla={elegida} />;
+  const dialogo = creando ? (
+    <Suspense fallback={null}>
+      <CrearArea abierto onCerrar={() => setCreando(false)} alCrear={(a) => ir(`/a/${a}`)} plantilla={elegida} />
+    </Suspense>
+  ) : null;
 
   if (areas.length === 0) {
     return (

@@ -69,7 +69,7 @@ export const acciones: ActionDef[] = [
   defineAction({
     id: "trabajo.resumen_trabajo",
     descripcion:
-      "Lo que la página muestra, ya calculado: por empleo, las horas y lo ganado de la semana y del periodo de pago (con propinas aparte), lo proyectado con los turnos programados, el promedio por hora real, lo cobrado contra lo ganado, lo que te deben y lo atrasado, el pago esperado, los periodos recientes, las vacaciones por ley y el próximo turno. Todo lo de nómina es «estimado». Con «campos», solo esas partes.",
+      "Lo que la página muestra, ya calculado: por empleo, las horas y lo ganado de la semana y del periodo de pago (con propinas aparte), lo proyectado con los turnos programados, el promedio por hora real, lo cobrado contra lo ganado, lo que te deben y lo atrasado, el pago esperado, los periodos recientes, las vacaciones por ley, el estimado bruto de aguinaldo y prima vacacional («aguinaldo_y_vacaciones») y el próximo turno. Todo lo de nómina es «estimado». Con «campos», solo esas partes.",
     permiso: "leer",
     entrada: z.strictObject({ area, campos: z.array(z.enum(CAMPOS_DE_RESUMEN)).optional().describe("Solo estas partes: cuesta menos."), ahora: instanteOpcional }),
     salida: z.record(z.string(), z.unknown()),
@@ -187,7 +187,7 @@ export const acciones: ActionDef[] = [
 
   defineAction({
     id: "trabajo.definir_empleo",
-    descripcion: "Crea un empleo (o lugar de trabajo) o cambia uno: su moneda, cada cuánto te pagan («periodo_pago»; el catorcenal necesita «ancla_pago», un día en que empieza un periodo), cuántos días pasan entre el cierre del periodo y el pago, la fecha de ingreso (de ahí salen las vacaciones por ley) y, si dejaste de ir, «hasta». Sin «empleo» crea uno nuevo (pide «nombre»). La moneda no cambia cuando ya hay turnos o tarifas.",
+    descripcion: "Crea un empleo (o lugar de trabajo) o cambia uno: su moneda, cada cuánto te pagan («periodo_pago»; el catorcenal necesita «ancla_pago», un día en que empieza un periodo), cuántos días pasan entre el cierre del periodo y el pago, la fecha de ingreso (de ahí salen las vacaciones por ley), «aguinaldo_dias» y «prima_vacacional» si te dan más que la ley (15 días y 25 %) y, si dejaste de ir, «hasta». Sin «empleo» crea uno nuevo (pide «nombre»). La moneda no cambia cuando ya hay turnos o tarifas.",
     permiso: "datos",
     prueba: true,
     entrada: z.strictObject({
@@ -201,6 +201,8 @@ export const acciones: ActionDef[] = [
       dias_para_pago: z.number().int().min(0).max(45).nullable().optional(),
       ingreso: fecha.nullable().optional(),
       vacaciones_dias: z.number().int().min(0).max(60).nullable().optional().describe("Solo si tu empleo da otras vacaciones que las de la ley."),
+      aguinaldo_dias: z.number().int().min(0).max(120).nullable().optional().describe("Aguinaldo: días de salario al año si te dan más de los 15 de la ley; sin él se usan 15."),
+      prima_vacacional: z.number().min(0).max(100).nullable().optional().describe("Prima vacacional: porcentaje del salario de las vacaciones si te dan más del 25 % de la ley; sin él se usa 25."),
       hasta: fecha.nullable().optional(),
       jornada_horas: z.number().min(1).max(24).nullable().optional().describe("Horas netas de un día completo en el calendario; por omisión 7.5 (7 h 30 min)."),
       medio_dia_horas: z.number().min(0.5).max(12).nullable().optional().describe("Hasta cuántas horas netas cuenta como medio día; por omisión 4."),
@@ -214,7 +216,7 @@ export const acciones: ActionDef[] = [
     ejemplo: (e) => ({ area: e.area, nombre: "Restaurante", moneda: "MXN" as const, periodo_pago: "Semanal" as const, motivo: "ejemplo" }),
     async ejecutar(ctx, e) {
       const { datos } = await ahoraDe(ctx.tx, e.area);
-      const campos = soloDefinidos({ nombre: e.nombre, lugar: e.lugar, moneda: e.moneda, periodo_pago: e.periodo_pago, ancla_pago: e.ancla_pago, dias_para_pago: e.dias_para_pago, ingreso: e.ingreso, vacaciones_dias: e.vacaciones_dias, hasta: e.hasta, jornada_horas: e.jornada_horas, medio_dia_horas: e.medio_dia_horas, sueldo_periodo: dineroOpcional(e.sueldo_periodo, "sueldo_periodo"), bono_por_dia: dineroOpcional(e.bono_por_dia, "bono_por_dia") });
+      const campos = soloDefinidos({ nombre: e.nombre, lugar: e.lugar, moneda: e.moneda, periodo_pago: e.periodo_pago, ancla_pago: e.ancla_pago, dias_para_pago: e.dias_para_pago, ingreso: e.ingreso, vacaciones_dias: e.vacaciones_dias, aguinaldo_dias: e.aguinaldo_dias, prima_vacacional: e.prima_vacacional, hasta: e.hasta, jornada_horas: e.jornada_horas, medio_dia_horas: e.medio_dia_horas, sueldo_periodo: dineroOpcional(e.sueldo_periodo, "sueldo_periodo"), bono_por_dia: dineroOpcional(e.bono_por_dia, "bono_por_dia") });
       if (e.empleo === undefined) {
         if (!e.nombre) throw new DomainError("invalido", "para crear un empleo manda «nombre»");
         const hecho = await alta(ctx.tx, datos, "empleos", { moneda: "MXN", ...campos }, e.motivo);

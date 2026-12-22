@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
-import { hoyLocal, numero } from "../lib/formato.ts";
+import { fechaCorta, hoyLocal, numero } from "../lib/formato.ts";
 import { Linea } from "../bloques/Linea.tsx";
 import type { Area } from "../marco/areas.tsx";
 import { useAreas } from "../marco/areas.tsx";
@@ -68,7 +68,7 @@ export function Retiro({ area, cuenta, moneda, alHecho }: { area: Area; cuenta: 
         <span>{c.tipo ? TIPOS[c.tipo] : "Sin tipo"}</span>
         {c.banco && <span>{c.banco}</span>}
         <span>{c.regimen ? `Régimen ${c.regimen}` : "Sin régimen"}</span>
-        {c.retiro_desde && <span>{c.retiro_desde.ya_puedes ? `Ya puedes retirar sin penalización (desde el ${c.retiro_desde.fecha})` : `Sin penalización desde el ${c.retiro_desde.fecha} (faltan ${numero(c.retiro_desde.dias_faltan)} días)`}</span>}
+        {c.retiro_desde && <span>{c.retiro_desde.ya_puedes ? `Ya puedes retirar sin penalización (desde el ${fechaCorta(c.retiro_desde.fecha)})` : `Sin penalización desde el ${fechaCorta(c.retiro_desde.fecha)} (faltan ${numero(c.retiro_desde.dias_faltan)} días)`}</span>}
       </p>
       <p className="fin-datos">
         <span>Aportado {importe(c.aportado.todo, moneda)} (estimado)</span>
@@ -173,7 +173,7 @@ function Desglose({ desglose, moneda }: { desglose: CuentaDeRetiro["desglose"]; 
           </div>
           <div className="fin-datos">
             <span>{total > 0 ? `${Math.round((Number(s.valor) / total) * 100)} % de lo anotado` : "Sin saldo"}</span>
-            <span>al {s.fecha}</span>
+            <span>al {fechaCorta(s.fecha)}</span>
           </div>
         </li>
       ))}

@@ -4,10 +4,10 @@ import { DomainError, type Schema } from "@nodo/core";
 import { applyChange, createArea, createDashboard, updateDashboard } from "@nodo/db";
 import { type ActionContext, type ActionDef, camposDeDinero, defineAction, seedModule } from "@nodo/plugin-sdk";
 import { z } from "zod";
-import { alimentacion, cumplimientoDeHabitos, sumarDias, tendenciaDelPeso, volumenDe } from "./calculos.ts";
+import { alimentacion, cumplimientoDeHabitos, progresoDeEjercicio, sumarDias, tendenciaDelPeso, volumenDe } from "./calculos.ts";
 import { alta, area, aInstante, cambio, delArea, fecha, habitoDe, hora, huella, id, instante, motivo, zonaDe } from "./comun.ts";
 import { colecciones as definicionDeColecciones, GRUPOS, MOMENTOS, ORIGENES, ORIGENES_DE_SERVICIO, TIPOS_DE_ENTRENO, TIPOS_DE_SERIE } from "./esquema.ts";
-import { hoyDe, leer } from "./leer.ts";
+import { entrenosCompletos, hoyDe, leer } from "./leer.ts";
 import { calcularResumen, paraAgentes, paraBloques } from "./resumen.ts";
 import { tablerosDeSalud } from "./tableros.ts";
 import { trasladarDeArea } from "./traer-area.ts";
@@ -123,14 +123,16 @@ export const acciones: ActionDef[] = [
     id: "salud.resumen_salud",
     descripcion: "Lo que la página muestra, ya calculado: la tendencia del peso (media móvil, con su cambio por semana y por mes), las semanas de entrenamiento (sesiones, minutos, volumen, esfuerzo), la racha de fuerza, las marcas, el cumplimiento de hábitos, las calorías de hoy contra el objetivo, sueño y pasos, lo que viene en la agenda y el avance de las metas. Con «campos», solo esas partes. Todo es estimado y no es un consejo médico.",
     permiso: "leer",
-    entrada: z.strictObject({ area, campos: z.array(ver).optional().describe("Solo estas partes: cuesta menos."), hoy: fecha.optional().describe("Ver el resumen como si hoy fuera esta fecha.") }),
+    entrada: z.strictObject({ area, campos: z.array(ver).optional().describe("Solo estas partes: cuesta menos."), hoy: fecha.optional().describe("Ver el resumen como si hoy fuera esta fecha."), ejercicio: texto(120, "El nombre de un ejercicio: añade «progreso» con su mejor marca por día, el récord y las últimas 5 sesiones (null si nunca se hizo).").optional() }),
     salida: z.record(z.string(), z.unknown()),
     area: delArea,
     ejemplo: (e) => ({ area: e.area }),
     async ejecutar({ tx }, e) {
       const hoy = e.hoy ?? (await hoyDe(tx));
-      const r = paraAgentes(calcularResumen(await leer(tx, e.area, hoy), hoy));
-      return e.campos ? { hoy, ...Object.fromEntries(e.campos.map((c) => [c, r[c]])) } : r;
+      const datos = await leer(tx, e.area, hoy);
+      const r = paraAgentes(calcularResumen(datos, hoy));
+      const progreso = e.ejercicio ? { progreso: progresoDeEjercicio(entrenosCompletos(datos), e.ejercicio, hoy) } : {};
+      return { ...(e.campos ? { hoy, ...Object.fromEntries(e.campos.map((c) => [c, r[c]])) } : r), ...progreso };
     },
   }),
 

@@ -7,6 +7,7 @@ import { Campo, Selector } from "../ui/Campo.tsx";
 import { Confirmar, Dialogo } from "../ui/Dialogo.tsx";
 import { Cargando, ErrorCarga } from "../ui/Estados.tsx";
 import { DIFICULTADES, MOTIVOS, TIPOS, escalar, etiquetaDe, minutosTexto, rutas, viaje } from "./datos.ts";
+import { PonerEnMenu } from "../casa/Menu.tsx";
 import { AlSuper } from "./AlSuper.tsx";
 import { Cocinar } from "./Cocinar.tsx";
 import { FotoDeReceta } from "./Tarjeta.tsx";
@@ -150,6 +151,7 @@ export function Ficha({ area, id, cocinando }: { area: string; id: string; cocin
           {r.guardada ? "Guardada" : "Guardar"}
         </button>
         <AlSuper receta={id} porciones={ahora} renglones={r.ingredientes.map((i, n) => ({ nombre: i.nombre, frase: lineas[n]! }))} />
+        <PonerEnMenu receta={id} nombre={r.nombre} porciones={ahora} tipoComida={r.tipo_comida} />
       </div>
 
       <section aria-labelledby="rec-ing">

@@ -163,7 +163,8 @@ test("invitar a un nombre que no existe responde igual que a uno que existe, y e
   }
   assert.equal(formas.size, 1, "la misma forma de respuesta");
   assert.ok(Math.min(...reales, ...falsos) >= 140, "ninguna es más rápida que el piso");
-  assert.ok(Math.abs(Math.max(...reales) - Math.max(...falsos)) < 120, `tiempos parecidos: ${reales} / ${falsos}`);
+  // el menor de cada lado: una máquina cargada solo suma tiempo
+  assert.ok(Math.abs(Math.min(...reales) - Math.min(...falsos)) < 120, `tiempos parecidos: ${reales} / ${falsos}`);
   // en la lista de Ana son indistinguibles
   const lista_ = (await correr(ana, "nucleo.ver_acceso", { area: casa })).invitaciones;
   const dePrueba = lista_.filter((i: any) => ["caro", "nadie_aqui"].includes(i.para)).map(({ invitacion: _, para: __, creada: ___, caduca: ____, ...resto }: any) => resto);

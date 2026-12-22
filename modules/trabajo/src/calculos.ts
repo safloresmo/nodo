@@ -117,6 +117,10 @@ export interface Empleo {
   dias_para_pago: number;
   ingreso: string | null;
   vacaciones_dias: number | null;
+  /** Días de aguinaldo al año; null, los 15 de la ley. */
+  aguinaldo_dias?: number | null;
+  /** Porcentaje de la prima vacacional; null, el 25 % de la ley. */
+  prima_vacacional?: number | null;
   hasta: string | null;
   /** Horas de un día completo; null, las de la omisión. */
   jornada_horas?: number | null;
@@ -597,6 +601,13 @@ export const aniosCumplidos = (ingreso: string, hoy: string): number => {
 /** Los días que cubre una ausencia: los que dice, o los del rango, de punta a punta. */
 export const diasDeAusencia = (a: Pick<Ausencia, "desde" | "hasta" | "dias">): number => a.dias ?? diasEntre(a.hasta, a.desde) + 1;
 
+const esBisiesto = (a: number): boolean => (a % 4 === 0 && a % 100 !== 0) || a % 400 === 0;
+/** El aniversario número `n` del ingreso; quien entró un 29 de febrero lo cumple el 1 de marzo en un año sin 29 (así cuenta `aniosCumplidos`). */
+export const aniversarioDe = (ingreso: string, n: number): string => {
+  const a = Number(ingreso.slice(0, 4)) + n;
+  return ingreso.slice(5) === "02-29" && !esBisiesto(a) ? `${a}-03-01` : `${a}${ingreso.slice(4)}`;
+};
+
 export interface Vacaciones {
   anios: number;
   /** Los días de este año de servicio; con 0 años, 0. */
@@ -615,8 +626,8 @@ export interface Vacaciones {
 export function vacaciones(emp: Pick<Empleo, "ingreso" | "vacaciones_dias">, ausencias: Ausencia[], hoy: string): Vacaciones | null {
   if (!emp.ingreso) return null;
   const anios = aniosCumplidos(emp.ingreso, hoy);
-  const aniversario = anios >= 1 ? `${Number(emp.ingreso.slice(0, 4)) + anios}${emp.ingreso.slice(4)}` : null;
-  const siguiente = `${Number(emp.ingreso.slice(0, 4)) + Math.max(anios, 0) + 1}${emp.ingreso.slice(4)}`;
+  const aniversario = anios >= 1 ? aniversarioDe(emp.ingreso, anios) : null;
+  const siguiente = aniversarioDe(emp.ingreso, Math.max(anios, 0) + 1);
   const derecho = emp.vacaciones_dias ?? diasDeVacacionesPorLey(anios);
   const tomados = ausencias.filter((a) => a.tipo === "Vacaciones" && (a.estado === "Aprobada" || a.estado === "Tomada") && (aniversario === null || a.desde >= aniversario)).reduce((s, a) => s + diasDeAusencia(a), 0);
   return {
@@ -629,5 +640,95 @@ export function vacaciones(emp: Pick<Empleo, "ingreso" | "vacaciones_dias">, aus
     proximo_derecho: emp.vacaciones_dias ?? diasDeVacacionesPorLey(Math.max(anios, 0) + 1),
     estimado: true,
     fuente: "Ley Federal del Trabajo, art. 76 (reforma de 2022); el empleo puede dar más",
+  };
+}
+
+// ---------- aguinaldo y vacaciones (estimado bruto) ----------
+
+const DIAS_DEL_PERIODO: Record<TipoDePeriodo, number> = { Semanal: 7, Catorcenal: 14, Quincenal: 15, Mensual: 30 };
+
+export interface AguinaldoYVacaciones {
+  /** Lo que impide calcular: sin fecha de ingreso no hay nada que estimar. */
+  falta: "ingreso" | null;
+  /** Sin sueldo por periodo (empleo por hora) solo hay días: ningún importe. */
+  sin_sueldo: boolean;
+  /** Centavos, redondeado solo para mostrarlo: los importes salen del sueldo exacto. */
+  sueldo_diario: number | null;
+  /** El sueldo del periodo y sus días, para mostrar la cuenta. */
+  sueldo_periodo: number | null;
+  dias_del_periodo: number;
+  terminado: boolean;
+  aguinaldo: {
+    dias_al_anio: number;
+    dias_trabajados: number;
+    dias_del_anio: number;
+    /** Hasta dónde cuenta: hoy, o el día en que terminó el empleo si fue antes. */
+    cuenta_hasta: string;
+    monto_al_cierre: number | null;
+    monto_acumulado: number | null;
+    /** Lo que ya registraste en un recibo extraordinario de este año. */
+    monto_registrado: number | null;
+  } | null;
+  prima: { dias: number; porcentaje: number; monto: number | null; fecha: string; ya_toco: boolean } | null;
+  vacaciones: { restantes: number; derecho: number; aniversario: string | null; proximo_aniversario: string; proximo_derecho: number; limite: string | null } | null;
+  estimado: true;
+  fuente: string;
+  nota: string;
+}
+
+/**
+ * El aguinaldo del año y la prima vacacional, brutos, y las vacaciones que quedan con su fecha límite. Salario diario = sueldo
+ * del periodo ÷ días del periodo (art. 89); aguinaldo = días × salario diario × (días trabajados del año ÷ días del año)
+ * (art. 87); prima = días de vacaciones × salario diario × porcentaje (art. 80). Cada importe se redondea una sola vez, al final.
+ * No incluye el bono por día, impuestos, PTU ni finiquito. `registrado` son los centavos de aguinaldo de recibos extraordinarios.
+ */
+export function aguinaldoYVacaciones(
+  emp: Pick<Empleo, "ingreso" | "hasta" | "periodo" | "sueldo_periodo" | "aguinaldo_dias" | "prima_vacacional">,
+  vac: Vacaciones | null,
+  hoy: string,
+  registrado: number | null = null,
+): AguinaldoYVacaciones {
+  const base = {
+    estimado: true as const,
+    fuente: "Ley Federal del Trabajo, arts. 76, 80, 81, 87 y 89 (última reforma DOF 14-05-2026); estimado bruto",
+    nota: "Antes de impuestos; lo exento y lo que retengan lo dice tu recibo. Sin el bono por día.",
+  };
+  if (!emp.ingreso || !vac) return { falta: "ingreso", sin_sueldo: !(emp.sueldo_periodo && emp.sueldo_periodo > 0), sueldo_diario: null, sueldo_periodo: null, dias_del_periodo: DIAS_DEL_PERIODO[emp.periodo ?? "Semanal"], terminado: false, aguinaldo: null, prima: null, vacaciones: null, ...base };
+  const sueldo = emp.sueldo_periodo && emp.sueldo_periodo > 0 ? emp.sueldo_periodo : null;
+  const dp = DIAS_DEL_PERIODO[emp.periodo ?? "Semanal"];
+  // importe = centavos del sueldo del periodo × factor ÷ días del periodo, redondeado una vez
+  const importe = (factor: number): number | null => (sueldo === null ? null : redondear((sueldo * factor) / dp));
+
+  const anio = hoy.slice(0, 4);
+  const inicio = `${anio}-01-01`;
+  const fin = `${anio}-12-31`;
+  const diasDelAnio = diasEntre(fin, inicio) + 1;
+  const terminado = emp.hasta !== null && emp.hasta < hoy;
+  const topeLaboral = emp.hasta !== null && emp.hasta < fin ? emp.hasta : fin;
+  const desde = emp.ingreso > inicio ? emp.ingreso : inicio;
+  const diasHasta = (corte: string) => Math.max(0, diasEntre(corte, desde) + 1);
+  const cuentaHasta = hoy < topeLaboral ? hoy : topeLaboral;
+  const diasAnio = emp.aguinaldo_dias ?? 15;
+  const trabCierre = diasHasta(topeLaboral);
+  const trabHoy = diasHasta(cuentaHasta);
+
+  const pct = emp.prima_vacacional ?? 25;
+  const cumplidos = vac.anios;
+  const diasPrima = cumplidos >= 1 ? vac.derecho : vac.proximo_derecho;
+  const fechaPrima = cumplidos >= 1 ? vac.desde! : vac.proximo_aniversario!;
+  const aniversarioDeVac = cumplidos >= 1 ? vac.desde : vac.proximo_aniversario;
+  const limite = terminado || (vac.restantes === 0 && cumplidos >= 1) ? null : sumarMeses(aniversarioDeVac!, 6);
+
+  return {
+    falta: null,
+    sin_sueldo: sueldo === null,
+    sueldo_diario: sueldo === null ? null : redondear(sueldo / dp),
+    sueldo_periodo: sueldo,
+    dias_del_periodo: dp,
+    terminado,
+    aguinaldo: { dias_al_anio: diasAnio, dias_trabajados: trabCierre, dias_del_anio: diasDelAnio, cuenta_hasta: cuentaHasta, monto_al_cierre: importe((diasAnio * trabCierre) / diasDelAnio), monto_acumulado: importe((diasAnio * trabHoy) / diasDelAnio), monto_registrado: registrado },
+    prima: { dias: diasPrima, porcentaje: pct, monto: importe((diasPrima * pct) / 100), fecha: fechaPrima, ya_toco: cumplidos >= 1 },
+    vacaciones: { restantes: vac.restantes, derecho: vac.derecho, aniversario: vac.desde, proximo_aniversario: vac.proximo_aniversario!, proximo_derecho: vac.proximo_derecho, limite },
+    ...base,
   };
 }

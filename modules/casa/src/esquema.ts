@@ -8,6 +8,7 @@ import type { ModuleCollection } from "@nodo/plugin-sdk";
 // quien define el área corrige lo de cualquiera, con su motivo en el libro. Una prueba compara estas reglas con las de la base.
 
 export const MONEDAS = ["MXN", "USD"] as const;
+export const MOMENTOS = ["desayuno", "comida", "cena"] as const;
 export const FRECUENCIAS = ["Diario", "Semanal", "Quincenal", "Mensual", "Cuando haga falta"] as const;
 /** Cada cuántos días toca lo que la plantilla llama «Diario», «Semanal»… */
 export const DIAS_DE_FRECUENCIA: Record<string, number | null> = { Diario: 1, Semanal: 7, Quincenal: 15, Mensual: 30, "Cuando haga falta": null };
@@ -145,6 +146,18 @@ export const colecciones: Record<string, ModuleCollection> = {
       motivo: texto("Motivo"),
     },
   },
+  // el menú no es de las Casas anteriores: «actualizar_casa» lo crea. La receta es el id de una del Recetario (compartido, no es relación).
+  menu: {
+    nombre: "Menú de la semana",
+    soloModulo: true,
+    campos: {
+      fecha: fecha("Día", { requerido: true }),
+      momento: texto("Momento", { opciones: [...MOMENTOS], requerido: true }),
+      nombre: texto("Qué se cocina", { requerido: true }),
+      receta: texto("Receta del Recetario", { oculto: true }),
+      porciones: entero("Porciones", { minimo: 1, maximo: 100 }),
+    },
+  },
 };
 
 /**
@@ -155,7 +168,9 @@ export const MIEMBROS: ModuleCollection = { nombre: "Personas de la casa", soloM
 
 /** Las colecciones donde, con una llave, solo escriben las acciones de Casa (con sesión valen las reglas de persona de la base). */
 export const SOLO_MODULO = Object.entries(colecciones).filter(([, c]) => c.soloModulo).map(([k]) => k);
-export const CLAVES = Object.keys(colecciones);
+/** Colecciones que un área puede no tener (las Casas anteriores): todo lo que lee Casa debe seguir sin ellas. */
+export const OPCIONALES = ["menu"];
+export const CLAVES = Object.keys(colecciones).filter((k) => !OPCIONALES.includes(k));
 /** Las reglas de persona de cada colección, tal como las guarda la base (`collections.own_rules`). */
 export const PROPIOS = Object.fromEntries(Object.entries(colecciones).map(([k, c]) => [k, c.propios ?? {}]));
 /** Las de la plantilla genérica: una conversión las encuentra ya hechas. */

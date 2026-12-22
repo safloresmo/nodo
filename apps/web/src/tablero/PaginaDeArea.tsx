@@ -21,13 +21,17 @@ import { Cargando, ErrorCarga } from "../ui/Estados.tsx";
 import { ProveedorDeFormas } from "../bloques/forma.tsx";
 import { EditorTablero } from "../editor/EditorTablero.tsx";
 import { MenuArea } from "../editor/MenuArea.tsx";
-import { Registros } from "../registros/Registros.tsx";
+import { Ficha, Registros } from "../registros/Registros.tsx";
+// la ficha viaja con la página del área: si llegara después, se abriría encima de otra hoja ya abierta
+import "../registros/Ficha.tsx";
 import { CrearTablero } from "./CrearTablero.tsx";
 import { EmpezarConLista } from "./EmpezarConLista.tsx";
 import { SinInversiones } from "../finanzas/SinInversiones.tsx";
 import { type Seccion, esTableroUnido, seccionesDeInversiones } from "../finanzas/secciones.tsx";
 import { useNivel } from "./nivel.ts";
 import "./tablero.css";
+
+void Ficha.precargar().catch(() => {});
 
 /** Los tableros de Finanzas que tienen su página para capturar y ver el detalle. */
 const PAGINA_DE_TABLERO: Record<string, string> = { Inversiones: "inversiones", Deudas: "deudas", Ingresos: "ingresos", Proyecciones: "proyecciones" };

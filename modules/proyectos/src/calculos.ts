@@ -12,6 +12,35 @@ export const diasEntre = (a: string, b: string): number => Math.round((dia(a) - 
 export const lunesDe = (fecha: string): string => sumarDias(fecha, -((new Date(dia(fecha)).getUTCDay() + 6) % 7));
 export const domingoDe = (fecha: string): string => sumarDias(lunesDe(fecha), 6);
 
+const ultimoDelMes = (a: number, m: number) => new Date(Date.UTC(a, m, 0)).getUTCDate();
+
+/** Suma meses a una fecha fijando el día: si el mes es corto cae en su último día. */
+function sumarMesesEnDia(fecha: string, meses: number, dia: number): string {
+  const total = Number(fecha.slice(0, 4)) * 12 + (Number(fecha.slice(5, 7)) - 1) + meses;
+  const a = Math.floor(total / 12);
+  const m = (total % 12) + 1;
+  return `${String(a).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(Math.min(dia, ultimoDelMes(a, m))).padStart(2, "0")}`;
+}
+
+const PERIODOS: Record<string, { dias: number } | { meses: number }> = { "Cada semana": { dias: 7 }, "Cada dos semanas": { dias: 14 }, "Cada mes": { meses: 1 }, "Cada año": { meses: 12 } };
+
+/**
+ * La fecha que sigue a `vence` en una tarea que se repite: la primera de su serie posterior a `despuesDe` (una atrasada tres
+ * semanas salta a la que sigue, no crea tres). `dia` es el día del mes de la serie: vale solo si `vence` es justo ese día (o el
+ * último de un mes corto); si alguien movió la fecha a mano, manda la fecha. Devuelve también el día que debe guardar la siguiente.
+ */
+export function siguienteRepeticion(vence: string, repite: string, despuesDe: string, dia: number | null = null): { vence: string; dia: number } | null {
+  const p = PERIODOS[repite];
+  if (!p) return null;
+  const propio = Number(vence.slice(8, 10));
+  const ancla = dia !== null && propio === Math.min(dia, ultimoDelMes(Number(vence.slice(0, 4)), Number(vence.slice(5, 7)))) ? dia : propio;
+  let k = 0;
+  let f: string;
+  do f = "dias" in p ? sumarDias(vence, p.dias * ++k) : sumarMesesEnDia(vence, p.meses * ++k, ancla);
+  while (f <= despuesDe);
+  return { vence: f, dia: "dias" in p ? Number(f.slice(8, 10)) : ancla };
+}
+
 // ---------- lo que leen los cálculos ----------
 
 export interface Proyecto {
@@ -42,6 +71,8 @@ export interface Tarea {
   estado: string | null;
   depende_de: string | null;
   horas: number | null;
+  repite: string | null;
+  repite_dia: number | null;
 }
 export interface Hito {
   id: string;

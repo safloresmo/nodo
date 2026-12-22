@@ -99,3 +99,41 @@
 .casa-gente li { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .pago-fila .casa-texto { flex: 1 1 0; }
 .pago-fila > .boton { flex: none; }
+
+/* Menú de la semana: un día vacío ocupa un renglón; con platos, estos van debajo. */
+.casa-menu { grid-column: 1 / -1; }
+.casa-menu .casa-filas > li { flex-wrap: wrap; }
+.menu-fecha { flex: none; min-width: 5em; font-weight: 600; }
+.menu-nada { flex: 1 1 0; min-width: 0; }
+.menu-platos { flex: 1 1 100%; list-style: none; margin: 0; padding: 0 0 4px; }
+.menu-platos li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; border: 0; padding: 0; }
+.menu-platos a { color: var(--acento); }
+.menu-platos .boton { flex: none; padding-inline: 10px; font-size: 13px; }
+.menu-super { margin-top: 10px; width: 100%; align-self: flex-start; }
+@media (min-width: 900px) {
+  .casa-menu .casa-filas { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+  .casa-menu .casa-filas > li { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 6px; padding: 10px; border: 1px solid var(--raya); border-radius: var(--radio-control); }
+  .menu-fecha { min-width: 0; }
+  .menu-nada { flex: none; font-size: 13px; }
+  .menu-platos { order: 1; flex: 1 1 auto; padding: 0; }
+  .menu-platos li { min-height: 0; flex-wrap: wrap; justify-content: flex-start; gap: 0 6px; padding-bottom: 6px; }
+  .menu-platos .casa-texto { flex: 1 1 100%; }
+  .menu-platos .boton { min-height: 28px; }
+  .casa-menu .casa-filas > li > .boton { order: 2; margin-top: auto; align-self: flex-start; min-height: 32px; font-size: 13px; }
+  .menu-super { width: auto; }
+}
+.menu-dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10em), 1fr)); gap: 8px; margin-top: 8px; }
+.menu-sugeridas { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.menu-sugeridas .boton { min-height: 44px; max-width: 100%; overflow-wrap: anywhere; }
+.menu-elegida { margin: 6px 0 0; font-size: 13px; }
+.menu-receta h3 { margin: 14px 0 0; font-size: 15px; }
+.menu-todo { margin: 8px 0 4px; }
+.menu-falta { list-style: none; margin: 4px 0 0; padding: 0; }
+.menu-falta li { border-top: 1px solid var(--raya); }
+.menu-falta label { display: flex; gap: 10px; align-items: center; min-height: 44px; cursor: pointer; }
+.menu-falta input { width: 20px; height: 20px; flex: none; accent-color: var(--acento); }
+.menu-falta small { display: block; }
+.menu-falta span { min-width: 0; overflow-wrap: anywhere; }
+
+.casa-urgencia .casa-texto { flex: 1 1 0; }
+.casa-urgencia .prisa { display: block; margin-top: 6px; max-width: 220px; }

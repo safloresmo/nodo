@@ -1,9 +1,12 @@
-import { type FormEvent, useRef, useState } from "react";
-import { ErrorDeAccion, accion } from "../lib/api.ts";
+import { type FormEvent, useMemo, useRef, useState } from "react";
+import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
 import { hoyLocal, numero } from "../lib/formato.ts";
+import { taparKilosEnTexto } from "../lib/oculto.ts";
+import { type Area } from "../marco/areas.tsx";
+import { normalizar } from "../paleta/contexto.ts";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
-import { aNumero, avisarCambioDeSalud } from "./datos.ts";
+import { aNumero, avisarCambioDeSalud, coleccionDe } from "./datos.ts";
 
 const MOMENTOS = ["Desayuno", "Comida", "Cena", "Colación"];
 const MACROS = [
@@ -16,9 +19,41 @@ const segunLaHora = (): string => {
   return h < 11 ? "Desayuno" : h < 16 ? "Comida" : h < 21 ? "Cena" : "Colación";
 };
 
+interface Reciente {
+  descripcion: string;
+  calorias: number | null;
+  macros: Record<string, number>;
+}
+
+/** Hasta 6 comidas distintas (por descripción, sin acentos ni mayúsculas) de los últimos 30 días, la más nueva primero. */
+function useRecientes(area: Area): Reciente[] {
+  const coleccion = coleccionDe(area, "comidas");
+  const lectura = useAccion<{ registros: { datos: { fecha?: string; descripcion?: string | null; calorias?: number | null; proteina?: number | null; carbohidratos?: number | null; grasa?: number | null; parcial?: boolean | null } }[] }>(coleccion ? "nucleo.leer_registros" : null, { coleccion, campos: ["fecha", "descripcion", "calorias", "proteina", "carbohidratos", "grasa", "parcial"], limite: 100 });
+  return useMemo(() => {
+    const corte = new Date(`${hoyLocal()}T00:00:00Z`);
+    corte.setUTCDate(corte.getUTCDate() - 29);
+    const desde = corte.toISOString().slice(0, 10);
+    const vistas = new Set<string>();
+    const salida: Reciente[] = [];
+    const filas = (lectura.datos?.registros ?? []).filter((r) => r.datos.fecha && r.datos.fecha >= desde && !r.datos.parcial && r.datos.descripcion?.trim());
+    for (const r of filas.sort((a, b) => b.datos.fecha!.localeCompare(a.datos.fecha!))) {
+      const d = r.datos;
+      const clave = normalizar(d.descripcion!);
+      if (vistas.has(clave)) continue;
+      vistas.add(clave);
+      const macros: Record<string, number> = {};
+      for (const [k] of MACROS) if (d[k] != null) macros[k] = d[k]!;
+      salida.push({ descripcion: d.descripcion!.trim(), calorias: d.calorias ?? null, macros });
+      if (salida.length === 6) break;
+    }
+    return salida;
+  }, [lectura.datos]);
+}
+
 /** Registrar una comida: calorías y listo; los macros quedan detrás de «Más». Dice cuánto queda del objetivo. */
-export function RegistrarComida({ area, alCerrar }: { area: { area: string }; alCerrar: () => void }) {
+export function RegistrarComida({ area, alCerrar }: { area: Area; alCerrar: () => void }) {
   const avisar = useAviso();
+  const recientes = useRecientes(area);
   const [momento, setMomento] = useState(segunLaHora());
   const [descripcion, setDescripcion] = useState("");
   const [calorias, setCalorias] = useState("");
@@ -28,6 +63,14 @@ export function RegistrarComida({ area, alCerrar }: { area: { area: string }; al
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const huella = useRef(`web|${crypto.randomUUID()}`);
+
+  const poner = (r: Reciente) => {
+    setDescripcion(r.descripcion);
+    setCalorias(r.calorias != null ? String(r.calorias) : "");
+    setMacros(Object.fromEntries(Object.entries(r.macros).map(([k, v]) => [k, String(v)])));
+    if (Object.keys(r.macros).length) setMas(true);
+    setError(null);
+  };
 
   async function guardar(ev: FormEvent) {
     ev.preventDefault();
@@ -74,6 +117,19 @@ export function RegistrarComida({ area, alCerrar }: { area: { area: string }; al
         <p className="error-formulario" role="alert">
           {error}
         </p>
+      )}
+      {recientes.length > 0 && (
+        <section className="sal-recientes" aria-label="Recientes">
+          <h3>Recientes</h3>
+          <div className="sal-fila-botones">
+            {recientes.map((r) => (
+              <button key={r.descripcion} type="button" className="boton" onClick={() => poner(r)}>
+                {taparKilosEnTexto(r.descripcion)}
+                {r.calorias != null && ` · ${numero(r.calorias)} kcal`}
+              </button>
+            ))}
+          </div>
+        </section>
       )}
       <Selector etiqueta="Momento" value={momento} onChange={(e) => setMomento(e.target.value)}>
         {MOMENTOS.map((m) => (

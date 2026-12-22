@@ -592,7 +592,7 @@ export const acciones: ActionDef[] = [
 
   defineAction({
     id: "finanzas.deshacer_operacion",
-    descripcion: "Deshace una operación entera a partir de cualquiera de sus movimientos (un movimiento suelto, de una carga o un correo, se deshace solo él si nadie lo cambió después): un traspaso, un pago de tarjeta, una compra a meses con sus cuotas, un aviso acomodado o un cargo fijo registrado. O, con «lote», deshace entero lo que escribió «corregir_movimiento», «ajustar_cuota» o «recategorizar» (el «lote» que respondieron). Si algo cambió después, responde «conflicto» y no toca nada. Lo mal capturado se deshace; un cargo real que se revirtió en el banco se registra con su contrario.",
+    descripcion: "Deshace una operación entera a partir de cualquiera de sus movimientos (un movimiento suelto, de una carga o un correo, se deshace solo él si nadie lo cambió después): un traspaso, un pago de tarjeta, una compra a meses con sus cuotas, un aviso acomodado o un cargo fijo registrado. O, con «lote», deshace entero lo que escribió «corregir_movimiento», «dividir_movimiento», «ajustar_cuota» o «recategorizar» (el «lote» que respondieron). Si algo cambió después, responde «conflicto» y no toca nada. Lo mal capturado se deshace; un cargo real que se revirtió en el banco se registra con su contrario.",
     permiso: "datos",
     prueba: true,
     sobre: "movimientos",

@@ -37,9 +37,9 @@ const sql = async <T = any>(texto: string, params: unknown[] = []): Promise<T[]>
   }
 };
 const GENERICAS = ["crear_registro", "crear_registros", "cambiar_registro", "archivar_registro", "restaurar_registro", "deshacer", "deshacer_carga"] as const;
-const COLECCIONES = ["super", "quehaceres", "vencimientos", "despensa", "gastos", "partes", "liquidaciones", "hechos", "ausencias"] as const;
+const COLECCIONES = ["super", "quehaceres", "vencimientos", "despensa", "gastos", "partes", "liquidaciones", "hechos", "ausencias", "menu"] as const;
 type Coleccion = (typeof COLECCIONES)[number];
-const SOLO_MODULO = new Set<string>(["gastos", "partes", "liquidaciones", "hechos", "ausencias"]);
+const SOLO_MODULO = new Set<string>(["gastos", "partes", "liquidaciones", "hechos", "ausencias", "menu"]);
 
 const rechazada = (re?: RegExp) => (e: unknown) => e instanceof DomainError && (e.code === "sin_permiso" || e.code === "no_existe") && (!re || re.test(e.message));
 const delModulo = /solo el módulo «casa»/;
@@ -78,6 +78,7 @@ const DATOS_DE_ANA: Record<string, (n: number) => object> = {
   liquidaciones: (n) => ({ fecha: HOY, de: ana.userId, a: beto.userId, monto: 100 + n, moneda: "MXN" }),
   hechos: () => ({ quehacer: quehacer.id, persona: ana.userId, fecha: HOY }),
   ausencias: () => ({ persona: ana.userId, desde: FUT, hasta: FUT }),
+  menu: (n) => ({ fecha: HOY, momento: "comida", nombre: `Platillo ${n}` }),
 };
 const crearAna = async (clave: string, n: number): Promise<Reg & { lote?: string }> => {
   const r = await correr(ana, "nucleo.crear_registros", { coleccion: cols[clave], registros: [{ datos: DATOS_DE_ANA[clave]!(n) }], motivo: "preparo la prueba", unidad: "centavos" });
@@ -118,7 +119,7 @@ before(async () => {
       : await sql("select id, version from records where collection_id = $1 and data ->> 'gasto' = $2::text order by id limit 1", [cols[clave], gastoId]))[0] as Reg;
   fijos.gastos = { vivo: gasto, archivado: await deGasto("gastos", g2.gasto), renglon: await renglonDe(g1.gasto), lote: g1.lote };
   fijos.partes = { vivo: await deGasto("partes", g1.gasto), archivado: await deGasto("partes", g2.gasto), renglon: await renglonDe((await deGasto("partes", g1.gasto)).id), lote: g1.lote };
-  for (const clave of ["super", "quehaceres", "vencimientos", "despensa", "liquidaciones", "hechos", "ausencias"] as const) {
+  for (const clave of ["super", "quehaceres", "vencimientos", "despensa", "liquidaciones", "hechos", "ausencias", "menu"] as const) {
     const vivo = await crearAna(clave, 1);
     const otro = await crearAna(clave, 2);
     await correr(ana, "nucleo.archivar_registro", { coleccion: cols[clave], registro: otro.id, version: otro.version, motivo: "para tener uno archivado" });
@@ -141,6 +142,7 @@ const AJENO: Record<Coleccion, object> = {
   liquidaciones: { fecha: HOY, de: ana.userId, a: carla.userId, monto: 50000, moneda: "MXN" },
   hechos: { quehacer: "", persona: ana.userId, fecha: HOY },
   ausencias: { persona: ana.userId, desde: FUT, hasta: FUT },
+  menu: { fecha: HOY, momento: "cena", nombre: "Falso" },
 };
 const CAMBIO: Record<Coleccion, object> = {
   super: { comprado_por: carla.userId },
@@ -152,6 +154,7 @@ const CAMBIO: Record<Coleccion, object> = {
   liquidaciones: { monto: 1 },
   hechos: { fecha: "2020-01-01" },
   ausencias: { hasta: "2099-01-01" },
+  menu: { nombre: "Editado" },
 };
 /** Con qué acciones una cuenta con solo «datos» NO puede tocar lo de otra persona, por colección. Lo demás de la lista compartida sí. */
 const NO_PUEDE: Record<Coleccion, readonly (typeof GENERICAS)[number][]> = {
@@ -164,6 +167,7 @@ const NO_PUEDE: Record<Coleccion, readonly (typeof GENERICAS)[number][]> = {
   liquidaciones: GENERICAS,
   hechos: GENERICAS,
   ausencias: GENERICAS,
+  menu: GENERICAS,
 };
 
 function entradaDe(accion: (typeof GENERICAS)[number], clave: Coleccion): object {
@@ -206,7 +210,9 @@ test("el recorrido: una invitada con «datos» no escribe lo de otra persona por
         // con sesión la regla es de la base; con llave, en las colecciones de dinero y de personas, ni siquiera se llega a ella
         // las partes de un gasto archivado ni siquiera se restauran solas (el gasto sigue archivado): ahí responde «invalido» antes que la regla
         const sola = clave === "partes" && accion === "restaurar_registro";
-        await assert.rejects(correr(beto, `nucleo.${accion}`, entradaDe(accion, clave)), (e) => e instanceof DomainError && (e.code === "sin_permiso" || (sola && e.code === "invalido")), `${quien} · sesión`);
+        // el menú es de todos: con sesión lo escribe cualquiera con «datos»; con llave, solo las acciones del módulo
+        if (clave === "menu") await correr(beto, `nucleo.${accion}`, entradaDe(accion, clave)).catch((e) => assert.ok(!(e instanceof DomainError && e.code === "sin_permiso"), `${quien} · sesión no debía ser negada: ${e.message}`));
+        else await assert.rejects(correr(beto, `nucleo.${accion}`, entradaDe(accion, clave)), (e) => e instanceof DomainError && (e.code === "sin_permiso" || (sola && e.code === "invalido")), `${quien} · sesión`);
         await assert.rejects(correr(llaves.beto!, `nucleo.${accion}`, entradaDe(accion, clave)), (e) => e instanceof DomainError && e.code === "sin_permiso" && (!SOLO_MODULO.has(clave) || delModulo.test(e.message)), `${quien} · llave`);
       } else {
         // lo común de la casa (la lista, los vencimientos, la despensa) lo edita cualquiera con «datos»: la regla no estorba

@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { leerFrase } from "@nodo/finanzas/frase";
 import { useLocation } from "wouter";
 import { accion, leer } from "../lib/api.ts";
@@ -6,13 +6,10 @@ import { taparImportes, taparKilosEnTexto } from "../lib/oculto.ts";
 import { hoyLocal, pesos, pesosEnteros } from "../lib/formato.ts";
 import { useOculto } from "../lib/useOculto.ts";
 import { useAreas } from "../marco/areas.tsx";
-import { CrearArea } from "../paginas/CrearArea.tsx";
+import { perezoso, precargarAlToque } from "../lib/perezoso.ts";
 import { useSesion } from "../sesion/SesionProvider.tsx";
 import { anotarReciente, recientes } from "./recientes.ts";
-import { Gasto } from "../finanzas/Gasto.tsx";
-import { CapturaSalud } from "../salud/Captura.tsx";
 import { CAPTURAS, type TipoDeCaptura, esSalud } from "../salud/datos.ts";
-import { Captura, ElegirColeccion } from "./Captura.tsx";
 import { useAtajoDeManifiesto } from "../recibir/atajos.ts";
 import { ContextoPaleta, normalizar } from "./contexto.ts";
 import "./paleta.css";
@@ -39,6 +36,13 @@ interface Hallazgo {
 
 const ESPERA_MS = 200;
 
+// hojas que se abren con un toque: se bajan aparte y se precargan al quedar libre la pantalla
+const CrearArea = perezoso(() => import("../paginas/CrearArea.tsx").then((m) => m.CrearArea));
+const Gasto = perezoso(() => import("../finanzas/Gasto.tsx").then((m) => m.Gasto));
+const CapturaSalud = perezoso(() => import("../salud/Captura.tsx").then((m) => m.CapturaSalud));
+const Captura = perezoso(() => import("./Captura.tsx").then((m) => m.Captura));
+const ElegirColeccion = perezoso(() => import("./Captura.tsx").then((m) => m.ElegirColeccion));
+
 /** Reúne la paleta, la lista de colecciones y la captura rápida; abre la paleta con Ctrl+K o ⌘K. */
 export function PaletaProvider({ alGuardar, children }: { alGuardar: () => void; children: ReactNode }) {
   const [paleta, setPaleta] = useState(false);
@@ -49,6 +53,7 @@ export function PaletaProvider({ alGuardar, children }: { alGuardar: () => void;
   const [nuevaArea, setNuevaArea] = useState(false);
   const [, irA] = useLocation();
   const { areas } = useAreas();
+  useEffect(() => precargarAlToque(), []);
   const uso = useMemo(() => ({ abrir: () => setPaleta(true), capturar: () => setLista(true) }), []);
   useAtajoDeManifiesto({ buscar: () => setPaleta(true), lista: () => setLista(true), gasto: () => {
       const f = areas.find((a) => a.modulo === "finanzas" && a.nivel !== "leer");
@@ -72,7 +77,8 @@ export function PaletaProvider({ alGuardar, children }: { alGuardar: () => void;
     <ContextoPaleta.Provider value={uso}>
       {children}
       <Paleta abierta={paleta} cerrar={() => setPaleta(false)} anadir={setCaptura} gasto={(area, frase) => setGasto({ area, frase })} nuevaArea={() => setNuevaArea(true)} salud={(area, tipo) => setSalud({ area, tipo })} />
-      <ElegirColeccion
+      <Suspense fallback={null}>
+      {lista && <ElegirColeccion
         abierto={lista}
         areas={areas}
         alElegir={(c) => {
@@ -82,11 +88,12 @@ export function PaletaProvider({ alGuardar, children }: { alGuardar: () => void;
         alGasto={areas.some((a) => a.modulo === "finanzas" && a.nivel !== "leer") ? (a) => (setLista(false), setGasto({ area: a })) : undefined}
         alSalud={areas.some((a) => esSalud(a) && a.nivel !== "leer") ? (area, tipo) => (setLista(false), setSalud({ area, tipo })) : undefined}
         alCerrar={() => setLista(false)}
-      />
+      />}
       {salud && areas.find((a) => a.area === salud.area) && <CapturaSalud area={areas.find((a) => a.area === salud.area)!} tipo={salud.tipo} alCerrar={() => setSalud(null)} />}
       {gasto && areas.find((a) => a.area === gasto.area) && <Gasto key={gasto.frase} area={areas.find((a) => a.area === gasto.area)!} frase={gasto.frase} alCerrar={() => setGasto(null)} alGuardar={alGuardar} />}
       {captura && <Captura coleccion={captura} alCerrar={() => setCaptura(null)} alGuardar={alGuardar} />}
-      <CrearArea abierto={nuevaArea} onCerrar={() => setNuevaArea(false)} alCrear={(a) => irA(`/a/${a}`)} />
+      {nuevaArea && <CrearArea abierto onCerrar={() => setNuevaArea(false)} alCrear={(a) => irA(`/a/${a}`)} />}
+      </Suspense>
     </ContextoPaleta.Provider>
   );
 }

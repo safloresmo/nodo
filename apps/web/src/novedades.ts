@@ -4,8 +4,25 @@ export type Novedad = { fecha: string; puntos: string[] };
 
 export const NOVEDADES: Novedad[] = [
   {
+    fecha: "2026-12-22",
+    puntos: [
+      "En Salud, «Repetir» en un entrenamiento (y «Repetir el último de…» al abrir la hoja vacía, para tus 3 más recientes) la llena con la actividad, el tipo y los ejercicios con sus series de la vez anterior, con la fecha de hoy. Las series sugeridas llevan borde punteado: las marcas al hacerlas y solo se guardan las marcadas; no se guarda nada hasta «Guardar». No copia notas, minutos, esfuerzo ni calorías.",
+      "En Salud, tocar un ejercicio («Tus ejercicios» en Entrenos, o «Ver cómo vas con…» al registrar) abre su progreso: una gráfica con tu mejor peso por sesión y el 1RM estimado, el récord con su fecha y tus últimas 5 sesiones. Con una sola sesión te dice los datos; sin peso, cuenta repeticiones o segundos.",
+      "En Salud, al registrar una comida, «Recientes» te deja llenarla con una de tus últimas 6 comidas distintas de los últimos 30 días (calorías y macros). Revisas y guardas como siempre.",
+      "En Casa, el «Menú de la semana» se ve como una rejilla de siete días en pantallas anchas, y las fechas de Proyectos salen como «sáb 26 dic» en vez de 2026-12-26.",
+      "En Trabajo, un empleo con sueldo fijo tiene una tarjeta «Aguinaldo y vacaciones»: un estimado bruto, antes de impuestos, de tu aguinaldo (al 31 de diciembre y lo acumulado a hoy), la prima vacacional y los días de vacaciones que te quedan con la fecha en que tu patrón debe dártelos. «Cómo se calcula» muestra la cuenta con los artículos de la ley. Si te dan más de 15 días de aguinaldo o más de 25 % de prima, lo pones en el empleo.",
+      "En «Tu semana», cada cantidad se ve en grande a la derecha de su nombre y la comparación con la semana anterior va debajo, en texto aparte. Las tarjetas ya no llevan la raya de color, quedan más compactas y, en pantallas anchas, no se estiran cuando hay pocas áreas.",
+      "En Finanzas, desde un gasto o un ingreso suelto, «Anotar otra vez» abre la hoja de anotar ya llena con el monto, en qué fue, la cuenta y la categoría, con la fecha de hoy. Revisas y registras como siempre; no se guarda nada hasta que lo confirmas. No copia la foto, la nota ni nada de traspasos, pagos, compras a meses, nómina o cargos fijos. Junto a «Dividir», los botones quedan en un mismo grupo.",
+      "En Casa, cada quehacer con periodo de «Hacer ahora» lleva una barra que se llena con los días desde la última vez entre cada cuánto toca, y una frase que lo dice («Hace 9 días; toca cada 7»); van del que más urge al que menos. Si nunca se ha hecho, dice cuándo toca. Los turnos y lo que toca hoy no cambian.",
+      "En Proyectos, una tarea puede repetirse cada semana, cada dos semanas, cada mes o cada año: al marcarla hecha se crea sola la siguiente, con los mismos datos y la fecha que toca, y el aviso te dice cuándo es y te deja deshacer. Si no ves «Se repite» en tu área, abre el menú «···» del área y toca «Poner al día los tableros».",
+      "En Proyectos, «Revisión de la semana» te lleva en un repaso corto: lo atrasado (hacerlo, cambiarle la fecha o quitársela), los proyectos activos que se quedaron sin siguiente paso y lo que vence en los próximos 7 días. No guarda nada de la revisión.",
+    ],
+  },
+  {
     fecha: "2026-12-21",
     puntos: [
+      "En Casa hay un «Menú de la semana»: siete días desde hoy, cada uno con lo que se cocina, con una receta del Recetario o algo libre como «Sobras». Desde la ficha de una receta, «Poner en el menú» la manda al día que elijas, y «Agregar al súper lo que falta» junta los ingredientes de toda la semana para que marques lo que de verdad te hace falta. Si tu Casa ya existía, quien la administra la activa en «Menú de la semana» con «Activar menú»; no se borra nada.",
+      "En Finanzas, desde un movimiento puedes «Dividir» un gasto en varias categorías: un ticket del súper de $500 en $380 de súper y $120 de farmacia. La hoja te dice cuánto falta repartir y solo guarda cuando cuadra al centavo. El saldo y el gasto del mes no cambian, y se puede deshacer.",
       "En Inicio, «Tu semana» junta los últimos 7 días de tus áreas en una página: lo gastado y lo ingresado, entrenos, horas trabajadas, quehaceres, tareas terminadas y más, junto a la semana anterior. Solo sale lo que tiene algo anotado.",
       "En Finanzas, «Lo que vence» ahora dice si te alcanza los próximos 30 días: qué día queda más bajo tu dinero de diario, o cuánto te faltaría, con los ingresos, cargos fijos y pagos que ya anotaste. No cuenta tu ahorro, el súper ni otros gastos sin fecha.",
       "En Recetario, el filtro «Con lo que tengo» ordena las recetas con lo que hay en la despensa de tu Casa: primero las que usan algo que caduca en 7 días o menos, luego las que ya casi tienes completas, y cada tarjeta dice «Tienes 5 de 8». Revisa las primeras 120 recetas y lo dice si había más; compara nombres, así que puede fallar. Lo caducado ya no cuenta como «Tienes en la despensa», tampoco en «Agregar al súper».",

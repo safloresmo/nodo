@@ -13,6 +13,7 @@ const dialogo = (page: Page, nombre: string | RegExp) => page.getByRole("dialog"
 const panel = (page: Page) => page.getByRole("region", { name: "Lo de hoy en casa" });
 // una fecha pasada fija: el quehacer siempre está vencido, sin importar el día en que corra la prueba
 const PROXIMA = "2020-01-01";
+const CAPTURAS = process.env.CAPTURAS ?? "";
 
 /** Los campos que abren el teclado y miden menos de 16 px, los controles de menos de 44 px y lo que se sale de la pantalla. */
 const medidas = (page: Page) =>
@@ -90,6 +91,15 @@ test("el dueño comparte Casa, la invitada añade al súper y hace un quehacer, 
   // la autoría queda en el libro del área: la persona y lo que hizo
   const libro = await accion<{ renglones: { autor: { persona: string | null }; motivo: string }[] }>(ana, "nucleo.ver_libro", { area });
   assert.ok(libro.renglones.some((r) => r.autor.persona === usuarioBeto && r.motivo === "desde Casa"), "el libro dice que lo hizo Beto");
+
+  // qué tanto urge: lo que toca ahora lleva su barra y su frase; lo que nunca se hizo lo dice sin inventar días
+  await accion(ana, "casa.definir_quehacer", { area, tarea: "Lavar sábanas", cada_dias: 30, rotacion: [usuarioAna, usuarioBeto], responsable: usuarioBeto, proxima: PROXIMA, motivo: "turnos" });
+  await beto.reload();
+  const barra = panel(beto).getByRole("progressbar", { name: "Qué tanto urge: Lavar sábanas" });
+  await barra.waitFor();
+  assert.equal(await barra.getAttribute("aria-valuetext"), "Sin hacer aún; toca ya");
+  assert.equal(await barra.getAttribute("aria-valuenow"), "100");
+  if (CAPTURAS) await beto.screenshot({ path: `${CAPTURAS}/casa-urgencia-390.png` });
 
   // un gasto compartido: Beto paga 300.00 y se reparte entre los dos; Ana le debe 150.00
   await panel(beto).getByLabel("Gasto compartido").fill("Gas");

@@ -20,7 +20,7 @@ interface Datos {
 const ULTIMA = "nodo.finanzas.cuenta";
 
 /** Captura rápida de un gasto: con el monto y el concepto basta; la cuenta que se usó la última vez va primero. */
-export function Gasto({ area, concepto, frase, alCerrar, alGuardar }: { area: Area; concepto?: string | undefined; frase?: string | undefined; alCerrar: () => void; alGuardar: () => void }) {
+export function Gasto({ area, concepto, frase, desde, alCerrar, alGuardar }: { area: Area; concepto?: string | undefined; frase?: string | undefined; desde?: FraseLeida | undefined; alCerrar: () => void; alGuardar: () => void }) {
   const datos = useAccion<Datos>("finanzas.resumen", { area: area.area, campos: ["cuentas", "categorias_disponibles"] });
   const movimientos = area.colecciones.find((c) => c.clave === "movimientos")?.coleccion;
   // lo último capturado con cada comercio sugiere su categoría (vienen del más nuevo al más viejo)
@@ -37,13 +37,13 @@ export function Gasto({ area, concepto, frase, alCerrar, alGuardar }: { area: Ar
       ) : !datos.datos ? (
         <p className="gris">Cargando tus cuentas…</p>
       ) : (
-        <Formulario area={area} datos={datos.datos} concepto={concepto} frase={frase} previos={previos.datos?.registros.map((r) => r.datos) ?? []} alCerrar={alCerrar} alGuardar={alGuardar} />
+        <Formulario area={area} datos={datos.datos} concepto={concepto} frase={frase} desde={desde} previos={previos.datos?.registros.map((r) => r.datos) ?? []} alCerrar={alCerrar} alGuardar={alGuardar} />
       )}
     </Dialogo>
   );
 }
 
-function Formulario({ area, datos, concepto: inicial, frase: fraseInicial, previos, alCerrar, alGuardar }: { area: Area; datos: Datos; concepto?: string | undefined; frase?: string | undefined; previos: { concepto?: string; categoria?: string }[]; alCerrar: () => void; alGuardar: () => void }) {
+function Formulario({ area, datos, concepto: inicial, frase: fraseInicial, desde, previos, alCerrar, alGuardar }: { area: Area; datos: Datos; concepto?: string | undefined; frase?: string | undefined; desde?: FraseLeida | undefined; previos: { concepto?: string; categoria?: string }[]; alCerrar: () => void; alGuardar: () => void }) {
   const avisar = useAviso();
   const [dinero, dialogo] = useDinero();
   const cuentas = useMemo(() => {
@@ -52,8 +52,9 @@ function Formulario({ area, datos, concepto: inicial, frase: fraseInicial, previ
   }, [datos.cuentas]);
   const leer = (texto: string) => leerFrase(texto, { hoy: hoyLocal(), cuentas: cuentas.map((c) => ({ cuenta: c.cuenta, nombre: c.nombre })), categorias: datos.categorias_disponibles, movimientos: previos });
   // sin cuenta en la frase va la de la última vez; si coinciden dos, se elige a mano
-  const cuentaDe = (l: FraseLeida) => l.cuenta ?? (l.cuentaDudosa ? "" : (cuentas[0]?.cuenta ?? ""));
-  const [leida] = useState(() => (fraseInicial?.trim() ? leer(fraseInicial) : null));
+  const cuentaDe = (l: FraseLeida) => (l.cuenta ? (cuentas.some((c) => c.cuenta === l.cuenta) ? l.cuenta : "") : l.cuentaDudosa ? "" : (cuentas[0]?.cuenta ?? ""));
+  // «desde» es una frase ya leída (por ejemplo, otra vez un movimiento): llena la hoja por el mismo camino
+  const [leida] = useState(() => desde ?? (fraseInicial?.trim() ? leer(fraseInicial) : null));
   const [frase, setFrase] = useState(fraseInicial ?? "");
   const [dudas, setDudas] = useState<string[]>(leida?.dudas ?? []);
   const [clase, setClase] = useState<"gasto" | "ingreso">(leida?.clase ?? "gasto");
@@ -61,7 +62,7 @@ function Formulario({ area, datos, concepto: inicial, frase: fraseInicial, previ
   const [concepto, setConcepto] = useState(leida ? (leida.concepto ?? "") : (inicial ?? ""));
   const [cuenta, setCuenta] = useState(leida ? cuentaDe(leida) : (cuentas[0]?.cuenta ?? ""));
   const [categoria, setCategoria] = useState(leida?.categoria ?? "");
-  const [elegidaAMano, setElegidaAMano] = useState(false);
+  const [elegidaAMano, setElegidaAMano] = useState(desde?.categoria != null);
   const [fecha, setFecha] = useState(leida?.fecha ?? hoyLocal());
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);

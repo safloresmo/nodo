@@ -52,6 +52,7 @@ before(async () => {
   const q = await correr(ana, "casa.definir_quehacer", { area, tarea: "Sacar la basura", cada_dias: 1, rotacion: ["Ana", "Beto"], proxima: HOY, motivo: "preparo la prueba" });
   const v = await correr(ana, "casa.registrar_vencimiento", { area, concepto: "Servicio del boiler", fecha: sumarDias(HOY, 5), motivo: "preparo la prueba" });
   const gasto = await correr(ana, "casa.registrar_gasto", { area, concepto: "Luz", monto: "100.00", motivo: "preparo la prueba" });
+  const plato = await correr(ana, "casa.poner_en_menu", { area, fecha: HOY, nombre: "Crema de calabaza", motivo: "preparo la prueba" });
   const mov = (await crear(cols.super!, { cosa: "Pan", comprado: false })).recordId;
   const ledger = (await withActor(pool, ana, (tx) => tx.query("select id from ledger where target_id = $1", [mov]))).rows[0].id;
   ids = { espacio, area, coleccion: cols.super!, registro: leche.registro, version: leche.version, renglon: ledger, lote: gasto.lote, tablero, invitacion: randomUUID() };
@@ -65,6 +66,7 @@ before(async () => {
     "casa.cumplir_vencimiento": { area, vencimiento: v.vencimiento, motivo: "ensayo" },
     "casa.ajustar_despensa": { area, producto: "Arroz", cantidad: 3, motivo: "ensayo" },
     "casa.liquidar": { area, de: "Beto", a: "Ana", monto: "10.00", motivo: "ensayo" },
+    "casa.quitar_del_menu": { area, registro: plato.registro, version: plato.version, motivo: "ensayo" },
     "casa.deshacer_conversion": { area, lote: gasto.lote, motivo: "ensayo" },
   });
   lector = await withActor(pool, ana, async (tx) => {
@@ -103,7 +105,7 @@ test("las marcas para agentes: lo que administra no se ofrece; lo cotidiano es d
   assert.deepEqual(sinAgentes, ["casa.actualizar_casa", "casa.buscar_foto", "casa.convertir_area", "casa.crear_casa", "casa.deshacer_conversion", "casa.deshacer_resolucion_miembro"]);
   // lo cotidiano que una invitada con «datos» hace
   const cotidiano = acciones.filter((a) => a.permiso === "datos").map((a) => a.id).sort();
-  assert.deepEqual(cotidiano, ["casa.ajustar_despensa", "casa.anadir_al_super", "casa.buscar_foto", "casa.cambiar_renglon", "casa.cumplir_vencimiento", "casa.hacer_quehacer", "casa.liquidar", "casa.marcar_comprado", "casa.pasar_a_super", "casa.pasar_turno", "casa.registrar_ausencia", "casa.registrar_gasto", "casa.registrar_vencimiento", "casa.vaciar_comprados"]);
+  assert.deepEqual(cotidiano, ["casa.ajustar_despensa", "casa.anadir_al_super", "casa.buscar_foto", "casa.cambiar_renglon", "casa.cumplir_vencimiento", "casa.hacer_quehacer", "casa.liquidar", "casa.marcar_comprado", "casa.pasar_a_super", "casa.pasar_turno", "casa.poner_en_menu", "casa.quitar_del_menu", "casa.registrar_ausencia", "casa.registrar_gasto", "casa.registrar_vencimiento", "casa.vaciar_comprados"]);
   // lo que solo hace quien define el área
   assert.deepEqual(acciones.filter((a) => a.permiso === "definicion").map((a) => a.id).sort(), ["casa.actualizar_casa", "casa.convertir_area", "casa.crear_casa", "casa.definir_quehacer", "casa.deshacer_conversion", "casa.deshacer_resolucion_miembro", "casa.resolver_anotacion_miembro"]);
   for (const a of acciones.filter((x) => x.permiso === "datos")) {

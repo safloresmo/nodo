@@ -2,6 +2,8 @@
 // Fechas AAAA-MM-DD (de calendario, sin zona); pesos en kg, distancias en m, tiempos en minutos o segundos según el campo.
 // Lo desconocido es null, nunca cero. Nada de esto da consejo médico: son cuentas sobre lo que la persona registró.
 
+import { normalizeConcept } from "@nodo/core";
+
 export interface Punto {
   fecha: string;
   valor: number;
@@ -143,6 +145,7 @@ export interface SerieDe {
   tipo?: string | null;
   peso_kg?: number | null;
   repeticiones?: number | null;
+  duracion_seg?: number | null;
 }
 export interface EjercicioDe {
   id: string;
@@ -261,6 +264,61 @@ export function recordsPersonales(entrenos: EntrenoDe[], hoy: string): Record1[]
   }
   const corte = sumarDias(hoy, -14);
   return [...por.values()].map((r) => ({ ...r, nuevo: r.ultimo >= corte })).sort((a, b) => (a.ultimo < b.ultimo ? 1 : a.ultimo > b.ultimo ? -1 : a.ejercicio.localeCompare(b.ejercicio)));
+}
+
+export interface Progreso {
+  ejercicio: string;
+  /** Lo que se mide: kilos si hubo series con peso; si no, repeticiones; si no, duración en segundos. */
+  medida: "peso" | "repeticiones" | "duracion";
+  sesiones: number;
+  /** Lo mejor de cada día, del más viejo al más nuevo (hasta 60 días). */
+  puntos: Punto[];
+  /** El 1RM estimado de cada día en que se puede estimar; solo con peso. */
+  rm: Punto[];
+  /** La mejor marca y el primer día en que se logró. */
+  record: { valor: number; reps: number | null; fecha: string } | null;
+  /** Las últimas 5 sesiones, la más nueva primero, con sus series de trabajo. */
+  ultimas: { fecha: string; series: { peso_kg: number | null; repeticiones: number | null; duracion_seg: number | null }[] }[];
+}
+
+/** El avance de un ejercicio por nombre (sin acentos ni mayúsculas): su mejor marca por día, el récord y las últimas sesiones. null si nunca se hizo. */
+export function progresoDeEjercicio(entrenos: EntrenoDe[], nombre: string, hoy: string): Progreso | null {
+  const clave = normalizeConcept(nombre);
+  const dias = new Map<string, SerieDe[]>();
+  let escrito = "";
+  for (const e of [...entrenos].filter((x) => x.fecha <= hoy).sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0))) {
+    for (const x of e.ejercicios.filter((y) => normalizeConcept(y.nombre) === clave)) {
+      const series = seriesDe(x).filter(deTrabajo);
+      if (!series.length) continue;
+      escrito = x.nombre;
+      dias.set(e.fecha, [...(dias.get(e.fecha) ?? []), ...series]);
+    }
+  }
+  if (!dias.size) return null;
+  const todas = [...dias.values()].flat();
+  const medida = todas.some(conCarga) ? "peso" : todas.some((s) => (num(s.repeticiones) ?? 0) > 0) ? "repeticiones" : "duracion";
+  const valorDe = (s: SerieDe): number => (medida === "peso" ? (conCarga(s) ? s.peso_kg! : 0) : medida === "repeticiones" ? (num(s.repeticiones) ?? 0) : (num(s.duracion_seg) ?? 0));
+  const mejores = [...dias].map(([fecha, series]) => ({ fecha, series, valor: Math.max(...series.map(valorDe)) })).filter((d) => d.valor > 0);
+  if (!mejores.length) return null;
+  let record: Progreso["record"] = null;
+  for (const d of mejores) {
+    if (record && d.valor <= record.valor) continue;
+    const s = d.series.find((y) => valorDe(y) === d.valor)!;
+    record = { valor: d.valor, reps: num(s.repeticiones), fecha: d.fecha };
+  }
+  const rm = mejores.flatMap((d) => {
+    const v = Math.max(0, ...d.series.filter(conCarga).map((s) => epley(s.peso_kg!, s.repeticiones!) ?? 0));
+    return medida === "peso" && v > 0 ? [{ fecha: d.fecha, valor: v }] : [];
+  });
+  return {
+    ejercicio: escrito,
+    medida,
+    sesiones: mejores.length,
+    puntos: mejores.slice(-60).map((d) => ({ fecha: d.fecha, valor: d.valor })),
+    rm: rm.slice(-60),
+    record,
+    ultimas: mejores.slice(-5).reverse().map((d) => ({ fecha: d.fecha, series: d.series.map((s) => ({ peso_kg: num(s.peso_kg), repeticiones: num(s.repeticiones), duracion_seg: num(s.duracion_seg) })) })),
+  };
 }
 
 // El músculo no viene en los datos: se deduce del nombre del ejercicio (en español o inglés) salvo que se haya escrito.

@@ -24,6 +24,7 @@ import {
   totalEstimado,
   transferencias,
   ultimosPrecios,
+  urgenciaDeQuehacer,
   vencimientoDeGarantia,
 } from "../src/calculos.ts";
 
@@ -332,4 +333,26 @@ test("una garantía vence a los meses de la compra, sin salirse del mes", () => 
   assert.equal(vencimientoDeGarantia("2026-12-20", 12), "2027-12-20");
   assert.equal(vencimientoDeGarantia("2026-08-31", 6), "2027-02-28");
   assert.equal(vencimientoDeGarantia("2024-02-29", 12), "2025-02-28");
+});
+
+test("urgencia de un quehacer: días desde la última vez entre su periodo", () => {
+  const q = { cada_dias: 7, ultima_vez: "2026-12-13", proxima: "2026-12-20", pausada: false };
+  assert.deepEqual(urgenciaDeQuehacer(q, "2026-12-22"), { dias_desde: 9, urgencia: 1.29 });
+  assert.deepEqual(urgenciaDeQuehacer({ ...q, ultima_vez: "2026-12-22" }, "2026-12-22"), { dias_desde: 0, urgencia: 0 });
+  // semanal con 3 días de atraso antes que mensual con 3 días de atraso
+  const semanal = urgenciaDeQuehacer({ ...q, ultima_vez: "2026-12-12" }, "2026-12-22")!;
+  const mensual = urgenciaDeQuehacer({ cada_dias: 30, ultima_vez: "2026-11-25", proxima: "2026-12-25", pausada: false }, "2026-12-22")!;
+  assert.ok(semanal.urgencia > mensual.urgencia);
+});
+
+test("urgencia sin última vez usa la fecha en que toca y no inventa días", () => {
+  const q = { cada_dias: 10, ultima_vez: null, pausada: false };
+  assert.deepEqual(urgenciaDeQuehacer({ ...q, proxima: "2026-12-22" }, "2026-12-22"), { dias_desde: null, urgencia: 1 });
+  assert.deepEqual(urgenciaDeQuehacer({ ...q, proxima: "2026-12-27" }, "2026-12-22"), { dias_desde: null, urgencia: 0.5 });
+  assert.equal(urgenciaDeQuehacer({ ...q, proxima: null }, "2026-12-22"), null);
+});
+
+test("urgencia no aplica a lo pausado ni a lo que se hace cuando haga falta", () => {
+  assert.equal(urgenciaDeQuehacer({ cada_dias: 7, ultima_vez: "2026-12-13", proxima: "2026-12-20", pausada: true }, "2026-12-22"), null);
+  assert.equal(urgenciaDeQuehacer({ cada_dias: null, ultima_vez: "2026-12-13", proxima: null, pausada: false }, "2026-12-22"), null);
 });

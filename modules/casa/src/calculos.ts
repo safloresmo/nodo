@@ -110,6 +110,17 @@ export function estadoDeQuehacer(q: Pick<Quehacer, "hecho" | "cada_dias" | "paus
   return { estado: d < 0 ? "vencido" : d === 0 ? "hoy" : d <= 7 ? "pronto" : "despues", dias: d };
 }
 
+/** Qué tan encima está un quehacer con periodo: días desde la última vez entre su periodo (1 = ya toca). Sin última vez usa la fecha en que toca y no inventa días. */
+export function urgenciaDeQuehacer(q: Pick<Quehacer, "cada_dias" | "ultima_vez" | "proxima" | "pausada">, hoy: string): { dias_desde: number | null; urgencia: number } | null {
+  if (!q.cada_dias || q.pausada) return null;
+  const cuenta = (dias: number) => Math.round((Math.max(dias, 0) / q.cada_dias!) * 100) / 100;
+  if (q.ultima_vez) {
+    const dias = Math.max(diasEntre(hoy, q.ultima_vez), 0);
+    return { dias_desde: dias, urgencia: cuenta(dias) };
+  }
+  return q.proxima ? { dias_desde: null, urgencia: cuenta(q.cada_dias + diasEntre(hoy, q.proxima)) } : null;
+}
+
 export interface Turno {
   fecha: string;
   quehacer: string;

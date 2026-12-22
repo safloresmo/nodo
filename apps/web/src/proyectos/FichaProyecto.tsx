@@ -1,13 +1,17 @@
 import { type FormEvent, useState } from "react";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
+import { fechaCorta } from "../lib/formato.ts";
 import { useAviso } from "../ui/Aviso.tsx";
-import { Campo } from "../ui/Campo.tsx";
+import { Campo, Selector } from "../ui/Campo.tsx";
 import { Dialogo } from "../ui/Dialogo.tsx";
 import { Portada } from "./Portada.tsx";
+import { REPETICIONES, hacerTarea } from "./hecha.ts";
 import { ETAPAS, type FilaProyecto, nombreLegible, ultimaActividad } from "./logica.ts";
 
 interface Ficha {
-  tareas: { tarea: string; version: number; que: string; vence: string | null; hecha: boolean; bloqueada: boolean }[];
+  /** Si el área sabe repetir tareas; un área hecha antes lo gana con «actualizar_proyectos». */
+  con_repite: boolean;
+  tareas: { tarea: string; version: number; que: string; vence: string | null; repite: string | null; hecha: boolean; bloqueada: boolean }[];
   hitos: { hito: string; version: number; que: string; fecha: string; cumplido: boolean }[];
   bitacora: { fecha: string; entrada: string; horas: number | null }[];
 }
@@ -23,6 +27,9 @@ export function FichaProyecto({ areaId, p, hoy, escribe, alCerrar, alCambiar }: 
   const [enlace, setEnlace] = useState(p.enlace ?? "");
   const [portada, setPortada] = useState("");
   const [tarea, setTarea] = useState("");
+  const [venceNueva, setVenceNueva] = useState("");
+  const [repiteNueva, setRepiteNueva] = useState("");
+  const [editando, setEditando] = useState<{ tarea: string; vence: string; repite: string } | null>(null);
   const [hito, setHito] = useState("");
   const [fechaHito, setFechaHito] = useState("");
   const [nota, setNota] = useState("");
@@ -94,20 +101,68 @@ export function FichaProyecto({ areaId, p, hoy, escribe, alCerrar, alCambiar }: 
           <li key={t.tarea} className={t.hecha ? "hecha" : undefined}>
             <span className="proy-texto">
               {t.que}
-              <small>{t.hecha ? "Hecha" : [t.bloqueada ? "Espera a otra" : null, t.vence].filter(Boolean).join(" · ")}</small>
+              <small>{t.hecha ? "Hecha" : [t.bloqueada ? "Espera a otra" : null, t.vence ? fechaCorta(t.vence) : null, t.repite].filter(Boolean).join(" · ")}</small>
             </span>
-            {escribe && !t.hecha && !t.bloqueada && (
-              <button type="button" className="boton" disabled={ocupado} aria-label={`Hecha: ${t.que}`} onClick={() => void hacer(async () => (await llamar("proyectos.hacer_tarea", { tarea: t.tarea, version: t.version }), `«${t.que}» hecha`))}>
-                Hecha
-              </button>
+            {escribe && !t.hecha && (
+              <span className="proy-botones">
+                {!t.bloqueada && (
+                  <button type="button" className="boton" disabled={ocupado} aria-label={`Hecha: ${t.que}`} onClick={() => void hacer(() => hacerTarea(areaId, t, avisar, () => { ficha.recargar(); alCambiar(); }))}>
+                    Hecha
+                  </button>
+                )}
+                {d.con_repite && (
+                  <button type="button" className="boton" disabled={ocupado} aria-label={`Cambiar: ${t.que}`} onClick={() => setEditando({ tarea: t.tarea, vence: t.vence ?? "", repite: t.repite ?? "" })}>
+                    Cambiar
+                  </button>
+                )}
+              </span>
+            )}
+            {editando?.tarea === t.tarea && (
+              <form
+                className="proy-editar"
+                onSubmit={(ev) =>
+                  anadir(ev, () => llamar("proyectos.cambiar_tarea", { tarea: t.tarea, version: t.version, vence: editando.vence || null, repite: editando.repite || null }), () => setEditando(null), "Tarea cambiada")
+                }
+              >
+                <Campo etiqueta="Vence" type="date" value={editando.vence} onChange={(e) => setEditando({ ...editando, vence: e.target.value })} />
+                <Selector etiqueta="Se repite" value={editando.repite} onChange={(e) => setEditando({ ...editando, repite: e.target.value })} error={editando.repite && !editando.vence ? "Para que se repita, elige una fecha." : null}>
+                  <option value="">No se repite</option>
+                  {REPETICIONES.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </Selector>
+                <span className="proy-botones">
+                  <button type="submit" className="boton pri" disabled={ocupado || (!!editando.repite && !editando.vence)}>
+                    Guardar
+                  </button>
+                  <button type="button" className="boton" onClick={() => setEditando(null)}>
+                    Cancelar
+                  </button>
+                </span>
+              </form>
             )}
           </li>
         ))}
       </ul>
       {escribe && (
-        <form className="proy-anadir" onSubmit={(ev) => anadir(ev, () => llamar("proyectos.anadir_tarea_proyecto", { tarea: tarea.trim() }), () => setTarea(""), "Tarea añadida")}>
+        <form className="proy-anadir proy-tarea-nueva" onSubmit={(ev) => anadir(ev, () => llamar("proyectos.anadir_tarea_proyecto", { tarea: tarea.trim(), ...(venceNueva ? { vence: venceNueva } : {}), ...(repiteNueva ? { repite: repiteNueva } : {}) }), () => (setTarea(""), setVenceNueva(""), setRepiteNueva("")), "Tarea añadida")}>
           <Campo etiqueta="Nueva tarea" value={tarea} onChange={(e) => setTarea(e.target.value)} maxLength={200} />
-          <button type="submit" className="boton" disabled={!tarea.trim() || ocupado}>
+          {d?.con_repite && (
+            <>
+              <Campo etiqueta="Vence" type="date" value={venceNueva} onChange={(e) => setVenceNueva(e.target.value)} />
+              <Selector etiqueta="Se repite" value={repiteNueva} onChange={(e) => setRepiteNueva(e.target.value)} error={repiteNueva && !venceNueva ? "Para que se repita, elige una fecha." : null}>
+                <option value="">No se repite</option>
+                {REPETICIONES.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </Selector>
+            </>
+          )}
+          <button type="submit" className="boton" disabled={!tarea.trim() || ocupado || (!!repiteNueva && !venceNueva)}>
             Añadir
           </button>
         </form>
@@ -120,7 +175,7 @@ export function FichaProyecto({ areaId, p, hoy, escribe, alCerrar, alCambiar }: 
           <li key={h.hito} className={h.cumplido ? "hecha" : undefined}>
             <span className="proy-texto">
               {h.que}
-              <small>{h.cumplido ? "Cumplido" : h.fecha}</small>
+              <small>{h.cumplido ? "Cumplido" : fechaCorta(h.fecha)}</small>
             </span>
             {escribe && !h.cumplido && (
               <button type="button" className="boton" disabled={ocupado} aria-label={`Cumplido: ${h.que}`} onClick={() => void hacer(async () => (await llamar("proyectos.cumplir_hito", { hito: h.hito, version: h.version }), `«${h.que}» cumplido`))}>
@@ -155,7 +210,7 @@ export function FichaProyecto({ areaId, p, hoy, escribe, alCerrar, alCambiar }: 
           <li key={`${b.fecha}-${i}`}>
             <span className="proy-texto">
               {b.entrada}
-              <small>{[b.fecha, b.horas ? `${b.horas} h` : null].filter(Boolean).join(" · ")}</small>
+              <small>{[fechaCorta(b.fecha), b.horas ? `${b.horas} h` : null].filter(Boolean).join(" · ")}</small>
             </span>
           </li>
         ))}

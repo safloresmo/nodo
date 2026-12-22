@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type FilaProyecto, agrupar, inicialDe, nombreLegible, sinTrabajo, tonoDe, ultimaActividad } from "../src/proyectos/logica.ts";
+import { type FilaProyecto, agrupar, inicialDe, nombreLegible, revisionDeLaSemana, sinTrabajo, tonoDe, ultimaActividad } from "../src/proyectos/logica.ts";
 
 const fila = (nombre: string, etapa: string, extra: Partial<FilaProyecto> = {}): FilaProyecto => ({ proyecto: nombre, version: 1, nombre, etapa, favorito: false, con_portada: false, descripcion: null, enlace: null, actividad_real: null, dormido: false, tareas_abiertas: 0, ...extra });
 
@@ -45,4 +45,18 @@ test("última actividad: nunca inventa una fecha", () => {
 test("sin trabajo: solo proyectos, nada que contar en los tableros", () => {
   assert.equal(sinTrabajo({ tareas: 0, hitos: 0, bitacora: 0 }), true);
   assert.equal(sinTrabajo({ tareas: 0, hitos: 0, bitacora: 1 }), false);
+});
+
+test("revisión de la semana: lo atrasado, los activos sin tarea abierta y lo que vence en 7 días; lo demás no entra", () => {
+  const t = (que: string, vence: string | null) => ({ tarea: que, version: 1, que, proyecto: "App", vence });
+  const r = revisionDeLaSemana({
+    hoy: "2026-12-22",
+    proyectos: [fila("a", "Construcción", { tareas_abiertas: 0 }), fila("b", "Pruebas", { tareas_abiertas: 2 }), fila("c", "Idea"), fila("d", "En pausa"), fila("e", "Lanzado"), fila("f", "Diseño")],
+    atrasado: { tareas: [{ ...t("vieja", "2026-12-10"), dias: 12 }] },
+    proximas: [t("hoy", "2026-12-22"), t("limite", "2026-12-29"), t("lejos", "2026-12-30"), t("sin fecha", null)],
+  });
+  assert.deepEqual(r.atrasadas.map((x) => x.que), ["vieja"]);
+  assert.deepEqual(r.sinSiguiente.map((p) => p.nombre), ["a", "f"]);
+  assert.deepEqual(r.proximas.map((x) => x.que), ["hoy", "limite"]);
+  assert.deepEqual(revisionDeLaSemana({ hoy: "2026-12-22", proyectos: [], atrasado: { tareas: [] }, proximas: [] }), { atrasadas: [], sinSiguiente: [], proximas: [] });
 });

@@ -8,7 +8,9 @@ import {
   type Periodo,
   type Proximo,
   type TipoDeDia,
+  type AguinaldoYVacaciones,
   type Vacaciones,
+  aguinaldoYVacaciones,
   aInstante,
   aLocal,
   cuenta as calcularCuenta,
@@ -72,6 +74,8 @@ export interface ResumenDeEmpleo {
   cuenta: Cuenta;
   periodos: FilaDePeriodo[];
   vacaciones: Vacaciones | null;
+  /** Estimado bruto del aguinaldo y la prima vacacional (opcional: solo se pide con «campos»). */
+  aguinaldo_y_vacaciones?: AguinaldoYVacaciones;
 }
 export interface Resumen {
   hoy: string;
@@ -100,6 +104,13 @@ const fijoDelDia = (emp: Pick<Empleo, "periodo" | "ancla" | "sueldo_periodo" | "
   if (!emp) return 0;
   const p = periodoDeEmpleo(emp, fecha);
   return (emp.sueldo_periodo ?? 0) / (diasEntre(p.hasta, p.desde) + 1) + (emp.bono_por_dia ?? 0);
+};
+
+/** Lo que ya traen los recibos extraordinarios de ese año como aguinaldo (percepción 002 del SAT); null si no hay. */
+const aguinaldoRegistrado = (datos: Datos, empleo: string, anio: string): number | null => {
+  const ids = new Set(datos.recibos.filter((r) => r.d.empleo === empleo && r.d.tipo_nomina === "extraordinaria" && r.d.fecha_pago.startsWith(anio)).map((r) => r.id));
+  const monto = datos.conceptos.filter((c) => ids.has(c.d.recibo) && c.d.clase === "percepcion" && c.d.tipo === "002").reduce((a, c) => a + c.d.importe, 0);
+  return monto > 0 ? monto : null;
 };
 
 /** Hoy es «ahora» (milisegundos) en la zona de quien mira: el resumen no lee el reloj. */
@@ -147,6 +158,7 @@ export function calcularResumen(datos: Datos, ahora: number, hoy: string): Resum
     const proximoPago = [...todas]
       .filter((f) => (f.estado === "Por cobrar" && f.falta > 0) || (f.estado === "En curso" && f.desde === p.desde && proyectados.ganado + sueldoProy > 0))
       .sort((a, b) => (a.paga_el < b.paga_el ? -1 : 1))[0];
+    const vacacionesDe = calcularVacaciones(e.d, datos.ausencias.map((a) => a.d).filter((a) => a.empleo === null || a.empleo === e.id), hoy);
     return {
       empleo: e.id,
       nombre: e.d.nombre,
@@ -176,7 +188,8 @@ export function calcularResumen(datos: Datos, ahora: number, hoy: string): Resum
       pago_esperado: proximoPago ? { fecha: proximoPago.paga_el, monto: proximoPago.estado === "En curso" ? proyectados.ganado + sueldoProy : proximoPago.falta, periodo_desde: proximoPago.desde, estimado: true } : null,
       cuenta: calcularCuenta(ganadoTotal, cobros, todas),
       periodos: filas,
-      vacaciones: calcularVacaciones(e.d, datos.ausencias.map((a) => a.d).filter((a) => a.empleo === null || a.empleo === e.id), hoy),
+      vacaciones: vacacionesDe,
+      aguinaldo_y_vacaciones: aguinaldoYVacaciones(e.d, vacacionesDe, hoy, aguinaldoRegistrado(datos, e.id, hoy.slice(0, 4))),
     };
   });
 

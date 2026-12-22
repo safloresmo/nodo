@@ -1,5 +1,6 @@
 import { type ReactNode, Suspense, lazy } from "react";
-import { Redirect, Route, Switch, useRoute, useSearch } from "wouter";
+import { Redirect, Route, Switch, useLocation, useRoute, useSearch } from "wouter";
+import { PaginaInvitaciones } from "./compartir/Bandeja.tsx";
 import { GuardiaDeBorrado } from "./cuenta/EnBorrado.tsx";
 import { FranjaDeSoporte } from "./cuenta/FranjaDeSoporte.tsx";
 import { LogoVivo } from "./marco/LogoVivo.tsx";
@@ -10,10 +11,10 @@ import { SesionProvider, useSesion } from "./sesion/SesionProvider.tsx";
 import { useOculto } from "./lib/useOculto.ts";
 import { AvisoProvider } from "./ui/Aviso.tsx";
 import { Cargando, ErrorCarga, EsperaDeTope } from "./ui/Estados.tsx";
+import { Respaldo } from "./ui/Respaldo.tsx";
 import { esTopeDeMinuto } from "./lib/reintento.ts";
 
 /** Cada pantalla se baja al visitarla: el guion inicial lleva solo el marco y el inicio. */
-const PaginaInvitaciones = lazy(() => import("./compartir/Bandeja.tsx").then((m) => ({ default: m.PaginaInvitaciones })));
 const Actividad = lazy(() => import("./integraciones/Actividad.tsx").then((m) => ({ default: m.Actividad })));
 const Autorizar = lazy(() => import("./integraciones/Autorizar.tsx").then((m) => ({ default: m.Autorizar })));
 const Integraciones = lazy(() => import("./integraciones/Integraciones.tsx").then((m) => ({ default: m.Integraciones })));
@@ -61,6 +62,7 @@ function Arranque() {
 
 /** Rutas con sesión: sin ella llevan a /entrar y, al entrar, de vuelta a donde se iba. */
 function Privada({ children }: { children: ReactNode }) {
+  const [ruta] = useLocation();
   const { sesion, recargar, reintentarAhora } = useSesion();
   if (sesion.estado === "cargando") return <Arranque />;
   if (sesion.estado === "esperando")
@@ -78,7 +80,9 @@ function Privada({ children }: { children: ReactNode }) {
   if (sesion.estado === "fuera") return <Redirect to={`/entrar?volver=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   return (
     <Marco>
-      <Suspense fallback={<Cargando que="la pantalla" />}>{children}</Suspense>
+      <Respaldo ruta={ruta}>
+        <Suspense fallback={<Cargando que="la pantalla" />}>{children}</Suspense>
+      </Respaldo>
     </Marco>
   );
 }

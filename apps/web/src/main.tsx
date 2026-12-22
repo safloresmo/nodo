@@ -6,11 +6,14 @@ import "@nodo/ui/tokens.css";
 import "./estilos.css";
 import "./ui/base.css";
 import { App } from "./App.tsx";
+import { Respaldo } from "./ui/Respaldo.tsx";
 import { registrarTrabajador } from "./sinconexion/registro.ts";
 
 createRoot(document.getElementById("raiz")!).render(
   <StrictMode>
-    <App />
+    <Respaldo>
+      <App />
+    </Respaldo>
   </StrictMode>,
 );
 

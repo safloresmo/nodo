@@ -74,12 +74,12 @@ after(async () => {
   await base?.stop();
 });
 
-test("crear_casa: nueve colecciones del módulo y cuatro tableros válidos que se calculan sin error", async () => {
-  assert.deepEqual(Object.keys(cols).sort(), ["ausencias", "despensa", "gastos", "hechos", "liquidaciones", "partes", "quehaceres", "super", "vencimientos"]);
+test("crear_casa: diez colecciones del módulo y cuatro tableros válidos que se calculan sin error", async () => {
+  assert.deepEqual(Object.keys(cols).sort(), ["ausencias", "despensa", "gastos", "hechos", "liquidaciones", "menu", "partes", "quehaceres", "super", "vencimientos"]);
   assert.equal(tableros.length, 4);
   const filas = await sql("select key, owner_module, module_writes_only from collections where area_id = $1 and key <> 'notas' order by key", [area]);
   assert.ok(filas.every((f) => f.owner_module === "casa"));
-  assert.deepEqual(filas.filter((f) => f.module_writes_only).map((f) => f.key), ["ausencias", "gastos", "hechos", "liquidaciones", "partes"]);
+  assert.deepEqual(filas.filter((f) => f.module_writes_only).map((f) => f.key), ["ausencias", "gastos", "hechos", "liquidaciones", "menu", "partes"]);
   for (const t of tableros) {
     const def = (await sql("select definition from dashboards where id = $1", [t]))[0].definition;
     assert.doesNotThrow(() => validateDashboard(def));
@@ -756,4 +756,84 @@ test("el tablero «Hoy en casa»: ya no repite el panel; uno de fábrica sin edi
   assert.deepEqual([r.tableros_cambiados, r.tableros_editados], [[], ["Hoy en casa"]]);
   assert.deepEqual((await tablero()).definition, antes, "lo editado queda como está");
   assert.equal(await resumen(ana).then((x) => typeof x.hoy), "string");
+});
+
+test("menú de la semana: poner, quitar, permisos, conflicto, rango, zona horaria y un área sin la colección", async () => {
+  const poner = (quien: Actor, e: object) => correr(quien, "poner_en_menu", { motivo: "planeo", ...e });
+  const menuDe = async (extra: object = {}) => (await resumen(ana, { campos: ["menu"], ...extra }));
+
+  const sopa = await poner(ana, { fecha: d(1), momento: "cena", nombre: "Sopa de lentejas", receta: "r-lentejas", porciones: 4 });
+  await poner(ana, { fecha: d(1), nombre: "Sobras" });
+  await poner(beto, { fecha: d(8), nombre: "Fuera del rango" });
+  assert.equal(sopa.repetido, false);
+  // repetir lo mismo no escribe otra vez
+  assert.equal((await poner(ana, { fecha: d(1), momento: "cena", nombre: "sopa de lentejas" })).repetido, true);
+  assert.equal((await registrosDe("menu")).length, 3);
+  // ensayar no guarda
+  await poner(ana, { fecha: d(2), nombre: "Ensayo", prueba: true });
+  assert.equal((await registrosDe("menu")).length, 3);
+
+  // siete días desde hoy: ordenado por día y momento; lo de fuera no sale
+  const r = await menuDe();
+  assert.equal(r.menu_disponible, true);
+  assert.deepEqual(r.menu.map((m: any) => [m.fecha, m.momento, m.nombre, m.receta, m.porciones]), [[d(1), "comida", "Sobras", null, null], [d(1), "cena", "Sopa de lentejas", "r-lentejas", 4]]);
+  assert.equal((await menuDe({ menu_dias: 9 })).menu.length, 3);
+  // sin pedir «menu», el resumen de siempre no cambia
+  assert.equal((await resumen(ana)).menu, undefined);
+
+  // permisos: quien solo lee no escribe; quien no tiene acceso ni lo ve
+  await assert.rejects(poner(carla, { fecha: d(2), nombre: "No puedo" }), falla("sin_permiso"));
+  await assert.rejects(poner(dani, { fecha: d(2), nombre: "Ajena" }), (e) => falla("sin_permiso")(e) || falla("no_existe")(e));
+  await assert.rejects(poner(ana, { fecha: "mañana", nombre: "Mal día" }), (e) => e instanceof Error);
+  await assert.rejects(correr(ana, "poner_en_menu", { fecha: d(2), nombre: "Sin motivo" }), (e) => e instanceof Error);
+
+  // quitar: con la versión que se leyó; una vieja es conflicto; archiva y no borra
+  const sobras = r.menu[0];
+  await assert.rejects(correr(ana, "quitar_del_menu", { registro: sobras.registro, version: sobras.version + 5, motivo: "ya no" }), falla("conflicto"));
+  await assert.rejects(correr(carla, "quitar_del_menu", { registro: sobras.registro, version: sobras.version, motivo: "ya no" }), falla("sin_permiso"));
+  await correr(beto, "quitar_del_menu", { registro: sobras.registro, version: sobras.version, motivo: "ya no" });
+  assert.deepEqual((await menuDe()).menu.map((m: any) => m.nombre), ["Sopa de lentejas"]);
+  assert.equal((await registrosDe("menu")).filter((x) => x.archived).length, 1);
+  await assert.rejects(correr(ana, "quitar_del_menu", { registro: sobras.registro, version: sobras.version, motivo: "otra vez" }), falla("no_existe"));
+
+  // hoy en la zona de la cuenta, no en la del servidor
+  const enZona = (zona: string) => new Intl.DateTimeFormat("en-CA", { timeZone: zona }).format(new Date());
+  for (const zona of ["Pacific/Kiritimati", "Pacific/Pago_Pago"]) {
+    await sql("update profiles set timezone = $2 where user_id = $1", [ana.userId, zona]);
+    const hoy = enZona(zona);
+    const alta = await poner(ana, { fecha: hoy, momento: "desayuno", nombre: `Hoy en ${zona}` });
+    await poner(ana, { fecha: sumarDias(hoy, -1), momento: "desayuno", nombre: `Ayer en ${zona}` });
+    const nombres = (await correr(ana, "resumen_casa", { campos: ["menu"] })).menu.map((m: any) => m.nombre);
+    assert.ok(nombres.includes(`Hoy en ${zona}`) && !nombres.includes(`Ayer en ${zona}`), zona);
+    await correr(ana, "quitar_del_menu", { registro: alta.registro, version: alta.version, motivo: "limpio" });
+  }
+  await sql("update profiles set timezone = 'UTC' where user_id = $1", [ana.userId]);
+
+  // un área hecha antes: sin la colección todo lo demás sigue y el menú dice que no está
+  const admin = await base.admin();
+  try {
+    await admin.query("set session_replication_role = replica");
+    await admin.query("update collections set key = 'menu_anterior' where id = $1", [cols.menu]);
+  } finally {
+    await admin.end();
+  }
+  const sin = await menuDe();
+  assert.deepEqual([sin.menu, sin.menu_disponible], [[], false]);
+  assert.ok((await resumen(ana)).super);
+  assert.ok(await correr(ana, "validar_casa", {}));
+  for (const t of tableros) assert.ok(await runAction(pool, registro, ana, "casa.ver_tablero_casa", { tablero: t, hoy: HOY }));
+  await assert.rejects(poner(ana, { fecha: d(1), nombre: "Sin colección" }), falla("invalido", /actualizar_casa/));
+  await assert.rejects(correr(beto, "actualizar_casa", { motivo: "no define" }), (e) => falla("sin_permiso")(e) || falla("no_existe")(e));
+  const puesta = await correr(ana, "actualizar_casa", { motivo: "poner al día" });
+  assert.deepEqual(puesta.creadas, ["menu"]);
+  const nueva = (await sql("select id, owner_module, module_writes_only from collections where area_id = $1 and key = 'menu'", [area]))[0];
+  assert.deepEqual([nueva.owner_module, nueva.module_writes_only], ["casa", true]);
+  cols.menu = nueva.id;
+  // repetirla no cambia nada
+  const libro = (await sql("select count(*)::int as n from ledger where area_id = $1", [area]))[0].n;
+  const otra = await correr(ana, "actualizar_casa", { motivo: "otra vez" });
+  assert.deepEqual([otra.creadas, otra.campos_anadidos], [[], {}]);
+  assert.equal((await sql("select count(*)::int as n from ledger where area_id = $1", [area]))[0].n, libro);
+  assert.equal((await menuDe()).menu_disponible, true);
+  await poner(ana, { fecha: d(2), nombre: "Ya sí" });
 });

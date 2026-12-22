@@ -1,16 +1,22 @@
-import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type FormEvent, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
+import { perezoso } from "../lib/perezoso.ts";
 import { faltan, formato, pitar, prepararAudio, useRevisar } from "../lib/reloj.ts";
 import { hoyLocal, numero } from "../lib/formato.ts";
 import { normalizar } from "../paleta/contexto.ts";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
 import { type Area } from "../marco/areas.tsx";
+import { taparKilosEnTexto } from "../lib/oculto.ts";
 import { aNumero, avisarCambioDeSalud, coleccionDe } from "./datos.ts";
+import { type Plantilla, ultimosDistintos, useRepetibles } from "./repetir.ts";
 
 interface Fila {
   peso: string;
   reps: string;
+  /** Viene de un entrenamiento anterior: no cuenta hasta que se marca como hecha. */
+  sugerida?: boolean;
+  hecha?: boolean;
 }
 interface Ej {
   id: number;
@@ -43,6 +49,8 @@ function guardarDescanso(seg: number | null) {
   }
 }
 
+const Progreso = perezoso(() => import("./ProgresoDeEjercicio.tsx").then((m) => m.ProgresoDeEjercicio));
+
 type Reg<T> = { registros: { registro: string; datos: T }[] };
 
 /** Lo que ya usaste: los nombres de tus ejercicios (para autocompletar) y las series de la última vez de cada uno. */
@@ -68,9 +76,12 @@ function useAntecedentes(area: Area) {
 }
 
 /** Registrar un entrenamiento: ejercicios y series con teclado numérico, «igual que la anterior» y los nombres que ya usaste. */
-export function RegistrarEntreno({ area, alCerrar }: { area: Area; alCerrar: () => void }) {
+export function RegistrarEntreno({ area, alCerrar, repetir }: { area: Area; alCerrar: () => void; /** El entrenamiento que se repite: llena la hoja con sus ejercicios y series como sugerencia. */ repetir?: string | undefined }) {
   const avisar = useAviso();
   const previos = useAntecedentes(area);
+  const repetibles = useRepetibles(area);
+  const aplicado = useRef(false);
+  const [progreso, setProgreso] = useState<string | null>(null);
   const lista = useId();
   const siguiente = useRef(2);
   const [actividad, setActividad] = useState("Fuerza");
@@ -111,8 +122,25 @@ export function RegistrarEntreno({ area, alCerrar }: { area: Area; alCerrar: () 
   };
   const omitirDescanso = () => (ponerFin(null), setTerminado(false));
 
+  const limpio = actividad === "Fuerza" && tipo === "Fuerza" && !minutos && ejercicios.length === 1 && !ejercicios[0]!.nombre && ejercicios[0]!.series.every((s) => !s.peso && !s.reps);
+  const aplicar = (p: Plantilla) => {
+    aplicado.current = true;
+    setActividad(p.actividad);
+    setTipo(TIPOS.includes(p.tipo) ? p.tipo : "Otro");
+    setError(null);
+    const ej = p.ejercicios.length ? p.ejercicios : [{ nombre: "", series: [] }];
+    setEjercicios(ej.map((x) => ({ id: siguiente.current++, nombre: x.nombre, series: x.series.length ? x.series.map((s) => ({ ...s, sugerida: true, hecha: false })) : [{ ...VACIA }] })));
+  };
+  // la hoja abierta desde «Repetir» se llena sola en cuanto se leen los entrenamientos, si nadie la ha tocado
+  useEffect(() => {
+    const p = repetir && repetibles?.find((x) => x.registro === repetir);
+    if (p && !aplicado.current && limpio) aplicar(p);
+  });
+  const sugeridas = ejercicios.some((e) => e.series.some((s) => s.sugerida));
+  const ofrecidos = !aplicado.current && !repetir && limpio && repetibles ? ultimosDistintos(repetibles) : [];
+
   const cambiar = (id: number, f: (e: Ej) => Ej) => setEjercicios(ejercicios.map((e) => (e.id === id ? f(e) : e)));
-  const poner = (id: number, i: number, campo: keyof Fila, v: string) => cambiar(id, (e) => ({ ...e, series: e.series.map((s, j) => (j === i ? { ...s, [campo]: v } : s)) }));
+  const poner = (id: number, i: number, campo: keyof Fila, v: string | boolean) => cambiar(id, (e) => ({ ...e, series: e.series.map((s, j) => (j === i ? { ...s, [campo]: v } : s)) }));
 
   async function guardar(ev: FormEvent) {
     ev.preventDefault();
@@ -122,9 +150,12 @@ export function RegistrarEntreno({ area, alCerrar }: { area: Area; alCerrar: () 
     const lleno: { nombre: string; series: { peso_kg?: number; repeticiones?: number }[] }[] = [];
     for (const e of ejercicios) {
       if (!e.nombre.trim() && e.series.every((s) => !s.peso && !s.reps)) continue;
+      // una serie sugerida que no se marcó no se hizo: no se guarda
+      const hechas = e.series.filter((s) => !s.sugerida || s.hecha);
+      if (!hechas.length) continue;
       if (!e.nombre.trim()) return setError("Un ejercicio con series necesita su nombre.");
       const series = [];
-      for (const s of e.series) {
+      for (const s of hechas) {
         if (!s.peso.trim() && !s.reps.trim()) continue;
         const peso = s.peso.trim() ? aNumero(s.peso) : undefined;
         const reps = s.reps.trim() ? aNumero(s.reps) : undefined;
@@ -134,6 +165,7 @@ export function RegistrarEntreno({ area, alCerrar }: { area: Area; alCerrar: () 
       if (!series.length) return setError(`«${e.nombre}» no tiene series: quítalo o anota una.`);
       lleno.push({ nombre: e.nombre.trim(), series });
     }
+    if (sugeridas && !lleno.length) return setError("Marca las series que hiciste. Las sugeridas que no marques no se guardan.");
     setEnviando(true);
     setError(null);
     try {
@@ -167,12 +199,23 @@ export function RegistrarEntreno({ area, alCerrar }: { area: Area; alCerrar: () 
   }
 
   return (
+    <>
     <form onSubmit={guardar} noValidate>
       {error && (
         <p className="error-formulario" role="alert">
           {error}
         </p>
       )}
+      {ofrecidos.length > 0 && (
+        <div className="sal-repetir" role="group" aria-label="Repetir un entrenamiento">
+          {ofrecidos.map((p) => (
+            <button key={p.registro} type="button" className="boton" onClick={() => aplicar(p)}>
+              Repetir el último de {taparKilosEnTexto(p.actividad)}
+            </button>
+          ))}
+        </div>
+      )}
+      {sugeridas && <p className="sal-sugeridas">Las series con borde punteado son sugeridas, de la vez anterior: cámbialas si hace falta y marca cada una al hacerla. Solo se guardan las marcadas.</p>}
       <Campo etiqueta="¿Qué hiciste?" value={actividad} onChange={(e) => setActividad(e.target.value)} maxLength={120} />
       <div className="sal-rejilla-campos">
         <Selector etiqueta="Tipo" value={tipo} onChange={(e) => setTipo(e.target.value)}>
@@ -194,6 +237,11 @@ export function RegistrarEntreno({ area, alCerrar }: { area: Area; alCerrar: () 
           <fieldset key={e.id} className="sal-ejercicio">
             <legend>Ejercicio {n + 1}</legend>
             <Campo etiqueta="Nombre" list={lista} value={e.nombre} onChange={(x) => cambiar(e.id, (y) => ({ ...y, nombre: x.target.value }))} maxLength={120} placeholder="Sentadilla" />
+            {antes && (
+              <button type="button" className="boton" onClick={() => setProgreso(antes.nombre)}>
+                Ver cómo vas con {taparKilosEnTexto(antes.nombre)}
+              </button>
+            )}
             {antes && antes.series.length > 0 && sinTocar && (
               <button type="button" className="boton" onClick={() => cambiar(e.id, (y) => ({ ...y, nombre: antes.nombre, series: antes.series.map((s) => ({ ...s })) }))}>
                 Como la última vez: {antes.series.length} {antes.series.length === 1 ? "serie" : "series"}, la primera {texto(antes.series[0]!)}
@@ -201,11 +249,16 @@ export function RegistrarEntreno({ area, alCerrar }: { area: Area; alCerrar: () 
             )}
             <ol className="sal-series">
               {e.series.map((s, i) => (
-                <li key={i}>
+                <li key={i} className={s.sugerida ? (s.hecha ? "sugerida hecha" : "sugerida") : undefined}>
                   <span className="sal-n">{i + 1}</span>
                   <input aria-label={`Kilos de la serie ${i + 1}`} inputMode="decimal" placeholder="kg" value={s.peso} onChange={(x) => poner(e.id, i, "peso", x.target.value)} />
                   <span aria-hidden="true">×</span>
                   <input aria-label={`Repeticiones de la serie ${i + 1}`} inputMode="numeric" placeholder="reps" value={s.reps} onChange={(x) => poner(e.id, i, "reps", x.target.value)} />
+                  {s.sugerida && (
+                    <label className="sal-hecha">
+                      <input type="checkbox" aria-label={`Hice la serie ${i + 1}`} checked={!!s.hecha} onChange={(x) => (poner(e.id, i, "hecha", x.target.checked), x.target.checked && empezarDescanso())} />
+                    </label>
+                  )}
                   <button type="button" className="sal-quitar" aria-label={`Quitar la serie ${i + 1}`} disabled={e.series.length === 1} onClick={() => cambiar(e.id, (y) => ({ ...y, series: y.series.filter((_, j) => j !== i) }))}>
                     ×
                   </button>
@@ -213,7 +266,7 @@ export function RegistrarEntreno({ area, alCerrar }: { area: Area; alCerrar: () 
               ))}
             </ol>
             <div className="sal-fila-botones">
-              <button type="button" className="boton" onClick={() => (cambiar(e.id, (y) => ({ ...y, series: [...y.series, { ...(y.series.at(-1) ?? VACIA) }] })), empezarDescanso())}>
+              <button type="button" className="boton" onClick={() => (cambiar(e.id, (y) => ({ ...y, series: [...y.series, { peso: (y.series.at(-1) ?? VACIA).peso, reps: (y.series.at(-1) ?? VACIA).reps }] })), empezarDescanso())}>
                 Otra igual
               </button>
               <button type="button" className="boton" onClick={() => (cambiar(e.id, (y) => ({ ...y, series: [...y.series, { ...VACIA }] })), empezarDescanso())}>
@@ -285,5 +338,11 @@ export function RegistrarEntreno({ area, alCerrar }: { area: Area; alCerrar: () 
         </button>
       </div>
     </form>
+    {progreso && (
+      <Suspense fallback={null}>
+        <Progreso area={area} ejercicio={progreso} alCerrar={() => setProgreso(null)} />
+      </Suspense>
+    )}
+    </>
   );
 }

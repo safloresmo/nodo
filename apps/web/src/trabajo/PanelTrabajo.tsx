@@ -8,6 +8,7 @@ import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
 import { OfertaPlegable } from "../ui/OfertaPlegable.tsx";
 import { ActivarNomina } from "./PanelNomina.tsx";
+import { type AguinaldoYVacaciones, TarjetaAguinaldo } from "./TarjetaAguinaldo.tsx";
 import "./trabajo.css";
 
 // Lo de todos los días con un toque desde el teléfono: fichar la entrada y la salida, registrar un turno y anotar un cobro (y,
@@ -20,7 +21,7 @@ interface Resumen {
   sin_horas?: boolean;
   moneda_principal: string;
   totales: { horas_periodo: number; total_periodo: string; te_deben: string };
-  empleos: { empleo: string; nombre: string; moneda: string; sueldo_fijo?: boolean; total_periodo?: string; pago_esperado?: { fecha: string } | null }[];
+  empleos: { empleo: string; nombre: string; moneda: string; sueldo_fijo?: boolean; total_periodo?: string; pago_esperado?: { fecha: string } | null; aguinaldo_y_vacaciones?: AguinaldoYVacaciones }[];
   en_curso: { turno: string; empleo: string; empleo_nombre: string; desde: string; minutos: number } | null;
   proximo: { fecha: string; empleo_nombre: string; hora_entrada: string; hora_salida: string; cuando: string } | null;
   turno_de_ahora: { empleo: string; hora_entrada: string; hora_salida: string } | null;
@@ -200,6 +201,10 @@ export function PanelTrabajo({ areaId, alCambiar, alCambiarTableros }: { areaId:
           {datos.totales.horas_periodo} h en el periodo · {pesos(datos.totales.total_periodo, datos.moneda_principal)} estimados
         </p>
       </div>
+      )}
+
+      {empleo.aguinaldo_y_vacaciones && (fijo || empleo.aguinaldo_y_vacaciones.falta === null) && (
+        <TarjetaAguinaldo areaId={areaId} nombre={empleo.nombre} moneda={empleo.moneda} hoy={datos.hoy} datos={empleo.aguinaldo_y_vacaciones} />
       )}
 
       {nivel.escribe && !fijo && (

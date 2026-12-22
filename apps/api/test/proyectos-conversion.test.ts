@@ -94,7 +94,7 @@ test("convertir: marca las colecciones, añade campos y la de hitos, reemplaza l
   assert.deepEqual(r.colecciones.adoptadas, ["proyectos", "tareas", "ideas", "bitacora"]);
   assert.deepEqual(r.colecciones.con_campos_nuevos, [
     { coleccion: "proyectos", campos: ["inicio", "objetivo", "etapa_desde", "nota", "descripcion", "portada", "favorito"] },
-    { coleccion: "tareas", campos: ["prioridad", "estado", "depende_de", "horas", "hecha_el"] },
+    { coleccion: "tareas", campos: ["prioridad", "estado", "depende_de", "horas", "hecha_el", "repite", "repite_dia"] },
   ]);
   assert.deepEqual(r.tableros, { creados: ["Por etapas"], reemplazados: ["Mis proyectos", "Bitácora e ideas"], restaurados: [] });
   assert.deepEqual(r.por_revisar.map((x: any) => [x.coleccion, /futura/.test(x.problema)]), [["bitacora", true]]);

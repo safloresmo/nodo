@@ -28,12 +28,11 @@ export function rangoTexto(desde: string, hasta: string): string {
   return desde.slice(0, 7) === hasta.slice(0, 7) ? `${f(desde, { day: "numeric" })} al ${completo(hasta)}` : `${completo(desde)} al ${completo(hasta)}`;
 }
 
-/** «$1,200.00 · $300.00 menos que la semana anterior»: sin juicios, solo la cuenta. */
-export function dineroTexto(dinero: number, antes?: number): string {
-  if (estaOculto()) return PALABRA;
-  const dif = antes === undefined ? 0 : dinero - antes;
-  const cuanto = antes === undefined ? "" : dif === 0 ? " · Igual que la semana anterior" : ` · ${pesos(Math.abs(dif))} ${dif > 0 ? "más" : "menos"} que la semana anterior`;
-  return `${pesos(dinero)}${cuanto}`;
+/** «$300.00 menos que la semana anterior»: sin juicios, solo la cuenta. Con los importes ocultos no se dice. */
+export function comparacionTexto(dinero: number, antes?: number): string | null {
+  if (estaOculto() || antes === undefined) return null;
+  const dif = dinero - antes;
+  return dif === 0 ? "Igual que la semana anterior" : `${pesos(Math.abs(dif))} ${dif > 0 ? "más" : "menos"} que la semana anterior`;
 }
 
 /** Un repaso de los últimos 7 días de todas las áreas, en una sola página. */
@@ -74,8 +73,9 @@ export function Semana() {
                           <strong>
                             {r.valor !== undefined && taparKilosEnTexto(r.valor)}
                             {r.valor !== undefined && r.dinero !== undefined && " · "}
-                            {r.dinero !== undefined && <Mascara texto={dineroTexto(r.dinero, r.antes)} />}
+                            {r.dinero !== undefined && <Mascara texto={estaOculto() ? PALABRA : pesos(r.dinero)} />}
                           </strong>
+                          {r.dinero !== undefined && comparacionTexto(r.dinero, r.antes) && <small>{comparacionTexto(r.dinero, r.antes)}</small>}
                           {r.nota && <small>{taparKilosEnTexto(r.nota)}</small>}
                         </Link>
                       </li>

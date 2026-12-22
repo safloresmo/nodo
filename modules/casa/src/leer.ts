@@ -57,6 +57,14 @@ export interface Nota {
   vence: string | null;
 }
 
+export interface Platillo {
+  fecha: string;
+  momento: string;
+  nombre: string;
+  receta: string | null;
+  porciones: number | null;
+}
+
 export interface Datos {
   area: string;
   colecciones: Record<string, string>;
@@ -73,6 +81,9 @@ export interface Datos {
   conPagos: boolean;
   /** ¿Los vencimientos ya guardan la compra y los meses de garantía? */
   conGarantias: boolean;
+  /** ¿El área tiene la colección «menu»? Las Casas anteriores la ganan con «actualizar_casa». */
+  conMenu: boolean;
+  menu: Reg<Platillo>[];
   quehaceres: Reg<Quehacer & { responsable_texto: string | null; ultimo_por: string | null }>[];
   vencimientos: Reg<Vencimiento>[];
   despensa: Reg<Existencia>[];
@@ -108,7 +119,7 @@ export async function leer(tx: Tx, area: string): Promise<Datos> {
   const colecciones = await coleccionesDe(tx, area);
   const { rows } = await tx.query("select id, collection_id, version, data, created_by, created_at from records where area_id = $1 and not archived and collection_id = any($2::uuid[]) order by id", [area, Object.values(colecciones)]);
   const clave = new Map(Object.entries(colecciones).map(([k, id]) => [id, k]));
-  const datos: Datos = { area, colecciones, super: [], superArchivados: [], conPrecio: false, conSumado: false, conFoto: false, conPagos: false, conGarantias: false, quehaceres: [], vencimientos: [], despensa: [], gastos: [], partes: [], liquidaciones: [], hechos: [], ausencias: [], notas: [], personas: [], miembros: [], nombres: new Map() };
+  const datos: Datos = { area, colecciones, super: [], superArchivados: [], conPrecio: false, conSumado: false, conFoto: false, conPagos: false, conGarantias: false, conMenu: Boolean(colecciones.menu), menu: [], quehaceres: [], vencimientos: [], despensa: [], gastos: [], partes: [], liquidaciones: [], hechos: [], ausencias: [], notas: [], personas: [], miembros: [], nombres: new Map() };
   const campos = (await tx.query("select schema->'campos' ? 'precio' as precio, schema->'campos' ? 'en_despensa' as sumado, schema->'campos' ? 'imagen' as foto from collections where id = $1", [colecciones.super])).rows[0];
   datos.conPrecio = campos?.precio === true;
   datos.conSumado = campos?.sumado === true;
@@ -164,6 +175,9 @@ export async function leer(tx: Tx, area: string): Promise<Datos> {
       case "ausencias":
         ver(t(d.persona));
         datos.ausencias.push(reg({ persona: String(d.persona ?? ""), desde: FECHA(d.desde), hasta: FECHA(d.hasta), motivo: t(d.motivo) }));
+        break;
+      case "menu":
+        datos.menu.push(reg({ fecha: FECHA(d.fecha), momento: String(d.momento ?? "comida"), nombre: String(d.nombre ?? ""), receta: t(d.receta), porciones: n(d.porciones) }));
         break;
       case "notas":
         datos.notas.push(reg({ clase: String(d.clase ?? ""), texto: String(d.texto ?? ""), vence: t(d.vence) }));

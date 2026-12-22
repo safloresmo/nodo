@@ -195,7 +195,13 @@ export function iniciarMotor(quien: string): () => void {
   void refrescarLista().then(() => enviarAhora(true));
 
   const alVolverAVer = () => document.visibilityState === "visible" && void enviarAhora(true);
-  const alConectar = () => void enviarAhora(true);
+  // el navegador avisa «online» antes de que la red responda de verdad: si el primer intento falla, se insiste pronto
+  let insistir: ReturnType<typeof setTimeout>[] = [];
+  const alConectar = () => {
+    insistir.forEach(clearTimeout);
+    void enviarAhora(true);
+    insistir = [2_000, 5_000, 12_000].map((ms) => setTimeout(() => estado.renglones.some((r) => r.estado === "pendiente") && void enviarAhora(true), ms));
+  };
   const alDesconectar = () => poner({ sinRed: true });
   addEventListener("online", alConectar);
   addEventListener("offline", alDesconectar);
@@ -208,6 +214,7 @@ export function iniciarMotor(quien: string): () => void {
     enlazarLecturas(null);
     clearTimeout(compactando);
     clearInterval(turno);
+    insistir.forEach(clearTimeout);
     removeEventListener("online", alConectar);
     removeEventListener("offline", alDesconectar);
     removeEventListener("pageshow", alVolverAVer);

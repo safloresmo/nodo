@@ -170,7 +170,7 @@ export function entrenosCompletos(datos: Datos): EntrenoDe[] {
       esfuerzo: e.d.esfuerzo,
       ejercicios: (ejercicios.get(e.id) ?? [])
         .sort((a, b) => a.d.orden - b.d.orden)
-        .map((x) => ({ id: x.id, nombre: x.d.nombre, plantilla: x.d.plantilla, grupo: x.d.grupo, resumen: { series: x.d.resumen_series, volumen: x.d.resumen_volumen_kg, mejor_peso: x.d.resumen_mejor_peso_kg, mejor_reps: x.d.resumen_mejor_reps }, series: (series.get(x.id) ?? []).sort((a, b) => a.d.orden - b.d.orden).map((s) => ({ tipo: s.d.tipo, peso_kg: s.d.peso_kg, repeticiones: s.d.repeticiones })) })),
+        .map((x) => ({ id: x.id, nombre: x.d.nombre, plantilla: x.d.plantilla, grupo: x.d.grupo, resumen: { series: x.d.resumen_series, volumen: x.d.resumen_volumen_kg, mejor_peso: x.d.resumen_mejor_peso_kg, mejor_reps: x.d.resumen_mejor_reps }, series: (series.get(x.id) ?? []).sort((a, b) => a.d.orden - b.d.orden).map((s) => ({ tipo: s.d.tipo, peso_kg: s.d.peso_kg, repeticiones: s.d.repeticiones, duracion_seg: s.d.duracion_seg })) })),
     }));
 }
 

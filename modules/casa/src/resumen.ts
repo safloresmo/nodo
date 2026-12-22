@@ -13,6 +13,7 @@ import {
   diasEntre,
   domingoDe,
   estadoDeQuehacer,
+  urgenciaDeQuehacer,
   faltantes,
   frecuentes,
   totalEstimado,
@@ -45,6 +46,10 @@ export interface FilaDeQuehacer {
   ultima_vez: string | null;
   ultimo_por: string | null;
   cada_dias: number | null;
+  /** Días desde la última vez; null si nunca se ha hecho. */
+  dias_desde: number | null;
+  /** Días desde la última vez entre cada cuánto toca; 1 o más: ya toca. */
+  urgencia: number | null;
 }
 export interface SaldoDePersona {
   persona: string;
@@ -120,7 +125,8 @@ export function calcularResumen(datos: Datos, hoy: string, yo: string): Resumen 
     const e = estadoDeQuehacer(q.d, hoy);
     const dia = q.d.proxima && q.d.proxima > hoy ? q.d.proxima : hoy;
     const t = quienToca(q.d, dia, ctx);
-    return { quehacer: q.id, version: q.version, tarea: q.d.tarea, estado: e.estado, dias: e.dias, proxima: q.d.proxima, persona: t.persona, nombre: t.persona ? nombre(t.persona) : null, por: t.por, ultima_vez: q.d.ultima_vez, ultimo_por: q.d.ultimo_por, cada_dias: q.d.cada_dias };
+    const u = urgenciaDeQuehacer(q.d, hoy);
+    return { quehacer: q.id, version: q.version, tarea: q.d.tarea, estado: e.estado, dias: e.dias, proxima: q.d.proxima, persona: t.persona, nombre: t.persona ? nombre(t.persona) : null, por: t.por, ultima_vez: q.d.ultima_vez, ultimo_por: q.d.ultimo_por, cada_dias: q.d.cada_dias, dias_desde: u?.dias_desde ?? null, urgencia: u?.urgencia ?? null };
   };
   const todas = activos.map(fila).sort((a, b) => (a.dias ?? 9999) - (b.dias ?? 9999) || a.tarea.localeCompare(b.tarea, "es"));
   const tocaHoy = todas.filter((f) => f.estado === "vencido" || f.estado === "hoy");
@@ -192,7 +198,8 @@ export function calcularResumen(datos: Datos, hoy: string, yo: string): Resumen 
     armar: { quehaceres: datos.quehaceres.some((q) => !q.d.pausada), despensa: datos.despensa.length > 0, vencimientos: datos.vencimientos.length > 0 },
     te_toca: tocaHoy.filter((f) => f.persona === yo),
     toca_hoy: tocaHoy,
-    quehaceres: todas,
+    // los más encima primero (semanal con 3 días de atraso antes que mensual con 3); los de «cuando haga falta» al final
+    quehaceres: [...todas].sort((a, b) => (b.urgencia ?? -1) - (a.urgencia ?? -1)),
     semana,
     hechos_30_dias: [...ids].map((persona) => ({ persona, nombre: nombre(persona), hechos: por30[persona] ?? 0 })).sort((a, b) => b.hechos - a.hechos || a.nombre.localeCompare(b.nombre, "es")),
     super: { pendientes: pendientes.map((p) => ({ registro: p.id, version: p.version, cosa: p.d.cosa, cantidad: p.d.cantidad, nota: p.d.nota, lugar: p.d.lugar, precio: p.d.precio, foto: p.d.imagen !== null, foto_buscada: p.d.foto_buscada, pidio: nombre(p.por) })), comprados_recientes: datos.super.filter((x) => x.d.comprado && (x.d.comprado_el ?? "") >= haceUnaSemana).length, comprados: datos.super.filter((x) => x.d.comprado).sort((a, b) => ((b.d.comprado_el ?? "") < (a.d.comprado_el ?? "") ? -1 : 1)).slice(0, 40).map((x) => ({ registro: x.id, version: x.version, cosa: x.d.cosa, cantidad: x.d.cantidad, lugar: x.d.lugar, precio: x.d.precio, foto: x.d.imagen !== null })), frecuentes: frecuentes([...datos.super.map((x) => ({ cosa: x.d.cosa, comprado: x.d.comprado })), ...datos.superArchivados.map((x) => ({ cosa: x.cosa, comprado: true }))]), con_precio: datos.conPrecio, con_foto: datos.conFoto, total_estimado: estimado.total, sin_precio: estimado.sin_precio, total_comprado: totalEstimado(datos.super.filter((x) => x.d.comprado).map((x) => x.d)).total, ultimos_precios: ultimosPrecios([...datos.super.filter((x) => x.d.comprado).map((x) => ({ cosa: x.d.cosa, precio: x.d.precio, comprado_el: x.d.comprado_el })), ...datos.superArchivados]) },
@@ -282,3 +289,13 @@ export const cuandoEs = (fecha: string, hoy: string): string => {
   const d = diasEntre(fecha, hoy);
   return d === 0 ? "hoy" : d === 1 ? "mañana" : d === -1 ? "ayer" : d > 0 ? `en ${d} días` : `hace ${-d} días`;
 };
+
+const ORDEN_MOMENTO: Record<string, number> = { desayuno: 0, comida: 1, cena: 2 };
+/** Lo planeado de `desde` a `dias` días después (el primer día cuenta). */
+export function menuDelRango(datos: Pick<Datos, "menu">, desde: string, dias: number) {
+  const hasta = sumarDias(desde, dias - 1);
+  return datos.menu
+    .filter((m) => m.d.fecha >= desde && m.d.fecha <= hasta)
+    .sort((a, b) => (a.d.fecha < b.d.fecha ? -1 : a.d.fecha > b.d.fecha ? 1 : (ORDEN_MOMENTO[a.d.momento] ?? 1) - (ORDEN_MOMENTO[b.d.momento] ?? 1) || a.id.localeCompare(b.id)))
+    .map((m) => ({ registro: m.id, version: m.version, fecha: m.d.fecha, momento: m.d.momento, nombre: m.d.nombre, receta: m.d.receta, porciones: m.d.porciones }));
+}

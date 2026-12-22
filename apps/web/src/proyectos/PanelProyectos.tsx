@@ -1,20 +1,23 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
+import { fechaCorta } from "../lib/formato.ts";
 import { useNivel } from "../tablero/nivel.ts";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Campo } from "../ui/Campo.tsx";
 import { Dialogo } from "../ui/Dialogo.tsx";
 import { OfertaPlegable } from "../ui/OfertaPlegable.tsx";
 import { FichaProyecto } from "./FichaProyecto.tsx";
+import { RevisionSemana } from "./RevisionSemana.tsx";
+import { hacerTarea } from "./hecha.ts";
 import { Portada } from "./Portada.tsx";
-import { type FilaProyecto, agrupar, nombreLegible, sinTrabajo } from "./logica.ts";
+import { type FilaProyecto, type TareaDeRevision, agrupar, nombreLegible, sinTrabajo } from "./logica.ts";
 import "./proyectos.css";
 
 interface Resumen {
   hoy: string;
   proyectos: FilaProyecto[];
-  proximas: { tarea: string; version: number; que: string; proyecto: string; vence: string | null }[];
-  atrasado: { tareas: { tarea: string }[] };
+  proximas: TareaDeRevision[];
+  atrasado: { tareas: (TareaDeRevision & { dias: number })[] };
   registros: { tareas: number; hitos: number; bitacora: number };
 }
 const MOTIVO = "desde Proyectos";
@@ -34,6 +37,7 @@ export function PanelProyectos({ areaId, alCambiar, alSaber }: { areaId: string;
   const [ficha, setFicha] = useState<string | null>(null);
   const [nuevo, setNuevo] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
+  const [revisando, setRevisando] = useState(false);
   const datos = resumen.datos;
 
   useEffect(() => {
@@ -49,17 +53,13 @@ export function PanelProyectos({ areaId, alCambiar, alSaber }: { areaId: string;
 
   async function hecha(t: Resumen["proximas"][number]) {
     setOcupado(t.tarea);
-    try {
-      const r = await accion<{ ya_estaba: boolean; avance_real: number | null; desbloquea: string[] }>("proyectos.hacer_tarea", { area: areaId, tarea: t.tarea, version: t.version, motivo: MOTIVO });
-      const sigue = r.desbloquea.length ? `; ya puede seguir «${r.desbloquea[0]}»` : "";
-      avisar(r.ya_estaba ? "Ya estaba hecha" : `«${t.que}» hecha${r.avance_real === null ? "" : `; el proyecto va en ${r.avance_real} %`}${sigue}`);
-    } catch (e) {
-      avisar(e instanceof ErrorDeAccion ? e.message : AVISO_ERROR);
-    } finally {
-      setOcupado(null);
+    await hacerTarea(areaId, t, avisar, () => {
       resumen.recargar();
       alCambiar();
-    }
+    });
+    setOcupado(null);
+    resumen.recargar();
+    alCambiar();
   }
 
   async function crear(ev: FormEvent) {
@@ -167,7 +167,7 @@ export function PanelProyectos({ areaId, alCambiar, alSaber }: { areaId: string;
               <li key={t.tarea}>
                 <span className={atrasadas.has(t.tarea) ? "proy-texto rojo" : "proy-texto"}>
                   {t.que}
-                  <small>{[t.proyecto, t.vence].filter(Boolean).join(" · ")}</small>
+                  <small>{[t.proyecto, t.vence ? fechaCorta(t.vence) : null].filter(Boolean).join(" · ")}</small>
                 </span>
                 {nivel.escribe && (
                   <button type="button" className="boton" disabled={ocupado !== null} onClick={() => void hecha(t)} aria-label={`Hecha: ${t.que}`}>
@@ -178,8 +178,14 @@ export function PanelProyectos({ areaId, alCambiar, alSaber }: { areaId: string;
             ))}
           </ul>
         )}
+        {datos.proyectos.length > 0 && (
+          <button type="button" className="boton proy-revisar" onClick={() => setRevisando(true)}>
+            Revisión de la semana
+          </button>
+        )}
       </div>
 
+      {revisando && <RevisionSemana areaId={areaId} datos={datos} escribe={nivel.escribe} alCerrar={() => setRevisando(false)} alCambiar={() => { resumen.recargar(); alCambiar(); }} />}
       {eligio && <FichaProyecto key={eligio.proyecto} areaId={areaId} p={eligio} hoy={datos.hoy} escribe={nivel.escribe} alCerrar={() => setFicha(null)} alCambiar={() => { resumen.recargar(); alCambiar(); }} />}
     </section>
   );

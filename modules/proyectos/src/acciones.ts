@@ -6,8 +6,8 @@ import { type ActionContext, type ActionDef, camposDeDinero, defineAction } from
 import { z } from "zod";
 import { accionesDeConversion } from "./convertir-acciones.ts";
 import { alta, archiva, area, bloquear, cambia, delArea, fecha, huella, id, motivo, texto } from "./comun.ts";
-import { avanceReal, bloqueadaPor } from "./calculos.ts";
-import { ETAPAS, INTERESES, PRIORIDADES, ESTADOS_DE_TAREA, colecciones as definicion } from "./esquema.ts";
+import { avanceReal, bloqueadaPor, siguienteRepeticion } from "./calculos.ts";
+import { ETAPAS, INTERESES, PRIORIDADES, REPETICIONES, ESTADOS_DE_TAREA, colecciones as definicion } from "./esquema.ts";
 import { type Datos, type Reg, hoyDe, leer, registroDe } from "./leer.ts";
 import { DORMIDO_DIAS, calcularResumen } from "./resumen.ts";
 import { verTablero } from "./tablero.ts";
@@ -47,10 +47,25 @@ async function ahora(ctx: ActionContext, areaId: string, hoyPedido?: string) {
 
 const proyectoDe = (datos: Datos, quien: string) => registroDe(datos.proyectos, quien, (d) => d.nombre, "un proyecto");
 
-/** Una tarea por su id o su nombre; con `proyecto`, entre las de ese proyecto (dos proyectos pueden tener una tarea con el mismo nombre). */
-function tareaDe(datos: Datos, quien: string, proyecto?: string) {
+/**
+ * Una tarea por su id o su nombre; con `proyecto`, entre las de ese proyecto (dos proyectos pueden tener una tarea con el mismo nombre).
+ * Una que se repite deja una hecha y una abierta con el mismo nombre: entre las dos, la que tiene el estado `hecha` que se busca.
+ */
+function tareaDe(datos: Datos, quien: string, proyecto?: string, hecha = false) {
   const del = proyecto ? proyectoDe(datos, proyecto).id : null;
-  return registroDe(datos.tareas.filter((t) => del === null || t.d.proyecto === del), quien, (d) => d.tarea, "una tarea");
+  const lista = datos.tareas.filter((t) => del === null || t.d.proyecto === del);
+  try {
+    return registroDe(lista, quien, (d) => d.tarea, "una tarea");
+  } catch (e) {
+    if (e instanceof DomainError && e.code === "invalido") {
+      try {
+        return registroDe(lista.filter((t) => t.d.hecha === hecha), quien, (d) => d.tarea, "una tarea");
+      } catch {
+        /* sigue siendo ambigua: vale el error de antes */
+      }
+    }
+    throw e;
+  }
 }
 
 /** Lo mismo con los hitos. */
@@ -58,6 +73,15 @@ function hitoDe(datos: Datos, quien: string, proyecto?: string) {
   const del = proyecto ? proyectoDe(datos, proyecto).id : null;
   return registroDe(datos.hitos.filter((h) => del === null || h.d.proyecto === del), quien, (d) => d.hito, "un hito");
 }
+
+/** ¿Sabe esta área repetir tareas? Un área hecha antes necesita «actualizar_proyectos». */
+async function sabeRepetir(ctx: ActionContext, datos: Datos): Promise<boolean> {
+  const { rows } = await ctx.tx.query("select schema from collections where id = $1", [datos.colecciones.tareas]);
+  const c = (rows[0]?.schema as { campos?: Record<string, { oculto?: boolean }> } | undefined)?.campos?.repite;
+  return !!c && !c.oculto;
+}
+const SIN_REPETIR = "esta área todavía no repite tareas: quien la administra corre «actualizar_proyectos» (solo suma campos)";
+const SIN_FECHA = "una tarea que se repite necesita fecha: ponle «vence»";
 
 const candado = (ctx: ActionContext, clave: string) => ctx.tx.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [clave]);
 
@@ -187,7 +211,7 @@ export const acciones: ActionDef[] = [
 
   defineAction({
     id: "proyectos.actualizar_proyectos",
-    descripcion: "Pone al día un área de Proyectos hecha con una versión anterior: añade a «proyectos» los campos que faltan (descripción, portada, fijado) y crea las colecciones que falten. Solo suma: no borra ni cambia datos ni tableros. Solo quien administra el área; repetirla no hace nada.",
+    descripcion: "Pone al día un área de Proyectos hecha con una versión anterior: añade los campos que faltan (a «proyectos»: descripción, portada, fijado; a «tareas»: se repite) y crea las colecciones que falten. Solo suma: no borra ni cambia datos ni tableros. Solo quien administra el área; repetirla no hace nada.",
     permiso: "definicion",
     agentes: false,
     entrada: z.strictObject({ area, motivo }),
@@ -267,9 +291,10 @@ export const acciones: ActionDef[] = [
       const p = proyectoDe(datos, e.proyecto);
       const suyas = datos.tareas.filter((t) => t.d.proyecto === p.id);
       const porId = new Map(datos.tareas.map((x) => [x.id, x.d]));
-      const tarea = (t: (typeof suyas)[number]) => ({ tarea: t.id, version: t.version, que: t.d.tarea, vence: t.d.vence, prioridad: t.d.prioridad, hecha: t.d.hecha, hecha_el: t.d.hecha_el, bloqueada: bloqueadaPor(t.d, porId) !== null });
+      const tarea = (t: (typeof suyas)[number]) => ({ tarea: t.id, version: t.version, que: t.d.tarea, vence: t.d.vence, prioridad: t.d.prioridad, repite: t.d.repite, hecha: t.d.hecha, hecha_el: t.d.hecha_el, bloqueada: bloqueadaPor(t.d, porId) !== null });
       return {
         proyecto: p.id,
+        con_repite: await sabeRepetir(ctx, datos),
         tareas: [...suyas.filter((t) => !t.d.hecha).sort((a, b) => (a.d.vence ?? "9").localeCompare(b.d.vence ?? "9")).slice(0, 50).map(tarea), ...suyas.filter((t) => t.d.hecha).sort((a, b) => (b.d.hecha_el ?? "").localeCompare(a.d.hecha_el ?? "")).slice(0, 5).map(tarea)],
         hitos: datos.hitos.filter((h) => h.d.proyecto === p.id).sort((a, b) => a.d.fecha.localeCompare(b.d.fecha)).slice(0, 30).map((h) => ({ hito: h.id, version: h.version, que: h.d.hito, fecha: h.d.fecha, cumplido: h.d.cumplido })),
         bitacora: datos.bitacora.filter((b) => b.d.proyecto === p.id).sort((a, b) => b.d.fecha.localeCompare(a.d.fecha)).slice(0, 8).map((b) => ({ fecha: b.d.fecha, entrada: b.d.entrada, horas: b.d.horas })),
@@ -329,7 +354,7 @@ export const acciones: ActionDef[] = [
 
   defineAction({
     id: "proyectos.anadir_tarea_proyecto",
-    descripcion: "Añade una tarea a un proyecto, con fecha, prioridad, horas estimadas y, si la hay, la tarea de la que depende (otra del mismo proyecto). Si ya hay una abierta con ese nombre en el proyecto, no la repite y lo dice.",
+    descripcion: "Añade una tarea a un proyecto, con fecha, prioridad, horas estimadas, si se repite (cada semana, dos semanas, mes o año; requiere fecha) y, si la hay, la tarea de la que depende (otra del mismo proyecto). Si ya hay una abierta con ese nombre en el proyecto, no la repite y lo dice.",
     permiso: "datos",
     prueba: true,
     entrada: z.strictObject({
@@ -340,6 +365,7 @@ export const acciones: ActionDef[] = [
       prioridad: z.enum(PRIORIDADES).optional(),
       horas: z.number().min(0).max(200).optional().describe("Horas estimadas."),
       depende_de: tareaRef.optional().describe("La tarea que debe estar hecha antes (del mismo proyecto)."),
+      repite: z.enum(REPETICIONES).optional().describe("Cada cuánto se repite; al hacerla se crea la siguiente. Requiere «vence»."),
       huella,
       motivo,
       prueba,
@@ -354,10 +380,13 @@ export const acciones: ActionDef[] = [
       const datos = await leer(ctx.tx, e.area);
       const ya = datos.tareas.find((t) => t.d.proyecto === p.id && !t.d.hecha && normalizeConcept(t.d.tarea) === normalizeConcept(e.tarea));
       if (ya) return { tarea: ya.id, version: ya.version, repetido: true };
+      if (e.repite && !e.vence) throw new DomainError("invalido", SIN_FECHA);
+      if (e.repite && !(await sabeRepetir(ctx, datos))) throw new DomainError("invalido", SIN_REPETIR);
       const data: Record<string, unknown> = { tarea: e.tarea, proyecto: p.id, hecha: false };
       if (e.vence) data.vence = e.vence;
       if (e.prioridad) data.prioridad = e.prioridad;
       if (e.horas !== undefined) data.horas = e.horas;
+      if (e.repite) data.repite = e.repite;
       if (e.depende_de) data.depende_de = tareaDe(datos, e.depende_de, p.id).id;
       const hecho = await alta(ctx.tx, datos, "tareas", data, e.motivo, { huella: e.huella });
       return { tarea: hecho.recordId, version: hecho.record.version, repetido: hecho.repeated };
@@ -366,7 +395,7 @@ export const acciones: ActionDef[] = [
 
   defineAction({
     id: "proyectos.cambiar_tarea",
-    descripcion: "Cambia una tarea: su nombre, su fecha, su prioridad, su estado (Por hacer, En curso), sus horas estimadas o de qué depende; con null quitas la fecha, la prioridad, el estado, las horas o la dependencia. La base no deja una dependencia que dé la vuelta (A espera a B y B a A) ni de otro proyecto.",
+    descripcion: "Cambia una tarea: su nombre, su fecha, su prioridad, su estado (Por hacer, En curso), sus horas estimadas, si se repite o de qué depende; con null quitas la fecha, la prioridad, el estado, las horas, la repetición o la dependencia. Una tarea que se repite no puede quedarse sin fecha. La base no deja una dependencia que dé la vuelta (A espera a B y B a A) ni de otro proyecto.",
     permiso: "datos",
     prueba: true,
     entrada: z.strictObject({
@@ -378,6 +407,7 @@ export const acciones: ActionDef[] = [
       prioridad: z.enum(PRIORIDADES).nullable().optional(),
       estado: z.enum(ESTADOS_DE_TAREA).nullable().optional(),
       horas: z.number().min(0).max(200).nullable().optional(),
+      repite: z.enum(REPETICIONES).nullable().optional().describe("Cada cuánto se repite; null la deja de repetir. Requiere «vence»."),
       depende_de: tareaRef.nullable().optional(),
       version,
       motivo,
@@ -395,8 +425,14 @@ export const acciones: ActionDef[] = [
       if (e.prioridad !== undefined) patch.prioridad = e.prioridad;
       if (e.estado !== undefined) patch.estado = e.estado;
       if (e.horas !== undefined) patch.horas = e.horas;
+      if (e.repite !== undefined) {
+        if (!(await sabeRepetir(ctx, datos))) throw new DomainError("invalido", SIN_REPETIR);
+        patch.repite = e.repite;
+      }
+      const quedaRepite = e.repite === undefined ? reg.d.repite : e.repite;
+      if (quedaRepite && (e.vence === undefined ? reg.d.vence : e.vence) === null) throw new DomainError("invalido", SIN_FECHA);
       if (e.depende_de !== undefined) patch.depende_de = e.depende_de === null ? null : tareaDe(datos, e.depende_de, reg.d.proyecto ?? undefined).id;
-      if (!Object.keys(patch).length) throw new DomainError("invalido", "no cambias nada: manda al menos uno de nombre, vence, prioridad, estado, horas o depende_de");
+      if (!Object.keys(patch).length) throw new DomainError("invalido", "no cambias nada: manda al menos uno de nombre, vence, prioridad, estado, horas, repite o depende_de");
       const hecho = await cambia(ctx.tx, datos, "tareas", reg.id, e.version ?? reg.version, patch, e.motivo);
       return { tarea: reg.id, version: hecho.record.version, cambios: Object.keys(patch) };
     },
@@ -404,7 +440,7 @@ export const acciones: ActionDef[] = [
 
   defineAction({
     id: "proyectos.hacer_tarea",
-    descripcion: "Marca una tarea como hecha (con su fecha) o, con «hecha: false», la reabre. Responde cuánto avanzó el proyecto, cuántas tareas le quedan abiertas y qué tareas quedaron libres. Si ya estaba así, no escribe nada.",
+    descripcion: "Marca una tarea como hecha (con su fecha) o, con «hecha: false», la reabre. Responde cuánto avanzó el proyecto, cuántas tareas le quedan abiertas y qué tareas quedaron libres. Si la tarea se repite, al hacerla crea en la misma operación la siguiente (mismo proyecto, prioridad, horas y repetición, sin dependencia) con la primera fecha de su serie posterior al día en que se hizo, y responde esa fecha en «siguiente»; no la repite si ya hay una abierta igual. Al reabrirla, quita esa siguiente si nadie la tocó. El «lote» que responde, con «deshacer_carga», regresa todo. Si ya estaba así, no escribe nada.",
     permiso: "datos",
     prueba: true,
     entrada: z.strictObject({
@@ -427,25 +463,50 @@ export const acciones: ActionDef[] = [
       abiertas_en_proyecto: z.number().int(),
       desbloquea: z.array(z.string()).describe("Tareas abiertas que esperaban a esta y ya pueden seguir."),
       esperaba_a: z.string().nullable().describe("Si la marcaste hecha sin que estuviera hecha aquello de lo que depende, su nombre."),
+      siguiente: z.string().nullable().describe("La fecha de la siguiente tarea, si se repite."),
+      lote: id.nullable().describe("Con él, «deshacer_carga» regresa lo que esta llamada escribió (la tarea y su siguiente)."),
       ...salidaPrueba,
     }),
     area: delArea,
     ejemplo: (e) => ({ area: e.area, tarea: "Conectar la búsqueda", motivo: "ejemplo" }),
     async ejecutar(ctx, e) {
-      const primera = tareaDe(await leer(ctx.tx, e.area), e.tarea, e.proyecto);
+      const primera = tareaDe(await leer(ctx.tx, e.area), e.tarea, e.proyecto, !e.hecha);
       const { datos, reg } = await fresco(ctx, e.area, primera, (d) => d.tareas);
       const porId = new Map(datos.tareas.map((t) => [t.id, t.d]));
       const esperaba = e.hecha ? bloqueadaPor(reg.d, porId) : null;
       let v = reg.version;
       const yaEstaba = reg.d.hecha === e.hecha;
+      const lote = randomUUID();
+      const dia = e.fecha ?? (await hoyDe(ctx.tx));
+      let siguiente: string | null = null;
+      let nueva = false;
       if (!yaEstaba) {
-        const patch = e.hecha ? { hecha: true, hecha_el: e.fecha ?? (await hoyDe(ctx.tx)), estado: null } : { hecha: false, hecha_el: null };
-        v = (await cambia(ctx.tx, datos, "tareas", reg.id, e.version ?? reg.version, patch, e.motivo)).record.version;
+        const patch = e.hecha ? { hecha: true, hecha_el: dia, estado: null } : { hecha: false, hecha_el: null };
+        v = (await cambia(ctx.tx, datos, "tareas", reg.id, e.version ?? reg.version, patch, e.motivo, lote)).record.version;
+        const sig = reg.d.repite && reg.d.vence ? siguienteRepeticion(reg.d.vence, reg.d.repite, e.hecha ? dia : (reg.d.hecha_el ?? dia), reg.d.repite_dia) : null;
+        if (sig) {
+          const igual = datos.tareas.find((t) => t.id !== reg.id && !t.d.hecha && t.d.proyecto === reg.d.proyecto && t.d.vence === sig.vence && normalizeConcept(t.d.tarea) === normalizeConcept(reg.d.tarea));
+          if (e.hecha) {
+            siguiente = sig.vence;
+            if (!igual) {
+              const data: Record<string, unknown> = { tarea: reg.d.tarea, proyecto: reg.d.proyecto, hecha: false, vence: sig.vence, repite: reg.d.repite };
+              if (reg.d.prioridad) data.prioridad = reg.d.prioridad;
+              if (reg.d.horas !== null) data.horas = reg.d.horas;
+              if (sig.dia !== Number(sig.vence.slice(8, 10))) data.repite_dia = sig.dia;
+              await alta(ctx.tx, datos, "tareas", data, e.motivo, { lote });
+              nueva = true;
+            }
+          } else if (igual) {
+            // al reabrir, la siguiente que esta misma tarea creó sobraría: queda archivada (con el lote, vuelve)
+            await archiva(ctx.tx, datos, "tareas", igual.id, igual.version, e.motivo, lote);
+          }
+        }
       }
       const suyas = datos.tareas.filter((t) => t.d.proyecto === reg.d.proyecto).map((t) => (t.id === reg.id ? { ...t.d, hecha: e.hecha } : t.d));
+      if (nueva) suyas.push({ ...reg.d, hecha: false });
       const hitos = datos.hitos.filter((h) => h.d.proyecto === reg.d.proyecto).map((h) => h.d);
       const quedaron = e.hecha ? datos.tareas.filter((t) => !t.d.hecha && t.d.depende_de === reg.id).map((t) => t.d.tarea) : [];
-      return { tarea: reg.id, version: v, nombre: reg.d.tarea, ya_estaba: yaEstaba, hecha: e.hecha, avance_real: avanceReal(suyas, hitos).real, abiertas_en_proyecto: suyas.filter((t) => !t.hecha).length, desbloquea: quedaron, esperaba_a: esperaba?.tarea ?? null };
+      return { tarea: reg.id, version: v, nombre: reg.d.tarea, ya_estaba: yaEstaba, hecha: e.hecha, avance_real: avanceReal(suyas, hitos).real, abiertas_en_proyecto: suyas.filter((t) => !t.hecha).length, desbloquea: quedaron, esperaba_a: esperaba?.tarea ?? null, siguiente, lote: yaEstaba ? null : lote };
     },
   }),
 

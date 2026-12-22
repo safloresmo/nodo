@@ -316,3 +316,12 @@ test("lo que no se calcula para quien no lo ve: el resumen de una llave de solo 
   const ajeno = (await runAction(m.pool, registro, lector, "trabajo.resumen_trabajo", { area: m.area, ahora: AHORA, campos: ["totales"] })) as any;
   assert.deepEqual(ajeno.totales, propio.totales);
 });
+
+test("aguinaldo y vacaciones: los días y la prima propios se guardan y el resumen los usa; con valores fuera de rango no escribe", async () => {
+  await m.correr(m.ana, "definir_empleo", { nombre: "Aguinaldo propio", moneda: "MXN", periodo_pago: "Semanal", ingreso: "2020-03-15", sueldo_periodo: "7000", aguinaldo_dias: 30, prima_vacacional: 50, motivo: MOTIVO });
+  await assert.rejects(m.correr(m.ana, "definir_empleo", { empleo: "Aguinaldo propio", aguinaldo_dias: 121, motivo: MOTIVO }));
+  await assert.rejects(m.correr(m.ana, "definir_empleo", { empleo: "Aguinaldo propio", prima_vacacional: 101, motivo: MOTIVO }));
+  const r = await m.correr(m.ana, "resumen_trabajo", { ahora: aInstante("2026-12-22", "12:00", Z), campos: ["empleos"] });
+  const a = r.empleos.find((e: any) => e.nombre === "Aguinaldo propio").aguinaldo_y_vacaciones;
+  assert.deepEqual([a.sueldo_diario, a.aguinaldo.monto_al_cierre, a.prima.monto, a.prima.dias, a.estimado], ["1000.00", "30000.00", "11000.00", 22, true]);
+});

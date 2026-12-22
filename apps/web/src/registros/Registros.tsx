@@ -1,10 +1,13 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { type ReactNode, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { ErrorDeAccion, accion } from "../lib/api.ts";
 import { useAviso } from "../ui/Aviso.tsx";
-import { Ficha, type Resultado } from "./Ficha.tsx";
+import { perezoso } from "../lib/perezoso.ts";
+import type { Resultado } from "./Ficha.tsx";
 import { ContextoRegistros, type Pedida, type UsoDeRegistros } from "./contexto.ts";
 import "./registros.css";
+
+export const Ficha = perezoso(() => import("./Ficha.tsx").then((m) => m.Ficha));
 
 /** Reúne lo que todo bloque necesita para escribir: la ficha, el aviso con «Deshacer» y la recarga del tablero. */
 export function Registros({ recargar, escribe, children }: { recargar: () => void; escribe: boolean; children: ReactNode }) {
@@ -69,7 +72,11 @@ export function Registros({ recargar, escribe, children }: { recargar: () => voi
   return (
     <ContextoRegistros.Provider value={uso}>
       {children}
-      {pedida && <Ficha pedida={pedida} escribe={escribe} alHecho={alHecho} alCerrar={() => setPedida(null)} alConflicto={recargar} />}
+      {pedida && (
+        <Suspense fallback={null}>
+          <Ficha pedida={pedida} escribe={escribe} alHecho={alHecho} alCerrar={() => setPedida(null)} alConflicto={recargar} />
+        </Suspense>
+      )}
     </ContextoRegistros.Provider>
   );
 }

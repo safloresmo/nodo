@@ -12,8 +12,9 @@ import { ArmarCasa, type Armado } from "./Armar.tsx";
 import { GarantiasCasa } from "./Garantias.tsx";
 import { MantenimientoCasa } from "./Mantenimiento.tsx";
 import { PagosCasa, type Cuidados } from "./Pagos.tsx";
-import { hoyLocal } from "./fechas.ts";
+import { fechaCorta, hoyLocal } from "./fechas.ts";
 import { Despensa, type Existencia } from "./Despensa.tsx";
+import { MenuSemana } from "./Menu.tsx";
 import { type DatosSuper, Super } from "./Super.tsx";
 import "./casa.css";
 
@@ -25,6 +26,7 @@ interface Resumen {
   armar?: Armado;
   cuidados?: Cuidados;
   te_toca: { quehacer: string; version: number; tarea: string; dias: number | null }[];
+  quehaceres: { quehacer: string; tarea: string; cada_dias: number | null; proxima: string | null; dias_desde: number | null; urgencia: number | null }[];
   super: DatosSuper;
   despensa: { falta: Existencia[]; todos?: Existencia[] };
   saldos: { moneda_principal: string; por_moneda: Record<string, { pagos: { de: string; a: string; de_nombre: string; a_nombre: string; monto: string }[] }> };
@@ -42,7 +44,7 @@ const pesos = (monto: string) => montoTexto(monto);
 
 /** Lo que se hace con un toque desde el teléfono: añadir al súper, marcar lo comprado y hacer lo que te toca. El resto usa los tableros. */
 export function PanelCasa({ areaId, alCambiar }: { areaId: string; alCambiar: () => void }) {
-  const resumen = useAccion<Resumen>("casa.resumen_casa", { area: areaId, campos: ["personas", "anotaciones_sin_cuenta", "te_toca", "super", "despensa", "saldos", "para_empezar", "armar", "cuidados"] });
+  const resumen = useAccion<Resumen>("casa.resumen_casa", { area: areaId, campos: ["personas", "anotaciones_sin_cuenta", "te_toca", "quehaceres", "super", "despensa", "saldos", "para_empezar", "armar", "cuidados"] });
   const nivel = useNivel(areaId);
   const administras = useAreas().areas.find((a) => a.area === areaId)?.administras === true;
   const avisar = useAviso();
@@ -111,27 +113,9 @@ export function PanelCasa({ areaId, alCambiar }: { areaId: string; alCambiar: ()
   return (
     <section className="casa-rapida" aria-label="Lo de hoy en casa">
       {datos.armar ? <ArmarCasa areaId={areaId} armado={datos.armar} personas={datos.personas} define={nivel.define} alCambiar={() => { resumen.recargar(); alCambiar(); }} /> : datos.para_empezar.length > 0 && <div className="hoja casa-bloque casa-empezar"><h2>Para empezar entre dos</h2><ul>{datos.para_empezar.map((paso) => <li key={paso}>{paso}</li>)}</ul></div>}
-      {datos.te_toca.length > 0 && (
-        <div className="hoja casa-bloque">
-          <h2>Hacer ahora</h2>
-          <ul className="casa-filas">
-            {datos.te_toca.map((q) => (
-              <li key={q.quehacer}>
-                <span className={q.dias !== null && q.dias < 0 ? "casa-texto rojo" : "casa-texto"}>
-                  {q.tarea}
-                  {q.dias !== null && q.dias < 0 && <small>{`hace ${-q.dias} ${q.dias === -1 ? "día" : "días"}`}</small>}
-                </span>
-                {nivel.escribe && (
-                  <button type="button" className="boton pri" disabled={ocupado !== null} onClick={() => void hecho(q)} aria-label={`Hecho: ${q.tarea}`}>
-                    Hecho
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <HacerAhora quehaceres={datos.quehaceres} teToca={datos.te_toca} escribe={nivel.escribe} ocupado={ocupado !== null} hecho={(q) => void hecho(q)} />
       {datos.cuidados && <PagosCasa areaId={areaId} cuidados={datos.cuidados} hoy={hoyLocal()} escribe={nivel.escribe} conGente={conGente} alCambiar={() => { resumen.recargar(); alCambiar(); }} />}
+      <MenuSemana areaId={areaId} escribe={nivel.escribe} define={nivel.define} alCambiar={() => { resumen.recargar(); alCambiar(); }} />
       <Super areaId={areaId} datos={datos.super} escribe={nivel.escribe} conGente={conGente} alCambiar={() => { resumen.recargar(); alCambiar(); }} />
       <Despensa
         areaId={areaId}
@@ -213,6 +197,56 @@ export function PanelCasa({ areaId, alCambiar }: { areaId: string; alCambiar: ()
       </div>
       <DialogoCompartir areaId={areaId} abierto={invitar} onCerrar={() => setInvitar(false)} />
     </section>
+  );
+}
+
+const dias = (n: number) => `${n} ${n === 1 ? "día" : "días"}`;
+
+type Quehacer = Resumen["quehaceres"][number];
+
+/** Cómo va un quehacer con periodo: una barra que se llena con los días desde la última vez y la frase que lo dice. */
+function Urgencia({ q, hoy }: { q: Quehacer; hoy: string }) {
+  const frase = q.dias_desde === null ? `Sin hacer aún; ${q.proxima ? (q.proxima <= hoy ? "toca ya" : `toca el ${fechaCorta(q.proxima, hoy)}`) : `toca cada ${q.cada_dias}`}` : `${q.dias_desde === 0 ? "Hoy" : `Hace ${dias(q.dias_desde)}`}; toca cada ${q.cada_dias}`;
+  const lleno = Math.round(Math.min(q.urgencia!, 1) * 100);
+  return (
+    <>
+      <small>{frase}</small>
+      <span className={`prisa${q.urgencia! >= 1 ? " ya" : ""}`} role="progressbar" aria-label={`Qué tanto urge: ${q.tarea}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={lleno} aria-valuetext={frase}>
+        <i style={{ width: `${lleno}%` }} />
+      </span>
+    </>
+  );
+}
+
+/** Lo que te toca hoy, primero lo que más urge según su periodo. */
+function HacerAhora({ quehaceres, teToca, escribe, ocupado, hecho }: { quehaceres: Quehacer[]; teToca: Resumen["te_toca"]; escribe: boolean; ocupado: boolean; hecho: (q: Resumen["te_toca"][number]) => void }) {
+  const hoy = hoyLocal();
+  const porId = new Map(quehaceres.map((q) => [q.quehacer, q]));
+  const ahora = [...teToca].sort((a, b) => (porId.get(b.quehacer)?.urgencia ?? -1) - (porId.get(a.quehacer)?.urgencia ?? -1));
+  if (ahora.length === 0) return null;
+  return (
+    <div className="hoja casa-bloque">
+      <h2>Hacer ahora</h2>
+      <ul className="casa-filas casa-urgencia">
+        {ahora.map((q) => {
+          const u = porId.get(q.quehacer);
+          return (
+            <li key={q.quehacer}>
+              <span className={q.dias !== null && q.dias < 0 ? "casa-texto rojo" : "casa-texto"}>
+                {q.tarea}
+                {!u?.urgencia && q.dias !== null && q.dias < 0 && <small>{`hace ${-q.dias} ${q.dias === -1 ? "día" : "días"}`}</small>}
+                {u && u.urgencia !== null && <Urgencia q={u} hoy={hoy} />}
+              </span>
+              {escribe && (
+                <button type="button" className="boton pri" disabled={ocupado} onClick={() => hecho(q)} aria-label={`Hecho: ${q.tarea}`}>
+                  Hecho
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

@@ -157,7 +157,7 @@
 
 /* estado de carga o error de pantalla completa: sobre la mesa, con el botón secundario visible */
 .contenido > .estado { margin: 24px 4px; }
-.contenido .estado > .boton { background: var(--hoja); }
+.contenido .estado > .boton:not(.pri) { background: var(--hoja); }
 
 /* Saltar la barra: solo se ve al recibir el foco con el teclado */
 .saltar { position: fixed; top: 8px; left: 8px; z-index: 30; padding: 10px 14px; border-radius: var(--radio-control); background: var(--foco); color: var(--foco-texto); text-decoration: none; font-weight: 500; transform: translateY(-200%); }

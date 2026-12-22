@@ -252,6 +252,7 @@ test("el inicio muestra cada área de un vistazo y cabe en teléfono y en comput
     await page.locator(".vistazo").first().waitFor();
     await page.locator(".vistazo-hojas").nth(7).waitFor();
     await page.locator(".vistazo-hojas .hoja .cifra-valor, .vistazo-hojas .hoja .grafica, .vistazo-hojas .hoja .progreso").nth(7).waitFor({ state: "attached" });
+    await page.waitForFunction(() => [...document.querySelectorAll(".vistazo")].filter((v) => v.querySelector(".hoja .grafica, .hoja .cifra-valor, .hoja .progreso")).length >= 7);
     const m = await page.evaluate(() => ({
       areas: document.querySelectorAll(".vistazo").length,
       conHoja: [...document.querySelectorAll(".vistazo")].filter((v) => v.querySelector(".hoja .grafica, .hoja .cifra-valor, .hoja .progreso")).length,

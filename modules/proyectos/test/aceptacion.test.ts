@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import { DomainError } from "@nodo/core";
-import { type Actor, type Pool, applyChange, createPool, undoBatch, withActor } from "@nodo/db";
+import { type Actor, type Pool, applyChange, createArea, createCollection, createPool, undoBatch, withActor } from "@nodo/db";
 import { type Base, startDatabase } from "@nodo/db/testing";
 import { createRegistry, runAction } from "@nodo/plugin-sdk";
 import { avisosProyectos } from "../src/avisos.ts";
+import { colecciones as definicion } from "../src/esquema.ts";
 import { acciones } from "../src/index.ts";
 
 // Proyectos con Postgres real: tareas con dependencias, hitos, bitácora y avance calculado, con las reglas de la base por cualquier
@@ -265,4 +266,119 @@ test("actualizar_proyectos: un área al día no cambia nada, y una ajena no se a
   assert.equal((await registrosDe("proyectos")).length, antes);
   // la base no deja quitar campos a una colección del módulo: añadirlos es lo único que se puede
   await assert.rejects(sql("update collections set schema = jsonb_set(schema, '{campos}', (schema->'campos') - 'portada') where id = $1", [cols.proyectos]), /no se puede cambiar/);
+});
+
+// ---------- tareas que se repiten ----------
+
+const deRutina = async (nombre: string) => (await registrosDe("tareas")).filter((r) => r.data.tarea === nombre).sort((a, b) => String(a.data.vence).localeCompare(String(b.data.vence)));
+const abiertas = (filas: any[]) => filas.filter((r) => !r.archived && r.data.hecha !== true);
+
+test("repetir: al hacerla se crea la siguiente con los mismos datos, en la misma operación, y el avance cuenta una sola vez", async () => {
+  await correr(ana, "nuevo_proyecto", { nombre: "Rutina", etapa: "Construcción", motivo });
+  await assert.rejects(correr(ana, "anadir_tarea_proyecto", { proyecto: "Rutina", tarea: "Sin fecha", repite: "Cada mes", motivo }), falla("invalido", /necesita fecha/));
+  await correr(ana, "anadir_tarea_proyecto", { proyecto: "Rutina", tarea: "Regar", vence: "2026-12-16", prioridad: "Alta", horas: 1.5, repite: "Cada semana", motivo });
+  const h = await correr(ana, "hacer_tarea", { tarea: "Regar", fecha: "2026-12-16", motivo });
+  assert.equal(h.siguiente, "2026-12-23");
+  assert.ok(h.lote);
+  assert.deepEqual([h.abiertas_en_proyecto, h.avance_real], [1, 50]);
+  const [vieja, nueva] = await deRutina("Regar");
+  assert.deepEqual([vieja.data.hecha, vieja.data.hecha_el], [true, "2026-12-16"]);
+  assert.deepEqual(nueva.data, { tarea: "Regar", proyecto: vieja.data.proyecto, hecha: false, vence: "2026-12-23", prioridad: "Alta", horas: 1.5, repite: "Cada semana", estado: null, depende_de: null, hecha_el: null, repite_dia: null });
+  // una hecha cuenta una vez en «Tu semana»; la siguiente, abierta, no cuenta
+  const hechasRegar = (await registrosDe("tareas")).filter((r) => r.data.tarea === "Regar" && r.data.hecha === true);
+  assert.equal(hechasRegar.length, 1);
+  // repetir la llamada no escribe nada ni crea otra
+  const otra = await correr(ana, "hacer_tarea", { tarea: vieja.id, fecha: "2026-12-16", motivo });
+  assert.deepEqual([otra.ya_estaba, otra.siguiente, otra.lote], [true, null, null]);
+  assert.equal((await deRutina("Regar")).length, 2);
+});
+
+test("repetir: atrasada varias semanas crea una sola, cada periodo suma lo suyo y sin repite no se crea nada", async () => {
+  await correr(ana, "anadir_tarea_proyecto", { proyecto: "Rutina", tarea: "Pagar la renta", vence: "2026-11-25", repite: "Cada semana", motivo });
+  assert.equal((await correr(ana, "hacer_tarea", { tarea: "Pagar la renta", fecha: "2026-12-16", motivo })).siguiente, "2026-12-23");
+  assert.equal((await deRutina("Pagar la renta")).length, 2);
+  for (const [repite, vence, siguiente] of [["Cada dos semanas", "2026-12-16", "2026-12-30"], ["Cada mes", "2026-12-22", "2027-01-22"], ["Cada año", "2026-12-22", "2027-12-22"]] as const) {
+    await correr(ana, "anadir_tarea_proyecto", { proyecto: "Rutina", tarea: repite, vence, repite, motivo });
+    assert.equal((await correr(ana, "hacer_tarea", { tarea: repite, fecha: vence, motivo })).siguiente, siguiente, repite);
+  }
+  await correr(ana, "anadir_tarea_proyecto", { proyecto: "Rutina", tarea: "Una vez", vence: "2026-12-16", motivo });
+  const una = await correr(ana, "hacer_tarea", { tarea: "Una vez", fecha: "2026-12-16", motivo });
+  assert.equal(una.siguiente, null);
+  assert.equal((await deRutina("Una vez")).length, 1);
+});
+
+test("repetir: el 31 cae en el último día del mes corto y vuelve al 31; el 29 de febrero también", async () => {
+  await correr(ana, "anadir_tarea_proyecto", { proyecto: "Rutina", tarea: "Corte", vence: "2027-01-31", repite: "Cada mes", motivo });
+  assert.equal((await correr(ana, "hacer_tarea", { tarea: "Corte", fecha: "2027-01-31", motivo })).siguiente, "2027-02-28");
+  assert.equal((await deRutina("Corte")).at(-1).data.repite_dia, 31);
+  assert.equal((await correr(ana, "hacer_tarea", { tarea: "Corte", fecha: "2027-02-28", motivo })).siguiente, "2027-03-31");
+  assert.equal((await deRutina("Corte")).at(-1).data.repite_dia, null, "el 31 de marzo ya no necesita el día guardado");
+  await correr(ana, "anadir_tarea_proyecto", { proyecto: "Rutina", tarea: "Bisiesto", vence: "2028-02-29", repite: "Cada año", motivo });
+  assert.equal((await correr(ana, "hacer_tarea", { tarea: "Bisiesto", fecha: "2028-02-29", motivo })).siguiente, "2029-02-28");
+  // si la fecha se movió a mano, manda la fecha: el día guardado ya no vale
+  await correr(ana, "anadir_tarea_proyecto", { proyecto: "Rutina", tarea: "Movida", vence: "2027-01-31", repite: "Cada mes", motivo });
+  await correr(ana, "hacer_tarea", { tarea: "Movida", fecha: "2027-01-31", motivo });
+  await correr(ana, "cambiar_tarea", { tarea: "Movida", vence: "2027-02-10", motivo });
+  assert.equal((await correr(ana, "hacer_tarea", { tarea: "Movida", fecha: "2027-02-10", motivo })).siguiente, "2027-03-10");
+});
+
+test("repetir: deshacer el lote revierte las dos, reabrir quita la siguiente y hacerla otra vez no duplica", async () => {
+  await correr(ana, "anadir_tarea_proyecto", { proyecto: "Rutina", tarea: "Lavar", vence: "2026-12-16", repite: "Cada semana", motivo });
+  const h = await correr(ana, "hacer_tarea", { tarea: "Lavar", fecha: "2026-12-16", motivo });
+  await withActor(pool, ana, (tx) => undoBatch(tx, h.lote, "me equivoqué"));
+  let filas = await deRutina("Lavar");
+  assert.deepEqual(abiertas(filas).map((r) => r.data.vence), ["2026-12-16"], "queda la tarea como estaba y la siguiente archivada");
+  assert.equal(filas.filter((r) => r.archived).length, 1);
+  // hacer, reabrir a mano con la acción, hacer otra vez
+  await correr(ana, "hacer_tarea", { tarea: "Lavar", fecha: "2026-12-16", motivo });
+  const re = await correr(ana, "hacer_tarea", { tarea: "Lavar", hecha: false, motivo });
+  assert.equal(re.ya_estaba, false);
+  assert.deepEqual(abiertas(await deRutina("Lavar")).map((r) => r.data.vence), ["2026-12-16"], "reabrir no deja dos abiertas");
+  const otra = await correr(ana, "hacer_tarea", { tarea: "Lavar", fecha: "2026-12-16", motivo });
+  assert.equal(otra.siguiente, "2026-12-23");
+  assert.deepEqual(abiertas(await deRutina("Lavar")).map((r) => r.data.vence), ["2026-12-23"]);
+  // y si se desmarcó por otra vía y la siguiente sigue abierta, no se crea una igual
+  const vieja = (await deRutina("Lavar")).find((r) => r.data.hecha === true)!;
+  await withActor(pool, ana, (tx) => applyChange(tx, { collectionId: cols.tareas!, recordId: vieja.id, change: { kind: "update", patch: { hecha: false, hecha_el: null }, version: vieja.version }, reason: motivo }));
+  assert.equal((await correr(ana, "hacer_tarea", { tarea: vieja.id, fecha: "2026-12-16", motivo })).siguiente, "2026-12-23");
+  assert.equal(abiertas(await deRutina("Lavar")).length, 1, "solo la de la semana que viene");
+});
+
+test("repetir: una tarea que se repite no se queda sin fecha; con «prueba» no escribe", async () => {
+  await correr(ana, "anadir_tarea_proyecto", { proyecto: "Rutina", tarea: "Podar", vence: "2026-12-20", motivo });
+  await assert.rejects(correr(ana, "cambiar_tarea", { tarea: "Podar", repite: "Cada mes", vence: null, motivo }), falla("invalido", /necesita fecha/));
+  await correr(ana, "cambiar_tarea", { tarea: "Podar", repite: "Cada mes", motivo });
+  await assert.rejects(correr(ana, "cambiar_tarea", { tarea: "Podar", vence: null, motivo }), falla("invalido", /necesita fecha/));
+  await correr(ana, "cambiar_tarea", { tarea: "Podar", repite: null, vence: null, motivo });
+  await correr(ana, "cambiar_tarea", { tarea: "Podar", vence: "2026-12-20", repite: "Cada mes", motivo });
+  const antes = (await registrosDe("tareas")).length;
+  const ensayo = await correr(ana, "hacer_tarea", { tarea: "Podar", fecha: "2026-12-20", prueba: true, motivo });
+  assert.equal(ensayo.siguiente, "2027-01-20");
+  assert.equal((await registrosDe("tareas")).length, antes);
+  assert.equal(((await correr(ana, "ficha_proyecto", { proyecto: "Rutina" })) as any).con_repite, true);
+});
+
+test("repetir: en un área hecha antes el campo falta, todo sigue y «actualizar_proyectos» lo añade sin tocar datos", async () => {
+  const vieja = await withActor(pool, ana, async (tx) => {
+    const a = await createArea(tx, { workspaceId: espacio, name: "Proyectos viejos", module: "proyectos", reason: motivo });
+    for (const [clave, def] of Object.entries(definicion)) {
+      const campos = Object.fromEntries(Object.entries(def.campos).filter(([k]) => !(clave === "tareas" && (k === "repite" || k === "repite_dia"))));
+      await createCollection(tx, { areaId: a.id, key: clave, name: def.nombre, schema: { campos, orden: Object.keys(campos) }, reason: motivo, ownerModule: "proyectos" });
+    }
+    return a.id as string;
+  });
+  const en = (id: string, entrada: object) => runAction(pool, registro, ana, `proyectos.${id}`, { area: vieja, ...entrada }) as Promise<any>;
+  await en("nuevo_proyecto", { motivo, nombre: "Antiguo" });
+  await en("anadir_tarea_proyecto", { motivo, proyecto: "Antiguo", tarea: "Revisar", vence: "2026-12-16" });
+  await assert.rejects(en("anadir_tarea_proyecto", { motivo, proyecto: "Antiguo", tarea: "Mensual", vence: "2026-12-16", repite: "Cada mes" }), falla("invalido", /actualizar_proyectos/));
+  await assert.rejects(en("cambiar_tarea", { motivo, tarea: "Revisar", repite: "Cada mes" }), falla("invalido", /actualizar_proyectos/));
+  assert.equal((await en("ficha_proyecto", { proyecto: "Antiguo" })).con_repite, false);
+  const h = await en("hacer_tarea", { motivo, tarea: "Revisar", fecha: "2026-12-16" });
+  assert.deepEqual([h.hecha, h.siguiente], [true, null]);
+  const antes = (await sql("select id, version, data from records where area_id = $1 order by id", [vieja]));
+  assert.deepEqual(await en("actualizar_proyectos", { motivo }), { creadas: [], campos_anadidos: { tareas: ["repite", "repite_dia"] } });
+  assert.deepEqual(await sql("select id, version, data from records where area_id = $1 order by id", [vieja]), antes, "no toca datos");
+  assert.deepEqual(await en("actualizar_proyectos", { motivo }), { creadas: [], campos_anadidos: {} }, "repetirla no cambia nada");
+  await en("anadir_tarea_proyecto", { motivo, proyecto: "Antiguo", tarea: "Mensual", vence: "2026-12-16", repite: "Cada mes" });
+  assert.equal((await en("hacer_tarea", { motivo, tarea: "Mensual", fecha: "2026-12-16" })).siguiente, "2027-01-16");
 });

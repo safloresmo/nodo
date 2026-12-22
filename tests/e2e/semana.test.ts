@@ -31,7 +31,8 @@ test("Tu semana: sin nada lo dice, con datos junta las áreas, compara con la se
   await page.getByRole("link", { name: "Tu semana" }).click();
   await page.getByRole("heading", { name: "Tu semana" }).waitFor();
   const finanzas = page.locator("section.semana-area").filter({ hasText: "Finanzas" });
-  await finanzas.getByText("$1,200.00 · $300.00 menos que la semana anterior").waitFor();
+  await finanzas.getByText("$1,200.00", { exact: true }).waitFor();
+  await finanzas.getByText("$300.00 menos que la semana anterior", { exact: true }).waitFor();
   await page.locator("section.semana-area").filter({ hasText: "Salud" }).getByText("Entrenos").waitFor();
   assert.equal(await page.getByText("Aún no hay nada de esta semana.").count(), 0);
   if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/semana-1440.png` });

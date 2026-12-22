@@ -1,6 +1,6 @@
 /* Lo de hoy en el trabajo, con un toque: solo variables de @nodo/ui. */
 
-.trabajo-rapido { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; margin-bottom: 12px; min-width: 0; }
+.trabajo-rapido { align-items: start; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; margin-bottom: 12px; min-width: 0; }
 .trabajo-bloque { min-width: 0; }
 .trabajo-bloque h2 { overflow-wrap: anywhere; }
 .trabajo-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 8px; margin-bottom: 8px; }
@@ -38,3 +38,10 @@ label.boton:focus-within { outline: 2px solid currentColor; outline-offset: 2px;
 .trabajo-dia .boton { white-space: normal; flex: 1 1 auto; }
 .trabajo-otro-dia summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--acento, inherit); }
 .trabajo-otro-dia[open] { display: grid; gap: 8px; }
+
+/* Aguinaldo y vacaciones */
+.trabajo-aguinaldo p { overflow-wrap: anywhere; margin-bottom: 6px; }
+.trabajo-aguinaldo .trabajo-aguinaldo-cifra { font-size: 28px; font-weight: 600; line-height: 1.15; margin-bottom: 2px; }
+.trabajo-aguinaldo .boton { display: inline-flex; align-items: center; align-self: flex-start; white-space: normal; min-height: 44px; text-decoration: none; margin-bottom: 6px; }
+.trabajo-aguinaldo .trabajo-otro-dia { margin-top: 4px; }
+.trabajo-aguinaldo summary:focus-visible, .trabajo-aguinaldo .boton:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }

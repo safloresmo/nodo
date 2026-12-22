@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type EntrenoDe, alimentacion, avanceDePeso, cumplimientoDeHabitos, diasDeActividad, epley, fechasActivas, fechaEstimadaDePeso, grupoDe, lunesDe, metaVigente, minutosPorTipo, promedioDeMetrica, rachaDeFuerza, recordsPersonales, semanasDeEntreno, seriesPorGrupo, suavizar, separarMeta, tendenciaDelPeso, totalDelDia, unoPorDia, volumenDe } from "../src/calculos.ts";
+import { type EntrenoDe, alimentacion, avanceDePeso, cumplimientoDeHabitos, diasDeActividad, epley, fechasActivas, fechaEstimadaDePeso, grupoDe, lunesDe, metaVigente, minutosPorTipo, progresoDeEjercicio, promedioDeMetrica, rachaDeFuerza, recordsPersonales, semanasDeEntreno, seriesPorGrupo, suavizar, separarMeta, tendenciaDelPeso, totalDelDia, unoPorDia, volumenDe } from "../src/calculos.ts";
 
 // Cifras de papel: cada número esperado se sacó a mano (la cuenta está en el comentario).
 
@@ -315,4 +315,47 @@ test("los kilos de la tendencia salen redondeados a 0.1", () => {
   const t = tendenciaDelPeso(filas, "2026-12-13");
   const uno = (n: number) => Math.round(n * 10) / 10 === n;
   assert.ok(uno(t.ultimo!.kg) && uno(t.tendencia_kg!) && t.puntos.every((p) => uno(p.kg) && (p.tendencia === null || uno(p.tendencia))));
+});
+
+test("progreso de un ejercicio: mejor peso por día, 1RM, récord con su primer día y las últimas 5 sesiones; nombres sin acentos ni mayúsculas", () => {
+  const dom = (id: string, fecha: string, nombre: string, series: { peso_kg: number; repeticiones: number; tipo?: string }[]): EntrenoDe => fuerza(id, fecha, { ejercicios: [{ id: `${id}x`, nombre, series }] });
+  const es = [
+    dom("a", "2026-12-01", "Press de banca", [{ peso_kg: 80, repeticiones: 5 }]),
+    dom("b", "2026-12-03", "PRESS DE BANCA", [{ peso_kg: 90, repeticiones: 3 }, { peso_kg: 100, repeticiones: 1, tipo: "calentamiento" }]),
+    dom("c", "2026-12-05", "press de bancá", [{ peso_kg: 90, repeticiones: 3 }]),
+    dom("d", "2026-12-07", "Press de banca", [{ peso_kg: 60, repeticiones: 15 }]),
+    dom("e", "2026-12-09", "Press de banca", [{ peso_kg: 70, repeticiones: 10 }]),
+    dom("f", "2026-12-11", "Press de banca", [{ peso_kg: 75, repeticiones: 8 }]),
+    dom("g", "2026-12-12", "Sentadilla", [{ peso_kg: 120, repeticiones: 5 }]),
+  ];
+  // 80×5 → 93.33; 90×3 → 90 × 1.1 = 99; el calentamiento de 100 no cuenta; 60×15 no da 1RM; 70×10 → 93.33; 75×8 → 95
+  const p = progresoDeEjercicio(es, "press de banca", "2026-12-14")!;
+  assert.equal(p.medida, "peso");
+  assert.equal(p.sesiones, 6);
+  assert.deepEqual(p.puntos.map((x) => x.valor), [80, 90, 90, 60, 70, 75]);
+  assert.deepEqual(p.rm.map((x) => x.valor), [93.33, 99, 99, 93.33, 95]);
+  // el récord de 90 kg se logró el día 3; el día 5 empata y no lo mueve
+  assert.deepEqual(p.record, { valor: 90, reps: 3, fecha: "2026-12-03" });
+  assert.deepEqual(p.ultimas.map((x) => x.fecha), ["2026-12-11", "2026-12-09", "2026-12-07", "2026-12-05", "2026-12-03"]);
+  assert.deepEqual(p.ultimas[4]!.series, [{ peso_kg: 90, repeticiones: 3, duracion_seg: null }]);
+  // mañana no cuenta hoy
+  assert.equal(progresoDeEjercicio(es, "Sentadilla", "2026-12-11"), null);
+});
+
+test("progreso con una sola sesión, sin peso (repeticiones y duración) y sin datos", () => {
+  const uno = progresoDeEjercicio([fuerza("a", "2026-12-01", { ejercicios: [{ id: "x", nombre: "Sentadilla", series: [{ peso_kg: 100, repeticiones: 5 }] }] })], "sentadilla", "2026-12-14")!;
+  assert.equal(uno.sesiones, 1);
+  assert.equal(uno.puntos.length, 1);
+  assert.deepEqual(uno.record, { valor: 100, reps: 5, fecha: "2026-12-01" });
+  const dominadas = progresoDeEjercicio([fuerza("a", "2026-12-01", { ejercicios: [{ id: "x", nombre: "Dominadas", series: [{ peso_kg: 0, repeticiones: 6 }] }] }), fuerza("b", "2026-12-08", { ejercicios: [{ id: "y", nombre: "Dominadas", series: [{ peso_kg: 0, repeticiones: 8 }, { peso_kg: 0, repeticiones: 7 }] }] })], "Dominadas", "2026-12-14")!;
+  assert.equal(dominadas.medida, "repeticiones");
+  assert.deepEqual(dominadas.puntos.map((x) => x.valor), [6, 8]);
+  assert.deepEqual(dominadas.rm, []);
+  assert.deepEqual(dominadas.record, { valor: 8, reps: 8, fecha: "2026-12-08" });
+  const plancha = progresoDeEjercicio([fuerza("a", "2026-12-01", { ejercicios: [{ id: "x", nombre: "Plancha", series: [{ duracion_seg: 45 }, { duracion_seg: 60 }] as never }] })], "Plancha", "2026-12-14")!;
+  assert.equal(plancha.medida, "duracion");
+  assert.equal(plancha.record!.valor, 60);
+  // área sin entrenos, o un ejercicio que nunca se hizo
+  assert.equal(progresoDeEjercicio([], "Sentadilla", "2026-12-14"), null);
+  assert.equal(progresoDeEjercicio([fuerza("a", "2026-12-01", { ejercicios: [{ id: "x", nombre: "Sentadilla", series: [{}] }] })], "Sentadilla", "2026-12-14"), null);
 });

@@ -340,3 +340,84 @@ test("deshacer_operacion con un movimiento suelto (de una carga o un correo): de
   await correr(ana, f("corregir_movimiento"), { area: a.area, movimiento: otro, version: 1, concepto: "Abono corregido", motivo: "texto" });
   await assert.rejects(correr(agente, f("deshacer_operacion"), { movimiento: otro, motivo: "ya cambió" }), falla("conflicto"));
 });
+
+test("dividir_movimiento: reparte un gasto al centavo, conserva saldo y gasto del mes, no copia la huella y se deshace entero", async () => {
+  const a = await areaNueva();
+  await a.crear("categorias", { nombre: "Súper", tipo: "gasto" });
+  await a.crear("categorias", { nombre: "Farmacia", tipo: "gasto" });
+  const m = await a.gasto(a.nomina, "Súper del barrio", "500.01", "2098-02-10", { categoria: "Súper", huella: "ticket-1" });
+  const huella = (await a.leerMov(m.movimiento)).fingerprint;
+  assert.ok(huella);
+  const saldos = await a.saldos();
+  const gasto = async () => (await correr(ana, f("resumen"), { area: a.area, campos: ["categorias"], hoy: "2098-02-20" })).gasto_mes;
+  const gastoAntes = await gasto();
+  const libro = await a.libro();
+
+  // el ensayo no guarda nada
+  await correr(ana, f("dividir_movimiento"), { area: a.area, movimiento: m.movimiento, version: m.version, partes: [{ monto: "380.01", categoria: "Súper" }, { monto: "120.00", categoria: "Farmacia" }], motivo: "ensayo", prueba: true });
+  assert.equal(await a.libro(), libro);
+
+  const r = await correr(ana, f("dividir_movimiento"), { area: a.area, movimiento: m.movimiento, version: m.version, partes: [{ monto: "380.01", categoria: "Súper" }, { monto: "120.00", categoria: "Farmacia", concepto: "Farmacia del súper" }], motivo: "ticket con dos cosas" });
+  assert.equal(r.movimientos.length, 2);
+  assert.deepEqual(r.movimientos.map((x: any) => [x.monto, x.original]), [["380.01", true], ["120.00", false]]);
+  const o = await a.leerMov(m.movimiento);
+  assert.deepEqual([o.data.importe, o.data.concepto, o.data.fecha, o.data.cuenta, o.fingerprint], [-38001, "Súper del barrio", "2098-02-10", a.nomina, huella]);
+  const n = await a.leerMov(r.movimientos[1].movimiento);
+  assert.deepEqual([n.data.importe, n.data.concepto, n.data.fecha, n.data.cuenta, n.data.clase, n.data.moneda, n.fingerprint], [-12000, "Farmacia del súper", "2098-02-10", a.nomina, "gasto", "MXN", null]);
+  assert.deepEqual(await a.saldos(), saldos);
+  assert.deepEqual(await gasto(), gastoAntes);
+
+  // se deshace entero con su lote
+  assert.equal((await correr(ana, f("deshacer_operacion"), { lote: r.lote, motivo: "mejor así" })).deshechos, 2);
+  assert.equal((await a.leerMov(m.movimiento)).data.importe, -50001);
+  assert.deepEqual(await a.saldos(), saldos);
+  assert.equal((await a.leerMov(r.movimientos[1].movimiento)).data.importe, -12000);
+  const vivos = await withActor(pool, ana, (tx) => tx.query("select archived from records where id = $1", [r.movimientos[1].movimiento]));
+  assert.equal(vivos.rows[0].archived, true);
+});
+
+test("dividir_movimiento: suma exacta, partes válidas, versión y permisos; nada queda a medias", async () => {
+  const a = await areaNueva();
+  await a.crear("categorias", { nombre: "Súper", tipo: "gasto" });
+  await a.crear("categorias", { nombre: "Farmacia", tipo: "gasto" });
+  const m = await a.gasto(a.nomina, "Súper", "500.00", "2098-02-10");
+  const dividir = (actor: Actor, partes: unknown[], extra: object = {}) => correr(actor, f("dividir_movimiento"), { area: a.area, movimiento: m.movimiento, version: m.version, partes, motivo: "prueba", ...extra });
+  const parte = (monto: string, categoria = "Súper") => ({ monto, categoria });
+  const libro = await a.libro();
+  await assert.rejects(dividir(ana, [parte("380.00"), parte("119.99")]), falla("invalido", /suman 499\.99.*faltan 0\.01/));
+  await assert.rejects(dividir(ana, [parte("380.00"), parte("120.01")]), falla("invalido", /sobran 0\.01/));
+  await assert.rejects(dividir(ana, [parte("500.00"), parte("0")]), falla("invalido", /mayor que cero/));
+  await assert.rejects(dividir(ana, [parte("500.00")]), (e) => e instanceof Error);
+  await assert.rejects(dividir(ana, Array.from({ length: 11 }, () => parte("1.00"))), (e) => e instanceof Error);
+  await assert.rejects(dividir(ana, [parte("380.00"), parte("120.00", "Inexistente")]), falla("no_existe"));
+  await assert.rejects(dividir(ana, [parte("380.00"), parte("120.00")], { version: 9 }), falla("conflicto"));
+  assert.equal(await a.libro(), libro);
+  assert.equal((await a.leerMov(m.movimiento)).data.importe, -50000);
+  const lector = await a.llave("read");
+  await assert.rejects(dividir(lector, [parte("380.00"), parte("120.00")]), falla("sin_permiso"));
+  const agente = await a.llave("write");
+  const ok = await dividir(agente, [parte("0.01"), parte("100.00", "Farmacia"), parte("399.99")]);
+  assert.equal(ok.movimientos.length, 3);
+  assert.equal((await a.saldos())["Nómina"], "49500.00");
+});
+
+test("dividir_movimiento: rechaza traspasos, pagos, compras a meses, nómina, cargos fijos, ingresos esperados y archivados", async () => {
+  const a = await areaNueva();
+  await a.crear("categorias", { nombre: "Súper", tipo: "gasto" });
+  const partes = [{ monto: "1.00", categoria: "Súper" }, { monto: "1.00", categoria: "Súper" }];
+  const intenta = (movimiento: string, version = 1) => correr(ana, f("dividir_movimiento"), { area: a.area, movimiento, version, partes, motivo: "prueba" });
+  const t = await correr(ana, f("registrar_traspaso"), { area: a.area, de: "Nómina", a: "Efectivo", monto: "2.00", motivo: "prueba" });
+  await assert.rejects(intenta(t.movimientos[0].movimiento), falla("invalido", /no se divide/));
+  const p = await correr(ana, f("pagar_tarjeta"), { area: a.area, tarjeta: "Azul", de: "Nómina", monto: "2.00", motivo: "prueba" });
+  await assert.rejects(intenta(p.movimientos[0].movimiento), falla("invalido", /no se divide/));
+  const c = await correr(ana, f("registrar_compra_a_meses"), { area: a.area, tarjeta: "Azul", concepto: "Tele", monto: "300.00", meses: 3, fecha: "2098-02-10", motivo: "prueba" });
+  await assert.rejects(intenta(c.compra), falla("invalido", /no se divide/));
+  const fijo = await a.crear("recurrentes", { nombre: "Luz", monto: 200, moneda: "MXN", frecuencia: "mensual", siguiente_fecha: "2098-03-15", cuenta: a.nomina });
+  const rf = await correr(ana, f("registrar_recurrente"), { area: a.area, recurrente: fijo.recordId, version: fijo.record.version, motivo: "prueba" });
+  await assert.rejects(intenta(rf.movimiento), falla("invalido", /no se divide/));
+  const nomina = (await a.crear("movimientos", { cuenta: a.nomina, fecha: "2098-01-11", importe: 500, concepto: "Nómina", clase: "ingreso", moneda: "MXN", bruto: 600, retencion: 100 })).recordId as string;
+  await assert.rejects(intenta(nomina), falla("invalido", /nómina/));
+  const m = await a.gasto(a.nomina, "Café", "2.00", "2098-02-10");
+  await correr(ana, f("deshacer_operacion"), { movimiento: m.movimiento, motivo: "no era" });
+  await assert.rejects(intenta(m.movimiento), falla("no_existe"));
+});
