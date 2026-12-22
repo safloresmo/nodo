@@ -1,6 +1,6 @@
 /* Lo de hoy en casa, con un toque: solo variables de @nodo/ui. */
 
-.casa-rapida { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; margin-bottom: 12px; min-width: 0; }
+.casa-rapida { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 12px; margin-bottom: 12px; min-width: 0; }
 .casa-bloque { min-width: 0; }
 .casa-empezar { grid-column: 1 / -1; background: var(--suave); }
 .casa-empezar ul { margin: 0; padding-left: 1.2em; }
@@ -48,6 +48,7 @@
 .super-comprados { margin-top: 12px; border-top: 1px solid var(--raya); }
 .super-comprados summary { display: flex; align-items: center; min-height: 44px; color: var(--gris); cursor: pointer; }
 .super-comprados .casa-acciones { margin-top: 8px; }
+.super-siempre .boton { min-height: 44px; background: var(--suave); color: var(--acento); }
 .casa-gasto-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 8px; margin-bottom: 8px; }
 .casa-gasto-campos .campo { min-width: 0; }
 @media (prefers-reduced-motion: reduce) {
@@ -137,3 +138,8 @@
 
 .casa-urgencia .casa-texto { flex: 1 1 0; }
 .casa-urgencia .prisa { display: block; margin-top: 6px; max-width: 220px; }
+
+/* en escritorio, pagos, mantenimiento y garantías van juntos en una fila que se llena; lo ancho baja después */
+@media (min-width: 900px) {
+  .casa-menu, .casa-super, .casa-personas { order: 1; }
+}

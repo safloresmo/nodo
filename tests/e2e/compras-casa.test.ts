@@ -130,10 +130,15 @@ for (const esquema of ["light", "dark"] as const) {
     assert.ok(ancho[0]! <= ancho[1]!, "sin desborde horizontal");
 
     // al registrar el gasto, el monto viene de lo comprado con precio
+    // aunque la hoja se abra antes de que llegue el total, el monto se llena solo
+    await page.route("**/acciones/casa.resumen_casa", async (ruta) => {
+      await new Promise((listo) => setTimeout(listo, 1500));
+      await ruta.continue();
+    });
     await lista.getByRole("checkbox", { name: "Comprado: Leche" }).click();
     await lista.locator("details summary").first().click();
     await lista.getByRole("button", { name: "Registrar el gasto" }).click();
-    assert.equal(await lista.getByLabel("Cuánto fue").inputValue(), "48.50");
+    await page.waitForFunction(() => [...document.querySelectorAll<HTMLInputElement>(".casa-confirmar input")].some((i) => i.value === "48.50"));
     if (CAPTURAS) await lista.locator(".casa-confirmar").screenshot({ path: `${CAPTURAS}/gasto-${esquema}.png` });
     await contexto.close();
   });

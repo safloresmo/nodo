@@ -5,7 +5,7 @@ import { DomainError } from "@nodo/core";
 import { type Actor, type Pool, applyChange, createPool, withActor } from "@nodo/db";
 import { type Base, startDatabase } from "@nodo/db/testing";
 import { createRegistry, runAction } from "@nodo/plugin-sdk";
-import { cierreDeMes, mesPorOmision } from "../src/cierre-de-mes.ts";
+import { cierreDeMes, cierreDelAnio, mesPorOmision } from "../src/cierre-de-mes.ts";
 import { acciones } from "../src/index.ts";
 import type { Datos, Movimiento, Reg } from "../src/leer.ts";
 
@@ -98,6 +98,71 @@ test("cada moneda aparte y el detalle solo en pesos", () => {
   assert.equal(solo.detalle, null);
   assert.equal(solo.monedas.USD.gasto, "50.00");
 });
+
+test("el año: meses, categorías mayores y «Otras», mes de más gasto y promedio de meses completos", () => {
+  const cats = ["a", "b", "c", "d", "e", "f", "g"].map((id) => reg(id, { nombre: id.toUpperCase(), clave: null, tipo: null, tope_mensual: null, oculta: null }));
+  const d = datos({
+    categorias: cats,
+    movimientos: [
+      mov("s", "2026-01-01", 9000, "saldo_inicial"),
+      mov("sueldo", "2026-02-01", 3000, "ingreso"),
+      ...cats.map((c, i) => mov(`g${c.id}`, "2026-02-10", -(700 - i * 100), "gasto", { categoria: c.id })),
+      mov("mar", "2026-03-05", -1000),
+      mov("jun", "2026-06-05", -500),
+      mov("jul", "2026-07-05", -50, "gasto", { categoria: "a" }),
+      mov("traspaso", "2026-03-06", -400, "traspaso"),
+    ],
+  });
+  const r = cierreDelAnio(d, "2026", "2026-07-20") as any;
+  assert.equal(r.en_curso, true);
+  assert.deepEqual(r.detalle.meses.map((m: any) => m.mes), ["2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07"]);
+  assert.deepEqual([r.detalle.gasto, r.detalle.ingreso, r.detalle.quedo], ["4350.00", "3000.00", "-1350.00"]);
+  assert.deepEqual(r.detalle.categorias.map((c: any) => [c.nombre, c.gasto]), [["Sin categoría", "1500.00"], ["A", "750.00"], ["B", "600.00"], ["C", "500.00"], ["D", "400.00"], ["E", "300.00"], ["Otras", "300.00"]]);
+  assert.deepEqual(r.detalle.mes_mayor, { mes: "2026-02", gasto: "2800.00" });
+  // febrero, marzo y junio tienen movimientos; julio es el mes en curso y no cuenta
+  assert.deepEqual(r.detalle.promedio, { gasto: "1433.33", numero_de_meses: 3 });
+  assert.equal(r.detalle.contra_anterior, null);
+});
+
+test("el año en curso se compara con el anterior al mismo día, también en año bisiesto", () => {
+  const d = datos({ movimientos: [mov("s", "2027-01-01", 9000, "saldo_inicial"), mov("a", "2027-02-28", -100), mov("b", "2027-03-01", -300), mov("c", "2028-01-10", -50), mov("d", "2028-02-29", -70), mov("e", "2028-03-01", -900)] });
+  const r = cierreDelAnio(d, "2028", "2028-02-29") as any;
+  assert.equal(r.detalle.gasto, "120.00");
+  assert.deepEqual(r.detalle.contra_anterior, { gasto: "100.00", ingreso: "0.00", diferencia: "20.00", hasta: "2027-02-28" });
+  const cerrado = cierreDelAnio(d, "2027", "2028-02-29") as any;
+  assert.equal(cerrado.en_curso, false);
+  assert.equal(cerrado.detalle.contra_anterior, null);
+  assert.equal(cerrado.detalle.meses.length, 12);
+  // un año ya cerrado cuenta todos sus meses completos con movimientos
+  assert.deepEqual(cerrado.detalle.promedio, { gasto: "200.00", numero_de_meses: 2 });
+  const bisiesto = cierreDelAnio(d, "2028", "2029-01-05") as any;
+  assert.equal(bisiesto.detalle.gasto, "1020.00");
+  assert.equal(bisiesto.detalle.contra_anterior.hasta, null);
+  assert.deepEqual(bisiesto.detalle.contra_anterior.gasto, "400.00");
+  assert.deepEqual(bisiesto.anios, ["2027", "2028", "2029"]);
+});
+
+test("el año: sin año anterior no hay comparación, no hay promedio sin meses completos y no pasa del actual", () => {
+  const d = datos({ movimientos: [mov("a", "2026-12-05", -300)] });
+  const r = cierreDelAnio(d, "2026", "2026-12-20") as any;
+  assert.equal(r.detalle.contra_anterior, null);
+  assert.equal(r.detalle.promedio, null);
+  assert.deepEqual(r.detalle.mes_mayor, { mes: "2026-12", gasto: "300.00" });
+  assert.deepEqual(cierreDelAnio(d, "2025", "2026-12-20").detalle, null);
+  assert.throws(() => cierreDelAnio(d, "2027", "2026-12-20"), DomainError);
+});
+
+test("el año: cada moneda aparte y el detalle solo en pesos", () => {
+  const d = datos({
+    cuentas: [cuenta("C"), cuenta("D", "corriente", "USD")],
+    movimientos: [mov("a", "2026-03-05", -300), mov("b", "2026-04-06", -50, "gasto", { cuenta: "D", moneda: "USD" }), mov("c", "2026-05-07", 100, "ingreso", { cuenta: "D", moneda: "USD" })],
+  });
+  const r = cierreDelAnio(d, "2026", "2026-12-20") as any;
+  assert.deepEqual(r.monedas, { MXN: { gasto: "300.00", ingreso: "0.00", quedo: "-300.00" }, USD: { gasto: "50.00", ingreso: "100.00", quedo: "50.00" } });
+  assert.equal(r.detalle.gasto, "300.00");
+  assert.deepEqual(r.detalle.promedio, { gasto: "300.00", numero_de_meses: 1 });
+});
+
 
 // la acción de punta a punta ----------------------------------------------------------------------------------------
 

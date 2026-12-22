@@ -1,5 +1,6 @@
 import { type ReactNode } from "react";
 import { Link, useLocation, useSearch } from "wouter";
+import { PaginaAnio } from "./Anio.tsx";
 import { useAccion } from "../lib/api.ts";
 import { diaMes, mesDe } from "../lib/formato.ts";
 import { Mascara } from "../lib/Mascara.tsx";
@@ -38,21 +39,27 @@ interface Cierre {
   } | null;
 }
 
-const centavos = (monto: string) => Math.round(Number(monto) * 100);
+export const centavos = (monto: string) => Math.round(Number(monto) * 100);
 const sinSigno = (monto: string) => monto.replace("-", "");
-const nombreDe = (mes: string) => mesDe(`${mes}-01`);
-const mayuscula = (t: string) => t.charAt(0).toLocaleUpperCase("es-MX") + t.slice(1);
-const mesSolo = (mes: string) => nombreDe(mes).replace(/ de \d+$/, "");
-const finDeMes = (mes: string) => `${mes}-${String(new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5)), 0)).getUTCDate()).padStart(2, "0")}`;
-const m = (monto: string, moneda?: string) => <Mascara texto={importe(sinSigno(monto), moneda)} />;
+export const nombreDe = (mes: string) => mesDe(`${mes}-01`);
+export const mayuscula = (t: string) => t.charAt(0).toLocaleUpperCase("es-MX") + t.slice(1);
+export const mesSolo = (mes: string) => nombreDe(mes).replace(/ de \d+$/, "");
+export const finDeMes = (mes: string) => `${mes}-${String(new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5)), 0)).getUTCDate()).padStart(2, "0")}`;
+export const m = (monto: string, moneda?: string) => <Mascara texto={importe(sinSigno(monto), moneda)} />;
 /** «$100 más», «$50 menos» o «igual»: la dirección va en palabras, no solo en color. */
-const masMenos = (dif: string, moneda?: string): ReactNode => (centavos(dif) === 0 ? "igual" : <>{m(dif, moneda)} {centavos(dif) > 0 ? "más" : "menos"}</>);
+export const masMenos = (dif: string, moneda?: string): ReactNode => (centavos(dif) === 0 ? "igual" : <>{m(dif, moneda)} {centavos(dif) > 0 ? "más" : "menos"}</>);
 
 /** «Cierre de mes»: cómo fue un mes, de solo lectura. El mes vive en la dirección (?mes=AAAA-MM). */
 export function PaginaMes({ area }: { area: Area }) {
+  const busqueda = new URLSearchParams(useSearch());
+  const anio = busqueda.get("anio");
+  if (anio !== null) return <PaginaAnio area={area} anio={/^\d{4}$/.test(anio) ? anio : undefined} />;
+  return <PaginaDelMes area={area} pedido={busqueda.get("mes")} />;
+}
+
+function PaginaDelMes({ area, pedido }: { area: Area; pedido: string | null }) {
   useOculto();
   const [ruta, irA] = useLocation();
-  const pedido = new URLSearchParams(useSearch()).get("mes");
   const mes = pedido && /^\d{4}-(0[1-9]|1[0-2])$/.test(pedido) ? pedido : undefined;
   const lectura = useAccion<Cierre>("finanzas.cierre_de_mes", { area: area.area, ...(mes ? { mes } : {}) });
   const c = lectura.datos;
@@ -82,6 +89,7 @@ function Cuerpo({ area, c, ir }: { area: Area; c: Cierre; ir: (mes: string) => v
   const otras = Object.entries(c.monedas).filter(([moneda]) => moneda !== "MXN");
   return (
     <>
+      <Vista area={area} actual="mes" anio={c.mes.slice(0, 4)} />
       <section className="hoja mes-selector" data-area="finanzas" aria-label="Elegir mes">
         {antes ? (
           <Link replace className="boton mes-flecha" href={`${base}?mes=${antes}`} aria-label={`Mes anterior: ${nombreDe(antes)}`}>
@@ -129,7 +137,7 @@ function Cuerpo({ area, c, ir }: { area: Area; c: Cierre; ir: (mes: string) => v
           {d?.sin_categoria && (
             <section className="hoja mes-bloque" data-area="finanzas" aria-label="Sin categoría">
               <h3>Sin categoría</h3>
-              <Link className="mes-fila" href={enlaceDe(area, c.mes, "sin categoría")}>
+              <Link className="mes-fila" href={enlaceDe(area, `${c.mes}-01`, finDeMes(c.mes), "sin categoría")}>
                 <span>{d.sin_categoria.cantidad === 1 ? "1 gasto" : `${d.sin_categoria.cantidad} gastos`} sin categoría</span>
                 <b>{m(d.sin_categoria.monto)}</b>
               </Link>
@@ -153,10 +161,10 @@ function Cuerpo({ area, c, ir }: { area: Area; c: Cierre; ir: (mes: string) => v
   );
 }
 
-const enlaceDe = (area: Area, mes: string, categoria: string) => `/a/${area.area}/movimientos?${new URLSearchParams({ periodo: "fechas", desde: `${mes}-01`, hasta: finDeMes(mes), categoria, clase: "gasto" })}`;
+export const enlaceDe = (area: Area, desde: string, hasta: string, categoria: string) => `/a/${area.area}/movimientos?${new URLSearchParams({ periodo: "fechas", desde, hasta, categoria, clase: "gasto" })}`;
 
 /** «Gastaste $X y recibiste $Y: te quedaron $Z», sin juicios. */
-function frase(gasto: string, ingreso: string, quedo: string, moneda?: string): ReactNode {
+export function frase(gasto: string, ingreso: string, quedo: string, moneda?: string): ReactNode {
   if (centavos(ingreso) === 0) return <>Gastaste {m(gasto, moneda)} y no registraste ingresos.</>;
   if (centavos(gasto) === 0) return <>Recibiste {m(ingreso, moneda)} y no gastaste nada: te quedaron {m(quedo, moneda)}.</>;
   return centavos(quedo) >= 0 ? (
@@ -190,7 +198,7 @@ function Categorias({ area, c, d }: { area: Area; c: Cierre; d: NonNullable<Cier
       <ul className="mes-lista">
         {d.categorias.map((x) => (
           <li key={x.categoria ?? "sin"}>
-            <Link className="mes-fila" href={enlaceDe(area, c.mes, x.categoria ?? "sin categoría")}>
+            <Link className="mes-fila" href={enlaceDe(area, `${c.mes}-01`, finDeMes(c.mes), x.categoria ?? "sin categoría")}>
               <span className="mes-nombre">
                 {x.nombre}
                 <small className="gris">{centavos(x.antes) === 0 && centavos(x.diferencia) > 0 ? "Sin gasto antes" : masMenos(x.diferencia)}</small>
@@ -243,5 +251,17 @@ function Apartado({ d }: { d: NonNullable<Cierre["detalle"]> }) {
         {deuda > 0 && <li className="mes-texto">Bajaste <b>{m(d.apartado.deuda_bajada)}</b> de tus deudas.</li>}
       </ul>
     </section>
+  );
+}
+
+/** «Mes | Año»: las dos vistas de la misma página; el año va en la dirección (?anio=AAAA). */
+export function Vista({ area, actual, anio }: { area: Area; actual: "mes" | "anio"; anio: string }) {
+  const [, irA] = useLocation();
+  const base = `/a/${area.area}/mes`;
+  return (
+    <div className="segmentos mes-vista" role="group" aria-label="Ver por">
+      <button type="button" aria-pressed={actual === "mes"} onClick={() => actual !== "mes" && irA(base, { replace: true })}>Mes</button>
+      <button type="button" aria-pressed={actual === "anio"} onClick={() => actual !== "anio" && irA(`${base}?anio=${anio}`, { replace: true })}>Año</button>
+    </div>
   );
 }

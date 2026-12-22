@@ -1,6 +1,6 @@
 import { PASILLOS, pasilloDe } from "@nodo/casa/pasillo";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { ErrorDeAccion, accion } from "../lib/api.ts";
+import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
 import { montoTexto, pesos as pesosCentavos } from "../lib/formato.ts";
 import { useAreas } from "../marco/areas.tsx";
 import { useAviso } from "../ui/Aviso.tsx";
@@ -271,6 +271,7 @@ export function Super({ areaId, datos, escribe, conGente, alCambiar }: { areaId:
           </ul>
         </div>
       ))}
+      <DeSiempre areaId={areaId} escribe={escribe} lista={datos.pendientes.map((f) => f.registro).join()} alCambiar={refrescar} />
       {datos.comprados.length > 0 && (
         <details className="super-comprados">
           <summary>Comprado ({datos.comprados.length})</summary>
@@ -311,11 +312,84 @@ export function Super({ areaId, datos, escribe, conGente, alCambiar }: { areaId:
   );
 }
 
+interface Sugerencia {
+  cosa: string;
+  cantidad: string | null;
+  lugar: string | null;
+  dias_desde: number;
+  cada_dias: number;
+}
+const dias = (n: number) => (n === 1 ? "1 día" : `${n} días`);
+
+/** Lo que la casa compra seguido y ya toca: se lee al abrir el bloque y cuando cambia la lista, sin frenarla. */
+function DeSiempre({ areaId, escribe, lista, alCambiar }: { areaId: string; escribe: boolean; lista: string; alCambiar: () => void }) {
+  const avisar = useAviso();
+  const lectura = useAccion<{ sugerencias: Sugerencia[] }>("casa.lo_de_siempre", { area: areaId });
+  const recargar = lectura.recargar;
+  const primera = useRef(true);
+  useEffect(() => {
+    if (primera.current) primera.current = false;
+    else recargar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lista]);
+  const [ocupado, setOcupado] = useState(false);
+  const [puestas, setPuestas] = useState<Set<string>>(new Set());
+  const sugerencias = (lectura.datos?.sugerencias ?? []).filter((s) => !puestas.has(clave(s.cosa)));
+  if (!sugerencias.length) return null;
+
+  async function agregar(cuales: Sugerencia[]) {
+    setOcupado(true);
+    const lote = crypto.randomUUID();
+    let nuevas = 0;
+    try {
+      for (const s of cuales) {
+        const r = await accion<{ repetido: boolean }>("casa.anadir_al_super", { area: areaId, cosa: s.cosa, ...(s.cantidad ? { cantidad: s.cantidad } : {}), ...(s.lugar ? { lugar: s.lugar } : {}), lote, motivo: MOTIVO });
+        if (!r.repetido) nuevas++;
+        setPuestas((p) => new Set(p).add(clave(s.cosa)));
+      }
+      avisar(nuevas === 0 ? "Ya estaba en la lista" : nuevas === 1 ? `«${cuales[0]!.cosa}» añadido al súper` : `${nuevas} cosas añadidas`, nuevas > 0 ? () => void accion("nucleo.deshacer_carga", { lote, motivo: "deshecho desde Casa" }).then(() => { setPuestas(new Set()); recargar(); alCambiar(); }).catch((e) => avisar(mensajeDe(e))) : undefined);
+    } catch (e) {
+      avisar(mensajeDe(e));
+    } finally {
+      setOcupado(false);
+      alCambiar();
+    }
+  }
+  return (
+    <details className="super-comprados super-siempre">
+      <summary>Lo de siempre ({sugerencias.length})</summary>
+      {escribe && sugerencias.length > 1 && (
+        <div className="casa-acciones">
+          <button type="button" className="boton" disabled={ocupado} onClick={() => void agregar(sugerencias)}>
+            Agregar todo
+          </button>
+        </div>
+      )}
+      <ul className="casa-filas">
+        {sugerencias.map((s) => (
+          <li key={s.cosa} className="super-fila">
+            <span className="casa-texto">
+              {s.cosa} <span className="gris">· cada {s.cada_dias === 1 ? "día" : dias(s.cada_dias)}, hace {dias(s.dias_desde)}</span>
+            </span>
+            {escribe && (
+              <button type="button" className="boton" disabled={ocupado} aria-label={`Agregar ${s.cosa}`} onClick={() => void agregar([s])}>
+                Agregar
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 /** El gasto de la compra, en Finanzas: la persona pone el monto y la cuenta, y lo confirma; Casa no lo registra sola. */
 function GastoDelSuper({ propuesto, finanzas, alCerrar, alTerminar }: { propuesto: string; finanzas: { area: string; nombre: string }[]; alCerrar: () => void; alTerminar: () => Promise<void> }) {
   const avisar = useAviso();
   const [destino, setDestino] = useState(finanzas[0]!.area);
-  const [monto, setMonto] = useState(montoInicial(propuesto));
+  // mientras no lo escribas, sigue al total de lo comprado; al confirmar queda fijo
+  const [escrito, setMonto] = useState<string | null>(null);
+  const monto = escrito ?? montoInicial(propuesto);
   const [cuenta, setCuenta] = useState(() => localStorage.getItem(CUENTA) ?? "");
   const [confirmando, setConfirmando] = useState(false);
   const [codigo, setCodigo] = useState<{ texto: string; codigo: string } | null>(null);
@@ -366,7 +440,7 @@ function GastoDelSuper({ propuesto, finanzas, alCerrar, alTerminar }: { propuest
         </div>
       ) : (
         <div className="casa-acciones">
-          <button type="button" className="boton pri" disabled={!monto.trim() || !cuenta.trim()} onClick={() => setConfirmando(true)}>
+          <button type="button" className="boton pri" disabled={!monto.trim() || !cuenta.trim()} onClick={() => { setMonto(monto); setConfirmando(true); }}>
             Registrar y vaciar
           </button>
           <button type="button" className="boton" onClick={() => void alTerminar()}>

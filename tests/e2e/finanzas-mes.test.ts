@@ -64,7 +64,8 @@ for (const [pantalla, opciones] of [["390", MOVIL], ["1440", ESCRITORIO]] as con
       // desde la tarjeta de Finanzas en Inicio
       await page.goto("/");
       await page.getByRole("heading", { name: "Inicio" }).waitFor();
-      const ver = page.getByRole("link", { name: "Ver el mes" });
+      // al llegar la gráfica, el enlace cambia de renglón: se espera al definitivo de cada ancho
+      const ver = page.locator(pantalla === "390" ? ".vz-telefono" : ".vz-amplio").getByRole("link", { name: "Ver el mes" });
       await ver.waitFor();
       if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/mes-enlace-${pantalla}-${esquema}.png` });
       await ver.click();
@@ -134,6 +135,75 @@ for (const [pantalla, opciones] of [["390", MOVIL], ["1440", ESCRITORIO]] as con
       await contexto.close();
     });
   }
+}
+
+const dinero = (centavos: number) => `$${(centavos / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
+const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+for (const [pantalla, opciones] of [["390", MOVIL], ["1280", { viewport: { width: 1280, height: 800 } }]] as const) {
+  test(`Cierre de mes por año a ${pantalla} px: totales, comparación, meses, categorías, promedio y montos ocultos`, async () => {
+    const contexto = await entorno.contexto(opciones);
+    const page = await contexto.newPage();
+    const { f, actual, pasado, antepasado } = await persona(page, `anio${pantalla === "390" ? "movil" : "escr"}`);
+    const anio = actual.slice(0, 4);
+    const anterior = String(Number(anio) - 1);
+    const hoy = (await accion<{ hoy: string }>(page, "finanzas.resumen", { area: f.area })).hoy;
+    // un gasto el 1 de enero del año pasado: el año en curso se compara con él
+    await accion(page, "finanzas.registrar_movimiento", { area: f.area, cuenta: "Nómina", concepto: "Viaje", monto: "1000.00", clase: "gasto", fecha: `${anterior}-01-01`, motivo: "prueba" });
+    const meses = [{ mes: antepasado, gasto: 200000, ingreso: 0 }, { mes: pasado, gasto: 380000, ingreso: 400000 }, { mes: actual, gasto: 450000, ingreso: 1000000 }].filter((x) => x.mes.startsWith(anio));
+    const gasto = meses.reduce((a, x) => a + x.gasto, 0);
+    const ingreso = meses.reduce((a, x) => a + x.ingreso, 0);
+    const completos = meses.filter((x) => x.mes < actual);
+
+    await page.goto(`/a/${f.area}/mes`);
+    await page.getByRole("heading", { name: "Cierre de mes", level: 1 }).waitFor();
+    await page.getByRole("button", { name: "Año" }).click();
+    await page.waitForURL(`**/mes?anio=${anio}`);
+    await page.getByRole("heading", { name: "Cierre del año", level: 1 }).waitFor();
+    await page.getByRole("heading", { name: `Va ${anio}`, level: 2 }).waitFor();
+    await page.getByText(/^Del 1 de enero al /).waitFor();
+    await page.getByText(`Gastaste ${dinero(gasto)} y recibiste ${dinero(ingreso)}`).waitFor();
+    assert.match(await texto(page), new RegExp(`Gastaste \\$[\\d,]+\\.00 (más|menos) que en ${anterior} al ${Number(hoy.slice(8))} de `));
+    assert.equal(await page.getByRole("region", { name: "Gasto por mes" }).locator("table tbody tr").count(), Number(actual.slice(5)));
+    assert.equal(await page.getByRole("region", { name: "Mes por mes" }).getByRole("link").count(), meses.length);
+    await page.getByRole("region", { name: "Datos del año" }).getByText(`El mes de más gasto: ${SOLO(actual)}`).waitFor();
+    const promedio = page.getByRole("region", { name: "Datos del año" }).getByText(/en promedio/);
+    if (completos.length) assert.match(await promedio.innerText(), new RegExp(`${dinero(Math.round(completos.reduce((a, x) => a + x.gasto, 0) / completos.length)).replace("$", "\\$")} al mes, contando ${completos.length} mes`));
+    else assert.equal(await promedio.count(), 0, "sin meses completos no hay promedio");
+    if (antepasado.startsWith(anio)) {
+      const cats = await page.getByRole("region", { name: "En qué se fue" }).locator(".mes-fila").allInnerTexts();
+      assert.deepEqual(cats.map((c) => c.split("\n")[0]), ["Sin categoría", "Salud", "Comida"]);
+    }
+    if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/anio-${pantalla}.png`, fullPage: true });
+
+    // con montos ocultos no queda ninguna cifra
+    await page.evaluate(() => localStorage.setItem("nodo.oculto", "1"));
+    await page.reload();
+    await page.getByRole("region", { name: "Mes por mes" }).waitFor();
+    assert.doesNotMatch(await page.locator(".pagina").innerText(), /\$\d/);
+    await page.evaluate(() => localStorage.removeItem("nodo.oculto"));
+    await page.reload();
+
+    // sin desbordes y táctil de 44 px
+    await page.getByRole("region", { name: "Mes por mes" }).waitFor();
+    const [a, b] = await ancho(page);
+    assert.ok(a <= b, `la página no se sale de la pantalla (${a} > ${b})`);
+    if (pantalla === "390") {
+      const chicos = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".mes-flecha:not([data-quieta]), .mes-fila, .mes-selector select, .mes-vista button")].filter((e) => e.getClientRects().length > 0 && e.getBoundingClientRect().height < 43.5).map((e) => e.textContent));
+      assert.deepEqual(chicos, [], "controles de 44 px");
+    }
+
+    // un mes abre su cierre; un año sin movimientos lo dice; «Mes» vuelve a la vista del mes
+    await page.getByRole("region", { name: "Mes por mes" }).getByRole("link", { name: new RegExp(`^${mayuscula(SOLO(actual))}`) }).click();
+    await page.waitForURL(`**/mes?mes=${actual}`);
+    await page.getByRole("heading", { name: `Va ${SOLO(actual)}`, level: 2 }).waitFor();
+    await page.goto(`/a/${f.area}/mes?anio=${Number(anio) - 5}`);
+    await page.getByText(`Sin movimientos en ${Number(anio) - 5}`).waitFor();
+    await page.getByRole("button", { name: "Mes" }).click();
+    await page.waitForURL(`**/a/${f.area}/mes`);
+    await page.getByRole("heading", { name: "Cierre de mes", level: 1 }).waitFor();
+    await contexto.close();
+  });
 }
 
 test("Cierre de mes: sin red muestra lo último guardado, y un mes sin movimientos lo dice", async () => {

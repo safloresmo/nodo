@@ -5,7 +5,7 @@ import { applyChange, createArea, createCollection, createDashboard, updateColle
 import { type ActionContext, type ActionDef, camposDeDinero, defineAction } from "@nodo/plugin-sdk";
 import { z } from "zod";
 import { FRECUENCIAS, MOMENTOS, OPCIONALES, colecciones as definicion } from "./esquema.ts";
-import { type Pago, despuesDeHacer, diferenciaConElAnterior, vencimientoDeGarantia, piezasDeCantidad, elegirDeLaRotacion, estadoDeQuehacer, quienToca, repartir, siguienteVencimiento, transferencias } from "./calculos.ts";
+import { type Pago, sumarDias, despuesDeHacer, diferenciaConElAnterior, vencimientoDeGarantia, piezasDeCantidad, elegirDeLaRotacion, estadoDeQuehacer, quienToca, repartir, siguienteVencimiento, transferencias } from "./calculos.ts";
 import { alta, area, bloquear, cambia, centavos, centavosOCero, delArea, fecha, huella, id, moneda, monto, motivo, persona as personaEntrada, pesos, puedeDefinir } from "./comun.ts";
 import { type Datos, type Reg, hoyDe, leer, personaDe, registroDe, nombreDe } from "./leer.ts";
 import { accionesDeConversion } from "./convertir-acciones.ts";
@@ -13,6 +13,7 @@ import { accionesDeAnotaciones } from "./anotaciones.ts";
 import { calcularResumen, enPesos, gastosConPartes, menuDelRango, paraBloques, saldosDe } from "./resumen.ts";
 import { SIN_QUEHACERES, hoyEnCasa, hoyEnCasaAnterior, tablerosCasa } from "./tableros.ts";
 import { buscarFoto, limpiar } from "./fotos.ts";
+import { VENTANA_DIAS, loDeSiempre } from "./siempre.ts";
 
 // Las acciones de Casa. Cada una escribe por la puerta de siempre (applyChange): motivo, versión, autoría y libro. Los montos
 // llegan y salen en pesos; adentro todo es centavos enteros. Lo que no puede fallar (un reparto que suma el gasto, un turno de
@@ -234,6 +235,7 @@ export const acciones: ActionDef[] = [
       lugar: z.enum(["Súper", "Mercado", "Tianguis", "Farmacia", "Otro"]).optional(),
       nota: z.string().trim().max(500).optional(),
       precio: monto.optional().describe("Lo que cuesta el renglón completo, en pesos."),
+      lote: id.optional().describe("Junta varias altas para deshacerlas juntas con «deshacer_carga»."),
       motivo,
       prueba: camposDeDinero.prueba,
     }),
@@ -247,8 +249,27 @@ export const acciones: ActionDef[] = [
       const ya = datos.super.find((s) => !s.d.comprado && normalizeConcept(s.d.cosa) === normalizeConcept(e.cosa));
       if (ya) return { registro: ya.id, version: ya.version, repetido: true };
       if (e.precio !== undefined && !datos.conPrecio) throw sinPrecios();
-      const hecho = await alta(ctx.tx, datos, "super", { cosa: e.cosa, cantidad: e.cantidad ?? null, lugar: e.lugar ?? null, comprado: false, nota: e.nota ?? null, ...(datos.conPrecio ? { precio: e.precio !== undefined ? centavos(e.precio, "precio") : null } : {}) }, e.motivo);
+      const hecho = await alta(ctx.tx, datos, "super", { cosa: e.cosa, cantidad: e.cantidad ?? null, lugar: e.lugar ?? null, comprado: false, nota: e.nota ?? null, ...(datos.conPrecio ? { precio: e.precio !== undefined ? centavos(e.precio, "precio") : null } : {}) }, e.motivo, { lote: e.lote });
       return { registro: hecho.recordId, version: hecho.record.version, repetido: false };
+    },
+  }),
+
+  defineAction({
+    id: "casa.lo_de_siempre",
+    descripcion: "Lo que la casa compra seguido y ya toca volver a comprar (máximo 8), según lo comprado en los últimos 180 días, también lo ya quitado de la lista: cosas compradas en 3 días distintos o más, a las que ya les pasó el 80 % de lo que suelen tardar entre compras. No incluye lo que ya está pendiente ni lo que se dejó de comprar. Es solo para leer.",
+    permiso: "leer",
+    entrada: z.strictObject({ area, hoy: fecha.optional().describe("Ver como si hoy fuera esta fecha.") }),
+    salida: z.object({ sugerencias: z.array(z.object({ cosa: z.string(), cantidad: z.string().nullable(), lugar: z.string().nullable(), dias_desde: z.number().int().describe("Días desde la última compra."), cada_dias: z.number().int().describe("Cada cuántos días suele comprarse.") })) }),
+    area: delArea,
+    ejemplo: (e) => ({ area: e.area }),
+    async ejecutar(ctx, e) {
+      const datos = await leer(ctx.tx, e.area);
+      const hoy = e.hoy ?? (await hoyDe(ctx.tx));
+      const { rows } = await ctx.tx.query("select data from records where collection_id = $1 and archived and data->>'comprado' = 'true' and data->>'comprado_el' >= $2 order by data->>'comprado_el' desc limit 1000", [datos.colecciones.super, sumarDias(hoy, -VENTANA_DIAS)]);
+      const texto = (v: unknown) => (typeof v === "string" && v !== "" ? v : null);
+      const archivadas = rows.map((r) => ({ cosa: String(r.data.cosa ?? ""), cantidad: texto(r.data.cantidad), lugar: texto(r.data.lugar), comprado_el: String(r.data.comprado_el ?? "") }));
+      const vivas = datos.super.filter((s) => s.d.comprado && s.d.comprado_el).map((s) => ({ cosa: s.d.cosa, cantidad: s.d.cantidad, lugar: s.d.lugar, comprado_el: s.d.comprado_el! }));
+      return { sugerencias: loDeSiempre([...archivadas, ...vivas], datos.super.filter((s) => !s.d.comprado).map((s) => s.d.cosa), hoy) };
     },
   }),
 

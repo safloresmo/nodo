@@ -107,7 +107,7 @@ function Areas({ modulos }: { modulos: Uso["modulos"] }) {
           <li key={m.modulo}>
             <span className="fila-etiqueta">{MODULOS[m.modulo] ?? m.modulo}</span>
             <span className="fila-valor">{m.cuentas === null ? "menos de 3" : plural(m.cuentas, "cuenta", "cuentas")}</span>
-            <span className="fila-pista">{m.cuentas !== null && <i style={{ width: `${(m.cuentas / mayor) * 100}%` }} />}</span>
+            {m.cuentas !== null && <span className="fila-pista"><i style={{ width: `${(m.cuentas / mayor) * 100}%` }} /></span>}
           </li>
         ))}
       </ul>

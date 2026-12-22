@@ -93,7 +93,7 @@ dialog.ficha .consecuencias { color: var(--gris); }
 .uso-tabla small { font-size: 13px; }
 .uso-etiquetas { display: flex; flex-wrap: wrap; gap: 2px 10px; }
 .uso-etiquetas small { color: var(--gris); }
-.uso-etiquetas small::before { content: "· "; }
+.uso-etiquetas small:not(:last-child)::after { content: " ·"; }
 .uso-etiquetas .uso-borra { color: var(--rojo); }
 .uso-pie { font-size: 13px; margin: 0; }
 @media (min-width: 721px) {

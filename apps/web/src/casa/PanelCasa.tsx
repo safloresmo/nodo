@@ -268,7 +268,7 @@ function Activar({ areaId, alCambiar }: { areaId: string; alCambiar: () => void 
   }
   return (
     <section className="casa-rapida" aria-label="Casa compartida">
-      <div className="hoja casa-bloque">
+      <div className="hoja casa-bloque oferta-hoja">
         <h2>Casa compartida</h2>
         <p className="gris">Activa los turnos justos, los gastos con saldos y los avisos de lo que te toca. No se pierde nada de lo que ya tienes.</p>
         <button type="button" className="boton pri" disabled={ocupado} onClick={() => void activar()}>

@@ -91,3 +91,21 @@ test("las llaves de una invitada no pasan de su nivel, y retirarle el acceso cor
   await assert.rejects(runAction(pool, registro, llave, "casa.resumen_casa", { area }), (e: any) => e.code === "sin_permiso" || e.code === "no_existe");
   assert.deepEqual(await lee(carla, "select id from records where area_id = $1", [area]), []);
 });
+
+test("lo de siempre cuenta lo archivado comprado, no lo archivado sin comprar, y no se ve desde una cuenta ajena", async () => {
+  const admin = await base.admin();
+  const deLaOtra = (await admin.query("select id from collections where area_id = $1 and key = 'super'", [otra])).rows[0].id;
+  await admin.end();
+  const archivar = (cosa: string, comprado: boolean, el: string) =>
+    withActor(pool, ana, async (tx) => {
+      const r = await applyChange(tx, { collectionId: deLaOtra, change: { kind: "create", data: { cosa, comprado, comprado_el: el, cantidad: "1 pieza", lugar: "Súper" } }, reason: "prueba" });
+      await applyChange(tx, { collectionId: deLaOtra, recordId: r.recordId, change: { kind: "archive", version: r.record.version }, reason: "prueba" });
+    });
+  for (const el of ["2026-12-01", "2026-12-08", "2026-12-15"]) {
+    await archivar("Jabón", true, el);
+    await archivar("Cera", false, el);
+  }
+  const r = (await runAction(pool, registro, ana, "casa.lo_de_siempre", { area: otra, hoy: "2026-12-22" })) as any;
+  assert.deepEqual(r.sugerencias.map((s: any) => [s.cosa, s.cantidad, s.lugar, s.dias_desde, s.cada_dias]), [["Jabón", "1 pieza", "Súper", 7, 7]]);
+  await assert.rejects(runAction(pool, registro, dani, "casa.lo_de_siempre", { area: otra }), (e: any) => e.code === "sin_permiso" || e.code === "no_existe");
+});

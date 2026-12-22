@@ -210,7 +210,7 @@ function Activar({ areaId, alCambiar }: { areaId: string; alCambiar: () => void 
     <OfertaPlegable clave={`proyectos.${areaId}`} titulo="Proyectos con avance real">
       {(ahoraNo) => (
     <section className="proy-rapido" aria-label="Activar Proyectos">
-      <div className="hoja proy-bloque">
+      <div className="hoja proy-bloque oferta-hoja">
         <h2>Proyectos con avance real</h2>
         <p className="gris">Activa el avance calculado con tus tareas e hitos, las dependencias, la carga de la semana y los avisos de lo que se atrasa. No se pierde nada de lo que ya tienes.</p>
         <button type="button" className="boton pri" disabled={ocupado} onClick={() => void activar()}>
