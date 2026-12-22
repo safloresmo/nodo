@@ -277,3 +277,8 @@ a.mes-fila:hover .mes-nombre { text-decoration: underline; }
 .mes-nombre { display: flex; flex-direction: column; min-width: 0; }
 .mes-nombre small { font-size: 13px; }
 .mes-vista { align-self: flex-start; }
+.telefono-campos { display: grid; grid-template-columns: max-content minmax(0, 1fr); margin: 0 0 12px; }
+.telefono-campos > * { margin: 0; padding: 10px 0; border-top: 1px solid var(--raya); }
+.telefono-campos > dt { padding-right: 16px; }
+.telefono-campos .copiable { margin: 0; }
+.telefono-manual > summary { min-height: 44px; display: flex; align-items: center; color: var(--gris); cursor: pointer; }

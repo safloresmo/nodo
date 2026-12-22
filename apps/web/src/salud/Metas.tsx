@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
+import { Link } from "wouter";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
-import { mesDe, numero } from "../lib/formato.ts";
+import { hoyLocal, mesDe, numero } from "../lib/formato.ts";
 import { type Area } from "../marco/areas.tsx";
 import { useNivel } from "../tablero/nivel.ts";
 import { useAviso } from "../ui/Aviso.tsx";
@@ -37,8 +38,11 @@ export function Metas({ area }: { area: Area }) {
   return (
     <>
       <Cargable lectura={lista} que="tus metas">
-        {({ registros }) =>
-          registros.length === 0 ? (
+        {({ registros: todos }) => {
+          // la propuesta de comida deja una meta nueva por semana: aquí solo la que rige y las que vienen
+          const hoy = hoyLocal();
+          const registros = todos.filter((r) => !todos.some((o) => o !== r && o.datos.tipo === r.datos.tipo && (o.datos.desde ?? "") > (r.datos.desde ?? "") && (o.datos.desde ?? "") <= hoy));
+          return registros.length === 0 ? (
             <Vacio titulo="Sin metas todavía">
               <p>Una meta le da sentido a las gráficas: tu peso objetivo, las calorías de cada día, cuántos días de fuerza por semana.</p>
             </Vacio>
@@ -70,13 +74,18 @@ export function Metas({ area }: { area: Area }) {
                 );
               })}
             </ul>
-          )
-        }
+          );
+        }}
       </Cargable>
       {escribe && (
-        <button type="button" className="boton pri" onClick={() => setEditando("nueva")}>
-          Añadir una meta
-        </button>
+        <div className="sal-metas-botones">
+          <button type="button" className="boton pri" onClick={() => setEditando("nueva")}>
+            Añadir una meta
+          </button>
+          <Link href={`/a/${area.area}/salud/meta-de-comida`} className="boton enlace-boton">
+            Tu meta de comida
+          </Link>
+        </div>
       )}
       {editando && coleccion && <FormularioDeMeta coleccion={coleccion} meta={editando === "nueva" ? null : editando} alCerrar={() => setEditando(null)} />}
     </>

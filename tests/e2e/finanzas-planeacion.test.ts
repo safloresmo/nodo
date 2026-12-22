@@ -119,7 +119,8 @@ test("en escritorio: deudas con tabla y pago, ingresos con diferencia, inversion
   await page.getByRole("link", { name: "Conectar los pagos del teléfono" }).click();
   await page.getByRole("heading", { name: "Pagos desde el teléfono" }).waitFor();
   await page.getByText("/api/v1/acciones/finanzas.registrar_pago").first().waitFor();
-  await page.getByText(`"area": "${area}"`).waitFor();
+  await page.getByRole("button", { name: "iPhone (Apple Pay)" }).click();
+  assert.equal((await page.getByRole("group", { name: "Valor de area" }).textContent())!.trim(), area);
   await page.getByRole("button", { name: "Crear la llave" }).click();
   const llave = (await page.getByRole("group", { name: "Tu llave" }).textContent())!.trim();
   await page.getByRole("button", { name: "Android (Google Pay)" }).click();
@@ -202,5 +203,65 @@ test("en un teléfono: las páginas no se desbordan, los campos van a 16 px y lo
   await page.goto(`/a/${area}/finanzas/telefono`);
   await page.getByRole("button", { name: "Crear la llave" }).waitFor();
   assert.deepEqual(await chicos(page), []);
+  if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/telefono-pagos.png`, fullPage: true });
   await sinDesborde(page, "pagos del teléfono");
+});
+
+const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1";
+const ANDROID = "Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36";
+
+test("en Yo está «Agregar atajo» solo en un iPhone, «Conectar Google Pay» en Android y nada en una computadora; en su dirección real ofrece el atajo listo", async () => {
+  const u = usuarioNuevo("telefono");
+  const contexto = await entorno.contexto({ viewport: { width: 390, height: 844 }, userAgent: IPHONE });
+  const page = await contexto.newPage();
+  await registrarse(page, u);
+  await page.getByRole("heading", { name: "Inicio" }).waitFor();
+  const { espacios } = await accion<{ espacios: { espacio: string }[] }>(page, "nucleo.listar_espacios", {});
+  const { area } = await accion<{ area: string }>(page, "finanzas.crear_finanzas", { espacio: espacios[0]!.espacio, motivo: "prueba" });
+  const columna = (p: Page) => p.locator(".dos-columnas > .columna").nth(1).locator("h2");
+  await page.goto("/yo");
+  const agregar = page.getByRole("link", { name: "Agregar atajo" });
+  await agregar.waitFor();
+  assert.deepEqual((await columna(page).allTextContents()).slice(0, 2), ["Atajo de Apple Pay", "Conectar"], "antes de los avisos");
+  if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/telefono-yo.png`, fullPage: true });
+
+  const estado = await contexto.storageState();
+  for (const [userAgent, primero] of [[ANDROID, "Pagos con Google Pay"], [undefined, "Conectar"]] as const) {
+    const otro = await entorno.contexto({ viewport: { width: 390, height: 844 }, storageState: estado, ...(userAgent ? { userAgent } : {}) });
+    const p = await otro.newPage();
+    await p.goto("/yo");
+    await p.getByRole("link", { name: /^Integraciones/ }).waitFor();
+    assert.equal(await columna(p).first().textContent(), primero);
+    assert.equal(await p.getByRole("link", { name: "Agregar atajo" }).count(), 0);
+    await otro.close();
+  }
+
+  await agregar.click();
+  await page.waitForURL(`**/a/${area}/finanzas/telefono`);
+  // en otra instalación no hay atajo listo: los pasos a mano van a la vista, y en un iPhone no se pregunta qué teléfono es
+  await page.getByRole("heading", { name: "2. La automatización en Atajos" }).waitFor();
+  assert.equal(await page.getByRole("link", { name: "Agregar el atajo" }).count(), 0);
+  assert.equal(await page.getByRole("group", { name: "Tu teléfono" }).count(), 0);
+
+  // la dirección publicada, servida por esta misma prueba: nada sale a la red
+  const real = "https://nodo.safloresmo.com";
+  const local = new URL(page.url()).origin;
+  const galletas = (await contexto.cookies()).map((c) => `${c.name}=${c.value}`).join("; ");
+  await contexto.route(`${real}/**`, async (ruta) => {
+    const pedido = ruta.request();
+    const r = await contexto.request.fetch(pedido.url().replace(real, local), { method: pedido.method(), headers: { ...pedido.headers(), cookie: galletas, origin: local }, data: pedido.postDataBuffer() ?? undefined });
+    await ruta.fulfill({ response: r });
+  });
+  await page.goto(`${real}/a/${area}/finanzas/telefono`);
+  const atajo = page.getByRole("link", { name: "Agregar el atajo" });
+  await atajo.waitFor();
+  assert.match((await atajo.getAttribute("href"))!, /^https:\/\/www\.icloud\.com\/shortcuts\/[0-9a-f]{32}$/);
+  assert.equal((await page.getByRole("group", { name: "Tu área" }).textContent())!.trim(), area);
+  assert.equal(await page.getByText("Obtener contenido de URL").isVisible(), false, "lo manual queda plegado");
+  assert.deepEqual(await chicos(page), []);
+  await sinDesborde(page, "atajo listo");
+  if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/telefono-atajo.png`, fullPage: true });
+  await page.getByText("Hacerlo a mano").click();
+  await page.getByText("Obtener contenido de URL").waitFor();
+  await contexto.close();
 });

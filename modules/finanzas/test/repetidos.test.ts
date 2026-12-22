@@ -317,3 +317,13 @@ test("validar dice que el aviso de deuda que no baja es solo si se paga el míni
   const m = (await correr(ana, f("validar"), { area })).avisos.map((x: any) => x.mensaje).find((t: string) => /Visa/.test(t));
   assert.match(m, /^Si solo pagas el mínimo de «Visa» \(.*\), no alcanza ni para el interés: la deuda nunca baja$/);
 });
+
+test("pago: dos compras iguales con la Cartera del iPhone son dos avisos, el segundo señalado", async () => {
+  const { llave, avisos, avisar } = await pagos();
+  await avisar(ana, { tarjeta: "Azul" });
+  const antes = await avisos();
+  const dos = await avisar(await llave("write"), { comercio: "Oxxo sucursal", tarjeta: "Azul" });
+  assert.equal(dos.repetido, false);
+  assert.equal(dos.posible_repetido, true);
+  assert.equal(await avisos(), antes + 1);
+});

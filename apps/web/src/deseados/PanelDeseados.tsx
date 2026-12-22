@@ -3,6 +3,7 @@ import { type FormEvent, useState } from "react";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
 import { monedaTexto, montoTexto, pesos } from "../lib/formato.ts";
 import { taparImportes } from "../lib/oculto.ts";
+import { Mascara } from "../lib/Mascara.tsx";
 import { leerEnlace, textoDeError } from "../lib/enlace.ts";
 import { useAreas } from "../marco/areas.tsx";
 import { useNivel } from "../tablero/nivel.ts";
@@ -10,6 +11,7 @@ import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
 import { OfertaPlegable } from "../ui/OfertaPlegable.tsx";
 import { type Fila, FilaDeseado, PRIORIDADES } from "./FilaDeseado.tsx";
+import { HojaDeHoras, horasDe, horasTexto, useVerEnHoras } from "./HorasDeTrabajo.tsx";
 import "./deseados.css";
 
 interface Resumen {
@@ -73,6 +75,8 @@ export function PanelDeseados({ areaId, alCambiar }: { areaId: string; alCambiar
   const [objetivoAlta, setObjetivoAlta] = useState("");
   const [tienda, setTienda] = useState("");
   const [oferta, setOferta] = useState<Gasto | null>(null);
+  const enHoras = useVerEnHoras(areaId);
+  const [hoja, setHoja] = useState<{ deseo: Fila | null } | null>(null);
 
   // un área de Deseados de la plantilla genérica todavía no es del módulo: quien la administra la activa
   if (resumen.error) return nivel.define && resumen.error.codigo === "invalido" ? <Activar areaId={areaId} alCambiar={() => { resumen.recargar(); alCambiar(); }} /> : null;
@@ -308,6 +312,7 @@ export function PanelDeseados({ areaId, alCambiar }: { areaId: string; alCambiar
                   alFoto={(url) => ponerFoto(d, url)}
                   alComprado={() => void comprado(d)}
                   alDescartar={() => void descartar(d)}
+                  horas={enHoras.activo && horasDe(d, enHoras.datos?.valores) !== null ? { texto: horasTexto(horasDe(d, enHoras.datos?.valores)!), abrir: () => setHoja({ deseo: d }) } : null}
                   alPrecio={() => (setEditando(editando === d.deseado ? null : d.deseado), setObjetivoNuevo(""))}
                   precio={
                     <>
@@ -358,9 +363,39 @@ export function PanelDeseados({ areaId, alCambiar }: { areaId: string; alCambiar
             </ul>
           </div>
         ))}
+        <PieDeHoras enHoras={enHoras} moneda={m} abrir={() => setHoja({ deseo: null })} />
+        {hoja && <HojaDeHoras datos={enHoras.datos} deseo={hoja.deseo} activo={enHoras.activo} alCambiar={enHoras.cambiar} alCerrar={() => setHoja(null)} />}
         {oferta && <OfertaDeFinanzas gasto={oferta} alTerminar={() => setOferta(null)} />}
       </div>
     </section>
+  );
+}
+
+/** Debajo de la lista: lo que vale una hora de tu trabajo y cómo se calcula, o cómo volver a ver los deseos en horas. */
+function PieDeHoras({ enHoras, moneda, abrir }: { enHoras: ReturnType<typeof useVerEnHoras>; moneda: string; abrir: () => void }) {
+  const v = enHoras.datos?.valores.find((x) => x.moneda === moneda);
+  if (!enHoras.datos || enHoras.datos.sin_trabajo) return null;
+  if (!enHoras.activo)
+    return (
+      <p className="des-pie">
+        <button type="button" className="enlace-texto" onClick={() => enHoras.cambiar(true)}>
+          Ver mis deseos en horas
+        </button>
+      </p>
+    );
+  return (
+    <p className="des-pie">
+      {v ? (
+        <>
+          Una hora de tu trabajo te deja <Mascara texto={montoTexto(v.por_hora, moneda)} />, ya con descuentos.{" "}
+        </>
+      ) : (
+        "Aún no puedo decirte cuánto vale tu hora. "
+      )}
+      <button type="button" className="enlace-texto" onClick={abrir}>
+        Cómo se calcula
+      </button>
+    </p>
   );
 }
 

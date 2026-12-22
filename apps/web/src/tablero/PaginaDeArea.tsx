@@ -15,7 +15,7 @@ import { PanelImpuestos } from "../impuestos/PanelImpuestos.tsx";
 import { PanelProyectos } from "../proyectos/PanelProyectos.tsx";
 import { useAccion } from "../lib/api.ts";
 import { useAreas } from "../marco/areas.tsx";
-import { finanzasQueContiene } from "../marco/dentro-de-finanzas.ts";
+import { finanzasQueContiene, impuestosDe } from "../marco/dentro-de-finanzas.ts";
 import { Pestanas as PestanasDeFinanzas } from "../finanzas/comun.tsx";
 import { esSalud } from "../salud/datos.ts";
 import { useCerrarAviso } from "../ui/Aviso.tsx";
@@ -95,7 +95,7 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
       {area?.modulo === "impuestos" && finanzasDelEspacio && <Atras a={`/a/${finanzasDelEspacio.area}`} nombre={finanzasDelEspacio.nombre} />}
       <div className="cab-area">
         <h1 className="titulo-pagina">{finanzasDelEspacio?.nombre ?? area?.nombre ?? (sinArea ? "Área" : "")}</h1>
-        {!finanzasDelEspacio && lista && lista.length > 0 && <Pestanas areaId={areaId} lista={lista} actual={actual} />}
+        {!finanzasDelEspacio && lista && lista.length > 0 && <Pestanas areaId={areaId} lista={lista} actual={actual} otras={area?.modulo === "finanzas" ? impuestosDe(areas.areas, area) : []} />}
         {area && (
           <div className="acciones-area">
             {area.modulo === "finanzas" && (
@@ -368,7 +368,7 @@ export function Rejilla({ vista, alAnadir, secciones = [], trasPatrimonio }: { v
 }
 
 /** Los tableros del área como pestañas. En el teléfono desplazan: la activa queda a la vista y un desvanecido avisa de que hay más a cada lado. */
-function Pestanas({ areaId, lista, actual }: { areaId: string; lista: Resumen[]; actual: string | undefined }) {
+function Pestanas({ areaId, lista, actual, otras = [] }: { areaId: string; lista: Resumen[]; actual: string | undefined; otras?: { area: string; nombre: string }[] }) {
   const nav = useRef<HTMLElement>(null);
   const [bordes, setBordes] = useState({ izq: false, der: false });
   useEffect(() => {
@@ -392,6 +392,11 @@ function Pestanas({ areaId, lista, actual }: { areaId: string; lista: Resumen[];
         {lista.map((t) => (
           <Link key={t.tablero} replace href={`/a/${areaId}/${t.tablero}`} aria-current={t.tablero === actual ? "page" : undefined}>
             {t.nombre}
+          </Link>
+        ))}
+        {otras.map((o) => (
+          <Link key={o.area} href={`/a/${o.area}`}>
+            {otras.length > 1 ? o.nombre : "Impuestos"}
           </Link>
         ))}
       </nav>

@@ -158,6 +158,13 @@ export const colecciones: Record<string, ModuleCollection> = {
       desde: fecha("Rige desde"),
       hasta: fecha("Fecha límite"),
       nota: texto("Nota"),
+      // «Tu meta de comida»: lo que la persona eligió, y cómo quedó la propuesta de la semana en que esta meta empezó a regir
+      ritmo: numero("Ritmo elegido (kg por semana)", -0.7, 0.5),
+      minimo: entero("Calorías mínimas", 1500, 10000),
+      cambio_max: entero("Cambio máximo por semana (kcal)", 50, 200),
+      decision: texto("Qué se decidió", { opciones: ["aceptada", "igual", "otra"] }),
+      semana: fecha("Semana de la decisión (el lunes)"),
+      antes: numero("Meta anterior", 500, 10000),
     },
   },
 };

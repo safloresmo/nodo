@@ -37,6 +37,12 @@ before(async () => {
   const crear = (coleccion: string, data: object) => withActor(pool, ana, (tx) => applyChange(tx, { collectionId: coleccion, change: { kind: "create", data: data as Record<string, unknown> }, reason: "preparo la prueba" }));
   const entreno = await crear(cols.entrenos!, { fecha: "2026-12-10", actividad: "Pierna", tipo: "Fuerza" });
   const cita = await crear(cols.agenda!, { fecha: "2999-01-01", que: "Cita", hecho: false });
+  // lo que «Tu meta de comida» necesita para poder ensayar una decisión: 14 días de comida, 3 meses de peso y una meta con sus límites
+  const hoy = (await correr(ana, "salud.resumen_salud", { area, campos: ["peso"] })).hoy as string;
+  const dia = (n: number) => new Date(Date.parse(`${hoy}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
+  for (let i = 1; i <= 14; i++) await crear(cols.comidas!, { fecha: dia(i), momento: "Comida", calorias: 2050 });
+  for (let i = 1; i <= 90; i++) await crear(cols.pesajes!, { fecha: dia(i), kilos: Math.round((80 + (0.2 / 7) * (i - 1)) * 1000) / 1000, origen: "manual" });
+  const meta = await crear(cols.metas!, { tipo: "calorias", valor: 2100, desde: dia(40), ritmo: -0.4, minimo: 1800, cambio_max: 100 });
   const ledger = (await withActor(pool, ana, (tx) => tx.query("select id from ledger where target_id = $1", [entreno.recordId]))).rows[0].id;
   ids = { espacio: ws, area, coleccion: cols.entrenos!, registro: entreno.recordId, version: entreno.record.version, renglon: ledger, lote: randomUUID(), tablero: hecha.tableros[0], invitacion: randomUUID() };
   // lo que cada ejemplo con ensayo necesita de verdad
@@ -44,6 +50,8 @@ before(async () => {
     "salud.marcar_agenda": { area, registro: cita.recordId, version: cita.record.version, motivo: "ensayo" },
     "salud.archivar_entreno": { area, entreno: entreno.recordId, version: entreno.record.version, motivo: "ensayo" },
     "salud.traer_de_area": { area, origen: area, motivo: "ensayo" },
+    "salud.decidir_meta": { area, decision: "aceptar", propuesta: 2000, version: meta.record.version, motivo: "ensayo" },
+    "salud.definir_ritmo_de_comida": { area, ritmo: -0.4, minimo: 1800, cambio_max: 100, version: meta.record.version, motivo: "ensayo" },
   });
   lector = await withActor(pool, ana, async (tx) => {
     const k = (await tx.query("insert into agent_keys (user_id, name, kind, token_hash, prefix) values ($1, 'lector', 'llave', $2, 'nodo_xxxxx') returning id", [ana.userId, randomUUID()])).rows[0].id;
@@ -86,7 +94,7 @@ test("las marcas para agentes: lo que crea áreas o convierte lo importado es de
   const sinAgentes = acciones.filter((a) => a.agentes === false).map((a) => a.id).sort();
   assert.deepEqual(sinAgentes, ["salud.actualizar_salud", "salud.crear_salud", "salud.traer_de_area"]);
   const niveles = Object.fromEntries(acciones.filter((a) => a.agentes !== false).map((a) => [a.id.slice(6), a.permiso]));
-  assert.deepEqual(niveles, { resumen_salud: "leer", resumen_para_cita: "leer", validar_salud: "leer", ver_tablero_salud: "leer", registrar_peso: "datos", registrar_entreno: "datos", registrar_comidas: "datos", marcar_habitos: "datos", registrar_metricas: "datos", marcar_agenda: "datos", archivar_entreno: "datos" });
+  assert.deepEqual(niveles, { resumen_salud: "leer", resumen_para_cita: "leer", propuesta_de_meta: "leer", validar_salud: "leer", ver_tablero_salud: "leer", registrar_peso: "datos", registrar_entreno: "datos", registrar_comidas: "datos", marcar_habitos: "datos", registrar_metricas: "datos", marcar_agenda: "datos", archivar_entreno: "datos", decidir_meta: "datos", definir_ritmo_de_comida: "datos" });
   for (const a of acciones.filter((x) => x.permiso === "datos")) {
     assert.equal(a.prueba, true, `${a.id} escribe datos y debe admitir «prueba»`);
     assert.ok("prueba" in (a.entrada as any).shape && "confirmacion" in (a.entrada as any).shape, `${a.id} no declara prueba y confirmacion`);

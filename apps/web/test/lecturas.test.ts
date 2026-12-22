@@ -8,6 +8,7 @@ test("solo se guardan las lecturas de la lista cerrada", () => {
   assert.equal(seGuarda("nucleo.hoy", {}), true);
   assert.equal(seGuarda("finanzas.resumen", {}), true);
   assert.equal(seGuarda("salud.resumen_para_cita", { area: "a", dias: 90 }), true);
+  assert.equal(seGuarda("salud.propuesta_de_meta", { area: "a" }), true);
   assert.equal(seGuarda("nucleo.listar_llaves", {}), false, "las llaves no se copian al teléfono");
   assert.equal(seGuarda("nucleo.leer_registros", { coleccion: "c", limite: 100 }), true);
   assert.equal(seGuarda("nucleo.leer_registros", { coleccion: "c" }), false, "sin límite podría ser la colección entera");

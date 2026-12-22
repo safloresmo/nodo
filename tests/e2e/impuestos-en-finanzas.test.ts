@@ -104,6 +104,11 @@ for (const [dispositivo, ajustes, movil] of [["390", TELEFONO, true], ["1280", C
       }
       await captura(page, `pagina-${dispositivo}-${tema}`);
 
+      // desde la portada de Finanzas hay una pestaña, junto a sus tableros
+      await page.goto(`/a/${finanzas!.area}`);
+      await page.getByRole("navigation", { name: "Tableros" }).getByRole("link", { name: "Impuestos" }).click();
+      await page.waitForURL(`**/a/${impuestos.area}`);
+
       // otras páginas de Finanzas la llevan a Impuestos y el regreso va a Finanzas
       await page.goto(`/a/${finanzas!.area}/finanzas/proyecciones`);
       await page.getByRole("navigation", { name: "Finanzas" }).getByRole("link", { name: "Impuestos" }).click();

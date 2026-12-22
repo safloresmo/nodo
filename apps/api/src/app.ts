@@ -128,8 +128,8 @@ async function limiteDeAuth(res: Response): Promise<Response> {
   });
 }
 
-/** El texto de una cabecera `Authorization: Bearer …`; null si no hay. */
-const bearer = (header: string | undefined): string | null => header?.match(/^Bearer\s+(\S+)$/i)?.[1] ?? null;
+/** El texto de una cabecera `Authorization: Bearer …`; null si no hay. Una llave de Nodo también se acepta sin «Bearer», pegada a él o con él repetido: se copia a mano en un teléfono. */
+const bearer = (header: string | undefined): string | null => header?.match(/^Bearer\s+(\S+)$/i)?.[1] ?? header?.match(/^(?:Bearer\s*)*(nodo_[A-Za-z0-9_-]+)$/i)?.[1] ?? null;
 
 export function createApp(config: AppConfig): Hono {
   const app = new Hono();

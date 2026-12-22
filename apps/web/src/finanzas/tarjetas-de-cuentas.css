@@ -41,3 +41,4 @@
   .tarjetas-cuentas .tarjeta-montos div { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
   .tarjetas-cuentas .tarjeta-montos div dd, .tarjetas-cuentas .tarjeta-montos:has(div + div) div dd { font-size: 14px; line-height: 20px; }
 }
+.tarjetas-hoy { margin: 8px 0 0; } .tarjetas-hoy .enlace-texto { min-height: 44px; display: inline-flex; align-items: center; }

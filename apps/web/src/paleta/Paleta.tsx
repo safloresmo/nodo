@@ -4,6 +4,7 @@ import { useLocation } from "wouter";
 import { accion, leer } from "../lib/api.ts";
 import { taparImportes, taparKilosEnTexto } from "../lib/oculto.ts";
 import { hoyLocal, pesos, pesosEnteros } from "../lib/formato.ts";
+import { telefonoActual } from "../lib/telefono.ts";
 import { useOculto } from "../lib/useOculto.ts";
 import { useAreas } from "../marco/areas.tsx";
 import { perezoso, precargarAlToque } from "../lib/perezoso.ts";
@@ -176,6 +177,7 @@ function Paleta({ abierta, cerrar, anadir, gasto, nuevaArea, salud }: { abierta:
     // la misma hoja del botón «+», vacía, para quien está en computadora y no tiene ese botón
     const deFinanzas = areas.filter((a) => a.modulo === "finanzas" && a.nivel !== "leer");
     for (const a of deFinanzas) todas.push({ clave: `g:${a.area}`, titulo: deFinanzas.length > 1 ? `Anotar gasto o ingreso en ${a.nombre}` : "Anotar gasto o ingreso", detalle: a.nombre, tipo: "Acción", ir: () => gasto(a.area) });
+    if (telefonoActual()) for (const a of deFinanzas) todas.push({ clave: `tel:${a.area}`, titulo: telefonoActual() === "android" ? "Pagos del teléfono: Google Pay" : "Pagos del teléfono: agregar atajo de Apple Pay", detalle: a.nombre, tipo: "Página", ruta: `/a/${a.area}/finanzas/telefono`, ir: ir(`/a/${a.area}/finanzas/telefono`) });
     // la captura rápida de Salud va por su nombre, sin pasar por las colecciones
     const dePersona = areas.filter((a) => esSalud(a) && a.nivel !== "leer");
     for (const a of dePersona) for (const c of CAPTURAS) todas.push({ clave: `s:${a.area}:${c.tipo}`, titulo: dePersona.length > 1 ? `${c.nombre} en ${a.nombre}` : c.nombre, detalle: a.nombre, tipo: "Acción", ir: () => salud(a.area, c.tipo) });

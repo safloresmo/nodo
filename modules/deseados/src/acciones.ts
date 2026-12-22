@@ -8,7 +8,9 @@ import { type Deseado, CADUCIDAD_DIAS, esPendiente, falta } from "./calculos.ts"
 import { accionesDeConversion } from "./convertir-acciones.ts";
 import { alta, archiva, area, bloquear, cambia, centavos, delArea, fecha, huella, id, moneda, monto, motivo, pesos, texto } from "./comun.ts";
 import { PRIORIDADES, colecciones as definicion } from "./esquema.ts";
+import { valorDeLaHora } from "./horas.ts";
 import { type Datos, type Reg, hoyDe, leer, registroDe } from "./leer.ts";
+import { leerOrigenDeHoras } from "./origen-de-horas.ts";
 import { calcularResumen, enPesos } from "./resumen.ts";
 import { verTablero } from "./tablero.ts";
 import { tablerosDeseados } from "./tableros.ts";
@@ -102,6 +104,23 @@ export const acciones: ActionDef[] = [
       const r = calcularResumen(datos, hoy, e.caducidad_dias) as unknown as Record<string, unknown>;
       const pedido = e.campos ? Object.fromEntries([["hoy", r.hoy], ["moneda_principal", r.moneda_principal], ...e.campos.map((k) => [k, r[k]])]) : r;
       return enPesos(pedido) as Record<string, unknown>;
+    },
+  }),
+
+  defineAction({
+    id: "deseados.valor_de_la_hora",
+    descripcion:
+      "Cuánto vale una hora de trabajo de quien pregunta, para decir cuántas horas cuesta un deseo: la suma del neto de los recibos de nómina de los últimos 3 meses completos con recibo, entre las horas de esos periodos (las de los turnos reales; si no hay, las del horario o la jornada del empleo). Por moneda; no mezcla monedas. Se calcula con lo que quien pregunta puede leer en Trabajo: nadie ve el sueldo de otra persona y nada se guarda. Sin Trabajo, sin recibos o sin horas, dice qué falta.",
+    permiso: "leer",
+    entrada: z.strictObject({ area, hoy: fecha.optional().describe("Ver como si hoy fuera esta fecha.") }),
+    salida: z.record(z.string(), z.unknown()),
+    area: delArea,
+    ejemplo: (e) => ({ area: e.area }),
+    async ejecutar(ctx, e) {
+      const hoy = e.hoy ?? (await hoyDe(ctx.tx));
+      const origen = await leerOrigenDeHoras(ctx.tx, hoy);
+      const r = valorDeLaHora({ hoy, ...origen });
+      return enPesos({ hoy, sin_trabajo: !origen.hay_trabajo, ...r }) as Record<string, unknown>;
     },
   }),
 

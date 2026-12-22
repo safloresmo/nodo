@@ -111,7 +111,7 @@ export function calcularResumen(datos: Datos, hoy: string, caducidad = CADUCIDAD
   };
 }
 
-const DINERO = new Set(["precio", "normal", "objetivo", "total", "ahorrado", "falta", "antes", "ahora", "baja", "mensual", "gastado_mes", "restante_mes"]);
+const DINERO = new Set(["por_hora", "neto", "precio", "normal", "objetivo", "total", "ahorrado", "falta", "antes", "ahora", "baja", "mensual", "gastado_mes", "restante_mes"]);
 /** Los centavos de un resumen pasan a pesos exactos, como los reciben y devuelven las acciones. */
 export function enPesos(valor: unknown, clave = ""): unknown {
   if (Array.isArray(valor)) return valor.map((v) => enPesos(v, clave));

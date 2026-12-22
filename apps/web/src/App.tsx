@@ -33,7 +33,9 @@ const Colecciones = lazy(() => import("./editor/Colecciones.tsx").then((m) => ({
 const PaginaDeFinanzas = lazy(() => import("./finanzas/PaginaDeFinanzas.tsx").then((m) => ({ default: m.PaginaDeFinanzas })));
 const MovimientosDeArea = lazy(() => import("./finanzas/MovimientosDeArea.tsx").then((m) => ({ default: m.MovimientosDeArea })));
 const MesDeArea = lazy(() => import("./finanzas/MesDeArea.tsx").then((m) => ({ default: m.MesDeArea })));
+const MetaDeComidaDeArea = lazy(() => import("./salud/MetaDeComida.tsx").then((m) => ({ default: m.MetaDeComidaDeArea })));
 const ResumenDeCitaDeArea = lazy(() => import("./salud/ResumenDeCita.tsx").then((m) => ({ default: m.ResumenDeCitaDeArea })));
+const TarjetaDeHoy = lazy(() => import("./finanzas/TarjetaDeHoy.tsx").then((m) => ({ default: m.TarjetaDeHoy })));
 const VenceDeArea = lazy(() => import("./finanzas/VenceDeArea.tsx").then((m) => ({ default: m.VenceDeArea })));
 const PaginaDeRecetario = lazy(() => import("./recetario/PaginaDeRecetario.tsx").then((m) => ({ default: m.PaginaDeRecetario })));
 const PaginaDeSalud = lazy(() => import("./salud/PaginaDeSalud.tsx").then((m) => ({ default: m.PaginaDeSalud })));
@@ -166,6 +168,13 @@ function Rutas() {
           </Privada>
         )}
       </Route>
+      <Route path="/a/:area/tarjeta">
+        {({ area }) => (
+          <Privada>
+            <TarjetaDeHoy areaId={area} />
+          </Privada>
+        )}
+      </Route>
       <Route path="/a/:area/movimientos">
         {({ area }) => (
           <Privada>
@@ -184,6 +193,13 @@ function Rutas() {
         {({ area }) => (
           <Privada>
             <ResumenDeCitaDeArea areaId={area} />
+          </Privada>
+        )}
+      </Route>
+      <Route path="/a/:area/salud/meta-de-comida">
+        {({ area }) => (
+          <Privada>
+            <MetaDeComidaDeArea areaId={area} />
           </Privada>
         )}
       </Route>

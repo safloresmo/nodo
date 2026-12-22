@@ -6,6 +6,8 @@ import { Atras } from "../ui/Atras.tsx";
 import { Campo } from "../ui/Campo.tsx";
 import { Cargable } from "../ui/Estados.tsx";
 import { useAviso } from "../ui/Aviso.tsx";
+import { telefonoActual } from "../lib/telefono.ts";
+import { useAreas } from "../marco/areas.tsx";
 import { ASISTENTES, HERRAMIENTAS } from "./asistentes.ts";
 import { CrearLlave, fechaHora } from "./Llaves.tsx";
 import { Pagina } from "./Pagina.tsx";
@@ -160,8 +162,12 @@ export function PaginaGrupo({ grupo }: { grupo: Grupo }) {
 function Que({ lista }: { lista: Integracion[] }) {
   const [q, setQ] = useState("");
   const todos = renglonesDe(lista);
+  const finanzas = useAreas().areas.filter((a) => a.modulo === "finanzas" && a.nivel !== "leer");
+  const telefono = telefonoActual();
+  const servicio = telefono === "android" ? "Google Pay" : "Apple Pay";
+  const pagos: Renglon[] = !telefono ? [] : finanzas.map((a) => ({ a: `/a/${a.area}/finanzas/telefono`, nombre: finanzas.length > 1 ? `${servicio} en «${a.nombre}»` : servicio, frase: telefono === "android" ? "Tus pagos con el teléfono se anotan solos" : "Un atajo para que tus pagos se anoten solos" }));
   const buscado = normalizeConcept(q);
-  const encontrados = Object.values(todos).flat().filter((r) => normalizeConcept(r.nombre).includes(buscado));
+  const encontrados = [...pagos, ...Object.values(todos).flat()].filter((r) => normalizeConcept(`${r.nombre} ${pagos.includes(r) ? r.frase : ""}`).includes(buscado));
   return (
     <section className="grupo-int" aria-labelledby="que-conectar">
       <h2 id="que-conectar" className="titulo-grupo">
@@ -182,6 +188,9 @@ function Que({ lista }: { lista: Integracion[] }) {
         )
       ) : (
         <ul className="lista-int">
+          {pagos.map((r) => (
+            <Fila key={r.a} r={r} />
+          ))}
           {(Object.keys(GRUPOS) as Grupo[]).map((g) => (
             <Fila key={g} r={{ a: `/integraciones/${g}`, nombre: GRUPOS[g].titulo, frase: GRUPOS[g].frase }} />
           ))}

@@ -1,19 +1,24 @@
 import "../integraciones/integraciones.css";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Copiable } from "../integraciones/Copiable.tsx";
 import { ErrorDeAccion, accion } from "../lib/api.ts";
 import type { Area } from "../marco/areas.tsx";
+import { telefonoActual } from "../lib/telefono.ts";
 
 type Telefono = "iphone" | "android";
 
+/** El atajo de iPhone listo para agregar (iOS 27). Lleva escrita la dirección de este Nodo: en otra instalación se hace a mano. */
+const ATAJO = { origen: "https://nodo.safloresmo.com", enlace: "https://www.icloud.com/shortcuts/5c34b9a3b74e4885a85aa245e0ec3a0b" };
+
 /** Conectar Apple Pay o Google Pay: cada pago con el teléfono cae solo en «Por confirmar» y se acomoda con un toque. */
 export function PagosDelTelefono({ area }: { area: Area }) {
-  const [telefono, setTelefono] = useState<Telefono>(/android/i.test(navigator.userAgent) ? "android" : "iphone");
+  const [telefono, setTelefono] = useState<Telefono>(telefonoActual() ?? "iphone");
   const [llave, setLlave] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const direccion = `${location.origin}/api/v1/acciones/finanzas.registrar_pago`;
   const valorLlave = llave ?? "TU_LLAVE";
+  const conAtajo = location.origin === ATAJO.origen;
 
   async function crearLlave() {
     setOcupado(true);
@@ -27,25 +32,30 @@ export function PagosDelTelefono({ area }: { area: Area }) {
     setOcupado(false);
   }
 
-  const cuerpoIphone = JSON.stringify({ area: area.area, comercio: "‹Comerciante›", monto: "‹Importe›", tarjeta: "‹Tarjeta›", motivo: "Apple Pay" }, null, 2);
   const cuerpoAndroid = JSON.stringify({ area: area.area, titulo: "[not_title]", texto: "[notification]", motivo: "Google Pay" }, null, 2);
 
   return (
     <div className="telefono-pagos hoja">
       <p>Cada vez que pagas con el teléfono, el pago cae solo en «Por confirmar». Ahí le pones categoría y cuenta con un toque: nada se anota como gasto sin que lo veas.</p>
-      <div className="segmentos" role="group" aria-label="Tu teléfono">
-        {(["iphone", "android"] as const).map((t) => (
-          <button key={t} type="button" aria-pressed={telefono === t} onClick={() => setTelefono(t)}>
-            {t === "iphone" ? "iPhone (Apple Pay)" : "Android (Google Pay)"}
-          </button>
-        ))}
-      </div>
+      {!telefonoActual() && (
+        <>
+          <p className="gris">Esto se configura desde el teléfono con el que pagas: abre Nodo ahí y entra a Yo › Conectar.</p>
+          <div className="segmentos" role="group" aria-label="Tu teléfono">
+            {(["iphone", "android"] as const).map((t) => (
+              <button key={t} type="button" aria-pressed={telefono === t} onClick={() => setTelefono(t)}>
+                {t === "iphone" ? "iPhone (Apple Pay)" : "Android (Google Pay)"}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
 
       <h2 className="subtitulo">1. Una llave para el teléfono</h2>
       {llave ? (
         <>
           <p>Cópiala ahora: no se vuelve a mostrar. Solo sirve para anotar en «{area.nombre}».</p>
           <Copiable etiqueta="Tu llave" texto={llave} listo="Llave copiada" />
+          <p className="gris">Va sola, sin espacios ni renglones de más.</p>
         </>
       ) : (
         <>
@@ -59,23 +69,54 @@ export function PagosDelTelefono({ area }: { area: Area }) {
 
       {telefono === "iphone" ? (
         <>
-          <h2 className="subtitulo">2. La automatización en Atajos</h2>
+          {conAtajo && (
+            <>
+              <h2 className="subtitulo">2. Agrega el atajo</h2>
+              <p>Ya trae la automatización y la dirección. Necesita iOS 27. Ábrelo desde tu iPhone y acéptalo en la app Atajos.</p>
+              <a className="boton pri enlace-boton" href={ATAJO.enlace} target="_blank" rel="noreferrer">
+                Agregar el atajo
+              </a>
+              <h2 className="subtitulo">3. Pon tus datos</h2>
+              <ol className="pasos">
+                <li>En Atajos, ábrelo para editarlo. En el recuadro que dice PEGA_AQUI_TU_LLAVE, borra ese texto y pega tu llave, sin espacios ni renglones de más.</li>
+                <li>En el que dice PEGA_AQUI_TU_AREA, haz lo mismo con este código:</li>
+              </ol>
+              <Copiable etiqueta="Tu área" texto={area.area} listo="Área copiada" />
+              <ol className="pasos" start={3}>
+                <li>Enciende la automatización y elige «Ejecutar inmediatamente».</li>
+              </ol>
+              <p className="gris">Tu llave es solo tuya: no la compartas ni la dejes ver en una captura. Si compartes el atajo, quítala antes.</p>
+            </>
+          )}
+          <Manual plegado={conAtajo}>
           <ol className="pasos">
             <li>Abre Atajos › Automatización › «Nueva automatización» y elige «Cartera» (en versiones anteriores, «Transacción»).</li>
             <li>Elige tus tarjetas, deja todas las categorías y marca «Ejecutar inmediatamente».</li>
-            <li>Añade la acción «Obtener contenido de URL» con esta dirección y el método POST:</li>
+            <li>Añade la acción «Obtener contenido de URL», pega esta dirección y, en sus opciones, elige el método POST:</li>
           </ol>
           <Copiable etiqueta="Dirección" texto={direccion} listo="Dirección copiada" />
           <ol className="pasos" start={4}>
             <li>
-              En «Encabezados» añade <code>Authorization</code> con el valor:
+              En «Encabezados» añade <code>Authorization</code> con este valor, tal cual, con la palabra Bearer al inicio:
             </li>
           </ol>
           <Copiable etiqueta="Valor de Authorization" texto={`Bearer ${valorLlave}`} listo="Valor copiado" />
           <ol className="pasos" start={5}>
-            <li>En «Cuerpo de la solicitud» elige JSON y añade estos campos de texto. Donde dice ‹…›, toca «Entrada del atajo» y elige ese dato:</li>
+            <li>En «Cuerpo de la solicitud» elige JSON y añade cinco campos de tipo Texto, uno por renglón. A la izquierda va el nombre, en minúsculas; a la derecha, su valor:</li>
           </ol>
-          <Copiable etiqueta="Campos" texto={cuerpoIphone} listo="Campos copiados" largo />
+          <dl className="telefono-campos">
+            <dt><code>area</code></dt>
+            <dd><Copiable etiqueta="Valor de area" texto={area.area} listo="Valor copiado" /></dd>
+            <dt><code>comercio</code></dt>
+            <dd>Toca «Seleccionar variable», elige la entrada del atajo y luego «Comerciante».</dd>
+            <dt><code>monto</code></dt>
+            <dd>Igual, con «Importe». También es de tipo Texto.</dd>
+            <dt><code>tarjeta</code></dt>
+            <dd>Igual, con «Tarjeta o pase».</dd>
+            <dt><code>motivo</code></dt>
+            <dd>Escribe Apple Pay.</dd>
+          </dl>
+          </Manual>
           <p className="gris">Haz un pago de prueba y mira «Por confirmar» en Finanzas. A veces la Cartera tarda o manda el pago sin monto; ese aviso no se anota y te llega un error en Atajos.</p>
         </>
       ) : (
@@ -102,5 +143,22 @@ export function PagosDelTelefono({ area }: { area: Area }) {
       )}
       <p className="gris">Para que Nodo sugiera la cuenta, anota en cada cuenta los últimos 4 dígitos de su tarjeta, o ponle el mismo nombre que tiene en la Cartera.</p>
     </div>
+  );
+}
+
+/** Los pasos a mano: a la vista si no hay atajo listo, y plegados si lo hay. */
+function Manual({ plegado, children }: { plegado: boolean; children: ReactNode }) {
+  if (!plegado)
+    return (
+      <>
+        <h2 className="subtitulo">2. La automatización en Atajos</h2>
+        {children}
+      </>
+    );
+  return (
+    <details className="telefono-manual">
+      <summary>Hacerlo a mano, o con iOS 26 o anterior</summary>
+      {children}
+    </details>
   );
 }

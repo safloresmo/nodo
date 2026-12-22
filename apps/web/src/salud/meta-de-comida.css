@@ -1,0 +1,60 @@
+/* Tu meta de comida. Solo variables de @nodo/ui. */
+.meta-de-comida .doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: stretch; }
+.meta-de-comida .doce > * { grid-column: span var(--n, 6); }
+.meta-de-comida .hoja > h2 { margin-bottom: 10px; }
+.meta-de-comida .hoja > .al-fondo { margin-top: auto; }
+.meta-de-comida .botones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.meta-de-comida .boton { min-height: 44px; }
+.meta-de-comida .enlace-boton { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.meta-de-comida .boton.texto { color: var(--acento); text-underline-offset: 3px; }
+.meta-de-comida .boton.texto.cambiar { margin: -14px -6px; }
+.meta-de-comida .cambio { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; margin: 0; }
+.meta-de-comida .cambio .antes { font-size: 30px; color: var(--gris); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.meta-de-comida .cambio .flecha { font-size: 26px; color: var(--gris); }
+.meta-de-comida .cambio .ahora { font-size: 64px; font-weight: 500; letter-spacing: -.045em; line-height: 1; font-variant-numeric: tabular-nums; }
+.meta-de-comida .porque { font-size: 17px; line-height: 1.45; max-width: 52ch; margin: 14px 0 18px; }
+.meta-de-comida .razones { list-style: none; margin: 0 0 18px; padding: 0; }
+.meta-de-comida .razones li { padding: 10px 0; border-top: 1px solid var(--raya); font-size: 15px; }
+.meta-de-comida .platos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 20px; margin: 0 0 18px; }
+.meta-de-comida .platos div { border-top: 1px solid var(--raya); padding-top: 10px; }
+.meta-de-comida .platos dt { font-size: 13px; color: var(--gris); }
+.meta-de-comida .platos dd { margin: 0; font-size: 19px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.meta-de-comida .platos dd small { font-size: 13px; color: var(--gris); font-weight: 400; display: block; }
+.meta-de-comida .sin-macros { margin: 0 0 18px; }
+.meta-de-comida .grafica-peso { position: relative; flex: 1; min-height: 180px; margin: 8px 0 26px 34px; }
+.meta-de-comida .grafica-peso svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.meta-de-comida .grafica-peso span { position: absolute; font-size: 13px; color: var(--gris); font-variant-numeric: tabular-nums; }
+.meta-de-comida .grafica-peso .y { left: -34px; transform: translateY(-50%); }
+.meta-de-comida .grafica-peso .x { bottom: -24px; transform: translateX(-50%); white-space: nowrap; }
+.meta-de-comida .grafica-peso .p { width: 11px; height: 11px; border-radius: 50%; background: var(--hoja); border: 2.5px solid var(--acento); transform: translate(-50%, -50%); }
+.meta-de-comida .grafica-peso .p.fin { background: var(--acento); }
+.meta-de-comida .marcas { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: var(--gris); list-style: none; padding: 0; margin: 0; }
+.meta-de-comida .marcas li { display: flex; align-items: center; gap: 8px; }
+.meta-de-comida .marcas i { width: 22px; border-top: 3px solid var(--acento); }
+.meta-de-comida .marcas .plan { border-top: 2px dashed var(--gris); }
+.meta-de-comida .base-texto { margin: 12px 0 0; font-size: 14px; }
+.meta-de-comida .base-oculta { margin: 0; }
+.meta-de-comida .respondido { margin: 0; padding: 6px 6px 6px 16px; min-height: 56px; background: var(--suave); border-radius: 12px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.meta-de-comida .renglones { list-style: none; margin: 0; padding: 0; flex: 1; display: flex; flex-direction: column; }
+.meta-de-comida .renglones > li { display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 9px 0; border-top: 1px solid var(--raya); flex: 1 0 auto; }
+.meta-de-comida .renglones > li:first-child { border-top: 0; }
+.meta-de-comida .renglones .crece { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.meta-de-comida .renglones b { font-weight: 500; }
+.meta-de-comida .renglones small { font-size: 13px; color: var(--gris); }
+.meta-de-comida .renglones .der { text-align: right; flex: none; display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+.meta-de-comida .cuenta { margin: 0; flex: 1; display: flex; flex-direction: column; }
+.meta-de-comida .cuenta div { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 0; border-top: 1px solid var(--raya); }
+.meta-de-comida .cuenta div:first-child { border-top: 0; }
+.meta-de-comida .cuenta dt { color: var(--gris); font-size: 14px; }
+.meta-de-comida .cuenta dd { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
+.meta-de-comida .segmentos.ancho { display: flex; }
+.meta-de-comida .segmentos.ancho button { flex: 1; min-height: 44px; }
+.meta-de-comida .pie-pagina { color: var(--gris); font-size: 14px; padding: 0 4px; margin: 0; }
+@media (max-width: 700px) {
+  .meta-de-comida .doce { grid-template-columns: minmax(0, 1fr); }
+  .meta-de-comida .doce > * { grid-column: auto; }
+  .meta-de-comida .cambio .ahora { font-size: 54px; }
+  .meta-de-comida .cambio .antes { font-size: 26px; }
+  .meta-de-comida .meta-botones .boton { flex: 1 1 100%; }
+  .meta-de-comida .platos { gap: 0 12px; }
+}

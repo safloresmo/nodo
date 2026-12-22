@@ -25,8 +25,10 @@ const GUARDADAS = new Set([
   "finanzas.movimientos",
   "finanzas.cierre_de_mes",
   "finanzas.cierre_del_anio",
+  "finanzas.que_tarjeta",
   "salud.resumen_salud",
   "salud.resumen_para_cita",
+  "salud.propuesta_de_meta",
   "salud.ver_tablero_salud",
   "trabajo.resumen_trabajo",
   "trabajo.ver_tablero_trabajo",
@@ -34,6 +36,7 @@ const GUARDADAS = new Set([
   "casa.lo_de_siempre",
   "proyectos.resumen_proyectos",
   "deseados.resumen_deseados",
+  "deseados.valor_de_la_hora",
   "impuestos.resumen_impuestos",
 ]);
 

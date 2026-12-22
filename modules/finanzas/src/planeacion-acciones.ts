@@ -9,6 +9,7 @@ import { type Datos, cuentaDe, hoyDe, leer, requerir } from "./leer.ts";
 import { entradaDeProyeccion, patrimonioPorMes } from "./series.ts";
 import { amortizar, diaDePago, ingresosPorMes, mesesDesde, posicion, primerPago, proyectar, saldoConInteres } from "./planeacion.ts";
 import { distribucion } from "./panorama.ts";
+import { queTarjeta } from "./que-tarjeta.ts";
 import { calcularResumen, enPesos, logoDe } from "./resumen.ts";
 import { deTerceros, sinLoObligatorio } from "./retiro.ts";
 
@@ -32,6 +33,7 @@ export function pagandoCompleto(proximo: { fecha: string; despues_del_corte: num
 
 const DINERO = new Set(["saldo", "debe", "saldo_con_interes", "pago_mensual", "pago", "interes", "capital", "intereses", "total", "monto", "esperado", "real", "diferencia", "pendiente", "aportado", "aportes", "retiros", "valor", "rendimiento", "entradas", "salidas", "neto", "para_metas", "minimo", "abono", "principal", "pagado", "cuotas_pendientes"]);
 const enPesos2 = (v: unknown) => enPesos(v, "", DINERO) as Record<string, unknown>;
+const DINERO_DE_TARJETA = new Set(["monto", "debe", "limite", "libres", "libre", "deuda_tarjetas", "ingreso_mensual"]);
 
 export const accionesDePlaneacion: ActionDef[] = [
   defineAction({
@@ -91,6 +93,27 @@ export const accionesDePlaneacion: ActionDef[] = [
       const por_moneda: Record<string, { debe: number }> = {};
       for (const d of deudas) (por_moneda[d.moneda] ??= { debe: 0 }).debe += d.debe;
       return enPesos2({ hoy, deudas, por_moneda, nota: "La tabla usa el interés mensual (tasa anual entre 12) sobre el saldo que genera interés: en una tarjeta, lo debido menos las cuotas de compras a meses por venir. «proximo_pago» es lo mismo que cobra la proyección." });
+    },
+  }),
+
+  defineAction({
+    id: "finanzas.que_tarjeta",
+    descripcion: "Qué tarjeta conviene usar hoy para una compra: la de crédito con más días para pagar que no pase del 80 % de su límite ni tenga un pago vencido; o débito, o esperar al próximo ingreso, si debes mucho (la mitad de lo que te entra al mes o más) o la compra no cabe en lo que tienes libre. Una tarjeta sin corte, pago o límite sale como «faltan datos» y no se recomienda. Solo pesos. Pagar después no es más barato: solo da más tiempo. No anota nada.",
+    permiso: "leer",
+    entrada: z.strictObject({ area, monto: monto.optional().describe("Lo que vas a gastar, en pesos. Sin él, se compara sin compra."), hoy: hoyOpcional }),
+    salida: z.record(z.string(), z.unknown()),
+    area: delArea,
+    ejemplo: (e) => ({ area: e.area }),
+    async ejecutar({ tx }, e) {
+      const datos = await leer(tx, e.area);
+      const hoy = e.hoy ?? (await hoyDe(tx));
+      const r = queTarjeta(datos, hoy, e.monto === undefined ? 0 : centavos(e.monto));
+      const cuentas = new Map(datos.cuentas.map((c) => [c.id, c.d]));
+      const tarjetas = r.tarjetas.map((t) => {
+        const c = cuentas.get(t.cuenta)!;
+        return { ...t, ...logoDe(c.marca, c.nombre, c.banco) };
+      });
+      return enPesos({ ...r, tarjetas }, "", DINERO_DE_TARJETA) as Record<string, unknown>;
     },
   }),
 

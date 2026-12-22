@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { type Summaries, bloquesDelPedido, coleccionesDelTablero, validateDashboard, mismoTablero, comprobarRespuesta, computeBlock, pedidoDeCalendario, presupuestoDeLectura, type Source, ventanaDelPedido } from "@nodo/blocks";
 import { DomainError, type Schema } from "@nodo/core";
-import { applyChange, createArea, createDashboard, updateDashboard } from "@nodo/db";
+import { applyChange, createArea, createDashboard, updateCollection, updateDashboard } from "@nodo/db";
 import { type ActionContext, type ActionDef, camposDeDinero, defineAction, seedModule } from "@nodo/plugin-sdk";
 import { z } from "zod";
 import { alimentacion, cumplimientoDeHabitos, progresoDeEjercicio, sumarDias, tendenciaDelPeso, volumenDe } from "./calculos.ts";
@@ -9,6 +9,7 @@ import { alta, area, aInstante, cambio, delArea, fecha, habitoDe, hora, huella, 
 import { colecciones as definicionDeColecciones, GRUPOS, MOMENTOS, ORIGENES, ORIGENES_DE_SERVICIO, TIPOS_DE_ENTRENO, TIPOS_DE_SERIE } from "./esquema.ts";
 import { resumenParaCita } from "./cita.ts";
 import { entrenosCompletos, hoyDe, leer } from "./leer.ts";
+import { accionesDeMeta } from "./meta-acciones.ts";
 import { calcularResumen, paraAgentes, paraBloques } from "./resumen.ts";
 import { tablerosDeSalud } from "./tableros.ts";
 import { trasladarDeArea } from "./traer-area.ts";
@@ -86,16 +87,27 @@ export const acciones: ActionDef[] = [
 
   defineAction({
     id: "salud.actualizar_salud",
-    descripcion: "Pone al día los tableros de un área de Salud con los del módulo: los que nadie editó se reemplazan, de los editados se deja el suyo y el nuevo se añade aparte como «(nuevo)», y los que faltan se crean. No toca datos; repetirla no cambia nada.",
+    descripcion: "Pone al día un área de Salud con la del módulo: añade a las colecciones los campos que faltan (los de «Tu meta de comida», en las metas), y en los tableros reemplaza los que nadie editó, deja el suyo en los editados y añade el nuevo aparte como «(nuevo)», y crea los que faltan. No toca datos; repetirla no cambia nada.",
     permiso: "definicion",
     agentes: false,
     entrada: z.strictObject({ area, motivo }),
-    salida: z.object({ tableros_cambiados: z.array(z.string()).describe("Los tableros que se reemplazaron o se añadieron.") }),
+    salida: z.object({ tableros_cambiados: z.array(z.string()).describe("Los tableros que se reemplazaron o se añadieron."), campos_anadidos: z.record(z.string(), z.array(z.string())).describe("Los campos nuevos que se añadieron a cada colección.") }),
     area: delArea,
     ejemplo: (e) => ({ area: e.area, motivo: "ejemplo" }),
     async ejecutar({ tx }, e) {
-      const cols = (await tx.query("select key, id from collections where area_id = $1 and owner_module = $2 and not archived", [e.area, base.id])).rows;
+      const cols = (await tx.query("select key, id, version, schema from collections where area_id = $1 and owner_module = $2 and not archived", [e.area, base.id])).rows;
       if (cols.length === 0) throw new DomainError("invalido", "esa área no es de Salud");
+      const campos_anadidos: Record<string, string[]> = {};
+      for (const c of cols) {
+        const def = definicionDeColecciones[c.key as string];
+        if (!def) continue;
+        const actuales = (c.schema as Schema).campos;
+        const faltan = Object.keys(def.campos).filter((k) => !(k in actuales));
+        if (faltan.length === 0) continue;
+        const schema = { campos: { ...actuales, ...Object.fromEntries(faltan.map((k) => [k, def.campos[k]])) }, orden: [...((c.schema as Schema).orden ?? Object.keys(actuales)), ...faltan] };
+        await updateCollection(tx, { collectionId: c.id, version: c.version, reason: e.motivo, schema: schema as never });
+        campos_anadidos[c.key as string] = faltan;
+      }
       const existentes = (await tx.query("select id, name, version, definition from dashboards where area_id = $1 and visible order by id", [e.area])).rows;
       const cambiados: string[] = [];
       for (const t of base.tableros(Object.fromEntries(cols.map((c) => [c.key as string, c.id as string])))) {
@@ -116,7 +128,7 @@ export const acciones: ActionDef[] = [
           cambiados.push(aparte);
         }
       }
-      return { tableros_cambiados: cambiados };
+      return { tableros_cambiados: cambiados, campos_anadidos };
     },
   }),
 
@@ -463,4 +475,6 @@ export const acciones: ActionDef[] = [
     ejemplo: (e) => ({ area: e.area, origen: e.area, motivo: "ejemplo" }),
     ejecutar: (ctx, e) => trasladarDeArea(ctx, e),
   }),
+
+  ...accionesDeMeta,
 ];

@@ -1,0 +1,62 @@
+/* Qué tarjeta usar hoy */
+.tarjeta-de-hoy .doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: stretch; }
+.tarjeta-de-hoy .doce > * { grid-column: span var(--n, 6); }
+.tarjeta-de-hoy .cab-pagina { flex-wrap: wrap; gap: 12px 24px; }
+.hoy-tarjeta { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 20px 28px; align-items: center; }
+.hoy-tarjeta.sin-tarjeta { grid-template-columns: minmax(0, 1fr); }
+.hoy-tarjeta .dicho { font-size: 30px; font-weight: 400; letter-spacing: -.03em; line-height: 1.12; text-wrap: balance; }
+.hoy-tarjeta .texto { display: flex; flex-direction: column; gap: 10px; }
+.hoy-tarjeta .botones { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.hoy-tarjeta .botones .boton { min-height: 44px; }
+.razones { margin: 0; padding: 0; list-style: none; grid-column: 1 / -1; }
+.razones li { padding: 10px 0; border-top: 1px solid var(--raya); font-size: 15px; }
+.tarjeta-de-hoy .tarjeta-cuenta { max-width: none; }
+.tarjeta-de-hoy .tarjeta-cuenta .chip { width: 38px; height: 28px; }
+.tarjeta-de-hoy .tarjeta-cuenta .chip rect { fill: color-mix(in srgb, var(--sobre-marca) 62%, transparent); stroke: color-mix(in srgb, var(--sobre-marca) 38%, transparent); }
+.tarjeta-de-hoy .tarjeta-cuenta .chip path { stroke: color-mix(in srgb, var(--sobre-marca) 38%, transparent); }
+.tarjeta-de-hoy .tarjeta-cuenta.sin-marca .chip rect { fill: color-mix(in srgb, var(--acento) 30%, var(--hoja)); stroke: color-mix(in srgb, var(--acento) 55%, transparent); }
+.tarjeta-de-hoy .tarjeta-cuenta.sin-marca .chip path { stroke: color-mix(in srgb, var(--acento) 55%, transparent); }
+.tarjeta-de-hoy .tarjeta-cuenta .medio { display: flex; justify-content: space-between; align-items: center; }
+.tarjeta-de-hoy .tarjeta-cuenta .numero { font-size: 17px; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+.tarjeta-de-hoy .tarjeta-cuenta .ondas { width: 22px; height: 22px; opacity: .85; }
+.cuanto-campo { display: grid; grid-template-columns: auto 170px; align-items: center; gap: 14px; }
+.cuanto-campo label { font-weight: 500; font-size: 14px; }
+.cuanto-campo input { border: 1px solid var(--borde); background: var(--hoja); color: var(--tinta); border-radius: var(--radio-control); min-height: 44px; padding: 8px 12px; font-size: 18px; font-weight: 500; width: 100%; font-variant-numeric: tabular-nums; }
+.linea-pagos { position: relative; flex: 1; display: flex; flex-direction: column; gap: 22px; }
+.linea-pagos .fila-pago { display: grid; gap: 6px; }
+.linea-pagos .fila-pago p { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.linea-pagos .fila-pago p span { color: var(--gris); text-align: right; }
+.linea-pagos .pista { height: 18px; border-radius: 9px; background: var(--mesa); position: relative; }
+.linea-pagos .pista i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 9px; background: var(--c); min-width: 18px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tinta) 18%, transparent); }
+.linea-pagos .pista s { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--tinta); }
+.linea-pagos .chica, .mis-tarjetas .chica { font-size: 13px; color: var(--gris); }
+.tarjeta-de-hoy .barra { height: 6px; border-radius: 3px; overflow: hidden; display: flex; background: color-mix(in srgb, var(--acento) 18%, transparent); }
+.tarjeta-de-hoy .barra i { display: block; height: 100%; background: var(--acento); }
+.mis-tarjetas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 16px; }
+.mis-tarjetas article { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.mis-tarjetas .veredicto { font-weight: 500; font-size: 15px; }
+.mis-tarjetas .veredicto.no { color: var(--rojo); }
+.mis-tarjetas .veredicto.si { color: var(--acento); }
+.mis-tarjetas .debe { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; margin-bottom: 6px; }
+.mis-tarjetas .debe span { color: var(--gris); }
+.mis-tarjetas .debe b { white-space: nowrap; font-weight: 500; }
+.mis-tarjetas .chica { min-height: 2.8em; }
+.mis-tarjetas .enlace-texto { min-height: 44px; display: inline-flex; align-items: center; }
+@media (max-width: 1000px) { .mis-tarjetas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  .tarjeta-de-hoy .doce { grid-template-columns: minmax(0, 1fr); }
+  .tarjeta-de-hoy .doce > * { grid-column: auto; }
+  .hoy-tarjeta { grid-template-columns: minmax(0, 1fr); }
+  .hoy-tarjeta .dicho { font-size: 26px; }
+  .hoy-tarjeta .tarjeta-cuenta { max-width: 300px; margin-inline: auto; }
+  .hoy-tarjeta .botones .boton { flex: 1 1 100%; }
+  .cuanto-campo { grid-template-columns: auto minmax(0, 1fr); width: 100%; }
+  .mis-tarjetas { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .mis-tarjetas article { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 4px 14px; padding: 14px 0; border-top: 1px solid var(--raya); }
+  .mis-tarjetas article:first-child { border-top: 0; padding-top: 4px; }
+  .mis-tarjetas .tarjeta-cuenta { grid-row: 1 / span 3; padding: 9px 11px; border-radius: 10px; align-self: start; gap: 0; aspect-ratio: auto; }
+  .mis-tarjetas .tarjeta-cuenta .tarjeta-nombre { font-size: 13px; }
+  .mis-tarjetas .tarjeta-cuenta .medio, .mis-tarjetas .tarjeta-cuenta .tarjeta-pie span:first-child, .mis-tarjetas .tarjeta-cuenta .logo-marca { display: none; }
+  .mis-tarjetas .tarjeta-pie { font-size: 12px; }
+  .mis-tarjetas .chica { min-height: 0; }
+}

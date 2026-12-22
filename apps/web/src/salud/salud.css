@@ -188,3 +188,8 @@ dialog.captura-salud input.sal-gigante { font-size: 32px; font-weight: 500; font
 .sal-ejercicios .boton { white-space: normal; text-align: left; height: auto; min-height: 44px; justify-self: start; }
 .sal-progreso h3 { font-size: 14px; font-weight: 500; margin: 12px 0 4px; }
 .sal-progreso p { overflow-wrap: anywhere; }
+
+/* la entrada a «Tu meta de comida», desde Alimentación y desde las metas */
+.sal-meta-comida { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; }
+.sal-metas-botones { display: flex; flex-wrap: wrap; gap: 8px; }
+.sal-meta-comida .boton, .sal-metas-botones .boton { min-height: 44px; }

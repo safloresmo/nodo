@@ -4,6 +4,9 @@ import { Campo } from "../ui/Campo.tsx";
 import { FotoDeRegistro } from "../ui/FotoDeRegistro.tsx";
 import { LogoDeMarca } from "../ui/LogoDeMarca.tsx";
 import { montoTexto } from "../lib/formato.ts";
+import { Mascara } from "../lib/Mascara.tsx";
+import { PALABRA } from "../lib/oculto.ts";
+import { useOculto } from "../lib/useOculto.ts";
 
 export interface Fila {
   deseado: string;
@@ -22,6 +25,8 @@ export interface Fila {
   objetivo: string | null;
   llego_al_objetivo: boolean;
   precio_sin_confirmar: boolean;
+  ahorrado?: string;
+  falta?: string | null;
 }
 
 export const PRIORIDADES = ["Alta", "Media", "Baja"] as const;
@@ -40,12 +45,15 @@ interface Props {
   alComprado: () => void;
   alDescartar: () => void;
   alPrecio: () => void;
+  /** «20 horas de tu trabajo» y lo que abre; null si esta persona no las ve. */
+  horas?: { texto: string; abrir: () => void } | null;
   /** El formulario del precio de hoy, que vive en el panel. */
   precio: React.ReactNode;
 }
 
 /** Un deseo: foto cuadrada, lo que cuesta, la tienda, la prioridad a un toque y el enlace a la tienda. */
-export function FilaDeseado({ d, bajo, escribe, ocupado, editando, alPrioridad, alFoto, alComprado, alDescartar, alPrecio, precio }: Props) {
+export function FilaDeseado({ d, bajo, escribe, ocupado, editando, alPrioridad, alFoto, alComprado, alDescartar, alPrecio, horas, precio }: Props) {
+  const oculto = useOculto();
   const [pidiendoFoto, setPidiendoFoto] = useState(false);
   const [foto2, setFoto] = useState("");
   const marca = resolverMarca(null, d.tienda, d.enlace && https(d.enlace) ? new URL(d.enlace).hostname : null);
@@ -82,6 +90,11 @@ export function FilaDeseado({ d, bajo, escribe, ocupado, editando, alPrioridad, 
             {d.descuento !== null && <span className="des-desc">{`−${Math.round(d.descuento)} %`}</span>}
             {d.descuento !== null && d.normal && <s className="gris">{dinero(d.normal, d.moneda)}</s>}
           </span>
+          {horas && (
+            <button type="button" className="des-horas" onClick={horas.abrir}>
+              <Mascara texto={oculto ? PALABRA : horas.texto} /> de tu trabajo
+            </button>
+          )}
           {bajo !== null && <span className="des-desc">{`Bajó ${bajo} % desde la última vez`}</span>}
           {d.llego_al_objetivo && <span className="des-objetivo">Llegó a tu precio</span>}
           {d.objetivo && !d.llego_al_objetivo && <span className="gris">{`Te aviso si baja a ${dinero(d.objetivo, d.moneda)}`}</span>}

@@ -1,5 +1,6 @@
 import { centsToPesos } from "@nodo/core";
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { Link } from "wouter";
 import { useAccion } from "../lib/api.ts";
 import { NOMBRE_DE_CLASE, montoTexto } from "../lib/formato.ts";
 import { Mascara } from "../lib/Mascara.tsx";
@@ -100,6 +101,13 @@ export function TarjetasDeCuentas({ areaId, solo, abrir, respaldo, marca }: { ar
           <Frente key={g.clave} grupo={g} alTocar={() => (g.cuentas.length === 1 ? editar(g.cuentas[0]!) : setAbierta(g.clave))} />
         ))}
       </ul>
+      {grupos.some((g) => g.cuentas.some((c) => c.clase === "credito")) && (
+        <p className="tarjetas-hoy">
+          <Link className="enlace-texto" href={`/a/${areaId}/tarjeta`}>
+            ¿Qué tarjeta uso hoy?
+          </Link>
+        </p>
+      )}
       {grupo && (
         <Dialogo abierto onCerrar={() => setAbierta(null)} titulo={`Tus cuentas en ${grupo.nombre}`} clase="ficha-banco">
           <Frente grupo={grupo} />

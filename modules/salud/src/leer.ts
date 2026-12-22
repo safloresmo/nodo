@@ -88,6 +88,12 @@ export interface MetaD {
   desde: string | null;
   hasta: string | null;
   nota: string | null;
+  ritmo?: number | null;
+  minimo?: number | null;
+  cambio_max?: number | null;
+  decision?: "aceptada" | "igual" | "otra" | null;
+  semana?: string | null;
+  antes?: number | null;
 }
 
 export interface Datos {

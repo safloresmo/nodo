@@ -24,12 +24,14 @@ export async function actualizarTablerosDePlantilla(tx: Tx, areaId: string, moti
   const plantilla = propias.find((p) => p.id === area.module) ?? (propias.length === 1 ? propias[0] : undefined);
   if (!plantilla) throw new DomainError("invalido", `no hay una plantilla con tableros para el módulo «${area.module}»`);
 
-  const colecciones = (await tx.query("select id, key, schema from collections where area_id = $1 and not archived", [areaId])).rows;
+  const colecciones = (await tx.query("select id, key, schema, owner_module from collections where area_id = $1 and not archived", [areaId])).rows;
   const ids = Object.fromEntries(colecciones.map((c) => [c.key as string, c.id as string]));
   const esquemas = new Map<string, Schema>(colecciones.map((c) => [c.id, c.schema]));
   const existentes = (await tx.query("select id, name, version, definition from dashboards where area_id = $1 and visible order by id", [areaId])).rows;
 
   const salida: Actualizada = { reemplazados: [], anadidos: [], conservados: [], omitidos: [] };
+  // un área que ya es del módulo tiene los tableros del módulo: los de la plantilla genérica saldrían repetidos a su lado
+  if (colecciones.some((c) => c.owner_module === area.module)) return salida;
   for (const t of plantilla.tableros!) {
     let def;
     try {

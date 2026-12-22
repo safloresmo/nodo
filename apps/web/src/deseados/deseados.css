@@ -57,3 +57,33 @@ span.des-sin-foto { color: var(--gris); cursor: default; }
   .des-fila { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 16px; }
   .des-fila > :not(.des-cabeza, .des-info, .des-acciones) { grid-column: 1 / -1; }
 }
+
+/* Precio en horas de trabajo */
+.des-horas { display: inline-flex; align-items: center; min-height: 28px; justify-self: start; border: 0; background: none; padding: 0; font: inherit; font-size: 14px; color: var(--gris); text-decoration: underline dotted; text-underline-offset: 4px; cursor: pointer; position: relative; text-align: left; }
+.des-horas::after { content: ""; position: absolute; inset: -8px 0; }
+.des-pie { margin: 12px 0 0; color: var(--gris); font-size: 14px; }
+.des-pie .enlace-texto { min-height: 44px; display: inline-flex; align-items: center; background: none; border: 0; padding: 0; font: inherit; color: var(--tinta); text-decoration: underline; cursor: pointer; }
+.ficha-horas .cerrar-arriba { position: absolute; top: 14px; right: 16px; min-height: 44px; }
+.ficha-horas .ficha-titulo { padding-right: 96px; min-height: 44px; display: flex; align-items: center; margin-bottom: 6px; }
+.ficha-horas .deseo-grande { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 20px; align-items: center; }
+.ficha-horas .deseo-grande .foto { background: var(--blanco); border: 1px solid var(--raya); aspect-ratio: 1; }
+.ficha-horas .deseo-grande h3 { font-size: 18px; font-weight: 600; color: var(--tinta); }
+.ficha-horas .cifra { margin-top: 8px; color: var(--tinta); font-size: 30px; font-weight: 500; letter-spacing: -.03em; line-height: 1.1; }
+.ficha-horas .turnos { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 8px; }
+.ficha-horas .turnos i { flex: 1; min-width: 44px; height: 40px; border-radius: 9px; background: color-mix(in srgb, var(--acento) 16%, transparent); position: relative; overflow: hidden; }
+.ficha-horas .turnos i::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--l, 100%); background: var(--acento); }
+.ficha-horas .turnos em { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: 13px; font-weight: 500; color: var(--sobre-acento); }
+.ficha-horas .cuenta { margin: 14px 0 0; }
+.ficha-horas .cuenta div { display: flex; justify-content: space-between; gap: 14px; padding: 10px 0; border-top: 1px solid var(--raya); }
+.ficha-horas .cuenta dt { color: var(--gris); font-size: 14px; }
+.ficha-horas .cuenta dd { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
+.ficha-horas .interruptor { display: flex; align-items: center; gap: 14px; min-height: 52px; width: 100%; padding: 6px 0; border: 0; border-top: 1px solid var(--raya); background: none; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+.ficha-horas .interruptor > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ficha-horas .interruptor small { font-size: 13px; color: var(--gris); }
+.ficha-horas .interruptor > i { flex: none; width: 46px; height: 28px; border-radius: 14px; background: var(--borde); position: relative; transition: background-color .15s ease; }
+.ficha-horas .interruptor > i::after { content: ""; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px; border-radius: 50%; background: var(--hoja); transition: transform .18s var(--salida); }
+.ficha-horas .interruptor[aria-pressed="true"] > i { background: var(--acento); }
+.ficha-horas .interruptor[aria-pressed="true"] > i::after { transform: translateX(18px); }
+@media (max-width: 700px) { .ficha-horas .deseo-grande { grid-template-columns: 116px minmax(0, 1fr); gap: 14px; } .ficha-horas .cifra { font-size: 26px; } }
+@media (prefers-reduced-motion: reduce) { .ficha-horas .interruptor > i, .ficha-horas .interruptor > i::after { transition: none; } }
+.ficha-horas .deseo-grande.sin-foto { grid-template-columns: minmax(0, 1fr); }

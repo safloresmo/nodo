@@ -436,8 +436,8 @@ export const acciones: ActionDef[] = [
     permiso: "datos",
     prueba: true,
     entrada: z.strictObject({
-      area,
-      comercio: concepto.optional().describe("El comercio. Sin él, se lee de «titulo» y «texto», o queda «Pago con tarjeta»."),
+      area: area.optional().describe("Sin ella, la única área de Finanzas que ve la llave."),
+      comercio: z.string().trim().max(200).optional().describe("El comercio. Sin él o vacío, se lee de «titulo» y «texto», o queda «Pago con tarjeta»."),
       monto: monto.optional().describe("En pesos: 120.50 o «$1,234.56». Sin él, se lee de «texto»."),
       terminacion: z.string().trim().max(8).optional().describe("Los últimos dígitos de la tarjeta."),
       tarjeta: z.string().trim().max(60).optional().describe("El nombre de la tarjeta como lo da la Cartera del iPhone («Nu»): sugiere la cuenta con ese nombre."),
@@ -451,10 +451,16 @@ export const acciones: ActionDef[] = [
       ...camposDeDinero,
     }),
     salida: z.object({ pago: id, version: z.number().int(), repetido: z.boolean(), cuenta_sugerida: z.string().nullable(), posible_repetido: z.boolean(), parecido_a: id.nullable(), prueba: z.literal(true).optional() }),
-    area: delArea,
+    // el teléfono puede mandar solo la llave: si ve una sola área de Finanzas, es esa
+    async area({ tx }, e) {
+      if (e.area) return e.area;
+      const { rows } = await tx.query("select id from areas where module = 'finanzas' and not archived limit 2");
+      if (rows.length !== 1) throw new DomainError("invalido", rows.length ? "tu llave ve más de un área de Finanzas: di cuál en «area»" : "tu llave no ve ningún área de Finanzas");
+      return (e.area = rows[0].id as string);
+    },
     ejemplo: (e) => ({ area: e.area, comercio: "Ejemplo", monto: "10.00", terminacion: "1234", motivo: "ejemplo" }),
     async ejecutar(ctx, e) {
-      const datos = await leer(ctx.tx, e.area);
+      const datos = await leer(ctx.tx, e.area!);
       const leido = e.titulo || e.texto ? leerAvisoDeTelefono(e.titulo, e.texto) : null;
       const montoDado = e.monto ?? leido?.monto;
       if (montoDado === undefined || montoDado === null || montoDado === "") throw new DomainError("invalido", "el aviso llegó sin monto: no se anotó nada");
@@ -481,7 +487,9 @@ export const acciones: ActionDef[] = [
       }
       const hecho = await alta(ctx.tx, datos, "por_confirmar", { concepto: comercio, fecha: dia, monto: cents, moneda, terminacion: e.terminacion ?? null, origen: "telefono", nota: e.tarjeta ? `Tarjeta: ${e.tarjeta}` : null }, e.motivo, { huella: e.huella });
       // El reintento de 2 minutos y la misma huella ya respondieron sin escribir: esos caminos no se tocan. Si el agente no señaló este parecido, el error deshace el alta.
-      if (!hecho.repeated && parecido && ctx.keyId && e.aunque_parecido !== parecido.id) {
+      // La Cartera del iPhone avisa una vez por pago y no puede reintentar: dos cafés iguales son dos pagos, y la persona los confirma.
+      const deCartera = Boolean(e.tarjeta) && !e.titulo && !e.texto;
+      if (!hecho.repeated && parecido && ctx.keyId && !deCartera && e.aunque_parecido !== parecido.id) {
         throw new DomainError("conflicto", `ya hay un movimiento igual en esa cuenta ese día («${parecido.d.concepto}»): si es otro distinto, repite con «aunque_parecido» y su id`, { probable_repetido: true, movimiento: parecido.id, concepto: parecido.d.concepto, fecha: parecido.d.fecha });
       }
       return aviso(hecho.recordId, hecho.record.version, hecho.repeated);

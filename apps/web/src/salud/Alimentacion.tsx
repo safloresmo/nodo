@@ -1,3 +1,4 @@
+import { Link } from "wouter";
 import { numero } from "../lib/formato.ts";
 import { type Area } from "../marco/areas.tsx";
 import { useNivel } from "../tablero/nivel.ts";
@@ -42,6 +43,12 @@ function Contenido({ area, r, abrir, escribe }: { area: Area; r: ResumenSalud; a
           <Cifra etiqueta="Promedio de 7 días" valor={al.promedio_7 ? numero(al.promedio_7.calorias ?? 0) : "—"} unidad={al.promedio_7 ? "kcal" : undefined} nota={al.promedio_7 ? `${al.promedio_7.dias} días con datos` : "Con 3 días de datos aparece"} />
         </div>
       </section>
+      <p className="sal-meta-comida">
+        <Link href={`/a/${area.area}/salud/meta-de-comida`} className="boton enlace-boton">
+          Tu meta de comida
+        </Link>
+        <small className="gris">Cada semana, una propuesta con lo que anotas.</small>
+        </p>
       {sinObjetivo && (
         <section className="sal-honesto" aria-label="Sin objetivo">
           <p>Sin un objetivo de calorías no se puede decir cuánto te queda ni pintar la línea de referencia.</p>

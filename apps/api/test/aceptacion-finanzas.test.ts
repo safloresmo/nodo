@@ -116,3 +116,27 @@ test("un agente por MCP: ve las herramientas de dinero, no las de cuadrar, y con
   assert.equal((await llamar("guia", { tema: "finanzas" })).json.tema, "finanzas");
   await cliente.close();
 });
+
+test("el iPhone puede mandar solo la llave: el área sale de ella, sin comercio queda «Pago con tarjeta» y la cabecera perdona cómo se pegó", async () => {
+  const mandar = (authorization: string, body: object) => app.request(`${ORIGEN}/api/v1/acciones/finanzas.registrar_pago`, { method: "POST", headers: { "content-type": "application/json", authorization }, body: JSON.stringify({ motivo: "Apple Pay", ...body }) });
+  for (const [i, cabecera] of [`Bearer ${atajo}`, atajo, `Bearer${atajo}`, `Bearer Bearer ${atajo}`].entries()) {
+    const r = await mandar(cabecera, { comercio: "", monto: `$${20 + i}.50`, tarjeta: "Azul" });
+    const json: any = await r.json();
+    assert.equal(r.status, 200, `${i}: ${JSON.stringify(json)}`);
+    assert.equal(json.cuenta_sugerida, "Azul");
+    const guardado = (await ana("nucleo.leer_registros", { registro: json.pago })).registros?.[0];
+    if (guardado) assert.equal(guardado.datos.concepto, "Pago con tarjeta");
+  }
+  assert.equal((await mandar("Bearer nodo_no_existe", { monto: "$5.00" })).status, 401);
+  assert.equal((await mandar(`Basic ${atajo}`, { monto: "$5.00" })).status, 401);
+  assert.equal((await mandar(`Bearer ${atajo}`, { comercio: "", monto: "" })).status, 400, "sin monto no se anota nada");
+
+  // con dos áreas de Finanzas a la vista hay que decir cuál
+  const espacio = (await ana("nucleo.listar_espacios")).espacios[0].espacio;
+  const otra = (await ana("finanzas.crear_finanzas", { espacio, nombre: "Finanzas 2", motivo: "otra" })).area;
+  const doble = (await ana("nucleo.crear_llave", { nombre: "dos áreas", areas: [{ area, nivel: "datos" }, { area: otra, nivel: "datos" }] })).token;
+  const r = await mandar(`Bearer ${doble}`, { comercio: "X", monto: "$5.00", tarjeta: "Azul" });
+  assert.equal(r.status, 400);
+  assert.match(((await r.json()) as any).mensaje, /más de un área/);
+  assert.equal((await mandar(`Bearer ${atajo}`, { comercio: "Y", monto: "$6.00", tarjeta: "Azul" })).status, 200, "la llave de una sola sigue igual");
+});

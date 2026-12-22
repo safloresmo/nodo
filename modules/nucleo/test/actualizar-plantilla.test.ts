@@ -121,3 +121,16 @@ test("sin permiso de definir se niega, y un área de otro módulo no tiene plant
   const libre = (await correr(ana, "nucleo.crear_area", { espacio, nombre: "Libre", motivo: "prueba" })).area;
   await assert.rejects(actualizar(libre), falla("invalido"));
 });
+
+test("un área que ya es del módulo no recibe los tableros de la plantilla genérica", async () => {
+  const area = await areaVieja();
+  const admin = await base.admin();
+  try {
+    await admin.query("update collections set owner_module = 'casa' where area_id = $1 and key = 'quehaceres'", [area]);
+  } finally {
+    await admin.end();
+  }
+  const antes = await tableros(area);
+  assert.deepEqual(await actualizar(area), { reemplazados: [], anadidos: [], conservados: [], omitidos: [] });
+  assert.deepEqual(await tableros(area), antes);
+});

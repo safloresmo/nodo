@@ -9,6 +9,8 @@ import { Seguridad } from "../cuenta/Seguridad.tsx";
 import { RecetasReportadas } from "../recetario/Reportadas.tsx";
 import { PanelDeUso } from "../cuenta/PanelDeUso.tsx";
 import { SoporteDeOperador } from "../cuenta/SoporteDeOperador.tsx";
+import { telefonoActual } from "../lib/telefono.ts";
+import { useAreas } from "../marco/areas.tsx";
 import { useComparte } from "../compartir/comparte.ts";
 import { SolicitudesDeAcceso } from "./SolicitudesDeAcceso.tsx";
 import { InvitarANodo } from "./InvitarANodo.tsx";
@@ -57,6 +59,8 @@ function Perfil() {
   const comparte = useComparte();
   const { versionNueva } = useSinConexion();
   const [novedades, setNovedades] = useState(false);
+  const finanzas = useAreas().areas.find((a) => a.modulo === "finanzas" && a.nivel !== "leer");
+  const telefono = telefonoActual();
   return (
     <div className="dos-columnas">
       <div className="columna">
@@ -110,16 +114,30 @@ function Perfil() {
         )}
       </div>
       <div className="columna">
-        <Avisos />
+        {telefono && finanzas && (
+          <section className="hoja">
+            <h2>{telefono === "iphone" ? "Atajo de Apple Pay" : "Pagos con Google Pay"}</h2>
+            <p className="gris">{telefono === "iphone" ? "Agrégalo a tu iPhone y cada pago se anota solo en Finanzas." : "Conéctalo y cada pago se anota solo en Finanzas."}</p>
+            <div className="pie-hoja">
+              <Link href={`/a/${finanzas.area}/finanzas/telefono`} className="boton pri enlace-boton">
+                {telefono === "iphone" ? "Agregar atajo" : "Conectar Google Pay"}
+              </Link>
+            </div>
+          </section>
+        )}
         <section className="hoja">
-          <h2>Avanzado</h2>
+          <h2>Conectar</h2>
           <Link href="/integraciones" className="renglon-enlace">
             <span>
               Integraciones
-              <small className="gris">Llaves y enlaces para conectar otras apps y scripts</small>
+              <small className="gris">Llaves, asistentes, widgets y otras apps</small>
             </span>
             <span aria-hidden="true">›</span>
           </Link>
+        </section>
+        <Avisos />
+        <section className="hoja">
+          <h2>Avanzado</h2>
           <SoporteDeDueno />
         </section>
       </div>

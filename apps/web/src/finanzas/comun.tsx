@@ -4,6 +4,7 @@ import { Link } from "wouter";
 import { ErrorDeAccion, accion } from "../lib/api.ts";
 import { pesos } from "../lib/formato.ts";
 import { PALABRA } from "../lib/oculto.ts";
+import { telefonoActual } from "../lib/telefono.ts";
 import { type Area, useAreas } from "../marco/areas.tsx";
 import { impuestosDe } from "../marco/dentro-de-finanzas.ts";
 import { useAviso } from "../ui/Aviso.tsx";
@@ -40,11 +41,13 @@ export function Pestanas({ area, actual }: { area: Area; actual: string }) {
       <Link replace href={`/a/${area.area}/movimientos`}>Movimientos</Link>
       <Link replace href={`/a/${area.area}/vence`}>Lo que vence</Link>
       <Link replace href={`/a/${area.area}/mes`}>Cierre de mes</Link>
+      <Link replace href={`/a/${area.area}/tarjeta`}>Qué tarjeta usar</Link>
       {paginas.map(([id, nombre]) => (
         <Link key={id} replace href={`/a/${area.area}/finanzas/${id}`} aria-current={id === actual ? "page" : undefined}>
           {nombre}
         </Link>
       ))}
+      {area.nivel !== "leer" && telefonoActual() && <Link replace href={`/a/${area.area}/finanzas/telefono`} aria-current={actual === "telefono" ? "page" : undefined}>Pagos del teléfono</Link>}
       {impuestos.map((i) => (
         <Link key={i.area} href={`/a/${i.area}`} aria-current={i.area === actual ? "page" : undefined}>
           {impuestos.length > 1 ? i.nombre : "Impuestos"}
