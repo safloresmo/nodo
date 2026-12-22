@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Deseado, type PrecioVisto, type Presupuesto, ahorro, bajadas, comprasPorDia, descuento, falta, masSeguido, monedaPrincipal, ordenPendientes, pendiente, precioSinConfirmar, presupuestoVigente, serieDePrecio } from "../src/calculos.ts";
+import { type Deseado, type PrecioVisto, type Presupuesto, ahorro, bajadas, comprasPorDia, descuento, falta, llegoAlObjetivo, masSeguido, monedaPrincipal, ordenPendientes, pendiente, precioSinConfirmar, presupuestoVigente, serieDePrecio } from "../src/calculos.ts";
+import { pendientesDe } from "../src/avisos.ts";
 
 // Cifras inventadas y hechas a mano, en centavos. Hoy es 2026-12-16.
 const HOY = "2026-12-16";
@@ -159,4 +160,26 @@ test("lo comprado se suma por día a lo pagado, o al precio si no se anotó", ()
 test("el orden de lo pendiente: lo más querido primero y, a igual prioridad, lo más barato; sin precio al final de su grupo", () => {
   const o = ordenPendientes([deseado("c", { prioridad: "Baja", precio: 1 }), deseado("b", { prioridad: "Alta", precio: 500 }), deseado("a", { prioridad: "Alta", precio: 100 }), deseado("z", { prioridad: "Alta" }), deseado("y")]);
   assert.deepEqual(o.map((d) => d.id), ["a", "b", "z", "c", "y"]);
+});
+
+test("objetivo: llega si el precio es menor o igual; no si es mayor, si falta el objetivo o si ya se compró", () => {
+  assert.equal(llegoAlObjetivo(deseado("a", { precio: 100_000, objetivo: 100_000 })), true);
+  assert.equal(llegoAlObjetivo(deseado("b", { precio: 90_000, objetivo: 100_000, estado: "Apartado" })), true);
+  assert.equal(llegoAlObjetivo(deseado("c", { precio: 100_100, objetivo: 100_000 })), false);
+  assert.equal(llegoAlObjetivo(deseado("d", { precio: 50_000 })), false);
+  assert.equal(llegoAlObjetivo(deseado("e", { precio: 50_000, objetivo: 100_000, estado: "Comprado" })), false);
+  assert.equal(llegoAlObjetivo(deseado("f", { objetivo: 100_000 })), false);
+});
+
+test("aviso del objetivo: uno por precio alcanzado, con el precio en la clave, y sin repetir la bajada del mismo deseo", () => {
+  const des = [deseado("x", { precio: 90_000, objetivo: 100_000, moneda: "MXN", revisado: "2026-12-15" }), deseado("y", { precio: 150_000, objetivo: 100_000 }), deseado("z", { precio: 80_000 })];
+  const vistos = [visto("1", "x", "2026-12-10", 120_000), visto("2", "x", "2026-12-15", 90_000), visto("3", "z", "2026-12-10", 90_000), visto("4", "z", "2026-12-15", 80_000)];
+  const datos = { area: "a", colecciones: {}, precios: vistos.map((d) => ({ id: d.id, version: 1, d: { ...d, nota: null } })), presupuestos: [], deseados: des.map((d) => ({ id: d.id, version: 1, d: { ...d, nota: null } })) };
+  const p = pendientesDe(datos, HOY);
+  assert.deepEqual(p.filter((x) => x.tipo === "deseado_objetivo").map((x) => [x.clave, x.detalle]), [["deseados:objetivo:x:90000", "Llegó a tu precio"]]);
+  // «x» también bajó, pero solo sale el del objetivo; «z» bajó y no tiene objetivo
+  assert.deepEqual(p.filter((x) => x.tipo === "deseado_baja").map((x) => x.texto), ["z"]);
+  // sale durante la semana siguiente a anotar el precio, y después ya no
+  const sale = (hoy: string) => pendientesDe(datos, hoy).some((x) => x.tipo === "deseado_objetivo");
+  assert.deepEqual([sale("2026-12-22"), sale("2026-12-23")], [true, false]);
 });

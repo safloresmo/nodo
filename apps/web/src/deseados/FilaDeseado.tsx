@@ -19,6 +19,8 @@ export interface Fila {
   enlace: string | null;
   con_foto: boolean;
   descuento: number | null;
+  objetivo: string | null;
+  llego_al_objetivo: boolean;
   precio_sin_confirmar: boolean;
 }
 
@@ -81,6 +83,8 @@ export function FilaDeseado({ d, bajo, escribe, ocupado, editando, alPrioridad, 
             {d.descuento !== null && d.normal && <s className="gris">{dinero(d.normal, d.moneda)}</s>}
           </span>
           {bajo !== null && <span className="des-desc">{`Bajó ${bajo} % desde la última vez`}</span>}
+          {d.llego_al_objetivo && <span className="des-objetivo">Llegó a tu precio</span>}
+          {d.objetivo && !d.llego_al_objetivo && <span className="gris">{`Te aviso si baja a ${dinero(d.objetivo, d.moneda)}`}</span>}
           {d.precio_sin_confirmar && <span className="aviso-precio">Precio sin confirmar</span>}
           <span className="des-tienda gris">
             {d.tienda && <LogoDeMarca clave={marca?.clave} nombre={d.tienda} tamano="chico" />}

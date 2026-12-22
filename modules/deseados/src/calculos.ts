@@ -30,6 +30,8 @@ export interface Deseado {
   cuando: string | null;
   /** Centavos que ya se apartaron para comprarlo. */
   ahorrado: number | null;
+  /** Centavos: avisar si el precio baja a esto o menos. */
+  objetivo?: number | null;
   precio_pagado: number | null;
   comprado_el: string | null;
 }
@@ -82,6 +84,9 @@ export function precioSinConfirmar(d: Pick<Deseado, "precio" | "revisado">, hoy:
   const dias = diasDesdeRevision(d, hoy);
   return dias === null || dias > caducidad;
 }
+
+/** Un deseo pendiente cuyo precio actual ya llegó a su objetivo (o está por debajo). */
+export const llegoAlObjetivo = (d: Pick<Deseado, "estado" | "precio" | "objetivo">): boolean => esPendiente(d) && d.objetivo != null && d.precio !== null && d.precio <= d.objetivo;
 
 // ---------- seguimiento de precio ----------
 

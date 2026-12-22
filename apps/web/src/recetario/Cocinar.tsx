@@ -1,5 +1,6 @@
 import { minutosDePaso } from "@nodo/core";
 import { useEffect, useRef, useState } from "react";
+import { faltan, formato, pitar, prepararAudio, useRevisar } from "../lib/reloj.ts";
 
 /** Un reloj corre contra su hora de fin (no suma intervalos), así no se atrasa con la pantalla dormida. */
 interface Reloj {
@@ -9,34 +10,6 @@ interface Reloj {
   fin: number | null; // null: en pausa o terminado
   resto: number; // ms que faltan mientras está en pausa
   listo: boolean;
-}
-const faltan = (r: Reloj, ahora: number) => (r.fin == null ? r.resto : Math.max(0, r.fin - ahora));
-function formato(ms: number) {
-  const t = Math.ceil(ms / 1000);
-  const h = Math.floor(t / 3600);
-  const m = String(Math.floor((t % 3600) / 60)).padStart(h ? 2 : 1, "0");
-  return `${h ? `${h}:` : ""}${m}:${String(t % 60).padStart(2, "0")}`;
-}
-/** Sonido corto sin archivos; si el navegador no deja, no pasa nada. */
-function pitar(ctx: AudioContext | null) {
-  try {
-    if (ctx) {
-      for (let i = 0; i < 3; i++) {
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        const t = ctx.currentTime + i * 0.35;
-        o.frequency.value = 880;
-        g.gain.setValueAtTime(0.2, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
-        o.connect(g).connect(ctx.destination);
-        o.start(t);
-        o.stop(t + 0.25);
-      }
-    }
-    navigator.vibrate?.([300, 150, 300]);
-  } catch {
-    /* sin sonido ni vibración */
-  }
 }
 
 /** Cocinar: un paso a la vez, a pantalla completa y con letra grande; la pantalla no se apaga mientras se cocina. */
@@ -57,33 +30,19 @@ export function Cocinar({ nombre, pasos, ingredientes, cerrar }: { nombre: strin
   const minutos = minutosDePaso(pasos[n] ?? "");
 
   const iniciar = (min: number) => {
-    try {
-      audio.current ??= new AudioContext(); // se crea con el toque: antes el navegador no lo deja sonar
-      void audio.current.resume();
-    } catch {
-      audio.current = null;
-    }
+    prepararAudio(audio); // con el toque: antes el navegador no lo deja sonar
     poner((rs) => [...rs, { id: sigId.current++, paso: n, min, fin: Date.now() + min * 60000, resto: min * 60000, listo: false }]);
   };
 
-  useEffect(() => {
-    const revisar = () => {
-      const t = Date.now();
-      if (!vivos.current.some((r) => r.fin != null)) return;
-      setAhora(t);
-      if (vivos.current.some((r) => r.fin != null && r.fin <= t)) {
-        pitar(audio.current);
-        poner((rs) => rs.map((r) => (r.fin != null && r.fin <= t ? { ...r, fin: null, resto: 0, listo: true } : r)));
-      }
-    };
-    const i = setInterval(revisar, 250);
-    document.addEventListener("visibilitychange", revisar);
-    return () => {
-      clearInterval(i);
-      document.removeEventListener("visibilitychange", revisar);
-      void audio.current?.close().catch(() => {});
-    };
-  }, []);
+  useRevisar(() => {
+    const t = Date.now();
+    if (!vivos.current.some((r) => r.fin != null)) return;
+    setAhora(t);
+    if (vivos.current.some((r) => r.fin != null && r.fin <= t)) {
+      pitar(audio.current);
+      poner((rs) => rs.map((r) => (r.fin != null && r.fin <= t ? { ...r, fin: null, resto: 0, listo: true } : r)));
+    }
+  }, audio);
 
   useEffect(() => {
     const d = ref.current;

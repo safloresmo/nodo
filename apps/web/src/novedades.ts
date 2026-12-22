@@ -6,6 +6,9 @@ export const NOVEDADES: Novedad[] = [
   {
     fecha: "2026-12-21",
     puntos: [
+      "En Casa, la lista del súper tiene «Por pasillo»: agrupa lo pendiente en frutas y verduras, carnes, lácteos, panadería, abarrotes y demás, según el nombre. Lo que no se reconoce va a «Otros». Se queda como lo dejaste.",
+      "En Deseados puedes poner «Avísame si baja a…» en cada deseo: cuando el precio que anotes llegue a ese monto o menos, el deseo dice «Llegó a tu precio» y sale en tu resumen de la mañana. Nodo no revisa tiendas: el precio lo anotas tú.",
+      "En Salud, al registrar un entrenamiento, después de cada serie sale un descanso con cuenta regresiva de 60, 90, 120 o 180 segundos; puedes sumar 30 segundos, omitirlo o elegir «Sin descanso». No te estorba para anotar la siguiente serie.",
       "En Finanzas puedes guardar la foto del ticket de un movimiento: al anotar un gasto, con «Agregar foto del ticket», o después, desde el movimiento, donde también la ves en grande, la cambias o la quitas.",
       "En Finanzas, bajo tus cargos que se repiten y en «Lo que vence», ahora dice cuánto te cuestan tus cargos fijos al mes y al año, cada moneda aparte. No cuenta los pausados ni los cancelados.",
       "En la computadora, «Buscar o hacer algo» (Ctrl+K) ofrece «Anotar gasto o ingreso» aunque no escribas nada: abre la hoja vacía, igual que el botón «+» del teléfono.",

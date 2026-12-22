@@ -31,16 +31,17 @@ test("0035 encima de una base en la 0034: el campo foto y el tablero Galería ll
 
     const esquema = async (c: string) => (await admin.query("select schema, version from collections where id = $1", [c])).rows[0];
     const a = await esquema(col);
-    assert.deepEqual(a.schema.orden, ["cosa", "enlace", "foto"]);
+    // (la 0055 corre después y añade «objetivo» al final y sube otra versión)
+    assert.deepEqual(a.schema.orden, ["cosa", "enlace", "foto", "objetivo"]);
     assert.deepEqual(a.schema.campos.foto, { tipo: "imagen", etiqueta: "Foto" });
-    assert.equal(a.version, 2);
+    assert.equal(a.version, 3);
     // el mismo campo que traen las áreas nuevas
     assert.deepEqual(a.schema.campos.foto, colecciones.deseados!.campos.foto);
     // una que ya tenía foto no cambia (ni su nombre, ni su lugar, ni su versión)
     const b = await esquema(colConFoto);
-    assert.deepEqual([b.schema.campos.foto.etiqueta, b.schema.orden, b.version], ["Mi foto", ["foto", "cosa", "enlace"], 1]);
+    assert.deepEqual([b.schema.campos.foto.etiqueta, b.schema.orden, b.version], ["Mi foto", ["foto", "cosa", "enlace", "objetivo"], 2]);
     // sin orden guardado se arma uno con los campos que había
-    assert.deepEqual((await esquema(colSinOrden)).schema.orden, ["cosa", "enlace", "foto"]);
+    assert.deepEqual((await esquema(colSinOrden)).schema.orden, ["cosa", "enlace", "foto", "objetivo"]);
 
     const tableros = async (a: string) => (await admin.query("select name, definition from dashboards where area_id = $1 order by name", [a])).rows;
     // el tablero es el mismo que crea el módulo en un área nueva

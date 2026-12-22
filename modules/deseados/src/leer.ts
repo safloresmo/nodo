@@ -52,7 +52,7 @@ export function desdeFilas(area: string, colecciones: Record<string, string>, ro
     const reg = <T>(x: T): Reg<T> => ({ id: r.id, version: r.version, d: x });
     switch (clave.get(r.collection_id)) {
       case "deseados":
-        datos.deseados.push(reg({ id: r.id, cosa: String(d.cosa ?? ""), precio: monto(d.precio), normal: monto(d.normal), moneda: String(d.moneda ?? "MXN"), tienda: t(d.tienda), prioridad: t(d.prioridad), revisado: t(d.revisado), enlace: t(d.enlace), foto: t(d.foto), estado: estadoDe(d), para: t(d.para), cuando: t(d.cuando), ahorrado: n(d.ahorrado), precio_pagado: monto(d.precio_pagado), comprado_el: t(d.comprado_el), nota: t(d.nota) }));
+        datos.deseados.push(reg({ id: r.id, cosa: String(d.cosa ?? ""), precio: monto(d.precio), normal: monto(d.normal), moneda: String(d.moneda ?? "MXN"), tienda: t(d.tienda), prioridad: t(d.prioridad), revisado: t(d.revisado), enlace: t(d.enlace), foto: t(d.foto), estado: estadoDe(d), para: t(d.para), cuando: t(d.cuando), ahorrado: n(d.ahorrado), objetivo: monto(d.objetivo), precio_pagado: monto(d.precio_pagado), comprado_el: t(d.comprado_el), nota: t(d.nota) }));
         break;
       case "precios":
         datos.precios.push(reg({ id: r.id, deseado: String(d.deseado ?? ""), fecha: String(d.fecha ?? ""), precio: n(d.precio) ?? 0, moneda: String(d.moneda ?? "MXN"), tienda: t(d.tienda), nota: t(d.nota) }));

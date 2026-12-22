@@ -42,6 +42,9 @@
 .super-fila.hecha small { opacity: .5; }
 .super-sugeridos { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .super-sugerido { min-height: 44px; }
+.super-vista { margin-bottom: 4px; }
+.super-vista .boton { min-height: 44px; }
+.super-vista .boton:not(.pri) { background: var(--suave); color: var(--acento); }
 .super-comprados { margin-top: 12px; border-top: 1px solid var(--raya); }
 .super-comprados summary { display: flex; align-items: center; min-height: 44px; color: var(--gris); cursor: pointer; }
 .super-comprados .casa-acciones { margin-top: 8px; }

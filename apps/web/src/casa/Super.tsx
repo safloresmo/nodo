@@ -1,3 +1,4 @@
+import { PASILLOS, pasilloDe } from "@nodo/casa/pasillo";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { ErrorDeAccion, accion } from "../lib/api.ts";
 import { montoTexto, pesos as pesosCentavos } from "../lib/formato.ts";
@@ -37,6 +38,14 @@ const MOTIVO = "desde Casa";
 const mensajeDe = (e: unknown) => (e instanceof ErrorDeAccion ? e.message : "No se pudo. Inténtalo otra vez.");
 const clave = (t: string) => t.trim().toLowerCase();
 const CUENTA = "nodo.casa.cuenta";
+const PASILLO = "nodo.casa.pasillo";
+const leerPasillo = () => {
+  try {
+    return localStorage.getItem(PASILLO) === "1";
+  } catch {
+    return false;
+  }
+};
 
 /** La lista del súper: añadir con texto libre, marcar tachando, lo comprado plegado, vaciarlo y, si la persona quiere, registrar el gasto. */
 export function Super({ areaId, datos, escribe, conGente, alCambiar }: { areaId: string; datos: DatosSuper; escribe: boolean; conGente: boolean; alCambiar: () => void }) {
@@ -50,6 +59,17 @@ export function Super({ areaId, datos, escribe, conGente, alCambiar }: { areaId:
   const [poniendoPrecio, setPoniendoPrecio] = useState<string | null>(null);
   const [precioTexto, setPrecioTexto] = useState("");
   const [fotoMenu, setFotoMenu] = useState<string | null>(null);
+  const [porPasillo, setPorPasillo] = useState(leerPasillo);
+  const cambiarVista = () => {
+    const nuevo = !porPasillo;
+    setPorPasillo(nuevo);
+    try {
+      if (nuevo) localStorage.setItem(PASILLO, "1");
+      else localStorage.removeItem(PASILLO);
+    } catch {
+      // sin almacenamiento la vista sigue, solo no se recuerda
+    }
+  };
 
   const lugarDe = new Map([...datos.pendientes, ...datos.comprados].filter((f) => f.lugar).map((f) => [clave(f.cosa), f.lugar!]));
   const conPrecio = datos.con_precio === true;
@@ -163,7 +183,9 @@ export function Super({ areaId, datos, escribe, conGente, alCambiar }: { areaId:
     }
   }
 
-  const grupos = agruparPorLugar(visibles);
+  const grupos: { lugar: string | null; filas: FilaSuper[] }[] = porPasillo
+    ? PASILLOS.map((p) => ({ lugar: p as string, filas: visibles.filter((f) => pasilloDe(f.cosa) === p) })).filter((g) => g.filas.length)
+    : agruparPorLugar(visibles);
   const pendientes = datos.pendientes.length;
   return (
     <div className="hoja casa-bloque casa-super">
@@ -192,6 +214,13 @@ export function Super({ areaId, datos, escribe, conGente, alCambiar }: { areaId:
               {conPrecio && ultimoPrecio.has(clave(c)) && <small> {montoTexto(ultimoPrecio.get(clave(c))!)}</small>}
             </button>
           ))}
+        </div>
+      )}
+      {visibles.length > 0 && (
+        <div className="super-vista">
+          <button type="button" className={porPasillo ? "boton pri" : "boton"} aria-pressed={porPasillo} onClick={cambiarVista}>
+            Por pasillo
+          </button>
         </div>
       )}
       {grupos.map((g) => (

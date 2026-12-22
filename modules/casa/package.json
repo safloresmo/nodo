@@ -2,7 +2,10 @@
   "name": "@nodo/casa",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./pasillo": "./src/pasillo.ts"
+  },
   "dependencies": {
     "@nodo/blocks": "*",
     "@nodo/core": "*",

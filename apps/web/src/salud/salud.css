@@ -131,6 +131,13 @@ dialog.captura-salud input.sal-gigante { font-size: 32px; font-weight: 500; font
 .sal-ejercicio { border: 1px solid var(--raya); border-radius: 16px; padding: 12px 12px 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .sal-ejercicio legend { font-size: 13px; font-weight: 500; color: var(--acento); padding: 0 6px; }
 .sal-ejercicio .boton { white-space: normal; text-align: left; height: auto; line-height: 1.25; }
+.sal-descanso { display: grid; gap: 8px; margin: 12px 0; }
+.sal-descanso-opciones, .sal-descanso-cuenta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sal-descanso .boton { min-height: 44px; }
+.sal-descanso .boton[aria-pressed="true"] { background: var(--acento); color: var(--sobre-acento); }
+.sal-descanso-tiempo { font-size: 32px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sal-descanso-listo { margin: 0; font-weight: 600; color: var(--acento); }
+.sal-descanso-listo:empty { display: none; }
 .sal-series { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .sal-series li { display: grid; grid-template-columns: 1.6em minmax(0, 1fr) 1em minmax(0, 1fr) 44px; gap: 8px; align-items: center; }
 .sal-series input { background: var(--hoja); border: 1px solid var(--borde); border-radius: var(--radio-control); padding: 8px 10px; min-height: 44px; width: 100%; min-width: 0; font-variant-numeric: tabular-nums; }

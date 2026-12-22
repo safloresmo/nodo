@@ -162,6 +162,7 @@ export const acciones: ActionDef[] = [
       prioridad: z.enum(PRIORIDADES).optional(),
       para: textoOpcional.optional().describe("Para quién o para qué ocasión."),
       cuando: fecha.optional().describe("Para qué fecha lo quieres."),
+      objetivo: monto.optional().describe("Avísame si baja a este precio (en la moneda del deseo). El precio lo anota la persona: Nodo no vigila tiendas."),
       nota: z.string().trim().min(1).max(2000).optional(),
       huella,
       motivo,
@@ -179,6 +180,7 @@ export const acciones: ActionDef[] = [
       const precio = e.precio !== undefined ? centavos(e.precio, "precio") : null;
       if (precio !== null) Object.assign(data, { precio, revisado: hoy });
       if (e.normal !== undefined) data.normal = centavos(e.normal, "normal");
+      if (e.objetivo !== undefined) data.objetivo = centavos(e.objetivo, "objetivo");
       for (const k of ["tienda", "enlace", "foto", "prioridad", "para", "cuando", "nota"] as const) if (e[k] !== undefined) data[k] = e[k];
       const lote = randomUUID();
       const hecho = await alta(ctx.tx, datos, "deseados", data, e.motivo, { huella: e.huella, lote });
@@ -189,7 +191,7 @@ export const acciones: ActionDef[] = [
 
   defineAction({
     id: "deseados.cambiar_deseado",
-    descripcion: "Cambia un deseo: su nombre, su precio normal, la tienda, el enlace (solo https), su foto (la dirección https de la imagen), la prioridad, para quién, para qué fecha o la nota; con null quitas lo que no necesita. El precio no va aquí: se anota con «anotar_precio» para que quede su historia.",
+    descripcion: "Cambia un deseo: su nombre, su precio normal, el precio al que quieres que se te avise (objetivo), la tienda, el enlace (solo https), su foto (la dirección https de la imagen), la prioridad, para quién, para qué fecha o la nota; con null quitas lo que no necesita. El precio no va aquí: se anota con «anotar_precio» para que quede su historia.",
     permiso: "datos",
     prueba: true,
     entrada: z.strictObject({
@@ -203,6 +205,7 @@ export const acciones: ActionDef[] = [
       prioridad: z.enum(PRIORIDADES).nullable().optional(),
       para: textoOpcional.nullable().optional(),
       cuando: fecha.nullable().optional(),
+      objetivo: monto.nullable().optional().describe("Avísame si baja a este precio; con null lo quitas."),
       nota: z.string().trim().min(1).max(2000).nullable().optional(),
       version,
       motivo,
@@ -216,7 +219,8 @@ export const acciones: ActionDef[] = [
       const patch: Record<string, unknown> = {};
       for (const k of ["cosa", "tienda", "enlace", "foto", "prioridad", "para", "cuando", "nota"] as const) if (e[k] !== undefined) patch[k] = e[k];
       if (e.normal !== undefined) patch.normal = e.normal === null ? null : centavos(e.normal, "normal");
-      if (!Object.keys(patch).length) throw new DomainError("invalido", "no cambias nada: manda al menos uno de cosa, normal, tienda, enlace, foto, prioridad, para, cuando o nota");
+      if (e.objetivo !== undefined) patch.objetivo = e.objetivo === null ? null : centavos(e.objetivo, "objetivo");
+      if (!Object.keys(patch).length) throw new DomainError("invalido", "no cambias nada: manda al menos uno de cosa, normal, objetivo, tienda, enlace, foto, prioridad, para, cuando o nota");
       const hecho = await cambia(ctx.tx, datos, "deseados", reg.id, e.version ?? reg.version, patch, e.motivo);
       return { deseado: reg.id, version: hecho.record.version, cambios: Object.keys(patch) };
     },

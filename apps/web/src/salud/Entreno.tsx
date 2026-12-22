@@ -1,5 +1,6 @@
-import { type FormEvent, useId, useMemo, useRef, useState } from "react";
+import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
+import { faltan, formato, pitar, prepararAudio, useRevisar } from "../lib/reloj.ts";
 import { hoyLocal, numero } from "../lib/formato.ts";
 import { normalizar } from "../paleta/contexto.ts";
 import { useAviso } from "../ui/Aviso.tsx";
@@ -19,6 +20,28 @@ interface Ej {
 const TIPOS = ["Fuerza", "Cardio", "Correr", "Caminata", "Ciclismo", "Natación", "Movilidad", "Yoga", "Deporte", "Otro"];
 const VACIA: Fila = { peso: "", reps: "" };
 const texto = (f: Fila) => `${f.reps || "?"} × ${f.peso ? `${f.peso} kg` : "peso corporal"}`;
+
+const DESCANSOS = [60, 90, 120, 180];
+const CLAVE_DESCANSO = "nodo.descanso";
+
+/** Lo que se recuerda del descanso: los segundos elegidos, o null si la persona no quiere descanso. */
+function leerDescanso(): number | null {
+  try {
+    const v = localStorage.getItem(CLAVE_DESCANSO);
+    if (v === "no") return null;
+    const n = Number(v);
+    return DESCANSOS.includes(n) ? n : 90;
+  } catch {
+    return 90;
+  }
+}
+function guardarDescanso(seg: number | null) {
+  try {
+    localStorage.setItem(CLAVE_DESCANSO, seg === null ? "no" : String(seg));
+  } catch {
+    /* sin almacenamiento: no se recuerda */
+  }
+}
 
 type Reg<T> = { registros: { registro: string; datos: T }[] };
 
@@ -60,6 +83,33 @@ export function RegistrarEntreno({ area, alCerrar }: { area: Area; alCerrar: () 
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const huella = useRef(`web|${crypto.randomUUID()}`);
+  // el descanso entre series: corre contra su hora de fin, nunca toma el foco ni bloquea las series
+  const [descanso, setDescanso] = useState<number | null>(leerDescanso);
+  const [fin, setFin] = useState<number | null>(null);
+  const [terminado, setTerminado] = useState(false);
+  const [ahora, setAhora] = useState(() => Date.now());
+  const finRef = useRef<number | null>(null);
+  const audio = useRef<AudioContext | null>(null);
+  const ponerFin = (v: number | null) => setFin((finRef.current = v));
+  useRevisar(() => {
+    const t = Date.now();
+    if (finRef.current == null) return;
+    setAhora(t);
+    if (finRef.current <= t) {
+      ponerFin(null);
+      setTerminado(true);
+      pitar(audio.current);
+    }
+  }, audio);
+  useEffect(() => guardarDescanso(descanso), [descanso]);
+  const empezarDescanso = () => {
+    setTerminado(false);
+    if (descanso === null) return;
+    prepararAudio(audio);
+    setAhora(Date.now());
+    ponerFin(Date.now() + descanso * 1000);
+  };
+  const omitirDescanso = () => (ponerFin(null), setTerminado(false));
 
   const cambiar = (id: number, f: (e: Ej) => Ej) => setEjercicios(ejercicios.map((e) => (e.id === id ? f(e) : e)));
   const poner = (id: number, i: number, campo: keyof Fila, v: string) => cambiar(id, (e) => ({ ...e, series: e.series.map((s, j) => (j === i ? { ...s, [campo]: v } : s)) }));
@@ -163,10 +213,10 @@ export function RegistrarEntreno({ area, alCerrar }: { area: Area; alCerrar: () 
               ))}
             </ol>
             <div className="sal-fila-botones">
-              <button type="button" className="boton" onClick={() => cambiar(e.id, (y) => ({ ...y, series: [...y.series, { ...(y.series.at(-1) ?? VACIA) }] }))}>
+              <button type="button" className="boton" onClick={() => (cambiar(e.id, (y) => ({ ...y, series: [...y.series, { ...(y.series.at(-1) ?? VACIA) }] })), empezarDescanso())}>
                 Otra igual
               </button>
-              <button type="button" className="boton" onClick={() => cambiar(e.id, (y) => ({ ...y, series: [...y.series, { ...VACIA }] }))}>
+              <button type="button" className="boton" onClick={() => (cambiar(e.id, (y) => ({ ...y, series: [...y.series, { ...VACIA }] })), empezarDescanso())}>
                 Serie nueva
               </button>
               {ejercicios.length > 1 && (
@@ -178,6 +228,35 @@ export function RegistrarEntreno({ area, alCerrar }: { area: Area; alCerrar: () 
           </fieldset>
         );
       })}
+      <section className="sal-descanso" aria-label="Descanso entre series">
+        <span aria-hidden="true">Descanso entre series</span>
+        <div className="sal-descanso-opciones" role="group" aria-label="Descanso entre series">
+          {DESCANSOS.map((s) => (
+            <button key={s} type="button" className="boton" aria-pressed={descanso === s} onClick={() => setDescanso(s)}>
+              {s} s
+            </button>
+          ))}
+          <button type="button" className="boton" aria-pressed={descanso === null} onClick={() => (setDescanso(null), omitirDescanso())}>
+            Sin descanso
+          </button>
+        </div>
+        {fin !== null && (
+          <div className="sal-descanso-cuenta">
+            <span className="sal-descanso-tiempo" role="timer" aria-label="Descanso">
+              {formato(faltan({ fin, resto: 0 }, ahora))}
+            </span>
+            <button type="button" className="boton" onClick={() => ponerFin(fin + 30_000)}>
+              +30 s
+            </button>
+            <button type="button" className="boton" onClick={omitirDescanso}>
+              Omitir
+            </button>
+          </div>
+        )}
+        <p role="status" className="sal-descanso-listo">
+          {terminado ? "Terminó el descanso." : ""}
+        </p>
+      </section>
       <button type="button" className="boton" onClick={() => setEjercicios([...ejercicios, { id: siguiente.current++, nombre: "", series: [{ ...VACIA }] }])}>
         Añadir ejercicio
       </button>

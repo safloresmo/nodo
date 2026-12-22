@@ -35,6 +35,7 @@ export const colecciones: Record<string, ModuleCollection> = {
       ahorrado: dinero("Ya apartado", { minimo: 0 }),
       precio_pagado: dinero("Precio pagado", { minimo: 1 }),
       comprado_el: fecha("Comprado el"),
+      objetivo: dinero("Avísame si baja a", { minimo: 1 }),
       nota: texto("Nota"),
     },
   },

@@ -69,6 +69,8 @@ export function PanelDeseados({ areaId, alCambiar }: { areaId: string; alCambiar
   const [agrupar, setAgrupar] = useState<Agrupar>("prioridad");
   const [editando, setEditando] = useState<string | null>(null);
   const [precioHoy, setPrecioHoy] = useState("");
+  const [objetivoNuevo, setObjetivoNuevo] = useState("");
+  const [objetivoAlta, setObjetivoAlta] = useState("");
   const [tienda, setTienda] = useState("");
   const [oferta, setOferta] = useState<Gasto | null>(null);
 
@@ -99,6 +101,7 @@ export function PanelDeseados({ areaId, alCambiar }: { areaId: string; alCambiar
     setTiendaNueva("");
     setParaNuevo("");
     setPrioNueva("");
+    setObjetivoAlta("");
     setNota(null);
   };
 
@@ -152,7 +155,7 @@ export function PanelDeseados({ areaId, alCambiar }: { areaId: string; alCambiar
       }
     }
     await hacer("desear", async () => {
-      const opcionales = Object.fromEntries(Object.entries({ tienda: tiendaFinal, enlace: url, foto: fotoFinal, para: paraNuevo, prioridad: prioNueva }).map(([k, v]) => [k, v.trim()] as const).filter(([, v]) => v));
+      const opcionales = Object.fromEntries(Object.entries({ tienda: tiendaFinal, enlace: url, foto: fotoFinal, para: paraNuevo, prioridad: prioNueva, objetivo: objetivoAlta }).map(([k, v]) => [k, v.trim()] as const).filter(([, v]) => v));
       const r = await accion<{ repetido: boolean }>("deseados.desear", { area: areaId, cosa, ...(precioFinal ? { precio: precioFinal, moneda: monedaFinal } : {}), ...opcionales, motivo: MOTIVO });
       limpiar();
       if (r.repetido) return `«${cosa}» ya estaba en la lista`;
@@ -270,6 +273,7 @@ export function PanelDeseados({ areaId, alCambiar }: { areaId: string; alCambiar
                     <option key={p}>{p}</option>
                   ))}
                 </Selector>
+                <Campo etiqueta="Avísame si baja a" value={objetivoAlta} onChange={(e) => setObjetivoAlta(e.target.value)} placeholder="1800.00" inputMode="decimal" ayuda="Tú anotas los precios; Nodo no revisa las tiendas." />
                 <Campo etiqueta="Foto" type="url" inputMode="url" autoCapitalize="none" value={foto} onChange={(e) => setFoto(e.target.value)} placeholder="https://…/foto.jpg" maxLength={2000} ayuda="La dirección de la imagen misma." />
               </div>
             </details>
@@ -304,8 +308,9 @@ export function PanelDeseados({ areaId, alCambiar }: { areaId: string; alCambiar
                   alFoto={(url) => ponerFoto(d, url)}
                   alComprado={() => void comprado(d)}
                   alDescartar={() => void descartar(d)}
-                  alPrecio={() => setEditando(editando === d.deseado ? null : d.deseado)}
+                  alPrecio={() => (setEditando(editando === d.deseado ? null : d.deseado), setObjetivoNuevo(""))}
                   precio={
+                    <>
                     <form
                       className="des-editor"
                       onSubmit={(ev) => {
@@ -326,6 +331,27 @@ export function PanelDeseados({ areaId, alCambiar }: { areaId: string; alCambiar
                         )}
                       </div>
                     </form>
+                    <form
+                      className="des-editor"
+                      onSubmit={(ev) => {
+                        ev.preventDefault();
+                        if (!objetivoNuevo.trim()) return;
+                        void cambiar(d, { objetivo: objetivoNuevo.trim() }, `«${d.cosa}»: te aviso si baja a ${dinero(objetivoNuevo.trim(), d.moneda)}`).then(() => setObjetivoNuevo(""));
+                      }}
+                    >
+                      <Campo etiqueta="Avísame si baja a" value={objetivoNuevo} onChange={(e) => setObjetivoNuevo(e.target.value)} placeholder={d.objetivo ?? "0.00"} inputMode="decimal" ayuda="Tú anotas los precios; Nodo no revisa las tiendas. El aviso sale cuando el precio anotado llega a este." />
+                      <div className="des-acciones">
+                        <button type="submit" className="boton pri" disabled={!objetivoNuevo.trim() || ocupado !== null}>
+                          Guardar aviso
+                        </button>
+                        {d.objetivo && (
+                          <button type="button" className="boton" disabled={ocupado !== null} onClick={() => void cambiar(d, { objetivo: null }, `«${d.cosa}»: sin aviso de precio`)}>
+                            Quitar aviso
+                          </button>
+                        )}
+                      </div>
+                    </form>
+                    </>
                   }
                 />
               ))}

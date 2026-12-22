@@ -13,6 +13,7 @@ import {
   diasDesdeRevision,
   esPendiente,
   falta,
+  llegoAlObjetivo,
   masSeguido,
   monedaPrincipal,
   ordenPendientes,
@@ -38,6 +39,9 @@ export interface FilaDeDeseado {
   moneda: string;
   /** Por ciento contra el precio normal, con un decimal. */
   descuento: number | null;
+  /** Centavos del precio al que quiere que se le avise; null si no puso. */
+  objetivo: number | null;
+  llego_al_objetivo: boolean;
   tienda: string | null;
   para: string | null;
   cuando: string | null;
@@ -82,6 +86,8 @@ export function calcularResumen(datos: Datos, hoy: string, caducidad = CADUCIDAD
     normal: d.normal,
     moneda: d.moneda,
     descuento: descuento(d),
+    objetivo: d.objetivo ?? null,
+    llego_al_objetivo: llegoAlObjetivo(d),
     tienda: d.tienda,
     para: d.para,
     cuando: d.cuando,
@@ -105,7 +111,7 @@ export function calcularResumen(datos: Datos, hoy: string, caducidad = CADUCIDAD
   };
 }
 
-const DINERO = new Set(["precio", "normal", "total", "ahorrado", "falta", "antes", "ahora", "baja", "mensual", "gastado_mes", "restante_mes"]);
+const DINERO = new Set(["precio", "normal", "objetivo", "total", "ahorrado", "falta", "antes", "ahora", "baja", "mensual", "gastado_mes", "restante_mes"]);
 /** Los centavos de un resumen pasan a pesos exactos, como los reciben y devuelven las acciones. */
 export function enPesos(valor: unknown, clave = ""): unknown {
   if (Array.isArray(valor)) return valor.map((v) => enPesos(v, clave));

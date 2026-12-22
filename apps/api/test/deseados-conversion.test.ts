@@ -91,7 +91,7 @@ test("convertir: cada deseo conserva su moneda y gana su estado, empieza su hist
   assert.equal(r.ya_convertida, false);
   assert.deepEqual(r.colecciones.creadas, ["precios", "presupuestos"]);
   assert.deepEqual(r.colecciones.adoptadas, ["deseados"]);
-  assert.deepEqual(r.colecciones.con_campos_nuevos, [{ coleccion: "deseados", campos: ["foto", "moneda", "estado", "para", "cuando", "ahorrado", "precio_pagado", "comprado_el", "nota"] }]);
+  assert.deepEqual(r.colecciones.con_campos_nuevos, [{ coleccion: "deseados", campos: ["foto", "moneda", "estado", "para", "cuando", "ahorrado", "precio_pagado", "comprado_el", "objetivo", "nota"] }]);
   // los cinco deseos ganan su estado; dos tenían precio y fecha de revisión (los audífonos y la mochila): su primer precio visto
   assert.deepEqual(r.deseados, { moneda: "MXN", con_estado: 5, precios_iniciales: 2 });
   assert.deepEqual(r.tableros, { creados: ["Ahorro y presupuesto", "Precios", "Galería"], reemplazados: ["Deseados"], restaurados: [] });

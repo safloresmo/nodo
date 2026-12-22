@@ -25,6 +25,7 @@ span.des-sin-foto { color: var(--gris); cursor: default; }
 .des-precio b { font-size: 17px; }
 .des-desc { color: var(--verde); font-weight: 700; font-size: 14px; }
 .des-tienda { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.des-objetivo { color: var(--verde); font-weight: 700; font-size: 14px; }
 .des-texto .aviso-precio { color: var(--rojo); font-size: 13px; }
 .des-acciones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .des-fila .boton, .des-agrupar .boton { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
