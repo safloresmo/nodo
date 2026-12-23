@@ -182,7 +182,7 @@ export const accionesDeToca: ActionDef[] = [
       // los días del año en este empleo, de sus fechas: una sugerencia que la persona confirma
       const desde = emp.d.ingreso && emp.d.ingreso > `${ejercicio}-01-01` ? emp.d.ingreso : `${ejercicio}-01-01`;
       const hasta = emp.d.hasta && emp.d.hasta < `${ejercicio}-12-31` ? emp.d.hasta : `${ejercicio}-12-31`;
-      const diasSugeridos = emp.d.ingreso ? Math.max(0, diasEntre(hasta, desde) + 1) : null;
+      const diasSugeridos = emp.d.ingreso ? Math.max(0, diasEntre(desde, hasta) + 1) : null;
       const patron = guardado?.patron ?? "empresa";
       const diasUsados = guardado?.mis_dias ?? diasSugeridos;
       const sueldoUsado = guardado?.mi_sueldo ?? deRecibos?.sueldo ?? null;

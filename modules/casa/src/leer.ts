@@ -94,6 +94,8 @@ export interface Datos {
   liquidaciones: Reg<Liquidacion>[];
   hechos: Reg<Hecho & { para: string | null }>[];
   ausencias: Reg<Ausencia & { motivo: string | null }>[];
+  /** Lo que se pagó cada vez, del más viejo al más nuevo. Las Casas anteriores lo guardan desde que se ponen al día. */
+  pagos: Reg<{ concepto: string; fecha: string; monto: number; moneda: string; vencimiento: string | null }>[];
   notas: Reg<Nota>[];
   /** Quién tiene acceso al área hoy. */
   personas: Persona[];
@@ -121,7 +123,7 @@ export async function leer(tx: Tx, area: string): Promise<Datos> {
   const colecciones = await coleccionesDe(tx, area);
   const { rows } = await tx.query("select id, collection_id, version, data, created_by, created_at from records where area_id = $1 and not archived and collection_id = any($2::uuid[]) order by id", [area, Object.values(colecciones)]);
   const clave = new Map(Object.entries(colecciones).map(([k, id]) => [id, k]));
-  const datos: Datos = { area, colecciones, super: [], superArchivados: [], conPrecio: false, conSumado: false, conFoto: false, conPagos: false, conGarantias: false, conMenu: Boolean(colecciones.menu), menu: [], conCuarto: false, quehaceres: [], vencimientos: [], despensa: [], gastos: [], partes: [], liquidaciones: [], hechos: [], ausencias: [], notas: [], personas: [], miembros: [], nombres: new Map() };
+  const datos: Datos = { area, colecciones, super: [], superArchivados: [], conPrecio: false, conSumado: false, conFoto: false, conPagos: false, conGarantias: false, conMenu: Boolean(colecciones.menu), menu: [], conCuarto: false, quehaceres: [], vencimientos: [], despensa: [], gastos: [], partes: [], liquidaciones: [], hechos: [], ausencias: [], pagos: [], notas: [], personas: [], miembros: [], nombres: new Map() };
   const campos = (await tx.query("select schema->'campos' ? 'precio' as precio, schema->'campos' ? 'en_despensa' as sumado, schema->'campos' ? 'imagen' as foto from collections where id = $1", [colecciones.super])).rows[0];
   datos.conPrecio = campos?.precio === true;
   datos.conSumado = campos?.sumado === true;
@@ -179,6 +181,9 @@ export async function leer(tx: Tx, area: string): Promise<Datos> {
         ver(t(d.persona));
         datos.ausencias.push(reg({ persona: String(d.persona ?? ""), desde: FECHA(d.desde), hasta: FECHA(d.hasta), motivo: t(d.motivo) }));
         break;
+      case "pagos_hechos":
+        datos.pagos.push(reg({ concepto: String(d.concepto ?? ""), fecha: FECHA(d.fecha), monto: n(d.monto) ?? 0, moneda: String(d.moneda ?? "MXN"), vencimiento: t(d.vencimiento) }));
+        break;
       case "menu":
         datos.menu.push(reg({ fecha: FECHA(d.fecha), momento: String(d.momento ?? "comida"), nombre: String(d.nombre ?? ""), receta: t(d.receta), porciones: n(d.porciones) }));
         break;
@@ -186,6 +191,14 @@ export async function leer(tx: Tx, area: string): Promise<Datos> {
         datos.notas.push(reg({ clase: String(d.clase ?? ""), texto: String(d.texto ?? ""), vence: t(d.vence) }));
         break;
     }
+  }
+  // un pago corregido (aquí o en Finanzas) es el que se compara con el siguiente recibo
+  datos.pagos.sort((a, b) => (a.d.fecha < b.d.fecha ? -1 : a.d.fecha > b.d.fecha ? 1 : a.id < b.id ? -1 : 1));
+  for (const v of datos.vencimientos) {
+    const suyos = datos.pagos.filter((p) => p.d.vencimiento === v.id);
+    if (!suyos.length) continue;
+    v.d.ultimo_pago = suyos.at(-1)!.d.monto;
+    if (suyos.length > 1) v.d.pago_anterior = suyos.at(-2)!.d.monto;
   }
   const { rows: gente } = await tx.query("select user_id, name, level, since from app.area_people($1) order by since, name", [area]);
   const nivel = { read: "leer", write: "datos", define: "definicion" } as const;
@@ -201,11 +214,7 @@ export async function leer(tx: Tx, area: string): Promise<Datos> {
   return datos;
 }
 
-/** Hoy en la zona de quien actúa. */
-export async function hoyDe(tx: Tx): Promise<string> {
-  const { rows } = await tx.query("select timezone from profiles where user_id = app.user_id()");
-  return new Intl.DateTimeFormat("en-CA", { timeZone: rows[0]?.timezone ?? "UTC" }).format(new Date());
-}
+export { hoyDe } from "@nodo/db";
 
 export const SIN_NOMBRE = "Alguien que ya no está";
 export const nombreDe = (datos: Pick<Datos, "nombres">, id: string | null | undefined): string => (id ? (datos.nombres.get(id) ?? SIN_NOMBRE) : "Nadie");

@@ -9,6 +9,8 @@ import { Inicio } from "./paginas/Inicio.tsx";
 import { rutaSegura } from "./sesion/ruta.ts";
 import { SesionProvider, useSesion } from "./sesion/SesionProvider.tsx";
 import { useOculto } from "./lib/useOculto.ts";
+import { PaginaDeGastosDeSalud } from "./salud/GastosDeSalud.tsx";
+import { PreguntasDeDinero } from "./dinero/Preguntas.tsx";
 import { AvisoProvider } from "./ui/Aviso.tsx";
 import { Cargando, ErrorCarga, EsperaDeTope } from "./ui/Estados.tsx";
 import { Respaldo } from "./ui/Respaldo.tsx";
@@ -65,6 +67,7 @@ const Registro = lazy(() => import("./sesion/Registro.tsx").then((m) => ({ defau
 const EnlacePublico = lazy(() => import("./publico/EnlacePublico.tsx").then((m) => ({ default: m.EnlacePublico })));
 const CuentaPublica = lazy(() => import("./publico/CuentaPublica.tsx").then((m) => ({ default: m.CuentaPublica })));
 const Privacidad = lazy(() => import("./publico/Privacidad.tsx").then((m) => ({ default: m.Privacidad })));
+const PaginaDeCuartos = lazy(() => import("./casa/PaginaDeCuartos.tsx").then((m) => ({ default: m.PaginaDeCuartos })));
 const PaginaDeInventario = lazy(() => import("./casa/inventario/PaginaDeInventario.tsx").then((m) => ({ default: m.PaginaDeInventario })));
 const PaginaDeViaje = lazy(() => import("./viajes/PaginaDeViaje.tsx").then((m) => ({ default: m.PaginaDeViaje })));
 const PaginaDeAuto = lazy(() => import("./auto/PaginaDeAuto.tsx").then((m) => ({ default: m.PaginaDeAuto })));
@@ -255,6 +258,13 @@ function Rutas() {
           </Privada>
         )}
       </Route>
+      <Route path="/a/:area/salud/gastos">
+        {({ area }) => (
+          <Privada>
+            <PaginaDeGastosDeSalud areaId={area} />
+          </Privada>
+        )}
+      </Route>
       <Route path="/a/:area/salud/botiquin">
         {({ area }) => (
           <Privada>
@@ -273,6 +283,13 @@ function Rutas() {
         {(p) => (
           <Privada>
             <PaginaDeRecetario areaId={p.area!} resto={p["*"] ?? ""} />
+          </Privada>
+        )}
+      </Route>
+      <Route path="/a/:area/casa/cuartos">
+        {({ area }) => (
+          <Privada>
+            <PaginaDeCuartos areaId={area} />
           </Privada>
         )}
       </Route>
@@ -527,6 +544,7 @@ export function App() {
         <GuardiaDeBorrado>
           <Rutas />
         </GuardiaDeBorrado>
+        <PreguntasDeDinero />
       </AvisoProvider>
     </SesionProvider>
   );

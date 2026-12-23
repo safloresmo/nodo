@@ -6,6 +6,7 @@ import { reducirFoto, subirTicket, vistaPrevia } from "../lib/fotoDeTicket.ts";
 import { PALABRA, estaOculto } from "../lib/oculto.ts";
 import { type Area } from "../marco/areas.tsx";
 import { type FraseLeida, categoriaAprendida, leerFrase } from "@nodo/finanzas/frase";
+import { type Cosas, OpcionesDeCosas, deQueEs } from "../dinero/Conexion.tsx";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
 import { Dialogo } from "../ui/Dialogo.tsx";
@@ -64,6 +65,8 @@ function Formulario({ area, datos, concepto: inicial, frase: fraseInicial, desde
   const [categoria, setCategoria] = useState(leida?.categoria ?? "");
   const [elegidaAMano, setElegidaAMano] = useState(desde?.categoria != null);
   const [fecha, setFecha] = useState(leida?.fecha ?? hoyLocal());
+  const [esDe, setEsDe] = useState("");
+  const cosas = useAccion<Cosas>("finanzas.cosas_para_conectar", { area: area.area });
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [ticket, setTicket] = useState<{ foto: Blob; nombre: string; vista: string } | null>(null);
@@ -121,7 +124,7 @@ function Formulario({ area, datos, concepto: inicial, frase: fraseInicial, desde
       concepto: concepto.trim(),
       fecha,
       ...(categoria ? { categoria } : {}),
-      ...(clase === "ingreso" ? { clase } : {}),
+      ...(clase === "ingreso" ? { clase } : esDe ? { es_de: deQueEs(esDe) } : {}),
       huella: huella.current,
       motivo: "captura rápida desde la web",
     };
@@ -204,6 +207,12 @@ function Formulario({ area, datos, concepto: inicial, frase: fraseInicial, desde
           </option>
         ))}
       </Selector>
+      {clase === "gasto" && !!cosas.datos?.areas.length && (
+        <Selector etiqueta="¿De qué es?" value={esDe} onChange={(e) => setEsDe(e.target.value)} {...(esDe ? { ayuda: "Queda anotado también allá, conectado." } : {})}>
+          <option value="">De nada en particular</option>
+          <OpcionesDeCosas areas={cosas.datos.areas} />
+        </Selector>
+      )}
       <Campo etiqueta="Fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
       <div className="ticket-foto">
         {ticket && (

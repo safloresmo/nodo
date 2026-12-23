@@ -355,8 +355,9 @@ export const acciones: ActionDef[] = [
   defineAction({
     id: "deseados.comprado",
     descripcion:
-      "Marca un deseo como comprado, con lo que pagaste (por omisión su precio) y la fecha; con «comprado: false» lo regresa a deseado. Responde un «gasto_sugerido» (concepto, monto, moneda, fecha y huella) por si quieres registrar el gasto: «Por comprar» no escribe en Finanzas; la persona elige el área y la cuenta y lo registra con «registrar_movimiento» de Finanzas, que pide su propia confirmación. Si ya estaba así, no escribe nada.",
+      "Marca un deseo como comprado, con lo que pagaste (por omisión su precio) y la fecha; con «comprado: false» lo regresa a deseado. Responde un «gasto_sugerido» (concepto, monto, moneda, fecha y huella) y, con «finanzas», lo lleva allá conectado; regresarlo a deseado pregunta por el otro lado («ligado»). Si ya estaba así, no escribe nada.",
     permiso: "datos",
+    dinero: true,
     prueba: true,
     entrada: z.strictObject({ area, deseado: deseadoRef, precio_pagado: monto.optional().describe("Lo que pagaste; por omisión, el precio del deseo."), fecha: fecha.optional().describe("El día de la compra; por omisión, hoy."), comprado: z.boolean().default(true), version, motivo, prueba }),
     salida: z.object({
@@ -419,6 +420,7 @@ export const acciones: ActionDef[] = [
     id: "deseados.archivar_deseado",
     descripcion: "Archiva un deseo con todos sus precios vistos en una sola operación, con un «lote» que «deshacer_carga» devuelve entero. Nada se borra. Para dejar de quererlo sin perder su historia, mejor «descartar».",
     permiso: "datos",
+    dinero: true,
     prueba: true,
     entrada: z.strictObject({ area, deseado: deseadoRef, motivo, prueba }),
     salida: z.object({ deseado: id, lote: id, precios_archivados: z.number().int(), ...salidaPrueba }),

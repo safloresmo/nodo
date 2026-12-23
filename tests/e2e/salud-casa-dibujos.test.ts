@@ -36,7 +36,8 @@ for (const v of VISTAS) {
       assert.ok((await desborde(page)) <= 1, `${ruta}: la página se sale ${await desborde(page)} px`);
     };
     await abrir("hoy", ".sal-arco");
-    assert.equal(await page.locator(".sal-hojas > *").count(), 7, "siete hojas parejas, con el botiquín");
+    assert.equal(await page.locator(".sal-hojas > *").count(), 8, "ocho hojas parejas, con el botiquín y los gastos");
+    if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/salud-hoy-${v.ancho}.png`, fullPage: true });
     await abrir("peso", ".sal-bascula");
     // la carátula va del inicio a la meta, y la aguja está en lo avanzado 
     assert.deepEqual(await page.locator(".sal-bascula .sb-valor").allTextContents(), ["82.0", "75.0"]);

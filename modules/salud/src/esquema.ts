@@ -14,6 +14,7 @@ export const TIPOS_DE_SERIE = ["normal", "calentamiento", "fallo", "descenso"] a
 export const GRUPOS = ["Piernas", "Pecho", "Espalda", "Brazos", "Hombros", "Core", "Otros"] as const;
 export const MOMENTOS = ["Desayuno", "Comida", "Cena", "Colación", "Día"] as const;
 export const TIPOS_DE_AGENDA = ["Cita médica", "Estudio", "Vacuna", "Medicamento"] as const;
+export const TIPOS_DE_GASTO = ["Consulta", "Estudio", "Medicina", "Vacuna", "Dentista", "Lentes", "Otro"] as const;
 /** Cada tipo de meta y su unidad; la base impone el rango de cada una. */
 export const TIPOS_DE_META = { peso: "kg", calorias: "kcal", proteina: "g", carbohidratos: "g", grasa: "g", fuerza_semana: "días de fuerza por semana", pasos: "pasos por día", sueno_horas: "horas por noche" } as const;
 
@@ -165,6 +166,18 @@ export const colecciones: Record<string, ModuleCollection> = {
       decision: texto("Qué se decidió", { opciones: ["aceptada", "igual", "otra"] }),
       semana: fecha("Semana de la decisión (el lunes)"),
       antes: numero("Meta anterior", 500, 10000),
+    },
+  },
+  // lo que cuesta la salud (migración 0079): solo lo que la persona anota
+  gastos_de_salud: {
+    nombre: "Gastos de salud",
+    campos: {
+      fecha: fecha("Fecha", { requerido: true }),
+      concepto: texto("Qué fue", { requerido: true }),
+      tipo: texto("Tipo", { opciones: [...TIPOS_DE_GASTO] }),
+      monto: { tipo: "dinero", etiqueta: "Monto", moneda_en: "moneda", requerido: true, minimo: 1 },
+      moneda: texto("Moneda", { opciones: ["MXN", "USD"], requerido: true }),
+      nota: texto("Nota"),
     },
   },
   // «Medicinas»: lo que la persona anota de lo que toma. Las reglas que no pueden fallar las repite la base (migración 0060).

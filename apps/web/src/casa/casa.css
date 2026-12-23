@@ -238,3 +238,13 @@
   .casa-fichas[data-vacias] .casa-inventario { flex-flow: column; align-items: flex-start; }
   .casa-fichas[data-vacias] .casa-acciones, .casa-fichas[data-vacias] .casa-inventario .boton { margin-top: auto; }
 }
+
+/* al pagar: el monto, la casilla de Finanzas a todo lo ancho y guardar; y lo que ya se pagó */
+.pago-form .cx, .casa-gasto .cx { grid-column: 1 / -1; }
+.pago-form:has(.cx) { grid-template-columns: minmax(0, 1fr); }
+.pago-form .cx + .boton { justify-self: start; }
+.pago-hechos { margin-top: 4px; }
+.pago-hechos summary { min-height: 44px; display: flex; align-items: center; color: var(--gris); cursor: pointer; }
+.pago-hecho { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.pago-hecho b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.casa-mapa > .boton { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; }

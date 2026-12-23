@@ -1,4 +1,4 @@
-import { sumaDias } from "./medicinas.ts";
+import { sumarDias } from "./dates.ts";
 
 // El botiquín: lo que la persona anotó que tiene en casa. Solo cuenta lo anotado (y cuándo caduca): no dice para qué sirve nada.
 
@@ -21,5 +21,5 @@ export type EstadoDeCaducidad = "caducado" | "pronto" | "bien" | "sin_fecha";
 export function estadoDeCaducidad(caducidad: string | null | undefined, hoy: string): EstadoDeCaducidad {
   if (!caducidad) return "sin_fecha";
   const fin = finDeMes(caducidad);
-  return fin < hoy ? "caducado" : fin <= sumaDias(hoy, DIAS_POR_CADUCAR) ? "pronto" : "bien";
+  return fin < hoy ? "caducado" : fin <= sumarDias(hoy, DIAS_POR_CADUCAR) ? "pronto" : "bien";
 }

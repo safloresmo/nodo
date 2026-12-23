@@ -1,4 +1,5 @@
-import { diasEntre, etapasDeAviso, sumarDias, type Etapa } from "./documentos.ts";
+import { diasEntre } from "./dates.ts";
+import { etapasDeAviso, type Etapa } from "./documentos.ts";
 
 // Regalos de una persona: a quién, cuándo, cuánto lleva gastado en el año y qué precio vio. Todo es puro: la fecha de hoy llega como
 // argumento, en la zona de quien lo usa. Solo hay fechas que no se mueven: el Día de las madres de México es el 10 de mayo y Navidad el
@@ -6,7 +7,6 @@ import { diasEntre, etapasDeAviso, sumarDias, type Etapa } from "./documentos.ts
 
 export const OCASIONES = ["cumple", "aniversario", "navidad", "madres", "otro"] as const;
 export type Ocasion = (typeof OCASIONES)[number];
-export const esOcasion = (v: unknown): v is Ocasion => (OCASIONES as readonly unknown[]).includes(v);
 
 /** Las ocasiones con fecha fija, que se ofrecen ya puestas. */
 export const FECHA_FIJA: Partial<Record<Ocasion, { mes: number; dia: number }>> = { navidad: { mes: 12, dia: 25 }, madres: { mes: 5, dia: 10 } };
@@ -139,9 +139,6 @@ export function parecidoA<T extends { nombre: string }>(nombre: string, regalado
   const mias = new Set(palabras(nombre));
   return regalados.find((r) => palabras(r.nombre).some((w) => mias.has(w))) ?? null;
 }
-
-/** El 30 de diciembre para una fecha el 6 de enero con 7 días de aviso. */
-export const diaDelAviso = (fecha: string, avisarDias: number): string => sumarDias(fecha, -avisarDias);
 
 /** La fecha que lleva a una persona: una suya (cumpleaños, aniversario, otra) antes que Navidad o el Día de las madres, que se cuentan aparte. */
 export function fechaPrincipal<T extends { tipo: Ocasion; dias: number }>(fechas: T[]): T | null {

@@ -6,9 +6,11 @@ import { type ActionContext, type ActionDef, camposDeDinero, defineAction } from
 import { z } from "zod";
 import { vencimientoDeGarantia } from "./calculos.ts";
 import { alta, area, bloquear, cambia, centavos, delArea, fecha, id, monto, motivo } from "./comun.ts";
-import { CUARTOS, ESTADOS_DE_COSA, TIPOS_DE_COSA, TIPOS_DE_PAPEL } from "./esquema.ts";
+import { ESTADOS_DE_COSA, TIPOS_DE_COSA, TIPOS_DE_PAPEL } from "./esquema.ts";
 import { type Arreglo, type Cosa, type Garantia, type Papel, buscarEnInventario, costoPorMes, estadoDeGarantia, gastadoEn, proponerLigas, terminaEn, tiempoDeUso, tipoDe, totales } from "./inventario-calculos.ts";
 import { type Datos, coleccionesDe, hoyDe } from "./leer.ts";
+import { type Cuartos, elegirCuarto, leerCuartos } from "./cuartos-acciones.ts";
+import { sugerirTipo } from "./cuartos.ts";
 
 // El Inventario de Casa: lo que hay en la casa, por cuarto. Reutiliza lo que Casa ya tiene: los cuartos de los quehaceres, los
 // vencimientos (la garantía de una cosa ES un vencimiento ligado, nunca una copia: así no se avisa dos veces) y los quehaceres
@@ -46,6 +48,7 @@ interface Inv {
   fotos: Set<string>;
   conGarantias: boolean;
   conLigaDeQuehaceres: boolean;
+  cuartos: Cuartos;
 }
 
 /** Lo vivo del Inventario y de lo que reutiliza, en una lectura. Sin la colección «cosas», el área aún no es del Inventario. */
@@ -55,7 +58,7 @@ export async function leerInventario(tx: Tx, areaId: string): Promise<Inv> {
   const ids = ["cosas", "papeles", "arreglos", "vencimientos", "quehaceres"].map((k) => colecciones[k]!);
   const { rows } = await tx.query("select id, collection_id, version, data from records where area_id = $1 and not archived and collection_id = any($2::uuid[]) order by id", [areaId, ids]);
   const clave = new Map(Object.entries(colecciones).map(([k, v]) => [v, k]));
-  const inv: Inv = { area: areaId, colecciones, cosas: [], papeles: [], arreglos: [], vencimientos: [], quehaceres: [], fotos: new Set(), conGarantias: false, conLigaDeQuehaceres: false };
+  const inv: Inv = { area: areaId, colecciones, cosas: [], papeles: [], arreglos: [], vencimientos: [], quehaceres: [], fotos: new Set(), conGarantias: false, conLigaDeQuehaceres: false, cuartos: await leerCuartos(tx, areaId) };
   for (const r of rows) {
     const d = r.data as Record<string, unknown>;
     switch (clave.get(r.collection_id)) {
@@ -104,7 +107,7 @@ const garantiaDe = (inv: Inv, c: Cosa, hoy: string) => {
   return { ...estadoDeGarantia(v, c.compra_el, hoy), vencimiento: v?.id ?? null };
 };
 const papelesDe = (inv: Inv, c: Cosa) => inv.papeles.filter((x) => x.cosa === c.id);
-const ORDEN = (c: string) => ((CUARTOS as readonly string[]).indexOf(c) === -1 ? 98 : (CUARTOS as readonly string[]).indexOf(c));
+const ORDEN = (inv: Inv) => (c: string) => { const i = inv.cuartos.cuartos.findIndex((x) => x.nombre === c); return i === -1 ? 98 : i; };
 const SIN_CUARTO = "Sin cuarto";
 
 /** Los cuartos que usa la casa: los de sus cosas y los de sus quehaceres (uno con quehaceres y sin cosas sale con cero). */
@@ -132,7 +135,8 @@ function fichaCorta(inv: Inv, c: Cosa, hoy: string) {
 /** Lo que muestra la portada del Inventario, calculado desde quien pregunta. */
 export function resumenDeInventario(inv: Inv, hoy: string) {
   const tengo = inv.cosas.filter((c) => c.estado === "Tengo");
-  const tot = totales(inv.cosas, cuartosUsados(inv));
+  const tot = totales(inv.cosas, [...(inv.cuartos.configurado ? inv.cuartos.cuartos.map((c) => c.nombre) : []), ...cuartosUsados(inv)]);
+  const tipoDe_ = (cuarto: string) => inv.cuartos.cuartos.find((c) => c.nombre === cuarto)?.tipo ?? sugerirTipo(cuarto);
   const ordenadas = [...tengo].sort((a, b) => (b.costo ?? -1) - (a.costo ?? -1) || a.nombre.localeCompare(b.nombre, "es"));
   const porTerminar = tengo
     .map((c) => ({ c, g: garantiaDe(inv, c, hoy) }))
@@ -151,7 +155,9 @@ export function resumenDeInventario(inv: Inv, hoy: string) {
     cosas: tot.cosas,
     sin_precio: tot.sin_precio,
     nota_del_total: "Es lo que costó cada cosa, no lo que vale hoy. Lo que no tiene precio no suma.",
-    cuartos: tot.cuartos.map((f) => ({ cuarto: f.cuarto, cosas: f.cosas, total: p(f.total), sin_precio: f.sin_precio })).sort((a, b) => ORDEN(a.cuarto) - ORDEN(b.cuarto)),
+    cuartos: tot.cuartos.map((f) => ({ cuarto: f.cuarto, tipo: tipoDe_(f.cuarto), cosas: f.cosas, total: p(f.total), sin_precio: f.sin_precio })).sort((a, b) => ORDEN(inv)(a.cuarto) - ORDEN(inv)(b.cuarto)),
+    lista_de_cuartos: inv.cuartos.cuartos.map((c) => ({ nombre: c.nombre, tipo: c.tipo })),
+    cuartos_configurados: inv.cuartos.configurado,
     lista: ordenadas.map((c) => fichaCorta(inv, c, hoy)),
     salieron: inv.cosas.filter((c) => c.estado !== "Tengo").map((c) => ({ cosa: c.id, version: c.version, nombre: c.nombre, estado: c.estado, salio_el: c.salio_el, vendida_en: p(c.vendida_en), dibujo: tipoDe(c.nombre, c.tipo), con_foto: inv.fotos.has(c.id) })),
     garantias_por_terminar: porTerminar,
@@ -183,6 +189,7 @@ export function fichaDeCosa(inv: Inv, c: Cosa, hoy: string, compartida: boolean)
   return {
     hoy,
     cosa: { cosa: c.id, version: c.version, nombre: c.nombre, cuarto: c.cuarto, tipo: c.tipo, dibujo: tipoDe(c.nombre, c.tipo), costo: p(c.costo), compra_el: c.compra_el, tienda: c.tienda, modelo: c.modelo, serie: c.serie, serie_termina_en: terminaEn(c.serie), estado: c.estado, salio_el: c.salio_el, vendida_en: p(c.vendida_en), nota: c.nota, de_deseados: c.deseado !== null, con_foto: inv.fotos.has(c.id) },
+    lista_de_cuartos: inv.cuartos.cuartos.map((x) => ({ nombre: x.nombre, tipo: x.tipo })),
     uso,
     garantia: g,
     para_usar_la_garantia: { tienda: c.tienda, compra_el: c.compra_el, serie: c.serie, recibo: recibo ? { papel: recibo.id, con_foto: inv.fotos.has(recibo.id), fecha: recibo.fecha, texto: recibo.texto } : null },
@@ -203,7 +210,7 @@ export function fichaDeCosa(inv: Inv, c: Cosa, hoy: string, compartida: boolean)
 export function csvDeInventario(inv: Inv, hoy: string): string {
   const cols = ["Cosa", "Cuarto", "Tipo", "Costo", "Moneda", "Comprada el", "Tienda", "Modelo", "Número de serie", "Garantía hasta", "Tiene recibo", "Gastado en mantenimiento", "Estado", "Salió el", "Nota"];
   const lineas = [cols.map((x) => celdaCsv(x)).join(",")];
-  const orden = [...inv.cosas].sort((a, b) => ORDEN(a.cuarto ?? "") - ORDEN(b.cuarto ?? "") || a.nombre.localeCompare(b.nombre, "es"));
+  const orden = [...inv.cosas].sort((a, b) => ORDEN(inv)(a.cuarto ?? "") - ORDEN(inv)(b.cuarto ?? "") || a.nombre.localeCompare(b.nombre, "es"));
   for (const c of orden) {
     const g = garantiaDe(inv, c, hoy);
     const gasto = gastadoEn(c, inv.arreglos.filter((a) => a.cosa === c.id));
@@ -225,7 +232,7 @@ async function crearGarantia(tx: Tx, inv: Inv, c: { nombre: string; compra_el: s
 
 const salidaEscritura = z.object({ cosa: id, version: z.number().int(), prueba: z.literal(true).optional() });
 const marca = { prueba: camposDeDinero.prueba };
-const CUARTO = z.enum(CUARTOS).describe("En qué cuarto está.");
+const CUARTO = z.string().trim().min(1).max(40).describe("En qué cuarto está: uno de los de esta casa («ver_cuartos» los lista).");
 const campoDeCosa = {
   tipo: z.enum(TIPOS_DE_COSA).nullable().optional().describe("Qué tipo de cosa es; da su dibujo mientras no tiene foto."),
   costo: monto.nullable().optional().describe("Lo que costó, en pesos. null: no se sabe (esa cosa no suma al total)."),
@@ -317,7 +324,7 @@ export const accionesDeInventario: ActionDef[] = [
       const inv = await leerInventario(tx, e.area);
       const lote = randomUUID();
       const garantia = e.garantia_meses !== undefined || e.garantia_hasta !== undefined ? await crearGarantia(tx, inv, { nombre: e.nombre, compra_el: e.compra_el ?? null }, { meses: e.garantia_meses, hasta: e.garantia_hasta }, e.motivo, lote) : null;
-      const hecho = await alta(tx, datosMin(inv), "cosas", { nombre: e.nombre, cuarto: e.cuarto, tipo: e.tipo ?? (tipoDe(e.nombre, null) === "Otro" ? null : tipoDe(e.nombre, null)), costo: e.costo ? centavos(e.costo, "costo") : null, compra_el: e.compra_el ?? null, tienda: e.tienda ?? null, modelo: e.modelo ?? null, serie: e.serie ?? null, garantia, estado: "Tengo", salio_el: null, vendida_en: null, deseado: null, nota: e.nota ?? null }, e.motivo, { lote });
+      const hecho = await alta(tx, datosMin(inv), "cosas", { nombre: e.nombre, cuarto: await elegirCuarto(tx, e.area, e.cuarto), tipo: e.tipo ?? (tipoDe(e.nombre, null) === "Otro" ? null : tipoDe(e.nombre, null)), costo: e.costo ? centavos(e.costo, "costo") : null, compra_el: e.compra_el ?? null, tienda: e.tienda ?? null, modelo: e.modelo ?? null, serie: e.serie ?? null, garantia, estado: "Tengo", salio_el: null, vendida_en: null, deseado: null, nota: e.nota ?? null }, e.motivo, { lote });
       return { cosa: hecho.recordId, version: hecho.record.version, garantia };
     },
   }),
@@ -350,7 +357,8 @@ export const accionesDeInventario: ActionDef[] = [
       const c = inv.cosas.find((x) => x.id === elegida.id)!;
       const lote = randomUUID();
       const patch: Record<string, unknown> = {};
-      for (const k of ["nombre", "cuarto", "tipo", "compra_el", "tienda", "modelo", "serie", "nota"] as const) if (e[k] !== undefined) patch[k] = e[k];
+      for (const k of ["nombre", "tipo", "compra_el", "tienda", "modelo", "serie", "nota"] as const) if (e[k] !== undefined) patch[k] = e[k];
+      if (e.cuarto !== undefined) patch.cuarto = await elegirCuarto(tx, e.area, e.cuarto);
       if (e.costo !== undefined) patch.costo = e.costo === null ? null : centavos(e.costo, "costo");
       if (e.garantia_meses !== undefined || e.garantia_hasta !== undefined) {
         if (e.garantia_meses !== undefined && e.garantia_hasta !== undefined) throw new DomainError("invalido", "la garantía va por meses o por fecha, no las dos");
@@ -541,7 +549,7 @@ export const accionesDeInventario: ActionDef[] = [
       const inv = await leerInventario(tx, e.area);
       const d = (await deseadosComprados(tx, inv)).find((x) => x.id === e.deseado);
       if (!d) throw new DomainError("no_existe", "ese deseo no está comprado, ya está en el inventario, no se puede ver o no está en pesos");
-      const hecho = await alta(tx, datosMin(inv), "cosas", { nombre: d.cosa, cuarto: e.cuarto, tipo: null, costo: d.costo, compra_el: d.comprado_el, tienda: d.tienda, modelo: null, serie: null, garantia: null, estado: "Tengo", salio_el: null, vendida_en: null, deseado: d.id, nota: null }, e.motivo);
+      const hecho = await alta(tx, datosMin(inv), "cosas", { nombre: d.cosa, cuarto: await elegirCuarto(tx, e.area, e.cuarto), tipo: null, costo: d.costo, compra_el: d.comprado_el, tienda: d.tienda, modelo: null, serie: null, garantia: null, estado: "Tengo", salio_el: null, vendida_en: null, deseado: d.id, nota: null }, e.motivo);
       return { cosa: hecho.recordId, version: hecho.record.version };
     },
   }),

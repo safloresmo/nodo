@@ -1,6 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
-import type { TipoDeCaptura } from "./datos.ts";
 
 export const PAGINAS = [
   ["hoy", "Hoy"],
@@ -83,25 +82,5 @@ export function Seccion({ titulo, derecha, children }: { titulo: string; derecha
       </header>
       {children}
     </section>
-  );
-}
-
-/** Los botones de captura con un toque; los que el nivel de la persona no permite no salen. */
-export function Rapidos({ abrir, escribe, tipos }: { abrir: (t: TipoDeCaptura) => void; escribe: boolean; tipos?: TipoDeCaptura[] }) {
-  if (!escribe) return null;
-  const todos: [TipoDeCaptura, string][] = [
-    ["pesarme", "Pesarme"],
-    ["habitos", "Hábitos"],
-    ["entreno", "Entreno"],
-    ["comidas", "Comida"],
-  ];
-  return (
-    <div className="sal-rapidos">
-      {todos.filter(([t]) => !tipos || tipos.includes(t)).map(([t, n], i) => (
-        <button key={t} type="button" className={`boton${i === 0 ? " pri" : ""}`} onClick={() => abrir(t)}>
-          {n}
-        </button>
-      ))}
-    </div>
   );
 }

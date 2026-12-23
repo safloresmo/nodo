@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { ErrorDeAccion, accion } from "../lib/api.ts";
+import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
 import { useAviso } from "../ui/Aviso.tsx";
-import { CUARTOS } from "@nodo/casa/cuartos";
+import { CUARTOS_DE_FABRICA, clave as claveDeCuarto, sugerirTipo } from "@nodo/casa/cuartos";
 import { Selector } from "../ui/Campo.tsx";
 import { BASICOS_DE_DESPENSA, FRECUENCIAS_DIAS, QUEHACERES_COMUNES } from "./catalogo.ts";
 
@@ -57,7 +57,13 @@ function Elegir({ que, areaId, personas, conCuarto, alTerminar, alVolver }: { qu
   const items = que === "quehaceres" ? QUEHACERES_COMUNES.map((q) => ({ nombre: q.tarea, defecto: q.dias })) : BASICOS_DE_DESPENSA.map((b) => ({ nombre: b.producto, defecto: b.minimo }));
   const [marcados, setMarcados] = useState<Map<string, { valor: number; quien: string; minimo: number; cuarto: string }>>(new Map());
   const [ocupado, setOcupado] = useState(false);
-  const cuartoDe = (tarea: string) => QUEHACERES_COMUNES.find((q) => q.tarea === tarea)?.cuarto ?? "";
+  const cuartos = useAccion<{ cuartos: { nombre: string; tipo: string }[] }>(conCuarto ? "casa.ver_cuartos" : null, { area: areaId }).datos?.cuartos ?? CUARTOS_DE_FABRICA;
+  // el cuarto que sugiere el catálogo, buscado entre los de esta casa: por nombre y, si no, por su dibujo
+  const cuartoDe = (tarea: string) => {
+    const pide = QUEHACERES_COMUNES.find((q) => q.tarea === tarea)?.cuarto ?? "";
+    const tipo = sugerirTipo(pide);
+    return (cuartos.find((c) => claveDeCuarto(c.nombre) === claveDeCuarto(pide)) ?? (pide === "Toda la casa" ? undefined : cuartos.find((c) => c.tipo === tipo || (tipo === "sala" && c.tipo === "sala_comedor"))))?.nombre ?? "";
+  };
   const quienDefecto = personas.length > 1 ? NOS_TURNAMOS : (personas[0]?.persona ?? "yo");
 
   const alternar = (nombre: string, defecto: number) =>
@@ -112,7 +118,7 @@ function Elegir({ que, areaId, personas, conCuarto, alTerminar, alVolver }: { qu
                   {conCuarto && (
                     <Selector etiqueta={`Cuarto: ${it.nombre}`} value={o.cuarto} onChange={(e) => cambiar(it.nombre, { cuarto: e.target.value })}>
                       <option value="">Sin cuarto</option>
-                      {CUARTOS.map((c) => <option key={c} value={c}>{c}</option>)}
+                      {cuartos.map((c) => <option key={c.nombre} value={c.nombre}>{c.nombre}</option>)}
                     </Selector>
                   )}
                 </div>

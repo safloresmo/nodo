@@ -38,8 +38,8 @@ export function loDeSiempre(compras: Compra[], pendientes: string[], hoy: string
   for (const lista of por.values()) {
     const dias = [...new Set(lista.map((c) => c.comprado_el))].sort();
     if (dias.length < 3) continue;
-    const med = mediana(dias.slice(1).map((d, i) => diasEntre(d, dias[i]!)));
-    const pasados = diasEntre(hoy, dias.at(-1)!);
+    const med = mediana(dias.slice(1).map((d, i) => diasEntre(dias[i]!, d)));
+    const pasados = diasEntre(dias.at(-1)!, hoy);
     if (pasados < 0.8 * med || pasados > Math.max(30, 3 * med)) continue;
     const ultima = lista.filter((c) => c.comprado_el === dias.at(-1)).at(-1)!;
     salida.push({ cosa: ultima.cosa.trim(), cantidad: ultima.cantidad, lugar: ultima.lugar, dias_desde: pasados, cada_dias: Math.max(1, Math.round(med)), pasado: pasados / med });

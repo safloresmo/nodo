@@ -57,6 +57,8 @@ export interface AppConfig {
   trabajos?: () => Promise<{ pendientes: number; fallidos: number }>;
   /** Horas desde el último respaldo (el latido que deja respaldo.sh); null si no hay latido. Más de 13 h vuelve /estado «ok: false». */
   respaldo?: () => Promise<number | null>;
+  /** Horas desde la última copia fuera del servidor; null si no se exige (no hay configuración remota o aún no pasa un respaldo). */
+  respaldoRemoto?: () => Promise<number | null>;
   /** Dónde están los archivos de exportación; sin esto no se pueden bajar. */
   exportaciones?: AlmacenDeExportaciones;
   /** Quién responde por esta instancia, para el aviso de privacidad; sin él, la página dice que aún no se configuró. */
@@ -357,7 +359,8 @@ export function createApp(config: AppConfig): Hono {
     // si las cuentas no se pueden leer, el servicio sigue sano: lo que se vigila es la base
     // el timer respalda cada 6 h: con dos fallidos seguidos la vigilancia avisa
     const horas = config.respaldo ? await config.respaldo().catch(() => null) : null;
-    return c.json({ ok: horas === null || horas <= 13, ...(config.trabajos ? { trabajos: await config.trabajos().catch(() => null) } : {}), ...(horas === null ? {} : { respaldo_horas: Math.round(horas * 10) / 10 }) });
+    const remotas = config.respaldoRemoto ? await config.respaldoRemoto().catch(() => null) : null;
+    return c.json({ ok: (horas === null || horas <= 13) && (remotas === null || remotas <= 13), ...(config.trabajos ? { trabajos: await config.trabajos().catch(() => null) } : {}), ...(horas === null ? {} : { respaldo_horas: Math.round(horas * 10) / 10 }), ...(remotas === null ? {} : { respaldo_remoto_horas: Math.round(remotas * 10) / 10 }) });
   });
 
   // quién responde por la instancia, para /privacidad: no es secreto y no depende de ninguna cuenta

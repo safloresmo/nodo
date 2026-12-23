@@ -4,6 +4,7 @@ import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
 import { Dialogo } from "../ui/Dialogo.tsx";
 import { accion } from "../lib/api.ts";
+import { CasillaDeFinanzas, type EnFinanzas, dicho, useFinanzas } from "../dinero/Casilla.tsx";
 import { MOTIVO, escribir, huboCambioDeViajes, mensajeDe } from "./cambios.ts";
 import { CATEGORIAS_DE_EQUIPAJE, CATEGORIAS_DE_GASTO, DESTINOS, ESTADOS, type FilaDeViaje, type Parada, TIPOS_DE_PARADA } from "./datos.ts";
 import "./viajes.css";
@@ -291,12 +292,13 @@ function FormularioDeGasto({ areaId, viaje, onCerrar }: { areaId: string; viaje:
   const [fecha, setFecha] = useState(hoyLocal());
   const huella = useRef(crypto.randomUUID());
   const { ocupado, error, enviar } = useEnvio(onCerrar);
+  const f = useFinanzas({ area: areaId, clave: "gastos", concepto, monto, moneda, fecha });
   const guardar = (e: FormEvent) =>
     enviar(e, async () => {
       if (!concepto.trim()) throw new Error("Escribe en qué fue.");
       if (!monto.trim()) throw new Error("Escribe cuánto fue.");
-      await escribir("viajes.anotar_gasto", { area: areaId, viaje: viaje.id, concepto: concepto.trim(), monto: monto.trim(), categoria, moneda, fecha, huella: huella.current });
-      return "Gasto anotado";
+      const r = await escribir<{ en_finanzas?: EnFinanzas | null }>("viajes.anotar_gasto", { area: areaId, viaje: viaje.id, concepto: concepto.trim(), monto: monto.trim(), categoria, moneda, fecha, huella: huella.current, ...f.campo() });
+      return `Gasto anotado${dicho(r)}`;
     });
   return (
     <form onSubmit={guardar} className="vj-form">
@@ -316,6 +318,7 @@ function FormularioDeGasto({ areaId, viaje, onCerrar }: { areaId: string; viaje:
         <option>MXN</option>
         <option>USD</option>
       </Selector>
+      <CasillaDeFinanzas f={f} area={areaId} />
       <Pie ocupado={ocupado} error={error} onCerrar={onCerrar} guardar="Anotar" />
     </form>
   );

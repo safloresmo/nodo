@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { type Entorno, accion, levantar, registrarse, usuarioNuevo } from "./entorno.ts";
+import { type Entorno, accion, espacioPersonal, levantar, registrarse, usuarioNuevo } from "./entorno.ts";
 
 let entorno: Entorno;
 before(async () => {
@@ -69,6 +69,42 @@ test("crear una llave, usarla, ver lo que hizo, deshacerlo y revocarla", async (
   assert.equal((await llamar("nucleo.quien_soy", {})).status, 401);
   const mcp = await fetch(`${entorno.url}/mcp`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json", accept: "application/json, text/event-stream" }, body: "{}" });
   assert.equal(mcp.status, 401);
+  await ctx.close();
+});
+
+test("por aprobar: lo que pide un agente se aprueba aquí, y si el saldo cambió lo dice y se aprueba otra vez", async () => {
+  const ctx = await entorno.contexto();
+  const page = await ctx.newPage();
+  await registrarse(page, usuarioNuevo("aprueba"));
+  await page.waitForURL("**/");
+  const { area, colecciones } = await accion(page, "finanzas.crear_finanzas", { espacio: await espacioPersonal(page), motivo: "prueba" });
+  await accion(page, "nucleo.crear_registro", { coleccion: colecciones.cuentas, datos: { nombre: "Nómina", clase: "corriente", moneda: "MXN" }, motivo: "cuenta" });
+  await accion(page, "finanzas.saldo_inicial", { area, cuenta: "Nómina", saldo: "10000.00", motivo: "arranque" });
+  const { token } = await accion(page, "nucleo.crear_llave", { nombre: "mandados", areas: [{ area, nivel: "datos" }] });
+  const pagar = async () => {
+    const res = await fetch(`${entorno.url}/api/v1/acciones/finanzas.registrar_movimiento`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ area, cuenta: "Nómina", monto: "6000.00", concepto: "Anticipo", motivo: "un gasto grande" }) });
+    return { status: res.status, cuerpo: (await res.json()) as any };
+  };
+  const hoja = page.getByRole("region", { name: "Por aprobar" });
+  assert.equal((await pagar()).status, 400);
+  await page.goto("/integraciones");
+  await hoja.getByText("Anticipo").waitFor();
+  await hoja.getByText("por 3 días", { exact: false }).waitFor();
+  assert.equal(await hoja.getByText("Cambió desde que se pidió").count(), 0);
+  await hoja.getByRole("button", { name: "Aprobar" }).click();
+  await hoja.waitFor({ state: "detached" });
+
+  // entre la aprobación y la llamada se movió la cuenta: no pasa y se vuelve a pedir, con lo que cambió
+  await accion(page, "finanzas.registrar_movimiento", { area, cuenta: "Nómina", monto: "1000.00", concepto: "Súper", clase: "gasto", motivo: "súper" });
+  assert.equal((await pagar()).status, 400);
+  await page.reload();
+  await hoja.getByText("Cambió desde que se pidió: el saldo de «Nómina» era 10,000.00 y ahora es 9,000.00.").waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nada se sale a 390 px");
+  await hoja.getByRole("button", { name: "Aprobar" }).click();
+  await hoja.waitFor({ state: "detached" });
+  const hecho = await pagar();
+  assert.equal(hecho.cuerpo.saldo, "3000.00", JSON.stringify(hecho));
   await ctx.close();
 });
 

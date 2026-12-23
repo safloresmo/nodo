@@ -136,8 +136,6 @@ export function nombreGenerico(nombre: string): string | null {
   return null;
 }
 export const fotoDeGenerico = (ingles: string): string => `${MEALDB}${encodeURIComponent(ingles)}-Small.png`;
-/** Todas las fotos del mapa, para comprobarlas. */
-export const fotosDelMapa = (): string[] => [...new Set(MAPA.values())].map(fotoDeGenerico);
 
 const PREPOSICIONES = new Set(["de", "del", "para", "con", "sin", "en", "al"]);
 /** «leche lala» tiene un genérico al frente; «leche de almendra» o «sal de uvas» no: ahí el genérico engañaría. */

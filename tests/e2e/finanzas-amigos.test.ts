@@ -70,7 +70,7 @@ test("Cuentas entre amigos: el alta, los tres repartos, el enlace, los avisos y 
   await page.goto(`/a/${area}`);
   const mas = page.getByRole("region", { name: "Más de tu dinero" });
   await mas.waitFor();
-  assert.equal(await mas.getByRole("link").count(), 9);
+  assert.equal(await mas.getByRole("link").count(), 10);
   await ver(page, "portada", faltas);
   await mas.getByRole("link", { name: /Entre amigos/ }).click();
   await page.getByRole("heading", { level: 1, name: "Entre amigos" }).waitFor();

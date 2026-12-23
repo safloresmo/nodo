@@ -39,8 +39,6 @@ export type Enviar = (accion: string, entrada: Record<string, unknown>) => Promi
 
 export class NoSeEncola extends Error {}
 
-export const nuevaHuella = (): string => `cola|${crypto.randomUUID()}`;
-
 /** Espera creciente entre reintentos por falta de red: 5 s, 15 s, 1 min, 5 min y, de ahí, 15 min. */
 export const espera = (intentos: number): number => [5_000, 15_000, 60_000, 300_000][intentos - 1] ?? 900_000;
 

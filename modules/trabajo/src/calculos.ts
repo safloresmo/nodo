@@ -10,12 +10,12 @@
 
 // ---------- fechas ----------
 
+import { diasEntre, sumarDias } from "@nodo/core";
+
 const diaMs = (f: string) => Date.parse(`${f}T00:00:00Z`);
 const isoDe = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
-export const sumarDias = (fecha: string, n: number): string => isoDe(diaMs(fecha) + n * 86_400_000);
-/** Días de `a` menos días de `b`: positivo si `a` es posterior. */
-export const diasEntre = (a: string, b: string): number => Math.round((diaMs(a) - diaMs(b)) / 86_400_000);
+export { diasEntre, sumarDias };
 export const lunesDe = (fecha: string): string => sumarDias(fecha, -((new Date(diaMs(fecha)).getUTCDay() + 6) % 7));
 export const domingoDe = (fecha: string): string => sumarDias(lunesDe(fecha), 6);
 export const diaDeLaSemana = (fecha: string): number => new Date(diaMs(fecha)).getUTCDay();
@@ -405,14 +405,14 @@ export function periodoDe(fecha: string, tipo: TipoDePeriodo, ancla: string | nu
   if (tipo === "Quincenal") return fecha.slice(8) <= "15" ? { desde: `${fecha.slice(0, 7)}-01`, hasta: `${fecha.slice(0, 7)}-15` } : { desde: `${fecha.slice(0, 7)}-16`, hasta: finDeMes(fecha) };
   const largo = tipo === "Catorcenal" ? 14 : 7;
   const origen = ancla ?? (largo === 7 ? lunesDe(fecha) : "2024-01-01");
-  const k = Math.floor(diasEntre(fecha, origen) / largo);
+  const k = Math.floor(diasEntre(origen, fecha) / largo);
   const desde = sumarDias(origen, k * largo);
   return { desde, hasta: sumarDias(desde, largo - 1) };
 }
 export const periodoAnterior = (p: Periodo, tipo: TipoDePeriodo, ancla: string | null): Periodo => periodoDe(sumarDias(p.desde, -1), tipo, ancla);
 export const periodoSiguiente = (p: Periodo, tipo: TipoDePeriodo, ancla: string | null): Periodo => periodoDe(sumarDias(p.hasta, 1), tipo, ancla);
 
-const diasDelPeriodo = (p: Periodo): number => diasEntre(p.hasta, p.desde) + 1;
+const diasDelPeriodo = (p: Periodo): number => diasEntre(p.desde, p.hasta) + 1;
 
 export const periodoDeEmpleo = (e: Pick<Empleo, "periodo" | "ancla">, fecha: string): Periodo => periodoDe(fecha, e.periodo ?? "Semanal", e.ancla);
 
@@ -440,7 +440,7 @@ export function sueldoDelPeriodo(emp: Pick<Empleo, "id" | "ingreso" | "hasta" | 
     if (o.ausencias.some((a) => SIN_GOCE.includes(a.tipo) && (a.empleo === null || a.empleo === emp.id) && a.estado !== "Rechazada" && a.estado !== "Solicitada" && a.desde <= f && f <= a.hasta)) sinGoce++;
   }
   const trabajados = new Set(o.turnos.filter((t) => t.empleo === emp.id && t.fecha >= desde && t.fecha <= hasta).map((t) => t.fecha)).size;
-  return Math.max(0, redondear((sueldo * (diasEntre(hasta, desde) + 1)) / dias - (sueldo / dias) * sinGoce)) + bono * trabajados;
+  return Math.max(0, redondear((sueldo * (diasEntre(desde, hasta) + 1)) / dias - (sueldo / dias) * sinGoce)) + bono * trabajados;
 }
 
 /** Lo estimado de todos los periodos desde el ingreso (o el primer turno) hasta el de hoy. */
@@ -599,7 +599,7 @@ export const aniosCumplidos = (ingreso: string, hoy: string): number => {
 };
 
 /** Los días que cubre una ausencia: los que dice, o los del rango, de punta a punta. */
-export const diasDeAusencia = (a: Pick<Ausencia, "desde" | "hasta" | "dias">): number => a.dias ?? diasEntre(a.hasta, a.desde) + 1;
+export const diasDeAusencia = (a: Pick<Ausencia, "desde" | "hasta" | "dias">): number => a.dias ?? diasEntre(a.desde, a.hasta) + 1;
 
 const esBisiesto = (a: number): boolean => (a % 4 === 0 && a % 100 !== 0) || a % 400 === 0;
 /** El aniversario número `n` del ingreso; quien entró un 29 de febrero lo cumple el 1 de marzo en un año sin 29 (así cuenta `aniosCumplidos`). */
@@ -702,11 +702,11 @@ export function aguinaldoYVacaciones(
   const anio = hoy.slice(0, 4);
   const inicio = `${anio}-01-01`;
   const fin = `${anio}-12-31`;
-  const diasDelAnio = diasEntre(fin, inicio) + 1;
+  const diasDelAnio = diasEntre(inicio, fin) + 1;
   const terminado = emp.hasta !== null && emp.hasta < hoy;
   const topeLaboral = emp.hasta !== null && emp.hasta < fin ? emp.hasta : fin;
   const desde = emp.ingreso > inicio ? emp.ingreso : inicio;
-  const diasHasta = (corte: string) => Math.max(0, diasEntre(corte, desde) + 1);
+  const diasHasta = (corte: string) => Math.max(0, diasEntre(desde, corte) + 1);
   const cuentaHasta = hoy < topeLaboral ? hoy : topeLaboral;
   const diasAnio = emp.aguinaldo_dias ?? 15;
   const trabCierre = diasHasta(topeLaboral);

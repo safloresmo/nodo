@@ -20,7 +20,10 @@ mv "$tmp" "$destino/nodo-$sello.dump.age"
 echo "respaldo: nodo-$sello.dump.age ($(stat -c %s "$destino/nodo-$sello.dump.age") bytes)"
 # El latido para /estado: solo la hora del último respaldo bueno, legible por el servicio (los respaldos no lo son)
 install -d -m 755 /var/lib/nodo-latido
-date -u +%s > /var/lib/nodo-latido/.respaldo && chmod 644 /var/lib/nodo-latido/.respaldo && mv /var/lib/nodo-latido/.respaldo /var/lib/nodo-latido/respaldo
+escribir_latido() {   # la hora UTC en segundos, atómico y legible por el servicio
+  date -u +%s > "/var/lib/nodo-latido/.$1" && chmod 644 "/var/lib/nodo-latido/.$1" && mv "/var/lib/nodo-latido/.$1" "/var/lib/nodo-latido/$1"
+}
+escribir_latido respaldo
 
 # La lista de purgas (solo tipo, id y fecha) también va fuera de la base: un respaldo viejo no sabe lo que se eliminó
 # después. Se acumula y la rotación no la toca; restaurar.sh la lee junto al respaldo.
@@ -57,8 +60,16 @@ if [[ -s $remoto ]]; then
   subir() {   # la credencial va por un archivo de opciones, no en la línea de órdenes
     curl -fsS -m 300 --retry 2 --aws-sigv4 "aws:amz:auto:s3" -K <(printf 'user = "%s:%s"\n' "$R2_KEY" "$R2_SECRET") -T "$1" "$R2_URL/$2" >/dev/null
   }
+  # «desde» marca cuándo se empezó a exigir la copia remota (la primera vez que corre con la configuración puesta): /estado no
+  # falla por ella hasta pasadas 13 h de ese momento, aunque todavía no haya un latido remoto.
+  [[ -e /var/lib/nodo-latido/respaldo-remoto-desde ]] || escribir_latido respaldo-remoto-desde
   subir "$destino/nodo-$sello.dump.age" "semana-$(date -u +%u-%H).dump.age"
   subir "$destino/nodo-$sello.dump.age" "mes-${sello:0:6}.dump.age"
   [[ -s $destino/purgas.txt ]] && subir "$destino/purgas.txt" purgas.txt
+  # el latido remoto solo se escribe aquí, tras subir bien: el de arriba dice que hay respaldo local, no que haya copia fuera
+  escribir_latido respaldo-remoto
   echo "copia remota: hecha"
+else
+  # sin configuración remota no se exige nada: si la había y se quitó, desaparecen sus latidos
+  rm -f /var/lib/nodo-latido/respaldo-remoto /var/lib/nodo-latido/respaldo-remoto-desde
 fi

@@ -3,12 +3,12 @@
 
 // ---------- fechas ----------
 
+import { diasEntre, sumarDias } from "@nodo/core";
+
 const dia = (f: string) => Date.parse(`${f}T00:00:00Z`);
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
-export const sumarDias = (fecha: string, n: number): string => iso(dia(fecha) + n * 86_400_000);
-/** Días de `a` menos días de `b`: positivo si `a` es posterior. */
-export const diasEntre = (a: string, b: string): number => Math.round((dia(a) - dia(b)) / 86_400_000);
+export { diasEntre, sumarDias };
 export const lunesDe = (fecha: string): string => sumarDias(fecha, -((new Date(dia(fecha)).getUTCDay() + 6) % 7));
 export const domingoDe = (fecha: string): string => sumarDias(lunesDe(fecha), 6);
 
@@ -106,7 +106,7 @@ export function estadoDeQuehacer(q: Pick<Quehacer, "hecho" | "cada_dias" | "paus
   if (q.hecho && q.cada_dias === null) return { estado: "hecho", dias: null };
   if (q.pausada) return { estado: "pausado", dias: null };
   if (!q.proxima) return { estado: "sin_fecha", dias: null };
-  const d = diasEntre(q.proxima, hoy);
+  const d = diasEntre(hoy, q.proxima);
   return { estado: d < 0 ? "vencido" : d === 0 ? "hoy" : d <= 7 ? "pronto" : "despues", dias: d };
 }
 
@@ -115,10 +115,10 @@ export function urgenciaDeQuehacer(q: Pick<Quehacer, "cada_dias" | "ultima_vez" 
   if (!q.cada_dias || q.pausada) return null;
   const cuenta = (dias: number) => Math.round((Math.max(dias, 0) / q.cada_dias!) * 100) / 100;
   if (q.ultima_vez) {
-    const dias = Math.max(diasEntre(hoy, q.ultima_vez), 0);
+    const dias = Math.max(diasEntre(q.ultima_vez, hoy), 0);
     return { dias_desde: dias, urgencia: cuenta(dias) };
   }
-  return q.proxima ? { dias_desde: null, urgencia: cuenta(q.cada_dias + diasEntre(hoy, q.proxima)) } : null;
+  return q.proxima ? { dias_desde: null, urgencia: cuenta(q.cada_dias + diasEntre(q.proxima, hoy)) } : null;
 }
 
 export interface Turno {
@@ -202,7 +202,7 @@ export function clasificarVencimientos(vs: Vencimiento[], hoy: string, horizonte
   return vs
     .filter((v) => !v.hecho)
     .map((v) => {
-      const dias = diasEntre(v.fecha, hoy);
+      const dias = diasEntre(hoy, v.fecha);
       const nivel: NivelDeVencimiento = dias < 0 ? "vencido" : dias === 0 ? "hoy" : dias <= (v.aviso_dias ?? AVISO_POR_OMISION) ? "pronto" : "despues";
       return { id: v.id, concepto: v.concepto, fecha: v.fecha, tipo: v.tipo, costo: v.costo, dias, nivel };
     })
@@ -233,7 +233,7 @@ export const faltantes = (items: Existencia[]): Existencia[] =>
 export function porCaducar(items: Existencia[], hoy: string, dentroDe = 14): (Existencia & { dias: number; nivel: "caducado" | "pronto" })[] {
   return items
     .filter((x) => x.caduca !== null && (x.cantidad ?? 1) > 0)
-    .map((x) => ({ ...x, dias: diasEntre(x.caduca!, hoy), nivel: (diasEntre(x.caduca!, hoy) < 0 ? "caducado" : "pronto") as "caducado" | "pronto" }))
+    .map((x) => ({ ...x, dias: diasEntre(hoy, x.caduca!), nivel: (diasEntre(hoy, x.caduca!) < 0 ? "caducado" : "pronto") as "caducado" | "pronto" }))
     .filter((x) => x.dias <= dentroDe)
     .sort((a, b) => a.dias - b.dias || a.producto.localeCompare(b.producto, "es"));
 }
@@ -349,17 +349,6 @@ export function transferencias(saldo: Record<string, number>): Pago[] {
     }
   }
   return pagos.sort((a, b) => b.monto - a.monto || (a.de < b.de ? -1 : a.de > b.de ? 1 : a.a < b.a ? -1 : 1));
-}
-
-/** Cuánto pagó cada persona (en gastos vivos), por moneda: la gráfica de «quién ha puesto». */
-export function pagadoPorPersona(gastos: GastoCalc[], desde?: string, fechas?: string[]): Saldos {
-  const s: Saldos = {};
-  gastos.forEach((g, i) => {
-    if (desde && fechas && fechas[i]! < desde) return;
-    const m = (s[g.moneda] ??= {});
-    m[g.pago] = (m[g.pago] ?? 0) + g.monto;
-  });
-  return s;
 }
 
 /** Lo que se compra seguido: lo comprado al menos dos veces que ahora no está pendiente, lo más repetido primero. */

@@ -5,6 +5,7 @@ import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
 import { montoTexto, pesos as pesosCentavos } from "../lib/formato.ts";
 import { useAreas } from "../marco/areas.tsx";
 import { useNivel } from "../tablero/nivel.ts";
+import { CasillaDeFinanzas, useFinanzas } from "../dinero/Casilla.tsx";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Campo } from "../ui/Campo.tsx";
 import { Avatar } from "../ui/Avatar.tsx";
@@ -55,6 +56,7 @@ export function PanelCasa({ areaId, alCambiar, alFaltar }: { areaId: string; alC
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [concepto, setConcepto] = useState("");
   const [monto, setMonto] = useState("");
+  const f = useFinanzas({ area: areaId, clave: "gastos", concepto, monto });
   const [porConfirmar, setPorConfirmar] = useState<PorConfirmar | null>(null);
   const [invitar, setInvitar] = useState(false);
   const [cuarto, setCuarto] = useState<string | null>(null);
@@ -108,7 +110,7 @@ export function PanelCasa({ areaId, alCambiar, alFaltar }: { areaId: string; alC
     ev.preventDefault();
     const que = concepto.trim();
     if (!que || !monto.trim() || !nivel.escribe) return;
-    void dinero("gasto", "casa.registrar_gasto", { area: areaId, concepto: que, monto: monto.trim(), motivo: MOTIVO }, () => {
+    void dinero("gasto", "casa.registrar_gasto", { area: areaId, concepto: que, monto: monto.trim(), motivo: MOTIVO, ...f.campo() }, () => {
       setConcepto("");
       setMonto("");
       return `Gasto «${que}» repartido`;
@@ -127,7 +129,7 @@ export function PanelCasa({ areaId, alCambiar, alFaltar }: { areaId: string; alC
     <section className="casa-rapida" aria-label="Lo de hoy en casa">
       {datos.armar ? <ArmarCasa areaId={areaId} armado={datos.armar} personas={datos.personas} define={nivel.define} alCambiar={() => { resumen.recargar(); alCambiar(); }} /> : datos.para_empezar.length > 0 && <div className="hoja casa-bloque casa-empezar"><h2>Para empezar entre dos</h2><ul>{datos.para_empezar.map((paso) => <li key={paso}>{paso}</li>)}</ul></div>}
       <div className="casa-hoy" data-calma={enCalma || undefined}>
-        <MapaDeQuehaceres quehaceres={datos.quehaceres} teToca={datos.te_toca} elegido={cuarto} enCalma={enCalma} alElegir={(c) => setCuarto((x) => (x === c ? null : c))} />
+        <MapaDeQuehaceres areaId={areaId} quehaceres={datos.quehaceres} teToca={datos.te_toca} elegido={cuarto} enCalma={enCalma} alElegir={(c) => setCuarto((x) => (x === c ? null : c))} />
         {!enCalma && <HacerAhora quehaceres={datos.quehaceres} teToca={datos.te_toca} escribe={nivel.escribe} ocupado={ocupado !== null} hecho={(q) => void hecho(q)} cuarto={cuarto} alQuitarCuarto={() => setCuarto(null)} />}
       </div>
       <div className="casa-fichas" data-n={fichas} data-vacias={sinFichas || undefined}>
@@ -167,6 +169,7 @@ export function PanelCasa({ areaId, alCambiar, alFaltar }: { areaId: string; alC
           <form className="casa-anadir casa-gasto" onSubmit={registrarGasto}>
             <Campo etiqueta="Gasto compartido" value={concepto} onChange={(e) => setConcepto(e.target.value)} placeholder="Súper del sábado" maxLength={200} />
             <Campo etiqueta="Monto" value={monto} onChange={(e) => setMonto(e.target.value)} placeholder="450.00" inputMode="decimal" />
+            {concepto.trim() && monto.trim() && <CasillaDeFinanzas f={f} area={areaId} />}
             <button type="submit" className="boton pri" disabled={!concepto.trim() || !monto.trim() || ocupado !== null}>
               Repartir
             </button>
@@ -373,12 +376,17 @@ function Activar({ areaId, alCambiar }: { areaId: string; alCambiar: () => void 
 }
 
 /** La casa dibujada con los quehaceres de cada cuarto: lo que toca ahora y una marca en el que va atrasado. Sin cuartos, la casa entera. */
-function MapaDeQuehaceres({ quehaceres, teToca, elegido, enCalma, alElegir }: { quehaceres: Quehacer[]; teToca: Resumen["te_toca"]; elegido: string | null; enCalma: boolean; alElegir: (c: string) => void }) {
+function MapaDeQuehaceres({ areaId, quehaceres, teToca, elegido, enCalma, alElegir }: { areaId: string; quehaceres: Quehacer[]; teToca: Resumen["te_toca"]; elegido: string | null; enCalma: boolean; alElegir: (c: string) => void }) {
   const porId = new Map(quehaceres.map((q) => [q.quehacer, q]));
-  const nombres = [...new Set(quehaceres.map((q) => q.cuarto).filter((c): c is string => !!c))];
+  const usados = [...new Set(quehaceres.map((q) => q.cuarto).filter((c): c is string => !!c))];
+  // una casa que eligió sus cuartos los ve todos, en su orden; «Toda la casa» y «Otro» solo si tienen quehaceres
+  const elegidos = useAccion<{ configurado: boolean; cuartos: { nombre: string; tipo: string; fijo: boolean }[] }>("casa.ver_cuartos", { area: areaId }).datos;
+  const lista = elegidos?.configurado ? elegidos.cuartos.filter((c) => !c.fijo || usados.includes(c.nombre)) : [];
+  const nombres = lista.length ? lista.map((c) => c.nombre) : usados;
+  const tipoDe = new Map(lista.map((c) => [c.nombre, c.tipo]));
   const atrasado = (q: Resumen["te_toca"][number]) => (q.dias !== null && q.dias < 0) || (porId.get(q.quehacer)?.urgencia ?? 0) >= 1;
   const conCuartos = nombres.length > 0;
-  const cuartos = (conCuartos ? nombres : ["Toda la casa"]).map((cuarto) => ({ cuarto, cosas: 0, total: "0", sin_precio: 0 }));
+  const cuartos = (conCuartos ? nombres : ["Toda la casa"]).map((cuarto) => ({ cuarto, ...(tipoDe.has(cuarto) ? { tipo: tipoDe.get(cuarto)! } : {}), cosas: 0, total: "0", sin_precio: 0 }));
   const notas: Record<string, NotaDeCuarto> = {};
   for (const c of cuartos) {
     const mios = teToca.filter((q) => (conCuartos ? porId.get(q.quehacer)?.cuarto === c.cuarto : true));
@@ -392,6 +400,7 @@ function MapaDeQuehaceres({ quehaceres, teToca, elegido, enCalma, alElegir }: { 
       <Casita cuartos={cuartos} elegido={elegido} alElegir={conCuartos ? alElegir : undefined} notas={notas} />
       {enCalma && <p className="casa-calma">{quehaceres.length ? "Nada te toca por ahora. La casa va al corriente." : "Todavía no hay quehaceres en tu casa."}</p>}
       <p className="gris">{conCuartos ? "Toca un cuarto para ver solo lo suyo." : "Cuando un quehacer tenga cuarto, cada cuarto dirá lo que le toca."}</p>
+      <Link className="boton" href={`/a/${areaId}/casa/cuartos`}>Tus cuartos</Link>
     </div>
   );
 }

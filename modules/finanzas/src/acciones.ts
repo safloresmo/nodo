@@ -8,7 +8,7 @@ import { cargoVigente, diaPorFijar, fechaDePago, fechasDeCuotas, repartirCuotas,
 import { alta, area, centavos, movimiento, centavosOCero, delArea, fecha, huella, id, monto, motivo, pesos, saldoAhora } from "./comun.ts";
 import { colecciones as definicionDeColecciones } from "./esquema.ts";
 import { accionesDeCorreccion } from "./correcciones.ts";
-import { importarDeYo } from "./importar.ts";
+import { accionesDeConexiones, decirDeQueEs } from "./conexiones-acciones.ts";
 import { accionesDePlaneacion } from "./planeacion-acciones.ts";
 import { accionesDeCierre } from "./cierre-de-mes.ts";
 import { accionesDeMovimientos } from "./movimientos-acciones.ts";
@@ -297,6 +297,7 @@ export const acciones: ActionDef[] = [
       origen: z.enum(["manual", "telefono", "recurrente"]).default("manual"),
       huella,
       aunque_parecido: id.optional().describe("Solo si de verdad son dos movimientos distintos: el id del movimiento parecido que ya existe"),
+      es_de: z.strictObject({ area: id, cosa: id.optional() }).optional().describe("De qué es el gasto: el área (Viajes, Casa, Mascotas…) y, si lleva, el viaje, la mascota o el auto. Lo anota también allá, conectado. Las opciones, en «cosas_para_conectar»."),
       motivo,
       ...camposDeDinero,
     }),
@@ -309,8 +310,12 @@ export const acciones: ActionDef[] = [
       const importe = e.clase === "gasto" ? -centavos(e.monto) : centavos(e.monto);
       const dia = e.fecha ?? (await hoyDe(ctx.tx));
       const categoria = e.categoria ? categoriaDe(datos, e.categoria).id : null;
+      // con el gasto de su área van en un lote: se deshacen juntos
+      const lote = e.es_de ? randomUUID() : undefined;
+      if (e.es_de && e.clase !== "gasto") throw new DomainError("invalido", "«es_de» solo va en un gasto");
       const parecido = datos.movimientos.find((m) => m.d.cuenta === cuenta.id && m.d.clase === e.clase && m.d.importe === importe && m.d.fecha === dia && conceptosParecidos(m.d.concepto, e.concepto)) ?? null;
-      const hecho = await alta(ctx.tx, datos, "movimientos", movimiento(cuenta, { fecha: dia, importe, concepto: e.concepto, clase: e.clase, categoria, origen: e.origen, nota: e.nota, etiqueta: e.etiqueta }), e.motivo, { huella: e.huella });
+      const hecho = await alta(ctx.tx, datos, "movimientos", movimiento(cuenta, { fecha: dia, importe, concepto: e.concepto, clase: e.clase, categoria, origen: e.origen, nota: e.nota, etiqueta: e.etiqueta }), e.motivo, { huella: e.huella, lote });
+      if (e.es_de && !hecho.repeated) await decirDeQueEs(ctx.tx, hecho.recordId, e.es_de, lote);
       // La misma huella ya volvió de alta como repetido, sin escribir: ese camino no se toca. Si el agente no señaló este parecido, el error deshace el alta.
       if (!hecho.repeated && parecido && ctx.keyId && e.aunque_parecido !== parecido.id) {
         throw new DomainError("conflicto", `ya hay un movimiento igual en esa cuenta ese día («${parecido.d.concepto}»): si es otro distinto, repite con «aunque_parecido» y su id`, { probable_repetido: true, movimiento: parecido.id, concepto: parecido.d.concepto, fecha: parecido.d.fecha });
@@ -621,11 +626,13 @@ export const acciones: ActionDef[] = [
     async ejecutar(ctx, e) {
       if (e.lote) {
         // solo lo de Finanzas: un lote de otra cosa se deshace con las acciones del núcleo
-        const { rows: renglones } = await ctx.tx.query("select l.area_id, l.target_type, c.owner_module from ledger l left join records r on r.id = l.target_id and l.target_type = 'record' left join collections c on c.id = r.collection_id where l.batch = $1 and l.undoes is null", [e.lote]);
+        const { rows: renglones } = await ctx.tx.query("select l.area_id, l.target_type, c.owner_module, exists (select 1 from money_links k where k.record_id = l.target_id) as conectado from ledger l left join records r on r.id = l.target_id and l.target_type = 'record' left join collections c on c.id = r.collection_id where l.batch = $1 and l.undoes is null", [e.lote]);
         if (renglones.length === 0) throw new DomainError("no_existe", "no hay ningún lote con ese id, o no lo puedes ver");
-        if (renglones.some((r) => r.target_type !== "record" || r.owner_module !== "finanzas")) throw new DomainError("invalido", "ese lote trae cosas que no son de Finanzas: se deshace con «deshacer_carga»");
+        if (renglones.some((r) => r.target_type !== "record" || (r.owner_module !== "finanzas" && !r.conectado))) throw new DomainError("invalido", "ese lote trae cosas que no son de Finanzas: se deshace con «deshacer_carga»");
+        const areaDelLote = renglones.find((r) => r.owner_module === "finanzas")?.area_id as string | undefined;
+        if (!areaDelLote) throw new DomainError("invalido", "ese lote no es de Finanzas: se deshace con «deshacer_carga»");
         const deshechos = await undoBatch(ctx.tx, e.lote, e.motivo);
-        const datos = await leer(ctx.tx, renglones[0].area_id);
+        const datos = await leer(ctx.tx, areaDelLote);
         const { rows: lados } = await ctx.tx.query("select distinct r.data->>'cuenta' as cuenta from ledger l join records r on r.id = l.target_id where l.batch = $1 and l.undoes is null and r.data->>'cuenta' is not null", [e.lote]);
         const saldos = [];
         for (const l of lados) {
@@ -683,41 +690,6 @@ export const acciones: ActionDef[] = [
   }),
 
   defineAction({
-    id: "finanzas.importar_de_yo",
-    descripcion: "Escribe en un área de Finanzas nueva lo que trae la exportación de «yo» (ya leída por «npm run migrar-yo»): cuentas con su saldo de apertura, movimientos, traspasos y pagos de dos lados, cuotas pendientes, metas, cargos fijos, avisos, notas, las demás colecciones tal cual y el libro antiguo como historial. Repetirla no duplica nada. Con «prueba»: true corre todo, verifica y deshace.",
-    permiso: "definicion",
-    agentes: false,
-    prueba: true,
-    entrada: z.strictObject({
-      area,
-      exportacion: z.strictObject({
-        fecha: fecha.describe("El día de la exportación."),
-        colecciones: z.record(z.string(), z.array(z.strictObject({ id: z.string(), datos: z.record(z.string(), z.any()), archivado: z.boolean(), huella: z.string().nullable().optional() }))),
-        esquemas: z.record(z.string(), z.unknown()).optional().describe("El esquema de cada colección de «yo»: las que no tienen correspondencia llegan tal cual."),
-        libro: z.array(z.strictObject({ id: z.string(), registro: z.string().nullable(), cuando: z.string(), autor: z.string(), accion: z.string(), tipo: z.string(), antes: z.unknown(), despues: z.unknown(), motivo: z.string().nullable() })),
-      }),
-      motivo,
-      ...camposDeDinero,
-    }),
-    salida: z.object({
-      lote: id.describe("Con él, «deshacer_carga» archiva lo importado vivo."),
-      creados: z.number().int(),
-      repetidos: z.number().int(),
-      cambiados: z.array(z.string()).describe("Ids de «yo» de lo que ya estaba importado y cambió desde entonces: no se toca."),
-      libro_importado: z.number().int(),
-      aperturas: z.array(z.object({ cuenta: z.string(), saldo_en_yo: z.number().int(), suma_de_movimientos: z.number().int(), apertura: z.number().int() })).describe("Cada saldo de apertura distinto de cero, en centavos, para que el dueño vea las diferencias históricas."),
-      categorias_creadas: z.array(z.string()),
-      advertencias: z.array(z.string()),
-      verificacion: z.array(z.object({ regla: z.string(), ok: z.boolean(), detalle: z.string() })),
-      ok: z.boolean(),
-      prueba: z.literal(true).optional(),
-    }),
-    area: delArea,
-    ejemplo: (e) => ({ area: e.area, exportacion: { fecha: "2026-12-13", colecciones: {}, libro: [] }, motivo: "importado de «yo»", prueba: true }),
-    ejecutar: (ctx, e) => importarDeYo(ctx.tx, e.area, e.exportacion as never, e.motivo),
-  }),
-
-  defineAction({
     id: "finanzas.actualizar_area",
     descripcion: "Pone al día un área de Finanzas hecha con una versión anterior: crea las colecciones nuevas (ingresos recurrentes, valores de inversiones, condiciones de rendimiento y retención, regímenes, aportaciones y topes de retiro y UMA, las tandas y las cuentas entre amigos), añade los campos que faltan y trae el tablero con gráficas: reemplaza el de siempre si nadie lo editó, y si lo editaron deja el suyo y añade el nuevo aparte; el tablero de Ingresos sin editar pasa a agrupar «De dónde viene» por categoría, y «Inversiones» junta lo que rinde con tasa, las inversiones y el retiro: si «Inversiones» no se editó, se reemplaza, y «Rendimientos» y «Retiro» sin editar se archivan (los editados se dejan y se dicen en «tableros_editados»). No borra datos. Solo quien administra el área; repetirla no hace nada.",
     permiso: "definicion",
@@ -760,6 +732,7 @@ export const acciones: ActionDef[] = [
   ...accionesDePlan,
   ...accionesDeCorreccion,
   ...accionesDePlaneacion,
+  ...accionesDeConexiones,
   ...accionesDeMovimientos,
   ...accionesDeCierre,
   ...accionesDeRendimientos,

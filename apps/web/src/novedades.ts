@@ -6,6 +6,7 @@ export const NOVEDADES: Novedad[] = [
   {
     fecha: "2026-12-23",
     puntos: [
+      "En Casa, cada casa elige sus cuartos: en «Tus cuartos» (desde Inventario o desde «La casa hoy») los añades, los renombras, los ordenas y los quitas, y la casita se dibuja con ellos mientras los escribes. Si renombras uno, todo lo que tenía pasa con él; si quitas uno con cosas, tú dices a dónde van. Y puedes deshacerlo. Si no tocas nada, siguen los de siempre.",
       "Nuevo «Tu fondo de ahorro» en Trabajo › Nómina: déjalo preparado y, el día que te empiecen a retener, toca «Ya empezó mi retención». Te propone el descuento en cada recibo, ajusta el sueldo que espera Finanzas y te dice cuánto recibirías.",
       "En Salud › Peso ves juntos tu último peso y tu peso en tendencia.",
       "«Deseados» ahora se llama «Por comprar». Tus cosas, precios, regalos y enlaces siguen igual; si le habías puesto otro nombre a tu área, se queda el tuyo.",

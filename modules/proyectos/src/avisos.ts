@@ -31,7 +31,7 @@ export const avisosProyectos: AvisosDeModulo = {
       pendientes.push({ clave: `proyectos:hito:${id}:${d.fecha}`, tipo: "proyecto_hito", fecha: d.fecha, texto: `${d.hito} (${nombre(d.proyecto)})` });
     }
     // no cada mañana: un proyecto dormido se recuerda una vez por semana
-    if (diasEntre(hoy, lunesDe(hoy)) === 0) {
+    if (diasEntre(lunesDe(hoy), hoy) === 0) {
       for (const p of calcularResumen(datos, hoy, DORMIDO_DIAS).dormidos) pendientes.push({ clave: `proyectos:dormido:${p.proyecto}:${hoy}`, tipo: "proyecto_dormido", fecha: hoy, texto: p.nombre, urgencia: "info", detalle: "Lleva semanas sin movimiento" });
     }
     return pendientes;

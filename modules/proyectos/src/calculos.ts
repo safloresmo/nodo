@@ -3,12 +3,12 @@
 
 // ---------- fechas ----------
 
+import { diasEntre, sumarDias } from "@nodo/core";
+
 const dia = (f: string) => Date.parse(`${f}T00:00:00Z`);
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
-export const sumarDias = (fecha: string, n: number): string => iso(dia(fecha) + n * 86_400_000);
-/** Días de `a` menos días de `b`: positivo si `a` es posterior. */
-export const diasEntre = (a: string, b: string): number => Math.round((dia(a) - dia(b)) / 86_400_000);
+export { diasEntre, sumarDias };
 export const lunesDe = (fecha: string): string => sumarDias(fecha, -((new Date(dia(fecha)).getUTCDay() + 6) % 7));
 export const domingoDe = (fecha: string): string => sumarDias(lunesDe(fecha), 6);
 
@@ -136,7 +136,7 @@ export function bloqueadaPor(t: Tarea, porId: ReadonlyMap<string, Tarea>): Tarea
 /** Los días que una tarea abierta (o un hito sin cumplir) se pasó de su fecha; null si no se pasó o no tiene fecha. */
 export function diasDeAtraso(fecha: string | null, hecha: boolean, hoy: string): number | null {
   if (hecha || !fecha) return null;
-  const d = diasEntre(hoy, fecha);
+  const d = diasEntre(fecha, hoy);
   return d > 0 ? d : null;
 }
 
@@ -255,7 +255,7 @@ export function filasDeProyectos(proyectos: Proyecto[], tareas: Tarea[], hitos: 
     const suyas = tareas.filter((t) => t.proyecto === p.id);
     const susHitos = hitos.filter((h) => h.proyecto === p.id);
     const ultima = ultimaActividad(p, tareas, hitos, bitacora, hoy);
-    const dias = diasEntre(hoy, ultima);
+    const dias = diasEntre(ultima, hoy);
     return {
       proyecto: p,
       avance: avanceReal(suyas, susHitos, p.avance),
@@ -272,4 +272,4 @@ export function filasDeProyectos(proyectos: Proyecto[], tareas: Tarea[], hitos: 
 }
 
 /** Cuánto lleva el proyecto en su etapa; null si no se sabe desde cuándo. */
-export const diasEnEtapa = (p: Pick<Proyecto, "etapa_desde">, hoy: string): number | null => (p.etapa_desde && p.etapa_desde <= hoy ? diasEntre(hoy, p.etapa_desde) : null);
+export const diasEnEtapa = (p: Pick<Proyecto, "etapa_desde">, hoy: string): number | null => (p.etapa_desde && p.etapa_desde <= hoy ? diasEntre(p.etapa_desde, hoy) : null);

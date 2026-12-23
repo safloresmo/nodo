@@ -193,6 +193,7 @@ export const accionesDeCorreccion: ActionDef[] = [
       const reg = datos.movimientos.find((m) => m.id === e.movimiento);
       if (!reg) throw new DomainError("no_existe", "ese movimiento no existe, está archivado o no es de esta área");
       const m = reg.d;
+      if ((await ctx.tx.query("select 1 from money_links where movement_id = $1", [reg.id])).rows.length) throw new DomainError("invalido", `«${m.concepto}» está conectado con el gasto de otra área y su monto dejaría de ser el mismo: suéltalo primero («soltar_conexion») y luego divídelo`);
       const cuenta = datos.cuentas.find((c) => c.id === m.cuenta);
       if (!cuenta) throw new DomainError("invalido", "la cuenta del movimiento está archivada");
       const crudo = m as Movimiento & { cfdi?: string | null; imss?: number | null; meses?: number | null; etiqueta?: string | null; unico?: boolean | null };

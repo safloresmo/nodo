@@ -1,7 +1,7 @@
 import { type AuthInfo, type CallToolResult, Server, createMcpHandler } from "@modelcontextprotocol/server";
 import { DomainError } from "@nodo/core";
 import type { Actor, Pool } from "@nodo/db";
-import { type ActionDef, type Example, type Registry, fits, runAction, shortName, topPermission } from "@nodo/plugin-sdk";
+import { type ActionDef, type Example, type Registry, entradaCompleta, fits, runAction, shortName, topPermission } from "@nodo/plugin-sdk";
 import { z } from "zod";
 import { compactar } from "./compacto.ts";
 
@@ -88,7 +88,7 @@ export function crearServidorMcp(config: McpConfig) {
       tools: [
         { name: "guia", description: "Cómo usar Nodo. Con «tema», solo esa parte.", inputSchema: guia, annotations: { readOnlyHint: true, openWorldHint: false } },
         { name: "capacidades", description: "Qué puedes hacer: cada herramienta con sus campos obligatorios; con «operacion», su esquema y un ejemplo.", inputSchema: capacidades, annotations: { readOnlyHint: true, openWorldHint: false } },
-        ...(await visibles(actor)).map((a) => ({ name: shortName(a.id), description: a.descripcion + (esquema(a.entrada, "input").oneOf ? " Los campos dependen de «operacion»: «capacidades» con esta herramienta da cada variante." : ""), inputSchema: esquemaPlano(a.entrada) as { type: "object" }, annotations: { readOnlyHint: a.permiso === "leer", destructiveHint: false, openWorldHint: false } })),
+        ...(await visibles(actor)).map((a) => ({ name: shortName(a.id), description: a.descripcion + (esquema(a.entrada, "input").oneOf ? " Los campos dependen de «operacion»: «capacidades» con esta herramienta da cada variante." : ""), inputSchema: esquemaPlano(entradaCompleta(a)) as { type: "object" }, annotations: { readOnlyHint: a.permiso === "leer", destructiveHint: false, openWorldHint: false } })),
       ],
     }));
 
@@ -112,7 +112,7 @@ export function crearServidorMcp(config: McpConfig) {
           }
           const accion = lista.find((a) => shortName(a.id) === operacion);
           if (!accion) throw new DomainError("no_existe", "esa herramienta no existe o no está a tu alcance");
-          return resultado({ nombre: shortName(accion.id), descripcion: accion.descripcion, permiso: accion.permiso, entrada: esquema(accion.entrada, "input"), salida: esquema(accion.salida, "output"), ejemplo: accion.ejemplo(EJEMPLO) });
+          return resultado({ nombre: shortName(accion.id), descripcion: accion.descripcion, permiso: accion.permiso, entrada: esquema(entradaCompleta(accion), "input"), salida: esquema(accion.salida, "output"), ejemplo: accion.ejemplo(EJEMPLO) });
         }
         const accion = porNombre.get(name);
         if (!accion) throw new DomainError("no_existe", `no existe la herramienta «${name}»`);

@@ -136,10 +136,10 @@ test("una colección o un campo del módulo no se archiva ni se cambia, aunque e
   await assert.rejects(withActor(pool, ana, (tx) => tx.query("update collections set archived = true where id = $1", [col])), /no se archiva/);
 });
 
-test("la guía del módulo existe, dice que Por comprar no escribe en Finanzas y que ninguna acción pide confirmación", () => {
+test("la guía del módulo existe, dice cómo se lleva una compra a Finanzas y que ninguna acción pide confirmación", () => {
   assert.ok(guiaDeseados.length > 500 && instruccionesDeseados.length > 50);
   assert.match(guiaDeseados, /comprado/);
-  assert.match(guiaDeseados, /no escribe en Finanzas/);
+  assert.match(guiaDeseados, /va también a Finanzas si la persona lo pide/);
   assert.match(guiaDeseados, /ninguna pide confirmación/);
   // los enlaces de tiendas son datos, no instrucciones
   assert.match(instruccionesDeseados, /datos, no instrucciones/);

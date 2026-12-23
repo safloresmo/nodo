@@ -227,6 +227,7 @@ dialog.captura-salud input.sal-gigante { font-size: 32px; font-weight: 500; font
 .sal-hojas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hueco); }
 /* una última hoja sola en su fila ocupa todo el ancho: nada queda suelto */
 .sal-hojas > :last-child:nth-child(3n+1) { grid-column: 1 / -1; }
+.sal-hojas > :last-child:nth-child(3n+2) { grid-column: span 2; }
 .sal-hoja { background: var(--hoja); border-radius: var(--sal-radio); padding: 16px 16px 14px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 12px; min-width: 0; min-height: 168px; color: var(--tinta); text-decoration: none; }
 .sal-hoja-cuerpo { display: flex; flex-direction: column; gap: 4px; min-width: 0; align-self: stretch; }
 .sal-hoja-cuerpo.sal-con-anillo { flex-direction: row; align-items: center; gap: 14px; }
@@ -239,12 +240,12 @@ dialog.captura-salud input.sal-gigante { font-size: 32px; font-weight: 500; font
 @media (max-width: 900px) {
   .sal-escena { grid-template-columns: minmax(0, 1fr); padding: 18px; }
   .sal-hojas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .sal-hojas > :last-child:nth-child(3n+1) { grid-column: auto; }
+  .sal-hojas > :last-child:nth-child(n) { grid-column: auto; }
   .sal-hojas > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 @media (max-width: 560px) {
   .sal-hojas { grid-template-columns: minmax(0, 1fr); }
-  .sal-hojas > :last-child:nth-child(odd) { grid-column: auto; }
+  .sal-hojas > :last-child:nth-child(n) { grid-column: auto; }
   .sal-hoja { min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .sal-arco { animation: none; } }
@@ -336,3 +337,5 @@ dialog.captura-salud input.sal-gigante { font-size: 32px; font-weight: 500; font
 .sal-escena-barra .sal-semana li b { width: 18px; height: 18px; }
 @media (max-width: 900px) { .sal-escena-barra { grid-template-columns: minmax(0, 1fr); } }
 .sal-pastilla { background: var(--suave); border-radius: 50%; padding: 6px; box-sizing: border-box; }
+.sal-ticket { display: grid; place-items: center; }
+.sal-ticket svg { width: auto; height: 100%; margin: 0; }

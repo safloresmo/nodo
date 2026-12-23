@@ -1,4 +1,4 @@
-import { normalizeConcept } from "@nodo/core";
+import { diasEntre, normalizeConcept } from "@nodo/core";
 import type { Parametro, Perfil, Reg } from "./leer.ts";
 
 // El calendario fiscal de una persona, puro: recibe su perfil, las reglas anuales cargadas y «hoy» (el de la persona) y no lee nada.
@@ -25,9 +25,8 @@ export interface Hito {
   fundamento: string;
 }
 
-const DIA = 86_400_000;
 const ms = (f: string) => Date.parse(`${f}T00:00:00Z`);
-export const diasEntre = (desde: string, hasta: string): number => Math.round((ms(hasta) - ms(desde)) / DIA);
+export { diasEntre };
 const mismoDiaEn = (f: string, anios: number) => `${Number(f.slice(0, 4)) + anios}${f.slice(4)}`;
 
 export const esSueldos = (r: string) => normalizeConcept(r).includes("sueldos");

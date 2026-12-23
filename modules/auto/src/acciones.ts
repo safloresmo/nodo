@@ -15,8 +15,8 @@ import { tablerosAuto } from "./tableros.ts";
 import { validarDatos } from "./validar.ts";
 
 // Las acciones de Auto. Cada una escribe por la puerta de siempre (applyChange): motivo, versión, autoría y libro. Los montos llegan y
-// salen en pesos; adentro todo es centavos enteros. Ninguna escribe en Finanzas: las que anotan un gasto responden un «gasto_sugerido»
-// y la persona decide si lo registra allá. Un gasto que sale de cumplir un servicio o un trámite se escribe una sola vez, con huella.
+// salen en pesos; adentro todo es centavos enteros. Un gasto se lleva a Finanzas con la conexión de dinero (modulo.ts);
+// el «gasto_sugerido» de la respuesta es para quien lo registra allá aparte. Un gasto que sale de cumplir un servicio o un trámite se escribe una sola vez, con huella.
 
 export const base = { id: "auto", version: 1, colecciones: definicion, tableros: tablerosAuto };
 
@@ -367,6 +367,7 @@ export const acciones: ActionDef[] = [
     id: "auto.archivar_auto",
     descripcion: "Archiva un auto con todo lo suyo (placa, cargas, gastos, servicios y trámites) en una sola operación, con un «lote» que «deshacer_carga» devuelve entero. Nada se borra.",
     permiso: "datos",
+    dinero: true,
     prueba: true,
     entrada: z.strictObject({ area, auto: autoRef, motivo, prueba }),
     salida: z.object({ auto: id, lote: id, archivados: z.record(z.string(), z.number().int()), ...salidaPrueba }),
@@ -395,8 +396,9 @@ export const acciones: ActionDef[] = [
   defineAction({
     id: "auto.anotar_carga",
     descripcion:
-      "Anota una carga de gasolina, diésel, de electricidad en casa o pública, con la cantidad (litros o kWh con decimales), lo que costó, los kilómetros del tablero y si llenaste el tanque. En casa, con la batería al empezar y al terminar (y la capacidad del auto) los kWh se calculan solos (estimados) y, sin costo, se calcula con la tarifa de luz del auto (estimado). Responde lo que rindió el intervalo que cierra esta carga (km/L o kWh cada 100 km, y lo que costó cada km), o por qué no hay, lo que alcanza una carga eléctrica (con el gasto de referencia) y un «gasto_sugerido» por si quieres registrar el gasto en Finanzas: Auto no escribe allá. «falto: true» (me faltó anotar una carga antes) rompe el intervalo. Un kilometraje que baja o se repite se guarda pero ese intervalo no cuenta, y se avisa.",
+      "Anota una carga de gasolina, diésel, de electricidad en casa o pública, con la cantidad (litros o kWh con decimales), lo que costó, los kilómetros del tablero y si llenaste el tanque. En casa, con la batería al empezar y al terminar (y la capacidad del auto) los kWh se calculan solos (estimados) y, sin costo, se calcula con la tarifa de luz del auto (estimado). Responde lo que rindió el intervalo que cierra esta carga (km/L o kWh cada 100 km, y lo que costó cada km), o por qué no hay, lo que alcanza una carga eléctrica (con el gasto de referencia) y un «gasto_sugerido»; con «finanzas» lo lleva a Finanzas, conectado. «falto: true» (me faltó anotar una carga antes) rompe el intervalo. Un kilometraje que baja o se repite se guarda pero ese intervalo no cuenta, y se avisa.",
     permiso: "datos",
+    dinero: true,
     prueba: true,
     entrada: z.strictObject({
       area,
@@ -438,6 +440,7 @@ export const acciones: ActionDef[] = [
     id: "auto.corregir_carga",
     descripcion: "Corrige una carga ya anotada: solo cambia lo que mandas; con null quitas lo que no necesita. Se vuelven a comprobar las reglas de una carga y responde lo mismo que «anotar_carga», con el rendimiento ya recalculado.",
     permiso: "datos",
+    dinero: true,
     prueba: true,
     entrada: z.strictObject({
       area,
@@ -485,8 +488,9 @@ export const acciones: ActionDef[] = [
 
   defineAction({
     id: "auto.anotar_gasto_auto",
-    descripcion: "Anota un gasto del auto que no es una carga: lavado, estacionamiento, casetas, reparación, servicio, seguro, verificación, tenencia, multa u otro, con su costo, la fecha y, si la sabes, el kilometraje. Responde un «gasto_sugerido» por si quieres registrarlo en Finanzas: Auto no escribe allá. Un servicio o un trámite que se cumple con «hacer_servicio» o «cumplir_tramite» ya deja su gasto: no lo anotes también aquí.",
+    descripcion: "Anota un gasto del auto que no es una carga: lavado, estacionamiento, casetas, reparación, servicio, seguro, verificación, tenencia, multa u otro, con su costo, la fecha y, si la sabes, el kilometraje. Responde un «gasto_sugerido» y, con «finanzas», lo lleva allá conectado. Un servicio o un trámite que se cumple con «hacer_servicio» o «cumplir_tramite» ya deja su gasto: no lo anotes también aquí.",
     permiso: "datos",
+    dinero: true,
     prueba: true,
     entrada: z.strictObject({ area, auto: autoRef.optional(), fecha: fecha.optional(), que: z.enum(QUE_GASTOS), costo: monto, km: km.optional(), nota: notaTexto.optional(), huella, motivo, prueba }),
     salida: z.object({
@@ -596,8 +600,9 @@ export const acciones: ActionDef[] = [
   defineAction({
     id: "auto.hacer_servicio",
     descripcion:
-      "Marca un servicio como hecho: deja como última vez la fecha (por omisión hoy) y el kilometraje (por omisión la última lectura del auto) y responde cuándo toca el siguiente. Con «costo» deja también el gasto del servicio en los gastos del auto, una sola vez (con huella por servicio y fecha), y no hay que anotarlo otra vez con «anotar_gasto_auto»; si ya lo anotaste, manda su id en «gasto» (se liga, no se duplica) o «sin_gasto: true». Si ya estaba hecho ese día con esos km, no escribe nada. Responde un «gasto_sugerido» para Finanzas: Auto no escribe allá.",
+      "Marca un servicio como hecho: deja como última vez la fecha (por omisión hoy) y el kilometraje (por omisión la última lectura del auto) y responde cuándo toca el siguiente. Con «costo» deja también el gasto del servicio en los gastos del auto, una sola vez (con huella por servicio y fecha), y no hay que anotarlo otra vez con «anotar_gasto_auto»; si ya lo anotaste, manda su id en «gasto» (se liga, no se duplica) o «sin_gasto: true». Si ya estaba hecho ese día con esos km, no escribe nada. Responde un «gasto_sugerido» y, con «finanzas», lo lleva allá conectado.",
     permiso: "datos",
+    dinero: true,
     prueba: true,
     entrada: z.strictObject({ area, servicio: texto.describe("El servicio: su nombre o su id."), auto: autoRef.optional().describe("Para distinguir servicios con el mismo nombre."), fecha: fecha.optional(), km: km.optional().describe("Los km del tablero al hacerlo; sin ellos, la última lectura del auto."), costo: monto.optional().describe("Lo que costó. Deja también el gasto."), gasto: gastoExistente, sin_gasto: sinGasto, nota: notaTexto.optional(), motivo, prueba }),
     salida: z.object({
@@ -721,8 +726,9 @@ export const acciones: ActionDef[] = [
   defineAction({
     id: "auto.cumplir_tramite",
     descripcion:
-      "Marca un trámite como pagado o hecho (la fecha, por omisión hoy, y lo que costó) y, si dices cuándo vence el siguiente («siguiente_vence»), deja ese siguiente como pendiente con la fecha que diga la persona: Nodo no la calcula. Con «costo» deja también el gasto en los gastos del auto, una sola vez (con huella por trámite), y no hay que anotarlo otra vez con «anotar_gasto_auto»; si ya lo anotaste, manda su id en «gasto» (se liga, no se duplica) o «sin_gasto: true». El costo del trámite solo informa y nunca se suma dos veces. Si ya estaba pagado, no escribe nada. Responde un «gasto_sugerido» para Finanzas: Auto no escribe allá.",
+      "Marca un trámite como pagado o hecho (la fecha, por omisión hoy, y lo que costó) y, si dices cuándo vence el siguiente («siguiente_vence»), deja ese siguiente como pendiente con la fecha que diga la persona: Nodo no la calcula. Con «costo» deja también el gasto en los gastos del auto, una sola vez (con huella por trámite), y no hay que anotarlo otra vez con «anotar_gasto_auto»; si ya lo anotaste, manda su id en «gasto» (se liga, no se duplica) o «sin_gasto: true». El costo del trámite solo informa y nunca se suma dos veces. Si ya estaba pagado, no escribe nada. Responde un «gasto_sugerido» y, con «finanzas», lo lleva allá conectado.",
     permiso: "datos",
+    dinero: true,
     prueba: true,
     entrada: z.strictObject({
       area,

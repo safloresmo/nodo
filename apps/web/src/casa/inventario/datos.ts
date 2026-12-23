@@ -6,6 +6,8 @@ import { montoTexto, pesos, pesosEnteros } from "../../lib/formato.ts";
 
 export interface FilaDeCuarto {
   cuarto: string;
+  /** Cómo se dibuja; sin él, por lo que dice el nombre. */
+  tipo?: string;
   cosas: number;
   total: string;
   sin_precio: number;
@@ -54,6 +56,9 @@ export interface Resumen {
   sin_precio: number;
   nota_del_total: string;
   cuartos: FilaDeCuarto[];
+  /** Los cuartos de la casa, en su orden: para elegir uno. */
+  lista_de_cuartos: { nombre: string; tipo: string }[];
+  cuartos_configurados: boolean;
   lista: FichaCorta[];
   salieron: Salida[];
   garantias_por_terminar: { cosa: string; nombre: string; cuarto: string | null; hasta: string; dias: number; con_recibo: boolean; con_manual: boolean }[];
@@ -95,6 +100,7 @@ export interface Papel {
 export interface Ficha {
   hoy: string;
   cosa: { cosa: string; version: number; nombre: string; cuarto: string | null; tipo: string | null; dibujo: string; costo: string | null; compra_el: string | null; tienda: string | null; modelo: string | null; serie: string | null; serie_termina_en: string | null; estado: string; salio_el: string | null; vendida_en: string | null; nota: string | null; de_deseados: boolean; con_foto: boolean };
+  lista_de_cuartos: { nombre: string; tipo: string }[];
   uso: { meses: number; texto: string } | null;
   garantia: Garantia;
   para_usar_la_garantia: { tienda: string | null; compra_el: string | null; serie: string | null; recibo: { papel: string; con_foto: boolean; fecha: string | null; texto: string | null } | null };
@@ -117,7 +123,6 @@ export function dinero0(monto: string | null): string {
   if (c === null) return monto;
   return c % 100 === 0 ? pesosEnteros(c) : pesos(c);
 }
-export const dineroConCentavos = (monto: string) => montoTexto(monto);
 
 const MESES = new Intl.DateTimeFormat("es-MX", { month: "long", year: "numeric", timeZone: "UTC" });
 const DIA_MES = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", timeZone: "UTC" });

@@ -55,6 +55,16 @@ const Lista = () => (
   </svg>
 );
 
+const Bolsillos = () => (
+  <svg viewBox="0 0 120 120" focusable="false">
+    {[[14, 88], [47, 56], [80, 34]].map(([x, h], i) => (
+      <g key={x}>
+        <path className="mf-papel" d={`M${x} 14H${x! + 26}V${14 + h!}L${x! + 19.5} ${8 + h!}L${x! + 13} ${14 + h!}L${x! + 6.5} ${8 + h!}L${x} ${14 + h!}Z`} />
+        <rect className={i === 1 ? "mf-suave" : "mf-lleno"} x={x! + 7} y="24" width="12" height={h! - 24} rx="3" />
+      </g>
+    ))}
+  </svg>
+);
 const Frasco = () => (
   <svg viewBox="0 0 120 120" focusable="false">
     <rect className="mf-papel" x="38" y="10" width="44" height="12" rx="4" />
@@ -79,6 +89,7 @@ export function MasDeFinanzas({ areaId, escribe }: { areaId: string; escribe: bo
   const trabajo = useAreas().areas.find((a) => a.modulo === "trabajo" && a.colecciones.some((c) => c.clave === "recibos"));
   const entradas: [string, string, string, ReactNode][] = [
     ...(escribe ? ([["finanzas/telefono", "Pagos con el celular", "Que cada pago caiga solo en Por confirmar", <Celular />]] as [string, string, string, ReactNode][]) : []),
+    ["finanzas/costos", "Lo que te cuesta cada cosa", "Tu casa, tu salud, un viaje o tu mascota", <Bolsillos />],
     ["finanzas/amigos", "Entre amigos", "Divide un gasto y mira quién le debe a quién", <DibujoSinCuentas />],
     ["finanzas/tandas", "Tandas", "Quién va, quién falta y cuándo te toca", <DibujoSinTandas />],
     ["movimientos", "Movimientos", "Busca, filtra y suma lo que gastaste", <Lista />],

@@ -15,7 +15,6 @@ export const MIN_DIAS_POR_LADO = 3;
 /** Los dos lados se consideran iguales si sus proporciones difieren menos de esto (20 puntos). */
 export const DIFERENCIA_MINIMA = 0.2;
 
-export const nombreDeAnimo = (n: number): string => NIVELES_DE_ANIMO[n - 1] ?? "";
 export const esAnimoBueno = (n: number | null | undefined): boolean => n === 4 || n === 5;
 
 /** Un día con lo que se sabe de dos cosas; `null` es «no se anotó», que nunca cuenta como «no». */

@@ -207,7 +207,7 @@ export function liquidacion(e: EntradaSalida): ResultadoSalida {
   const fin = sumarDias(e.ultimo_dia, 1);
   const anios = aniosCumplidos(e.ingreso, fin);
   const aniv = anios >= 1 ? aniversarioDe(e.ingreso, anios) : e.ingreso;
-  const resto = diasEntre(fin, aniv);
+  const resto = diasEntre(aniv, fin);
   const conFraccion = anios + Math.min(resto / 365, 1);
   const avisos: string[] = [];
   const vac = vacaciones({ ingreso: e.ingreso, vacaciones_dias: e.vacaciones_dias }, e.ausencias, fin)!;
@@ -216,7 +216,7 @@ export function liquidacion(e: EntradaSalida): ResultadoSalida {
   const p = periodoDe(e.ultimo_dia, periodo, e.ancla);
   // quien entró a mitad del periodo cuenta desde su ingreso; el periodo trabajado entero vale completo aunque tenga menos días (febrero)
   const desdeUltimo = e.ingreso > p.desde ? e.ingreso : p.desde;
-  const diasPeriodo = desdeUltimo === p.desde && e.ultimo_dia === p.hasta ? dp : Math.min(diasEntre(e.ultimo_dia, desdeUltimo) + 1, dp);
+  const diasPeriodo = desdeUltimo === p.desde && e.ultimo_dia === p.hasta ? dp : Math.min(diasEntre(desdeUltimo, e.ultimo_dia) + 1, dp);
   const ultimo: Renglon = { clave: "ultimo_periodo", grupo: "siempre", monto: r((e.sueldo_periodo * diasPeriodo) / dp), estado: "ok", articulo: ARTICULOS.ultimo_periodo, razon: null, base: { dias: diasPeriodo, por_dia: r(diario), desde: desdeUltimo, hasta: e.ultimo_dia } };
   avisos.push(`Se cuenta como no pagado desde el ${desdeUltimo}: si ya te pagaron una parte, réstala.`);
 

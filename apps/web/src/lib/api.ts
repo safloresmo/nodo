@@ -125,12 +125,28 @@ export async function previa<T>(id: string, entrada: unknown): Promise<{ datos: 
   return g && g.guardado > ultimaEscritura ? (g as { datos: T; guardado: number }) : undefined;
 }
 
+/** Quien contesta lo que el servidor pregunta antes de escribir en los dos lados de un gasto (dinero/Preguntas.tsx); null si no era una pregunta. */
+type Preguntar = (e: ErrorDeAccion) => Promise<Record<string, unknown> | null> | null;
+let preguntar: Preguntar | null = null;
+export function atenderPreguntas(f: Preguntar): () => void {
+  preguntar = f;
+  return () => {
+    if (preguntar === f) preguntar = null;
+  };
+}
+
 /** La única forma de escribir desde la web: las mismas acciones que usa cualquier agente. No se reintenta: podría duplicar el dato. */
 export async function accion<T = unknown>(id: string, entrada: unknown = {}): Promise<T> {
   olvidarLecturas();
   try {
     return await pedir<T>(id, entrada);
   } catch (e) {
+    const pregunta = e instanceof ErrorDeAccion ? preguntar?.(e) : null;
+    if (pregunta) {
+      const respuesta = await pregunta;
+      if (!respuesta) throw new ErrorDeAccion("invalido", "No se cambió nada.");
+      return await accion<T>(id, { ...(entrada as object), ...respuesta });
+    }
     if (e instanceof ErrorDeAccion && e.codigo === "limite" && esTopeDeMinuto(e.message)) throw new ErrorDeAccion("limite", MENSAJE_DE_TOPE, e.detalle, e.reintentoEn);
     throw e;
   } finally {

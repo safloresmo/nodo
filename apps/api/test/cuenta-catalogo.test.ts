@@ -32,6 +32,7 @@ const REGISTRO: Record<string, Entrada> = {
   "public.access_invites.invited_by": { que: "anonimiza", sembrar: ({ sql, yo, ws }) => sql("insert into access_invites (workspace_id, invited_by, invitee_username, role, grants, expires_at, accepted_at) values ($1, $2, 'alguien', 'member', '[]', now() + interval '1 day', now())", [ws, yo]) },
   "public.access_invites.invitee_id": { que: "borra", sembrar: ({ sql, yo, otro, ws }) => sql("insert into access_invites (workspace_id, invited_by, invitee_username, invitee_id, role, grants, expires_at) values ($1, $2, 'zoe', $3, 'member', '[]', now() + interval '1 day')", [ws, otro, yo]) },
   "public.agent_keys.user_id": { que: "borra", sembrar: async () => {} /* ya sembrada con la llave del contexto */ },
+  "public.approval_requests.user_id": { que: "cascada", sembrar: ({ sql, yo, llave, area }) => sql("insert into approval_requests (user_id, key_id, area_id, action, input_hash, input, summary, amount, state) values ($1, $2, $3, 'casa.registrar_gasto', repeat('a', 64), '{}', 'un gasto', 600000, 'null')", [yo, llave, area]) },
   "public.area_order.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into area_order (user_id) values ($1)", [yo]) },
   "public.area_grants.user_id": { que: "borra", sembrar: ({ sql, yo, area, ws }) => sql("insert into area_grants (area_id, workspace_id, user_id, level) values ($1, $2, $3, 'read')", [area, ws, yo]) },
   "public.connection_uses.user_id": { que: "cascada", sembrar: ({ sql, yo, conexion }) => sql("insert into connection_uses (connection_id, user_id, operation, effect, ok) values ($1, $2, 'leer', 'lee', true)", [conexion, yo]) },
@@ -47,6 +48,21 @@ const REGISTRO: Record<string, Entrada> = {
   "public.symptoms.user_id": { que: "cascada", sembrar: ({ sql, yo, area }) => sql("insert into symptoms (user_id, area_id, name) values ($1, $2, 'Cansancio')", [yo, area]) },
   "public.documents.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into documents (user_id, kind, name, expires_on) values ($1, 'licencia', 'Licencia', '2027-01-10')", [yo]) },
   "public.export_files.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into export_files (user_id) values ($1)", [yo]) },
+  // la conexión se queda (es de las dos áreas); solo pierde quién la hizo
+  "public.money_links.created_by": { que: "anonimiza", sembrar: async ({ sql, yo, otro, ws, area }) => {
+    // la colección se vuelve del módulo ya con su registro: aquí no hacen falta las reglas de Finanzas
+    const con = async (modulo: string, clave: string, datos: string) => {
+      const c = (await sql("insert into collections (workspace_id, area_id, key, name, schema) values ($1, $2, $3, $3, '{\"campos\": {\"x\": {\"tipo\": \"texto\"}}}') returning id", [ws, area, clave]))[0].id;
+      const r = (await sql("insert into records (workspace_id, area_id, collection_id, data, created_by) values ($1, $2, $3, $4, $5) returning id", [ws, area, c, datos, otro]))[0].id;
+      await sql("update collections set owner_module = $2 where id = $1", [c, modulo]);
+      return r;
+    };
+    const gasto = await con("trabajo", "zz_gastos", "{}");
+    const mov = await con("finanzas", "movimientos", '{"clase": "gasto", "importe": -100}');
+    await sql("insert into money_links (record_id, movement_id, seen_record, seen_movement) values ($1, $2, 1, 1)", [gasto, mov]);
+    await sql("update money_links set created_by = $1", [yo]);
+  } },
+  "public.money_preferences.user_id": { que: "cascada", sembrar: ({ sql, yo, area }) => sql("insert into money_preferences (user_id, area_id, mode) values ($1, $2, 'no')", [yo, area]) },
   "public.gift_people.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into gift_people (user_id, name) values ($1, 'Elena')", [yo]) },
   "public.gift_dates.user_id": { que: "cascada", sembrar: async ({ sql, yo }) => {
     const persona = (await sql("select id from gift_people where user_id = $1 limit 1", [yo]))[0].id;
@@ -231,5 +247,5 @@ test("tras borrar a una persona con una fila en cada tabla del registro, ninguna
   assert.equal(Number((await sql("select count(*) as n from ledger where before::text like '%' || $1 || '%' or after::text like '%' || $1 || '%' or target_id::text = $1", [yo]))[0].n), 0);
   // y lo que no era suyo sigue ahí
   assert.equal(Number((await sql(`select count(*) as n from auth."user" where id = $1`, [otro]))[0].n), 1);
-  assert.equal(Number((await sql("select count(*) as n from records where area_id = $1", [area]))[0].n), 1, "lo que escribió en el espacio de otra persona se queda");
+  assert.equal(Number((await sql("select count(*) as n from records where area_id = $1", [area]))[0].n), 3, "lo que escribió en el espacio de otra persona se queda, y el gasto conectado con su movimiento");
 });

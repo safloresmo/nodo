@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { checkBlockAgainstSchemas, collectionsOf, validateDashboard } from "@nodo/blocks";
-import { DomainError, type Schema, validateCollectionSchema, validateRecord } from "@nodo/core";
+import { DomainError, type Schema, sumarDias, validateCollectionSchema, validateRecord } from "@nodo/core";
 import { applyChange, createArea, createCollection, createDashboard } from "@nodo/db";
 import type { Tx } from "@nodo/db";
 import type { Plantilla, PlantillaTablero } from "@nodo/plugin-sdk";
@@ -10,12 +10,6 @@ const invalido = (m: string): never => {
 };
 const KEY = /^[a-z][a-z0-9_]*$/;
 export const MARCA = "(ejemplo)";
-
-const sumarDias = (hoy: string, n: number): string => {
-  const d = new Date(`${hoy}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-};
 
 /** «hoy+3» → la fecha; «@viajes:0» → el id del primer ejemplo de esa colección; lo demás queda igual. */
 export function resolverValor(v: unknown, hoy: string, ids: Map<string, string[]>, donde: string): unknown {

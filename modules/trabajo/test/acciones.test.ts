@@ -110,9 +110,9 @@ test("un cobro: pide confirmación desde 5,000.00, se acomoda en el periodo más
 test("un agente con «datos» no escribe un cobro hasta que una persona lo aprueba, ni por la vía genérica", async () => {
   const entrada = { area: m.area, monto: "6000.00", motivo: MOTIVO };
   await assert.rejects(runAction(m.pool, registro, agente, "trabajo.registrar_cobro", entrada), (e: any) => falla("invalido", /aprueb/)(e) && typeof e.detail.solicitud === "string");
-  const [pendiente] = solicitudesPendientes(m.ana.userId);
+  const [pendiente] = await withActor(m.pool, m.ana, solicitudesPendientes);
   assert.ok(pendiente);
-  assert.ok(aprobarSolicitud(m.ana.userId, pendiente!.solicitud));
+  assert.ok(await withActor(m.pool, m.ana, (tx) => aprobarSolicitud(tx, pendiente!.solicitud)));
   const ok = (await runAction(m.pool, registro, agente, "trabajo.registrar_cobro", entrada)) as any;
   // 8,300.00 ganados y 11,300.00 cobrados: un adelanto de 3,000.00
   assert.deepEqual([ok.cuenta.te_deben, ok.cuenta.adelanto], ["0.00", "3000.00"]);

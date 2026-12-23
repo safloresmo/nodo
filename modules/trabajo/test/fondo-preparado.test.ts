@@ -11,6 +11,9 @@ let m: Mundo;
 const MOTIVO = "prueba";
 const AHORA = "2026-12-23T18:00:00Z";
 const DENTRO = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+// el día en que empezaría «ya firmé»: siempre por delante del reloj real, que es el que decide si está por empezar
+const FIRMA = DENTRO(15);
+const ANTES_DE_LA_FIRMA = DENTRO(14);
 const leer = (e: object = {}) => m.correr(m.ana, "fondo_de_ahorro", { ahora: AHORA, empleo: "Restaurante", ...e });
 const tablero = async () => {
   const t = (await m.sql("select id from dashboards where area_id = $1 and name = 'Nómina'", [m.area]))[0].id;
@@ -71,13 +74,13 @@ test("«ya firmé»: activarlo con «desde» cierra la configuración sin fecha,
     const c = (id: string, e: object = {}) => mundo.correr(mundo.ana, id, e);
     await c("definir_empleo", { nombre: "Restaurante", moneda: "MXN", periodo_pago: "Semanal", ingreso: "2026-11-01", sueldo_periodo: "2000.00", motivo: MOTIVO });
     await c("definir_fondo_de_ahorro", { porcentaje_trabajador: 10, empresa_iguala: true, entrega_mes: 12, entrega_dia: 15, motivo: MOTIVO });
-    const ensayo = await c("definir_fondo_de_ahorro", { desde: "2027-01-08", prueba: true, porcentaje_trabajador: 10, motivo: MOTIVO });
+    const ensayo = await c("definir_fondo_de_ahorro", { desde: FIRMA, prueba: true, porcentaje_trabajador: 10, motivo: MOTIVO });
     assert.equal(ensayo.estado, "por_empezar");
-    const r = await c("definir_fondo_de_ahorro", { desde: "2027-01-08", porcentaje_trabajador: 10, motivo: MOTIVO });
-    assert.deepEqual([r.creada, r.estado, r.empieza, r.configuracion.empresa], [true, "por_empezar", "2027-01-08", "iguala lo tuyo"]);
-    assert.match(r.avisos.join(" "), /empieza el 2027-01-08/);
+    const r = await c("definir_fondo_de_ahorro", { desde: FIRMA, porcentaje_trabajador: 10, motivo: MOTIVO });
+    assert.deepEqual([r.creada, r.estado, r.empieza, r.configuracion.empresa], [true, "por_empezar", FIRMA, "iguala lo tuyo"]);
+    assert.match(r.avisos.join(" "), new RegExp(`empieza el ${FIRMA}`));
     const e = (await c("fondo_de_ahorro", { ahora: AHORA, empleo: "Restaurante" })).empleos[0];
-    assert.deepEqual([e.estado, e.empieza, e.saldo, e.configuracion.historial.map((h: any) => [h.desde, h.hasta])], ["por_empezar", "2027-01-08", null, [["2027-01-08", null], ["2000-01-01", "2027-01-07"]]]);
+    assert.deepEqual([e.estado, e.empieza, e.saldo, e.configuracion.historial.map((h: any) => [h.desde, h.hasta])], ["por_empezar", FIRMA, null, [[FIRMA, null], ["2000-01-01", ANTES_DE_LA_FIRMA]]]);
     // deshacer devuelve lo preparado
     await withActor(mundo.pool, mundo.ana, (tx) => undoBatch(tx, r.lote, "deshacer"));
     assert.equal((await c("fondo_de_ahorro", { ahora: AHORA, empleo: "Restaurante" })).empleos[0].estado, "preparado");

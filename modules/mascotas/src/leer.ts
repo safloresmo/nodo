@@ -112,11 +112,7 @@ export async function leer(tx: Tx, area: string): Promise<Datos> {
   return desdeFilas(area, colecciones, rows as Fila[]);
 }
 
-/** Hoy en la zona de quien actúa. */
-export async function hoyDe(tx: Tx): Promise<string> {
-  const { rows } = await tx.query("select timezone from profiles where user_id = app.user_id()");
-  return new Intl.DateTimeFormat("en-CA", { timeZone: rows[0]?.timezone ?? "UTC" }).format(new Date());
-}
+export { hoyDe } from "@nodo/db";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 

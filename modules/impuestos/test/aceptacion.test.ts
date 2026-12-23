@@ -218,7 +218,7 @@ test("con una llave el perfil y las reglas solo se proponen; una persona los apr
   assert.equal((await vivos("perfil_fiscal")).some((p) => p.data.desde_ejercicio === 2080), false);
   // con «prueba» se ve lo que quedaría sin pedir aprobación
   assert.equal((await correr(llave, "definir_perfil", { ...entrada, prueba: true })).prueba, true);
-  assert.equal(aprobarSolicitud(ana.userId, (propuesta.detail as any).solicitud), true);
+  assert.equal(await withActor(pool, ana, (tx) => aprobarSolicitud(tx, (propuesta.detail as any).solicitud)), true);
   assert.equal((await correr(llave, "definir_perfil", entrada)).creado, true);
   const regla = await correr(llave, "fijar_parametros", { ejercicio: 2080, uma_anual: "10.00", motivo }).catch((e) => e);
   assert.ok(regla instanceof DomainError && (regla.detail as any)?.solicitud);

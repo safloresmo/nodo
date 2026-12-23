@@ -51,8 +51,3 @@ export function Frasco({ meses, oculto }: { /** Del primer mes del ciclo (abajo)
     </svg>
   );
 }
-
-/** Una moneda cayendo a la ranura: la invitación cuando aún no hay nada que mostrar. */
-export function FrascoVacio() {
-  return <Frasco meses={Array.from({ length: 12 }, () => null)} oculto={false} />;
-}

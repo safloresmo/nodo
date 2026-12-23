@@ -64,7 +64,7 @@ test("toda llave foránea hacia llaves o conexiones cae con ellas o está en la 
   // el orden que da la base depende de su configuración regional: se ordena aquí
   const cascada = fks.filter((r) => r.borrado === "c").map((r) => r.fk).sort();
   const sinCascada = fks.filter((r) => r.borrado !== "c").map((r) => r.fk).sort();
-  assert.deepEqual(cascada, ["connection_uses -> connections", "key_connections -> agent_keys", "key_connections -> connections", "key_grants -> agent_keys", "key_space_grants -> agent_keys", "oauth_requests -> connections", "public_links -> agent_keys", "webhook_endpoints -> agent_keys"],
+  assert.deepEqual(cascada, ["approval_requests -> agent_keys", "connection_uses -> connections", "key_connections -> agent_keys", "key_connections -> connections", "key_grants -> agent_keys", "key_space_grants -> agent_keys", "oauth_requests -> connections", "public_links -> agent_keys", "webhook_endpoints -> agent_keys"],
     "una tabla nueva que apunte a una llave o conexión debe caer en cascada o limpiarse en app.purge_key / app.delete_connection");
   assert.deepEqual(sinCascada, [
     "connection_uses -> agent_keys", // excepción: el historial de usos nombra la llave; eso la deja como ficha mínima (app.purge_key)
@@ -75,7 +75,7 @@ test("toda llave foránea hacia llaves o conexiones cae con ellas o está en la 
   // columnas que nombran una llave o una conexión; jobs la nombra en el texto de su clave («sync:<conexión>:…»), no en una columna
   const columnas = (await sql(`select table_name || '.' || column_name as c from information_schema.columns
     where table_schema = 'public' and column_name in ('key_id', 'connection_id') order by 1`)).map((r) => r.c);
-  assert.deepEqual(columnas, ["connection_uses.connection_id", "connection_uses.key_id", "connections.key_id", "key_connections.connection_id", "key_connections.key_id", "key_grants.key_id", "key_space_grants.key_id", "ledger.key_id", "oauth_requests.connection_id", "public_links.key_id", "webhook_endpoints.key_id", "widgets.key_id"]);
+  assert.deepEqual(columnas, ["approval_requests.key_id", "connection_uses.connection_id", "connection_uses.key_id", "connections.key_id", "key_connections.connection_id", "key_connections.key_id", "key_grants.key_id", "key_space_grants.key_id", "ledger.key_id", "oauth_requests.connection_id", "public_links.key_id", "webhook_endpoints.key_id", "widgets.key_id"]);
 });
 
 test("eliminar una llave que actuó borra secreto, topes y permisos y deja una ficha mínima que el libro sigue nombrando", async () => {

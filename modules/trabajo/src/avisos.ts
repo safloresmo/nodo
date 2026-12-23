@@ -71,13 +71,13 @@ function delDia(datos: Lectura, r: ReturnType<typeof calcularResumen>, area: str
     // desde la medianoche, para que un turno de hoy que ya empezó cuente como de hoy
     const sigue = proximoTurno({ turnos: datos.turnos.map((t) => t.d), horarios: datos.horarios.map((h) => h.d), festivos: datos.festivos.map((f) => f.d), ausencias: datos.ausencias.map((a) => a.d), ahora: Date.parse(aInstante(hoy, "00:00", datos.zona)), zona: datos.zona, hoy });
     if (sigue && sigue.fecha > hoy) {
-      const cuando = sigue.fecha === sumarDias(hoy, 1) ? "mañana" : `en ${diasEntre(sigue.fecha, hoy)} días`;
+      const cuando = sigue.fecha === sumarDias(hoy, 1) ? "mañana" : `en ${diasEntre(hoy, sigue.fecha)} días`;
       const nombre = datos.empleos.find((e) => e.id === sigue.empleo)?.d.nombre ?? "Trabajo";
       salida.push(info("descanso", "Hoy descansas", { detalle: `Tu siguiente turno es ${cuando}: ${nombre}, ${hhmm(sigue.entrada, datos.zona)}–${hhmm(sigue.salida, datos.zona)}` }));
     }
   }
-  const pagos = r.empleos.flatMap((e) => (e.pago_esperado && diasEntre(e.pago_esperado.fecha, hoy) > 1 && diasEntre(e.pago_esperado.fecha, hoy) <= 14 ? [{ e, p: e.pago_esperado }] : [])).sort((a, b) => (a.p.fecha < b.p.fecha ? -1 : 1));
-  if (pagos[0]) salida.push(info("proximo_pago", `Pago de ${pagos[0].e.nombre}`, { detalle: `En ${diasEntre(pagos[0].p.fecha, hoy)} días, estimado`, monto: dinero(pagos[0].p.monto, pagos[0].e.moneda) }));
+  const pagos = r.empleos.flatMap((e) => (e.pago_esperado && diasEntre(hoy, e.pago_esperado.fecha) > 1 && diasEntre(hoy, e.pago_esperado.fecha) <= 14 ? [{ e, p: e.pago_esperado }] : [])).sort((a, b) => (a.p.fecha < b.p.fecha ? -1 : 1));
+  if (pagos[0]) salida.push(info("proximo_pago", `Pago de ${pagos[0].e.nombre}`, { detalle: `En ${diasEntre(hoy, pagos[0].p.fecha)} días, estimado`, monto: dinero(pagos[0].p.monto, pagos[0].e.moneda) }));
   return salida;
 }
 

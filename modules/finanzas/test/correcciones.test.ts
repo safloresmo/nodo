@@ -314,7 +314,7 @@ test("ajustar_cuota con llave: un cambio de $5,000 o más espera a que una perso
   assert.ok(pedida instanceof DomainError && pedida.code === "invalido" && pedida.detail && (pedida.detail as any).solicitud, String(pedida));
   assert.equal((pedida.detail as any).monto, 700000);
   assert.equal((await a.leerMov(q.recordId)).data.monto, 800000);
-  assert.equal(aprobarSolicitud(ana.userId, (pedida.detail as any).solicitud), true);
+  assert.equal(await withActor(pool, ana, (tx) => aprobarSolicitud(tx, (pedida.detail as any).solicitud)), true);
   assert.equal((await correr(agente, f("ajustar_cuota"), { area: a.area, cuota: q.recordId, version: 1, monto: "1000.00", motivo: "el banco lo bajó" })).monto, "1000.00");
   // 1,000.00 → 5,000.00 son 4,000.00: pasa sin aprobación; solo la fecha, tampoco la pide
   assert.equal((await correr(agente, f("ajustar_cuota"), { area: a.area, cuota: q.recordId, version: 2, monto: "5000.00", motivo: "subió" })).monto, "5000.00");

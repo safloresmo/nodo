@@ -1,11 +1,30 @@
 import { DomainError } from "@nodo/core";
 import { newKeyToken } from "@nodo/db";
-import { type ActionContext, type ActionDef, aprobarSolicitud, defineAction, solicitudesPendientes } from "@nodo/plugin-sdk";
+import { type ActionContext, type ActionDef, type Solicitud, aprobarSolicitud, defineAction, solicitudesPendientes } from "@nodo/plugin-sdk";
 import { z } from "zod";
 import { NIVEL, NIVEL_BASE, id, nivel } from "./comun.ts";
 
 // Llaves de acceso para agentes. Solo las maneja la persona desde la web: un agente no ve estas
 // acciones. La llave nunca da más que la persona (las políticas de 0005 lo imponen).
+
+const cifra = (centavos: number): string => (centavos / 100).toLocaleString("es-MX", { minimumFractionDigits: 2 });
+
+/** Qué cambió entre la solicitud anterior y esta, en palabras: el saldo de cada cuenta por su nombre; de lo demás, solo qué cambió. */
+async function cambiosDe(tx: ActionContext["tx"], { antes, que, monto, estado }: Solicitud): Promise<string[]> {
+  if (!antes) return [];
+  const cambios: string[] = [];
+  if (antes.amount !== monto) cambios.push(`el monto era ${cifra(antes.amount)} y ahora es ${cifra(monto)}`);
+  else if (antes.summary !== que) cambios.push(`antes decía «${antes.summary}»`);
+  const [a, b] = [(antes.state ?? {}) as Record<string, unknown>, (estado ?? {}) as Record<string, unknown>];
+  const claves = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+  const { rows } = await tx.query("select id, data->>'nombre' as nombre from records where id::text = any($1)", [claves]);
+  const nombre = new Map<string, string>(rows.map((r) => [r.id, r.nombre]));
+  for (const k of claves) {
+    const [x, y, de] = [a[k], b[k], `«${nombre.get(k) ?? k}»`];
+    cambios.push(typeof x === "number" && typeof y === "number" ? `el saldo de ${de} era ${cifra(x)} y ahora es ${cifra(y)}` : `cambiaron los datos de ${de}`);
+  }
+  return cambios;
+}
 
 const topesEntrada = z.array(z.strictObject({ area: id, nivel })).min(1, "indica al menos un área").max(100);
 
@@ -208,17 +227,19 @@ export const llaves: ActionDef[] = [
 
   defineAction({
     id: "nucleo.pendientes_de_aprobacion",
-    descripcion: "Las operaciones grandes (dinero, escrituras en servicios externos) que un agente tuyo pidió y esperan tu aprobación. Duran 10 minutos.",
+    descripcion: "Las operaciones grandes (dinero, escrituras en servicios externos) que un agente tuyo pidió y esperan tu aprobación. Duran 3 días.",
     permiso: "leer",
     agentes: false,
     entrada: z.strictObject({}),
-    salida: z.object({ pendientes: z.array(z.object({ solicitud: z.string(), accion: z.string(), descripcion: z.string(), entrada: z.record(z.string(), z.unknown()).describe("La entrada completa de la llamada que se aprueba (los textos o listas muy largos van recortados); lo que apruebas es esa llamada exacta."), monto: z.number().int().describe("Centavos; 0 si no es dinero."), llave: z.string().nullable().describe("El nombre de la llave o conexión del agente."), vence: z.string() })) }),
+    salida: z.object({ pendientes: z.array(z.object({ solicitud: z.string(), accion: z.string(), descripcion: z.string(), entrada: z.record(z.string(), z.unknown()).describe("La entrada completa de la llamada que se aprueba (los textos o listas muy largos van recortados); lo que apruebas es esa llamada exacta."), monto: z.number().int().describe("Centavos; 0 si no es dinero."), cambios: z.array(z.string()).describe("Lo que cambió desde que el agente la pidió antes, en palabras; vacío si nada."), llave: z.string().nullable().describe("El nombre de la llave o conexión del agente."), vence: z.string() })) }),
     ejemplo: () => ({}),
-    async ejecutar({ tx, userId }) {
-      const lista = solicitudesPendientes(userId);
+    async ejecutar({ tx }) {
+      const lista = await solicitudesPendientes(tx);
       const { rows } = lista.length ? await tx.query("select id, name from agent_keys where id = any($1::uuid[])", [lista.map((l) => l.llave)]) : { rows: [] };
       const nombre = new Map<string, string>(rows.map((r) => [r.id, r.name]));
-      return { pendientes: lista.map((l) => ({ solicitud: l.solicitud, accion: l.accion, descripcion: l.que, entrada: l.entrada, monto: l.monto, llave: nombre.get(l.llave) ?? null, vence: new Date(l.vence).toISOString() })) };
+      const pendientes = [];
+      for (const l of lista) pendientes.push({ solicitud: l.solicitud, accion: l.accion, descripcion: l.que, entrada: l.entrada, monto: l.monto, cambios: await cambiosDe(tx, l), llave: nombre.get(l.llave) ?? null, vence: l.vence.toISOString() });
+      return { pendientes };
     },
   }),
 
@@ -227,11 +248,11 @@ export const llaves: ActionDef[] = [
     descripcion: "Apruebas (o rechazas) una operación grande que pidió un agente tuyo. Solo tú puedes: el agente no tiene esta acción, y lo que aprobaste vale una sola vez, para esa llamada exacta.",
     permiso: "datos",
     agentes: false,
-    entrada: z.strictObject({ solicitud: z.string().regex(/^[0-9a-f]{16}$/), aprobar: z.boolean() }),
+    entrada: z.strictObject({ solicitud: id, aprobar: z.boolean() }),
     salida: z.object({ solicitud: z.string(), aprobada: z.boolean() }),
-    ejemplo: () => ({ solicitud: "0123456789abcdef", aprobar: true }),
-    async ejecutar({ userId }, e) {
-      if (!aprobarSolicitud(userId, e.solicitud, e.aprobar)) throw new DomainError("no_existe", "esa solicitud ya no existe o venció: que el agente la vuelva a pedir");
+    ejemplo: (e) => ({ solicitud: e.registro, aprobar: true }),
+    async ejecutar({ tx }, e) {
+      if (!(await aprobarSolicitud(tx, e.solicitud, e.aprobar))) throw new DomainError("no_existe", "esa solicitud ya no existe, venció o cambió: revisa la lista o que el agente la vuelva a pedir");
       return { solicitud: e.solicitud, aprobada: e.aprobar };
     },
   }),

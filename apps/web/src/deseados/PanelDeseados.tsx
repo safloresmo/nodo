@@ -2,14 +2,15 @@ import { Frasco } from "./Frasco.tsx";
 import { resolverMarca } from "@nodo/core";
 import { type FormEvent, useState } from "react";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
-import { monedaTexto, montoTexto, pesos } from "../lib/formato.ts";
+import { montoTexto } from "../lib/formato.ts";
 import { taparImportes } from "../lib/oculto.ts";
 import { Mascara } from "../lib/Mascara.tsx";
 import { leerEnlace, textoDeError } from "../lib/enlace.ts";
-import { useAreas } from "../marco/areas.tsx";
+import { CasillaDeFinanzas, type EnFinanzas, dicho, useFinanzas } from "../dinero/Casilla.tsx";
 import { useNivel } from "../tablero/nivel.ts";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
+import { Dialogo } from "../ui/Dialogo.tsx";
 import { OfertaPlegable } from "../ui/OfertaPlegable.tsx";
 import { type Fila, FilaDeseado, PRIORIDADES } from "./FilaDeseado.tsx";
 import { HojaDeHoras, horasDe, horasTexto, useVerEnHoras } from "./HorasDeTrabajo.tsx";
@@ -21,13 +22,6 @@ interface Resumen {
   deseados: Fila[];
   bajadas: { deseado: string; cosa: string; pct: number }[];
   ahorro: Record<string, { falta: string }>;
-}
-interface Gasto {
-  concepto: string;
-  monto: string;
-  moneda: string;
-  fecha: string;
-  huella: string;
 }
 
 type Agrupar = "prioridad" | "para" | "nada";
@@ -75,7 +69,7 @@ export function PanelDeseados({ areaId, alCambiar }: { areaId: string; alCambiar
   const [objetivoNuevo, setObjetivoNuevo] = useState("");
   const [objetivoAlta, setObjetivoAlta] = useState("");
   const [tienda, setTienda] = useState("");
-  const [oferta, setOferta] = useState<Gasto | null>(null);
+  const [comprando, setComprando] = useState<Fila | null>(null);
   const enHoras = useVerEnHoras(areaId);
   const [hoja, setHoja] = useState<{ deseo: Fila | null } | null>(null);
 
@@ -194,14 +188,6 @@ export function PanelDeseados({ areaId, alCambiar }: { areaId: string; alCambiar
       return r.baja ? `Anotado; bajó ${r.baja.pct} %${r.minimo_historico ? ", el más bajo que has visto" : ""}` : "Precio anotado";
     });
 
-  const comprado = (d: Fila) =>
-    hacer(d.deseado, async () => {
-      const r = await accion<{ gasto_sugerido: Gasto | null }>("deseados.comprado", { area: areaId, deseado: d.deseado, motivo: MOTIVO });
-      // «Por comprar» no escribe en Finanzas: solo ofrece el gasto, y la persona decide dónde registrarlo
-      setOferta(r.gasto_sugerido);
-      return `«${d.cosa}» comprado`;
-    });
-
   const descartar = (d: Fila) =>
     hacer(d.deseado, async () => {
       await accion("deseados.descartar", { area: areaId, deseado: d.deseado, motivo: MOTIVO });
@@ -317,7 +303,7 @@ export function PanelDeseados({ areaId, alCambiar }: { areaId: string; alCambiar
                   editando={editando === d.deseado}
                   alPrioridad={(p) => void cambiar(d, { prioridad: p }, p ? `«${d.cosa}»: prioridad ${p.toLowerCase()}` : `«${d.cosa}» sin prioridad`)}
                   alFoto={(url) => ponerFoto(d, url)}
-                  alComprado={() => void comprado(d)}
+                  alComprado={() => setComprando(d)}
                   alDescartar={() => void descartar(d)}
                   horas={enHoras.activo && horasDe(d, enHoras.datos?.valores) !== null ? { texto: horasTexto(horasDe(d, enHoras.datos?.valores)!), abrir: () => setHoja({ deseo: d }) } : null}
                   alPrecio={() => (setEditando(editando === d.deseado ? null : d.deseado), setObjetivoNuevo(""))}
@@ -372,7 +358,7 @@ export function PanelDeseados({ areaId, alCambiar }: { areaId: string; alCambiar
         ))}
         <PieDeHoras enHoras={enHoras} moneda={m} abrir={() => setHoja({ deseo: null })} />
         {hoja && <HojaDeHoras datos={enHoras.datos} deseo={hoja.deseo} activo={enHoras.activo} alCambiar={enHoras.cambiar} alCerrar={() => setHoja(null)} />}
-        {oferta && <OfertaDeFinanzas gasto={oferta} alTerminar={() => setOferta(null)} />}
+        {comprando && <HojaDeCompra areaId={areaId} deseo={comprando} alCerrar={() => setComprando(null)} alComprado={() => (resumen.recargar(), alCambiar())} />}
       </div>
     </section>
   );
@@ -406,73 +392,48 @@ function PieDeHoras({ enHoras, moneda, abrir }: { enHoras: ReturnType<typeof use
   );
 }
 
-/**
- * Después de «Lo compré»: ofrece registrar el gasto en un área de Finanzas que la persona elige, con la acción pública de Finanzas y su
- * confirmación (desde 5,000 pesos). Nada se registra solo, y la huella evita que se repita.
- */
-function OfertaDeFinanzas({ gasto, alTerminar }: { gasto: Gasto; alTerminar: () => void }) {
-  const { areas } = useAreas();
+/** «Lo compré»: cuánto fue de verdad y, si se quiere, el gasto también en Finanzas, en la misma operación. */
+function HojaDeCompra({ areaId, deseo, alCerrar, alComprado }: { areaId: string; deseo: Fila; alCerrar: () => void; alComprado: () => void }) {
   const avisar = useAviso();
-  const finanzas = areas.filter((a) => a.modulo === "finanzas" && (a.nivel === "datos" || a.nivel === "definicion"));
-  const [areaFin, setAreaFin] = useState("");
-  const [cuenta, setCuenta] = useState("");
+  const [monto, setMonto] = useState(deseo.precio ?? "");
   const [ocupado, setOcupado] = useState(false);
-  const [confirmar, setConfirmar] = useState<{ codigo: string; monto: number } | null>(null);
-  const cuentas = useAccion<{ cuentas: { cuenta: string; nombre: string; moneda: string }[] }>(areaFin ? "finanzas.resumen" : null, { area: areaFin, campos: ["cuentas"] });
-  const posibles = (cuentas.datos?.cuentas ?? []).filter((c) => c.moneda === gasto.moneda);
-
-  async function registrar(codigo?: string) {
+  const [error, setError] = useState<string | null>(null);
+  const f = useFinanzas({ area: areaId, clave: "deseados", concepto: deseo.cosa, monto, moneda: deseo.moneda });
+  async function guardar(ev: FormEvent) {
+    ev.preventDefault();
     setOcupado(true);
+    setError(null);
     try {
-      await accion("finanzas.registrar_movimiento", { area: areaFin, cuenta, monto: gasto.monto, concepto: gasto.concepto, clase: "gasto", fecha: gasto.fecha, huella: gasto.huella, motivo: "compré algo de mi lista «Por comprar»", ...(codigo ? { confirmacion: codigo } : {}) });
-      avisar("Gasto registrado en Finanzas");
-      alTerminar();
+      const r = await accion<{ en_finanzas?: EnFinanzas | null }>("deseados.comprado", { area: areaId, deseado: deseo.deseado, ...(monto.trim() ? { precio_pagado: monto.trim(), ...f.campo() } : {}), motivo: MOTIVO });
+      avisar(`«${deseo.cosa}» comprado${dicho(r)}`);
+      alCerrar();
+      alComprado();
     } catch (e) {
-      const detalle = e instanceof ErrorDeAccion ? (e.detalle as { confirmacion?: string; monto?: number } | undefined) : undefined;
-      if (detalle?.confirmacion) setConfirmar({ codigo: detalle.confirmacion, monto: detalle.monto ?? 0 });
-      else avisar(e instanceof ErrorDeAccion ? e.message : AVISO_ERROR);
-    } finally {
+      setError(e instanceof ErrorDeAccion ? e.message : AVISO_ERROR);
       setOcupado(false);
     }
   }
-
   return (
-    <div className="des-oferta" role="group" aria-label="Registrar el gasto en Finanzas">
-      <p>{`¿Registrar el gasto de ${dinero(gasto.monto, gasto.moneda)} en Finanzas?`}</p>
-      {finanzas.length === 0 ? (
-        <p className="gris">No tienes un área de Finanzas donde escribir.</p>
-      ) : (
-        <>
-          <Selector etiqueta="Área de Finanzas" value={areaFin} onChange={(e) => { setAreaFin(e.target.value); setCuenta(""); setConfirmar(null); }}>
-            <option value="">Elige una</option>
-            {finanzas.map((a) => (
-              <option key={a.area} value={a.area}>
-                {a.nombre}
-              </option>
-            ))}
-          </Selector>
-          {areaFin && (
-            <Selector etiqueta="Cuenta" value={cuenta} onChange={(e) => { setCuenta(e.target.value); setConfirmar(null); }}>
-              <option value="">{cuentas.cargando ? "Cargando…" : posibles.length ? "Elige una" : `Sin cuentas en ${gasto.moneda}`}</option>
-              {posibles.map((c) => (
-                <option key={c.cuenta} value={c.cuenta}>
-                  {c.nombre}
-                </option>
-              ))}
-            </Selector>
-          )}
-        </>
-      )}
-      {confirmar && <p role="alert">{`Esto mueve ${gasto.moneda === "MXN" ? pesos(confirmar.monto) : monedaTexto(confirmar.monto, gasto.moneda)}. ¿Lo confirmas?`}</p>}
-      <div className="des-acciones">
-        <button type="button" className="boton pri" disabled={!areaFin || !cuenta || ocupado} onClick={() => void registrar(confirmar?.codigo)}>
-          {confirmar ? "Confirmar" : "Registrar gasto"}
-        </button>
-        <button type="button" className="boton" onClick={alTerminar}>
-          No registrar
-        </button>
-      </div>
-    </div>
+    <Dialogo abierto onCerrar={alCerrar} titulo="Lo compré" area="deseados">
+      <form className="des-compra" onSubmit={(e) => void guardar(e)}>
+        <p className="gris">{deseo.cosa}</p>
+        <Campo etiqueta={`Cuánto pagaste (${deseo.moneda})`} inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} placeholder="600.00" autoFocus />
+        {monto.trim() && <CasillaDeFinanzas f={f} area={areaId} />}
+        {error && (
+          <p className="error-formulario" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="acciones">
+          <button type="button" className="boton" onClick={alCerrar}>
+            Cancelar
+          </button>
+          <button type="submit" className="boton pri" disabled={ocupado}>
+            {ocupado ? "Guardando…" : "Lo compré"}
+          </button>
+        </div>
+      </form>
+    </Dialogo>
   );
 }
 

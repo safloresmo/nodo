@@ -51,8 +51,11 @@ test("en un teléfono: añadir con texto libre, tachar, deshacer, pasar la despe
   assert.ok(ancho[0]! <= ancho[1]!, "sin desborde horizontal");
 
   // marcar dos, vaciar los comprados y deshacer
+  // cada marca se espera hasta su aviso: si no, el aviso tardío de una pisa el de «quitados» y vaciar corre antes de que ambas estén guardadas
   await galletas.click();
+  await aviso.getByText("«galletas» comprado").waitFor();
   await lista.getByRole("checkbox", { name: "Comprado: mandarinas" }).click();
+  await aviso.getByText("«mandarinas» comprado").waitFor();
   await lista.locator("details summary").click();
   await lista.getByRole("checkbox", { name: "Devolver: galletas" }).waitFor();
   await lista.getByRole("button", { name: "Vaciar comprados" }).click();
@@ -62,14 +65,14 @@ test("en un teléfono: añadir con texto libre, tachar, deshacer, pasar la despe
   await lista.locator("details").waitFor();
   await lista.locator("details summary").click();
 
-  // registrar el gasto: pide la confirmación de la persona y deja el movimiento en Finanzas
+  // registrar el gasto: queda en los pagos de la casa y en Finanzas, conectados
   await lista.getByRole("button", { name: "Registrar el gasto" }).click();
   await lista.getByLabel("Cuánto fue").fill("300.00");
-  await lista.getByLabel("Cuenta", { exact: true }).fill("Efectivo");
-  await lista.getByRole("button", { name: "Registrar y vaciar" }).click();
-  await lista.getByText(/Se registrará un gasto de .*300.*Efectivo/).waitFor();
-  await lista.getByRole("button", { name: "Confirmar" }).click();
-  await page.locator(".aviso.ver").getByText(/comprados quitados|Gasto registrado/).first().waitFor();
+  await lista.getByRole("checkbox", { name: /También en Finanzas/ }).waitFor();
+  await lista.getByRole("button", { name: "Cambiar la cuenta de Finanzas" }).click();
+  await lista.getByRole("combobox", { name: /^Cuenta/ }).selectOption({ label: "Efectivo" });
+  await lista.getByRole("button", { name: "Anotar y vaciar" }).click();
+  await page.locator(".aviso.ver").getByText("Compra anotada. También en Finanzas, con Efectivo").waitFor();
   await lista.locator("details").waitFor({ state: "detached" });
   const { registros } = await accion<{ registros: { datos: { concepto?: string; importe?: number } }[] }>(page, "nucleo.leer_registros", { coleccion: (await accion<{ colecciones: { clave: string; coleccion: string }[] }>(page, "nucleo.listar_colecciones", { area: s.areas.finanzas })).colecciones.find((c) => c.clave === "movimientos")!.coleccion, campos: ["concepto", "importe"] });
   assert.ok(registros.some((r) => r.datos.concepto === "Súper" && r.datos.importe === -30000), "el gasto quedó en Finanzas");

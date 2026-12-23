@@ -58,7 +58,7 @@ export function validarDatos(datos: Datos, hoy: string): { errores: Hallazgo[]; 
     const auto = datos.autos.find((a) => a.id === t.auto)?.d.nombre ?? "";
     const nombre = t.nombre ?? t.tipo;
     if (t.estado === "Pendiente" && t.vence === null) avisos.push({ mensaje: `${auto}: el trámite «${nombre}» está pendiente y no dice cuándo vence`, registro: id });
-    if (t.estado === "Pendiente" && t.vence !== null && t.vence < hoy) avisos.push({ mensaje: `${auto}: el trámite «${nombre}» venció hace ${diasEntre(hoy, t.vence)} días`, registro: id });
+    if (t.estado === "Pendiente" && t.vence !== null && t.vence < hoy) avisos.push({ mensaje: `${auto}: el trámite «${nombre}» venció hace ${diasEntre(t.vence, hoy)} días`, registro: id });
     if (t.moneda !== datos.autos.find((a) => a.id === t.auto)?.d.moneda && t.costo !== null) avisos.push({ mensaje: `${auto}: el trámite «${nombre}» está en otra moneda que el auto`, registro: id });
   }
   return { errores, avisos };

@@ -1,5 +1,6 @@
 // Las cuentas de Mascotas, sobre datos ya leídos y sin base. Fechas AAAA-MM-DD; el dinero, en centavos. Nada de aquí es un consejo
 // veterinario: solo se calcula con lo que la persona (o su veterinario) anotó.
+import { diasEntre, sumarDias } from "@nodo/core";
 
 export const ESPECIES = ["Perro", "Gato", "Ave", "Conejo", "Pez", "Reptil", "Roedor", "Otra"] as const;
 export const SEXOS = ["Macho", "Hembra", "No sé"] as const;
@@ -8,9 +9,8 @@ export const QUE_CUIDADOS = ["Vacuna", "Desparasitación", "Baño", "Uñas", "Co
 export type Especie = (typeof ESPECIES)[number];
 
 const dia = (f: string): number => Date.UTC(Number(f.slice(0, 4)), Number(f.slice(5, 7)) - 1, Number(f.slice(8, 10)));
-/** Días de `a` a `b` (positivo si `b` es después). */
-export const diasHasta = (a: string, b: string): number => Math.round((dia(b) - dia(a)) / 86_400_000);
-export const sumarDias = (f: string, n: number): string => new Date(dia(f) + n * 86_400_000).toISOString().slice(0, 10);
+export const diasHasta = diasEntre;
+export { sumarDias };
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 export const diaDeSemana = (f: string): string => DIAS[new Date(dia(f)).getUTCDay()]!;

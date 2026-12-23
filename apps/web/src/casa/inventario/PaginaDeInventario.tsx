@@ -1,6 +1,5 @@
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { CUARTOS } from "@nodo/casa/cuartos";
 import { celdaCsv } from "@nodo/core";
 import { ErrorDeAccion, accion, useAccion } from "../../lib/api.ts";
 import { Mascara } from "../../lib/Mascara.tsx";
@@ -111,6 +110,7 @@ function Portada({ areaId, nombre }: { areaId: string; nombre: string }) {
               <div className="cab-pagina">
                 <h1 className="titulo-pagina">Inventario</h1>
                 <div className="botones">
+                  <Link className="boton" href={`/a/${areaId}/casa/cuartos`}>Tus cuartos</Link>
                   <button type="button" className="boton" onClick={() => void descargar()}>Descargar lista</button>
                   {nivel.escribe && <button type="button" className="boton pri" onClick={() => setAnadiendo({})}>Añadir cosa</button>}
                 </div>
@@ -139,9 +139,9 @@ function Portada({ areaId, nombre }: { areaId: string; nombre: string }) {
               )}
               <p className="pie-pagina">{r.nota_del_total.replace(" Lo que no tiene precio no suma.", "")} La lista sirve si un seguro te la pide.</p>
               {anadiendo && (
-                <DialogoDeCosa areaId={areaId} cuartoInicial={anadiendo.cuarto ?? elegido} compartida={r.compartida} conGarantias={r.con_garantias} alCerrar={() => setAnadiendo(null)} alTerminar={(id) => { setAnadiendo(null); recargar(); if (id) ir(`/a/${areaId}/casa/inventario/${id}`); }} />
+                <DialogoDeCosa areaId={areaId} cuartos={r.lista_de_cuartos} cuartoInicial={anadiendo.cuarto ?? elegido} compartida={r.compartida} conGarantias={r.con_garantias} alCerrar={() => setAnadiendo(null)} alTerminar={(id) => { setAnadiendo(null); recargar(); if (id) ir(`/a/${areaId}/casa/inventario/${id}`); }} />
               )}
-              {trayendo && <DialogoTraer areaId={areaId} deseo={trayendo} alCerrar={() => setTrayendo(null)} alTerminar={() => { setTrayendo(null); recargar(); }} />}
+              {trayendo && <DialogoTraer areaId={areaId} cuartos={r.lista_de_cuartos} deseo={trayendo} alCerrar={() => setTrayendo(null)} alTerminar={() => { setTrayendo(null); recargar(); }} />}
             </>
           );
         }}
@@ -236,7 +236,7 @@ function Contenido({ areaId, r, elegido, alElegir, escribe, alAnadir, alCambiar,
   const mayor = Math.max(0, ...cuartos.map((c) => Number(c.total)));
   const delCuarto = r.lista.filter((c) => (c.cuarto ?? "Sin cuarto") === cuarto);
   const [ocupado, setOcupado] = useState<string | null>(null);
-  const visibles = cuartos.filter((c) => (CUARTOS as readonly string[]).includes(c.cuarto));
+  const visibles = cuartos.filter((c) => c.cuarto !== "Sin cuarto");
 
   async function ligar(p: Resumen["ligas_propuestas"][number]) {
     setOcupado(p.vencimiento);
@@ -395,7 +395,7 @@ function Contenido({ areaId, r, elegido, alElegir, escribe, alAnadir, alCambiar,
   );
 }
 
-function DialogoTraer({ areaId, deseo, alCerrar, alTerminar }: { areaId: string; deseo: { deseado: string; cosa: string }; alCerrar: () => void; alTerminar: () => void }) {
+function DialogoTraer({ areaId, deseo, cuartos, alCerrar, alTerminar }: { areaId: string; cuartos: { nombre: string }[]; deseo: { deseado: string; cosa: string }; alCerrar: () => void; alTerminar: () => void }) {
   const avisar = useAviso();
   const [cuarto, setCuarto] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -420,7 +420,7 @@ function DialogoTraer({ areaId, deseo, alCerrar, alTerminar }: { areaId: string;
         <p className="gris chica">Se trae con lo que pagaste, la fecha y la tienda. En «Por comprar» no cambia nada.</p>
         <Selector etiqueta="Cuarto" value={cuarto} onChange={(e) => setCuarto(e.target.value)}>
           <option value="" disabled>Elige un cuarto</option>
-          {CUARTOS.map((c) => <option key={c} value={c}>{c}</option>)}
+          {cuartos.map((c) => <option key={c.nombre} value={c.nombre}>{c.nombre}</option>)}
         </Selector>
         {error && <p role="alert" className="inv-error">{error}</p>}
         <div className="acciones">

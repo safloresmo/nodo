@@ -14,8 +14,6 @@
     "test": "node --test \"packages/*/test/**/*.test.ts\" \"modules/*/test/**/*.test.ts\" \"apps/*/test/**/*.test.ts\" \"tests/*.test.ts\"",
     "build": "npm run build --workspace @nodo/web",
     "start": "npm run start --workspace @nodo/api",
-    "migrar-yo": "node modules/finanzas/migrar.ts",
-    "migrar-yo-resto": "node modules/importar-yo/migrar.ts",
     "test:e2e": "node --test \"tests/e2e/*.test.ts\"",
     "typecheck": "tsc --noEmit && npm run typecheck --workspace @nodo/web",
     "dev": "PORT=3001 NODO_URL=http://localhost:3000 node apps/api/dev.ts & npm run dev --workspace @nodo/web; wait"

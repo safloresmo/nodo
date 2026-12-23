@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { DomainError, FICHAS, MAX_LISTA, TIPOS_DE_DOCUMENTO, type TipoDeDocumento, avanceDeVigencia, cuantoFalta, diasEntre, etapasDeAviso, frasePlazo, isCalendarDate, limpiarLista, listaDeFabrica, normalizarDigitos, renovar, validarRenovacion, NOTA_DE_PASAPORTE, type PasoDeLista, type Renovacion } from "@nodo/core";
-import type { Tx } from "@nodo/db";
+import { type Tx, hoyDe } from "@nodo/db";
 import { type ActionDef, type AvisosPersonales, type Pendiente, defineAction, registrarAvisosPersonales } from "@nodo/plugin-sdk";
 import { z } from "zod";
 import { id } from "./comun.ts";
@@ -32,10 +32,7 @@ interface Fila {
   version: number;
 }
 
-export async function hoyDe(tx: Tx, ahora: Date | undefined): Promise<string> {
-  const zona: string = (await tx.query("select timezone from profiles where user_id = app.user_id()")).rows[0]?.timezone ?? "UTC";
-  return new Intl.DateTimeFormat("en-CA", { timeZone: zona }).format(ahora ?? new Date());
-}
+export { hoyDe };
 
 /** El seguro de un auto que la persona ya lleva en Auto (solo lo que ella puede leer): su fecha manda allá y aquí se ve sin tocarla. */
 async function segurosDeAuto(tx: Tx) {

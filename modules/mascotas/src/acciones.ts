@@ -14,8 +14,8 @@ import { verTablero } from "./tablero.ts";
 import { tablerosMascotas } from "./tableros.ts";
 
 // Las acciones de Mascotas. Cada una escribe por la puerta de siempre (applyChange): motivo, versión, autoría y libro. Los montos llegan y
-// salen en pesos; adentro todo es centavos enteros. Ninguna escribe en Finanzas ni en Casa: las que anotan un costo responden un
-// «gasto_sugerido» y la persona decide. No hay calendarios de vacunas, dosis ni consejos: solo lo que la persona anota.
+// salen en pesos; adentro todo es centavos enteros. Un costo se lleva a Finanzas con la conexión de dinero
+// (modulo.ts). No hay calendarios de vacunas, dosis ni consejos: solo lo que la persona anota.
 
 export const base = { id: "mascotas", version: 1, colecciones: definicion, tableros: tablerosMascotas };
 
@@ -186,8 +186,9 @@ export const acciones: ActionDef[] = [
   defineAction({
     id: "mascotas.anotar_cuidado",
     descripcion:
-      "Anota un cuidado: algo que ya se hizo (con «fecha», por omisión hoy si mandas «hecho: true») y/o lo que toca después. Con «siguiente» (una fecha) o «cada_dias» (cada cuánto, desde la fecha en que se hizo) deja un pendiente que aparece en «lo que toca». Sin fecha y con «siguiente» solo deja el pendiente. Qué: Vacuna, Desparasitación, Baño, Uñas, Consulta, Medicina u Otro, con «nombre» para decir cuál. Nodo no sabe cuándo toca cada vacuna: solo guarda lo que la persona o su veterinario dicen. Con costo responde un «gasto_sugerido» para Finanzas.",
+      "Anota un cuidado: algo que ya se hizo (con «fecha», por omisión hoy si mandas «hecho: true») y/o lo que toca después. Con «siguiente» (una fecha) o «cada_dias» (cada cuánto, desde la fecha en que se hizo) deja un pendiente que aparece en «lo que toca». Sin fecha y con «siguiente» solo deja el pendiente. Qué: Vacuna, Desparasitación, Baño, Uñas, Consulta, Medicina u Otro, con «nombre» para decir cuál. Nodo no sabe cuándo toca cada vacuna: solo guarda lo que la persona o su veterinario dicen. Con costo lo lleva también a Finanzas si se pide con «finanzas».",
     permiso: "datos",
+    dinero: true,
     prueba: true,
     entrada: z.strictObject({
       area,
@@ -240,8 +241,9 @@ export const acciones: ActionDef[] = [
   defineAction({
     id: "mascotas.hecho",
     descripcion:
-      "Marca como hecho un cuidado que tocaba: su id en «cuidado», o la «mascota» y el «que» (con «nombre» si hay varios). La fecha, por omisión hoy, y lo que costó. Deja el siguiente con la fecha que diga la persona («siguiente») o, si el cuidado dice cada cuántos días se repite (o mandas «cada_dias»), con esa cuenta desde hoy; sin ninguno, no deja siguiente. Responde un «gasto_sugerido» si hay costo. Si ya estaba hecho, no escribe nada.",
+      "Marca como hecho un cuidado que tocaba: su id en «cuidado», o la «mascota» y el «que» (con «nombre» si hay varios). La fecha, por omisión hoy, y lo que costó. Deja el siguiente con la fecha que diga la persona («siguiente») o, si el cuidado dice cada cuántos días se repite (o mandas «cada_dias»), con esa cuenta desde hoy; sin ninguno, no deja siguiente. Con costo lo lleva también a Finanzas si se pide con «finanzas». Si ya estaba hecho, no escribe nada.",
     permiso: "datos",
+    dinero: true,
     prueba: true,
     entrada: z.strictObject({
       area,
@@ -336,8 +338,9 @@ export const acciones: ActionDef[] = [
 
   defineAction({
     id: "mascotas.abrir_alimento",
-    descripcion: "Anota un costal de alimento que se abrió: su nombre, el tamaño en kg, los gramos que come al día y desde cuándo (por omisión hoy). Responde cuántos días alcanza: tamaño entre gramos al día. El costal anterior de esa mascota queda en la historia; el vigente es el último que se abrió. Con costo responde un «gasto_sugerido» para Finanzas.",
+    descripcion: "Anota un costal de alimento que se abrió: su nombre, el tamaño en kg, los gramos que come al día y desde cuándo (por omisión hoy). Responde cuántos días alcanza: tamaño entre gramos al día. El costal anterior de esa mascota queda en la historia; el vigente es el último que se abrió. Con costo lo lleva también a Finanzas si se pide con «finanzas».",
     permiso: "datos",
+    dinero: true,
     prueba: true,
     entrada: z.strictObject({
       area,
@@ -371,6 +374,7 @@ export const acciones: ActionDef[] = [
     id: "mascotas.archivar_mascota",
     descripcion: "Archiva una mascota con todo lo suyo (cuidados, pesos y alimento) en un solo «lote»: «deshacer_carga» con ese lote lo devuelve entero. Nada se borra.",
     permiso: "datos",
+    dinero: true,
     prueba: true,
     entrada: z.strictObject({ area, mascota: mascotaRef, motivo, prueba }),
     salida: z.object({ mascota: id, archivados: z.number().int(), lote: id, ...salidaPrueba }),

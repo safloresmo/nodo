@@ -7,7 +7,7 @@ import { Dialogo } from "../ui/Dialogo.tsx";
 import { DibujoDeAuto } from "./Dibujo.tsx";
 import { MOTIVO, aEntero, aKm, aNumero, escribir, mensajeDe } from "./cambios.ts";
 import { type Energia, type FilaDeAuto, type RespuestaDeCarga, dec, dineroCorto, energiasDe, esEnchufable, kilometros, nombreDeEnergia, pinturaDe, tono, usaElectricidad } from "./datos.ts";
-import { type Resultado, EleccionDeFinanzas, montoDeConfirmar, notaDelGasto, registrarGasto, useDestinoDeGasto } from "./finanzas.tsx";
+import { CasillaDeFinanzas, type EnFinanzas, dicho, useFinanzas } from "../dinero/Casilla.tsx";
 
 const unico = () => crypto.randomUUID();
 
@@ -105,13 +105,8 @@ function Formulario({ areaId, autos, autoInicial, onCerrar }: { areaId: string; 
   const [error, setError] = useState<string | null>(null);
   // lo que va diciendo el servidor mientras se escribe, sin guardar nada
   const [prueba, setPrueba] = useState<{ ok: RespuestaDeCarga } | { falta: string } | null>(null);
-  // tras guardar la carga: lo que falta decidir del gasto en Finanzas
-  const [guardada, setGuardada] = useState<{ gasto: NonNullable<RespuestaDeCarga["gasto_sugerido"]>; resultado: Resultado | null } | null>(null);
-
-  const destino = useDestinoDeGasto(auto.moneda);
-  const [tocado, setTocado] = useState<boolean | null>(null);
-  const porOmision = !enCasa;
-  const conFinanzas = destino.hay && (tocado ?? porOmision);
+  // la luz de la casa ya viene en su recibo: esa carga no se ofrece
+  const f = useFinanzas({ area: areaId, clave: "cargas", concepto: enEnergia, monto: costo, moneda: auto.moneda, fecha }, { omision: true });
 
   // la tarifa de luz es del auto: al salir del campo se guarda, y así el costo en casa se calcula con ella también al escribir
   const [tarifaGuardada, setTarifaGuardada] = useState(auto.tarifa_luz ?? "");
@@ -160,7 +155,7 @@ function Formulario({ areaId, autos, autoInicial, onCerrar }: { areaId: string; 
   const clave = JSON.stringify({ ...entrada(), tarifa: tarifaGuardada });
   useEffect(() => {
     const e = entrada();
-    if (guardada || (!("cantidad" in e) && !("bateria_fin" in e))) {
+    if ((!("cantidad" in e) && !("bateria_fin" in e))) {
       setPrueba(null);
       return;
     }
@@ -172,10 +167,9 @@ function Formulario({ areaId, autos, autoInicial, onCerrar }: { areaId: string; 
       );
     }, 450);
     return () => clearTimeout(t);
-  }, [clave, guardada]);
+  }, [clave]);
 
   const respuesta = prueba && "ok" in prueba ? prueba.ok : null;
-  const sugerido = respuesta?.gasto_sugerido ?? null;
   const porLitro = (() => {
     const c = aNumero(cantidad);
     const m = aNumero(costo.replace(/[$,]/g, ""));
@@ -188,56 +182,14 @@ function Formulario({ areaId, autos, autoInicial, onCerrar }: { areaId: string; 
     setOcupado(true);
     try {
       await guardarTarifa();
-      const r = await escribir<RespuestaDeCarga>("auto.anotar_carga", { ...entrada(), huella: huella.current });
-      const gasto = r.gasto_sugerido;
-      if (!conFinanzas || !gasto) {
-        avisar("Carga guardada");
-        onCerrar();
-        return;
-      }
-      const resultado = await registrarGasto(destino, gasto);
-      if (resultado.estado === "listo") {
-        avisar("Carga guardada y gasto anotado en Finanzas");
-        onCerrar();
-      } else setGuardada({ gasto, resultado });
+      const r = await escribir<RespuestaDeCarga & { en_finanzas?: EnFinanzas | null }>("auto.anotar_carga", { ...entrada(), huella: huella.current, ...(enCasa ? { finanzas: false } : costo.trim() ? f.campo() : {}) });
+      avisar(`Carga guardada${dicho(r)}`);
+      onCerrar();
     } catch (x) {
       setError(mensajeDe(x));
     } finally {
       setOcupado(false);
     }
-  }
-
-  async function reintentar(codigo?: string) {
-    if (!guardada) return;
-    setOcupado(true);
-    const resultado = await registrarGasto(destino, guardada.gasto, codigo);
-    setOcupado(false);
-    if (resultado.estado === "listo") {
-      avisar("Gasto anotado en Finanzas");
-      onCerrar();
-    } else setGuardada({ ...guardada, resultado });
-  }
-
-  if (guardada) {
-    const r = guardada.resultado;
-    return (
-      <div className="auto-form" role="region" aria-label="El gasto en Finanzas">
-        <p className="auto-guardada">La carga ya quedó guardada en Auto.</p>
-        {r?.estado === "confirmar" ? (
-          <p role="alert">{`Anotar el gasto mueve ${montoDeConfirmar(r.monto, auto.moneda)} en Finanzas. ¿Lo confirmas?`}</p>
-        ) : (
-          <p role="alert">{`Finanzas no pudo anotar el gasto: ${r?.estado === "fallo" ? r.mensaje.replace(/[.]+$/, "") : "intenta otra vez"}. Puedes reintentarlo o anotarlo allá a mano.`}</p>
-        )}
-        <div className="acciones">
-          <button type="button" className="boton" onClick={onCerrar}>
-            {r?.estado === "confirmar" ? "No anotarlo" : "Cerrar"}
-          </button>
-          <button type="button" className="boton pri" disabled={ocupado} onClick={() => void reintentar(r?.estado === "confirmar" ? r.codigo : undefined)}>
-            {r?.estado === "confirmar" ? "Confirmar" : "Reintentar"}
-          </button>
-        </div>
-      </div>
-    );
   }
 
   const falta = prueba && "falta" in prueba ? prueba.falta : "";
@@ -258,7 +210,7 @@ function Formulario({ areaId, autos, autoInicial, onCerrar }: { areaId: string; 
       {energias.length > 1 && (
         <div className="segmentos ancho" role="group" aria-label="Qué cargaste">
           {energias.map((e) => (
-            <button key={e} type="button" aria-pressed={e === enEnergia} onClick={() => (setEnergia(e), setPrueba(null), setTocado(null))}>
+            <button key={e} type="button" aria-pressed={e === enEnergia} onClick={() => (setEnergia(e), setPrueba(null))}>
               {nombreDeEnergia(e)}
             </button>
           ))}
@@ -307,12 +259,7 @@ function Formulario({ areaId, autos, autoInicial, onCerrar }: { areaId: string; 
         </div>
       </details>
 
-      {destino.hay && (
-        <div className="auto-finanzas">
-          <Interruptor texto="Anotar el gasto en Finanzas" nota={conFinanzas ? notaDelGasto(destino, sugerido) : enCasa ? "No: ya viene en tu recibo de luz" : "No se anota en Finanzas"} activo={conFinanzas} alCambiar={setTocado} />
-          {conFinanzas && <EleccionDeFinanzas d={destino} moneda={auto.moneda} />}
-        </div>
-      )}
+      {enCasa ? f.hay && <p className="auto-chica">No va a Finanzas: ya viene en tu recibo de luz.</p> : <CasillaDeFinanzas f={f} area={areaId} />}
 
       {error && (
         <p role="alert" className="auto-error">
@@ -323,7 +270,7 @@ function Formulario({ areaId, autos, autoInicial, onCerrar }: { areaId: string; 
         <button type="button" className="boton" onClick={onCerrar}>
           Cancelar
         </button>
-        <button type="submit" className="boton pri" disabled={ocupado || sinDatos || (conFinanzas && !destino.cuenta)}>
+        <button type="submit" className="boton pri" disabled={ocupado || sinDatos}>
           {ocupado ? "Guardando…" : "Guardar carga"}
         </button>
       </div>

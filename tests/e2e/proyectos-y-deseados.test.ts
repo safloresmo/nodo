@@ -117,30 +117,31 @@ test("en un teléfono, Por comprar: añadir, anotar el precio, el enlace como te
   await aviso(page).getByText("Anotado; bajó 3.4 %, el más bajo que has visto").waitFor();
   await panel.getByText("Bajó 3.4 % desde la última vez").waitFor();
 
-  // «Lo compré»: Por comprar ofrece el gasto y la persona decide dónde registrarlo
+  // «Lo compré»: cuánto fue y, si se enciende, el gasto también en Finanzas
   await panel.getByRole("button", { name: "Lo compré: Audífonos" }).click();
-  await aviso(page).getByText("«Audífonos» comprado").waitFor();
-  const oferta = panel.getByRole("group", { name: "Registrar el gasto en Finanzas" });
-  await oferta.getByText("¿Registrar el gasto de $2,799.00 en Finanzas?").waitFor();
-  assert.equal(await saldo(), "20000.00", "no se registra nada hasta que la persona lo pide");
-  assert.deepEqual((await medidas(page, ".des-oferta")).controles, []);
-  await oferta.getByLabel("Área de Finanzas").selectOption({ index: 1 });
-  await oferta.getByLabel("Cuenta").selectOption({ label: "Nómina" });
-  await oferta.getByRole("button", { name: "Registrar gasto" }).click();
-  await aviso(page).getByText("Gasto registrado en Finanzas").waitFor();
+  const compra = page.getByRole("dialog", { name: "Lo compré" });
+  const casilla = compra.getByRole("checkbox", { name: /También en Finanzas/ });
+  await casilla.waitFor();
+  assert.equal(await compra.getByLabel(/Cuánto pagaste/).inputValue(), "2799.00");
+  assert.equal(await casilla.isChecked(), false, "la primera vez la enciende la persona");
+  await casilla.check();
+  // la casilla se toca en todo su renglón
+  assert.ok((await compra.locator(".cx-casilla").first().boundingBox())!.height >= 44);
+  assert.deepEqual((await medidas(page, ".des-compra")).controles.filter((x) => x.control !== "INPUT"), []);
+  await compra.getByRole("button", { name: "Lo compré" }).click();
+  await aviso(page).getByText("«Audífonos» comprado. También en Finanzas, con Nómina").waitFor();
   assert.equal(await saldo(), "17201.00");
 
-  // una compra de 5,000 pesos o más pide su confirmación, la de Finanzas
+  // una compra de 5,000 pesos o más pide su confirmación, la de Finanzas; mientras, no queda comprada
   await panel.getByRole("button", { name: "Lo compré: Laptop" }).click();
-  await aviso(page).getByText("«Laptop» comprado").waitFor();
-  const otra = panel.getByRole("group", { name: "Registrar el gasto en Finanzas" });
-  await otra.getByLabel("Área de Finanzas").selectOption({ index: 1 });
-  await otra.getByLabel("Cuenta").selectOption({ label: "Nómina" });
-  await otra.getByRole("button", { name: "Registrar gasto" }).click();
-  await otra.getByText("Esto mueve $9,000.00. ¿Lo confirmas?").waitFor();
+  await compra.getByText("Nómina").first().waitFor();
+  assert.equal(await casilla.isChecked(), true, "la segunda ya viene encendida");
+  await compra.getByRole("button", { name: "Lo compré" }).click();
+  const confirma = page.getByRole("dialog", { name: "Confirma el gasto" });
+  await confirma.getByText("Son $9,000.00 en Finanzas. ¿Lo anoto?").waitFor();
   assert.equal(await saldo(), "17201.00");
-  await otra.getByRole("button", { name: "Confirmar" }).click();
-  await aviso(page).getByText("Gasto registrado en Finanzas").waitFor();
+  await confirma.getByRole("button", { name: "Sí, anotar" }).click();
+  await aviso(page).getByText(/«Laptop» comprado/).waitFor();
   assert.equal(await saldo(), "8201.00");
 
   // el tablero principal sigue entero

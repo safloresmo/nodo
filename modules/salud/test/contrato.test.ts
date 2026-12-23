@@ -105,12 +105,12 @@ test("las marcas para agentes: lo que crea áreas o convierte lo importado es de
   const sinAgentes = acciones.filter((a) => a.agentes === false).map((a) => a.id).sort();
   assert.deepEqual(sinAgentes, ["salud.actualizar_salud", "salud.crear_salud", "salud.traer_de_area"]);
   const niveles = Object.fromEntries(acciones.filter((a) => a.agentes !== false).map((a) => [a.id.slice(6), a.permiso]));
-  assert.deepEqual(niveles, { resumen_salud: "leer", resumen_para_cita: "leer", propuesta_de_meta: "leer", validar_salud: "leer", ver_tablero_salud: "leer", resumen_medicinas: "leer", marcar_toma: "datos", deshacer_toma: "datos", surtir_medicina: "datos", resumen_botiquin: "leer", guardar_en_botiquin: "datos", usar_del_botiquin: "datos", tirar_del_botiquin: "datos", registrar_peso: "datos", registrar_entreno: "datos", registrar_comidas: "datos", marcar_habitos: "datos", registrar_metricas: "datos", marcar_agenda: "datos", archivar_entreno: "datos", decidir_meta: "datos", definir_ritmo_de_comida: "datos", ver_animo: "leer", anotar_animo: "datos", anotar_sintomas: "datos", elegir_sintoma: "datos", quitar_sintoma: "datos", quitar_dia_de_animo: "datos", borrar_animo_y_sintomas: "datos", recordar_animo: "datos" });
+  assert.deepEqual(niveles, { anotar_gasto_de_salud: "datos", gastos_de_salud: "leer", resumen_salud: "leer", resumen_para_cita: "leer", propuesta_de_meta: "leer", validar_salud: "leer", ver_tablero_salud: "leer", resumen_medicinas: "leer", marcar_toma: "datos", deshacer_toma: "datos", surtir_medicina: "datos", resumen_botiquin: "leer", guardar_en_botiquin: "datos", usar_del_botiquin: "datos", tirar_del_botiquin: "datos", registrar_peso: "datos", registrar_entreno: "datos", registrar_comidas: "datos", marcar_habitos: "datos", registrar_metricas: "datos", marcar_agenda: "datos", archivar_entreno: "datos", decidir_meta: "datos", definir_ritmo_de_comida: "datos", ver_animo: "leer", anotar_animo: "datos", anotar_sintomas: "datos", elegir_sintoma: "datos", quitar_sintoma: "datos", quitar_dia_de_animo: "datos", borrar_animo_y_sintomas: "datos", recordar_animo: "datos" });
   for (const a of acciones.filter((x) => x.permiso === "datos")) {
     assert.equal(a.prueba, true, `${a.id} escribe datos y debe admitir «prueba»`);
     assert.ok("prueba" in (a.entrada as any).shape && "confirmacion" in (a.entrada as any).shape, `${a.id} no declara prueba y confirmacion`);
   }
-  // no hay dinero: ninguna pide confirmación
+  // la única que anota dinero no lo saca de ninguna cuenta (llevarlo a Finanzas sí confirma, en el ejecutor): ninguna pide confirmación
   assert.deepEqual(acciones.filter((a) => a.confirmar).map((a) => a.id), []);
 });
 

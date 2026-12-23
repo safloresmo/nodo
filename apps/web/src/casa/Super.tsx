@@ -1,10 +1,11 @@
 import { PASILLOS, pasilloDe } from "@nodo/casa/pasillo";
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { CasillaDeFinanzas, type EnFinanzas, dicho, useFinanzas } from "../dinero/Casilla.tsx";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
-import { montoTexto, pesos as pesosCentavos } from "../lib/formato.ts";
+import { montoTexto } from "../lib/formato.ts";
 import { useAreas } from "../marco/areas.tsx";
 import { useAviso } from "../ui/Aviso.tsx";
-import { Campo, Selector } from "../ui/Campo.tsx";
+import { Campo } from "../ui/Campo.tsx";
 import { montoInicial } from "./fechas.ts";
 import { Miniatura } from "./Miniatura.tsx";
 import { Canasta } from "./dibujos.tsx";
@@ -38,7 +39,6 @@ export interface DatosSuper {
 const MOTIVO = "desde Casa";
 const mensajeDe = (e: unknown) => (e instanceof ErrorDeAccion ? e.message : "No se pudo. Inténtalo otra vez.");
 const clave = (t: string) => t.trim().toLowerCase();
-const CUENTA = "nodo.casa.cuenta";
 const PASILLO = "nodo.casa.pasillo";
 const leerPasillo = () => {
   try {
@@ -308,7 +308,7 @@ export function Super({ areaId, datos, escribe, conGente, alCambiar }: { areaId:
               )}
             </div>
           )}
-          {escribe && gasto && finanzas.length > 0 && <GastoDelSuper propuesto={conPrecio && Number(datos.total_comprado) > 0 ? datos.total_comprado! : ""} finanzas={finanzas} alCerrar={() => setGasto(false)} alTerminar={vaciar} />}
+          {escribe && gasto && finanzas.length > 0 && <GastoDelSuper areaId={areaId} propuesto={conPrecio && Number(datos.total_comprado) > 0 ? datos.total_comprado! : ""} alCerrar={() => setGasto(false)} alTerminar={vaciar} />}
         </details>
       )}
       {[...datos.pendientes, ...datos.comprados].some((f) => f.foto) && (
@@ -391,74 +391,42 @@ function DeSiempre({ areaId, escribe, lista, alCambiar }: { areaId: string; escr
   );
 }
 
-/** El gasto de la compra, en Finanzas: la persona pone el monto y la cuenta, y lo confirma; Casa no lo registra sola. */
-function GastoDelSuper({ propuesto, finanzas, alCerrar, alTerminar }: { propuesto: string; finanzas: { area: string; nombre: string }[]; alCerrar: () => void; alTerminar: () => Promise<void> }) {
+/** Lo que costó la compra: queda en los pagos de la casa y, si se quiere, también en Finanzas. */
+function GastoDelSuper({ areaId, propuesto, alCerrar, alTerminar }: { areaId: string; propuesto: string; alCerrar: () => void; alTerminar: () => Promise<void> }) {
   const avisar = useAviso();
-  const [destino, setDestino] = useState(finanzas[0]!.area);
-  // mientras no lo escribas, sigue al total de lo comprado; al confirmar queda fijo
+  // mientras no lo escribas, sigue al total de lo comprado
   const [escrito, setMonto] = useState<string | null>(null);
   const monto = escrito ?? montoInicial(propuesto);
-  const [cuenta, setCuenta] = useState(() => localStorage.getItem(CUENTA) ?? "");
-  const [confirmando, setConfirmando] = useState(false);
-  const [codigo, setCodigo] = useState<{ texto: string; codigo: string } | null>(null);
   const [ocupado, setOcupado] = useState(false);
-
-  async function registrar(confirmacion?: string) {
+  const huella = useRef(crypto.randomUUID());
+  const f = useFinanzas({ area: areaId, clave: "pagos_hechos", concepto: "Súper", monto }, { omision: true });
+  async function guardar() {
     setOcupado(true);
     try {
-      await accion("finanzas.registrar_movimiento", { area: destino, cuenta: cuenta.trim(), monto: monto.trim(), concepto: "Súper", clase: "gasto", motivo: "compra del súper, desde Casa", ...(confirmacion ? { confirmacion } : {}) });
-      localStorage.setItem(CUENTA, cuenta.trim());
-      avisar("Gasto registrado en Finanzas");
+      const r = await accion<{ en_finanzas?: EnFinanzas | null }>("casa.anotar_pago", { area: areaId, concepto: "Súper", monto: monto.trim(), huella: huella.current, motivo: "compra del súper, desde Casa", ...f.campo() });
       await alTerminar();
+      avisar(`Compra anotada${dicho(r)}`);
     } catch (e) {
-      const detalle = e instanceof ErrorDeAccion ? (e.detalle as { confirmacion?: string; monto?: number } | undefined) : undefined;
-      if (detalle?.confirmacion) setCodigo({ texto: `Esto mueve ${pesosCentavos(detalle.monto ?? 0)}. ¿Lo confirmas?`, codigo: detalle.confirmacion });
-      else {
-        avisar(mensajeDe(e));
-        setConfirmando(false);
-      }
+      avisar(mensajeDe(e));
     } finally {
       setOcupado(false);
     }
   }
-  const cambia = () => { setConfirmando(false); setCodigo(null); };
   return (
-    <div className="casa-confirmar" role="region" aria-label="Registrar el gasto en Finanzas">
-      <p className="gris">Es opcional: Casa y Finanzas no se enlazan solas.{propuesto && " El monto es la suma de lo comprado con precio; cámbialo si no coincide."}</p>
-      <div className="casa-gasto-campos">
-        {finanzas.length > 1 && (
-          <Selector etiqueta="Área de Finanzas" value={destino} onChange={(e) => { setDestino(e.target.value); cambia(); }}>
-            {finanzas.map((a) => <option key={a.area} value={a.area}>{a.nombre}</option>)}
-          </Selector>
-        )}
-        <Campo etiqueta="Cuánto fue" value={monto} onChange={(e) => { setMonto(e.target.value); cambia(); }} placeholder="450.00" inputMode="decimal" />
-        <Campo etiqueta="Cuenta" value={cuenta} onChange={(e) => { setCuenta(e.target.value); cambia(); }} placeholder="Efectivo" />
+    <div className="casa-confirmar" role="region" aria-label="Cuánto costó la compra">
+      <Campo etiqueta="Cuánto fue" value={monto} onChange={(e) => setMonto(e.target.value)} placeholder="450.00" inputMode="decimal" {...(propuesto ? { ayuda: "Es la suma de lo comprado con precio; cámbialo si no coincide." } : {})} />
+      <CasillaDeFinanzas f={f} area={areaId} />
+      <div className="casa-acciones">
+        <button type="button" className="boton pri" disabled={!monto.trim() || ocupado} onClick={() => void guardar()}>
+          Anotar y vaciar
+        </button>
+        <button type="button" className="boton" onClick={() => void alTerminar()}>
+          Solo vaciar
+        </button>
+        <button type="button" className="boton" onClick={alCerrar}>
+          Atrás
+        </button>
       </div>
-      {confirmando ? (
-        <div role="alert">
-          <p>{codigo ? codigo.texto : `Se registrará un gasto de ${montoTexto(monto.trim())} en «${cuenta.trim()}». ¿Lo confirmas?`}</p>
-          <div className="casa-acciones">
-            <button type="button" className="boton pri" disabled={ocupado} onClick={() => void registrar(codigo?.codigo)}>
-              Confirmar
-            </button>
-            <button type="button" className="boton" onClick={cambia}>
-              Cancelar
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="casa-acciones">
-          <button type="button" className="boton pri" disabled={!monto.trim() || !cuenta.trim()} onClick={() => { setMonto(monto); setConfirmando(true); }}>
-            Registrar y vaciar
-          </button>
-          <button type="button" className="boton" onClick={() => void alTerminar()}>
-            Solo vaciar
-          </button>
-          <button type="button" className="boton" onClick={alCerrar}>
-            Atrás
-          </button>
-        </div>
-      )}
     </div>
   );
 }

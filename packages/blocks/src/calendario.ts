@@ -18,7 +18,7 @@ export const pedidoDeCalendario = z
     hasta: z.string().refine(isCalendarDate, "debe ser una fecha AAAA-MM-DD"),
   })
   .refine((p) => p.hasta >= p.desde, "«hasta» no puede ser antes que «desde»")
-  .refine((p) => diasEntre(p.hasta, p.desde) < DIAS_MAXIMOS_DE_UN_PEDIDO, `un pedido abarca a lo más ${DIAS_MAXIMOS_DE_UN_PEDIDO} días`)
+  .refine((p) => diasEntre(p.desde, p.hasta) < DIAS_MAXIMOS_DE_UN_PEDIDO, `un pedido abarca a lo más ${DIAS_MAXIMOS_DE_UN_PEDIDO} días`)
   .describe("Otro rango de un calendario: la respuesta trae solo ese bloque, con los eventos de esas fechas (para ir al mes siguiente, por ejemplo).");
 export type PedidoDeCalendario = z.output<typeof pedidoDeCalendario>;
 

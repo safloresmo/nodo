@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { mkdtemp, readFile, readdir, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { promisify } from "node:util";
-import { type Pool, createPool } from "@nodo/db";
+import { type Pool, createPool, withActor } from "@nodo/db";
 import { type Base, startDatabase } from "@nodo/db/testing";
 import { acciones as accionesFinanzas } from "@nodo/finanzas";
 import { acciones, exportarDatos } from "@nodo/nucleo";
@@ -267,6 +267,70 @@ test("exportar: nada de secretos ni de lo privado de otras personas", async () =
   assert.ok(deBeto.includes("SECRETO-DE-BETO") && !deBeto.includes("Pedro Páramo") && !deBeto.includes("Café 1"));
   assert.ok(deBeto.includes("NOTA-DE-BETO") && !deBeto.includes("NOTA-DE-ANA"), "cada quien se lleva solo lo que anotó de cómo se sentía");
   assert.ok(deBeto.includes("Plan de Beto") && !deBeto.includes("Plan de Ana") && !deBeto.includes("Línea de Ana"));
+});
+
+test("exportar: recetas, fotos y enlaces propios, y nada de lo de otras personas", async () => {
+  const foto = (texto: string) => ({ bytes: Buffer.from(`FOTO-${texto}`), huella: createHash("sha256").update(`FOTO-${texto}`).digest("hex") });
+  const fotos = { perfil: foto("perfil"), regalo: foto("regalo"), receta: foto("receta"), registro: foto("registro"), de_beto: foto("beto") };
+  for (const f of Object.values(fotos)) await sql("insert into imagenes (huella, tipo, ancho, alto, tamano, datos) values ($1, 'image/png', 1, 1, $2, $3)", [f.huella, f.bytes.length, f.bytes]);
+  await sql("insert into recetario_miembros (user_id) values ($1), ($2)", [ids.ana, ids.beto]);
+  await sql("insert into fotos_de_perfil (user_id, tipo, huella, datos) values ($1, 'image/jpeg', $2, $3)", [ids.ana, fotos.perfil.huella, fotos.perfil.bytes]);
+  const persona = (await sql("select id from gift_people where user_id = $1", [ids.ana]))[0].id;
+  await sql("insert into gift_photos (ref_id, user_id, huella) values ($1, $2, $3)", [persona, ids.ana, fotos.regalo.huella]);
+  const sopa = (await sql("insert into recetas (autor_id, nombre, tipo_comida, foto_huella, ingredientes, pasos, fuente_nombre, fuente_url, fuente_licencia) values ($1, 'Sopa de Ana', 'comida', $2, $3, $4, 'Libro de la abuela', 'https://ejemplo.com/sopa', 'CC BY 4.0') returning id", [ids.ana, fotos.receta.huella, JSON.stringify([{ nombre: "cebolla", cantidad: 2, unidad: "pieza" }]), JSON.stringify(["Pica la cebolla."])]))[0].id;
+  const pozole = (await sql("insert into recetas (autor_id, nombre, tipo_comida, foto_huella) values ($1, 'Pozole de Beto', 'comida', $2) returning id", [ids.beto, fotos.de_beto.huella]))[0].id;
+  await sql("insert into recetas_favoritas (user_id, receta_id) values ($1, $2)", [ids.ana, pozole]);
+  await sql("insert into recetas_precios (user_id, clave, nombre, centavos, cantidad, base) values ($1, 'cebolla', 'Cebolla', 4000, 1000, 'g'), ($2, 'cebolla', 'PRECIO-DE-BETO', 9900, 1000, 'g')", [ids.ana, ids.beto]);
+  await sql("insert into recetas_sin_contar (user_id, receta_id, clave) values ($1, $2, 'sal')", [ids.ana, sopa]);
+  // una colección con foto: la imagen ya está en la base, así que va en el archivo
+  const conFoto = await ok("ana", "nucleo.armar_area", { espacio: ids.personalAna, nombre: "Con fotos", con_registros: true, motivo: "preparo la prueba", definicion: { colecciones: { piezas: { nombre: "Piezas", campos: { titulo: { tipo: "texto" }, foto: { tipo: "imagen" } } } }, registros: { piezas: [{ titulo: "Jarrón", foto: "https://cdn.ejemplo.com/jarron.png" }] } } });
+  const pieza = (await sql("select id from records where collection_id = $1", [conFoto.colecciones.piezas]))[0].id;
+  await sql("insert into imagenes_de_registro (registro_id, campo, user_id, url, huella, estado) values ($1, 'foto', $2, 'https://cdn.ejemplo.com/jarron.png', $3, 'lista') on conflict (registro_id, campo) do update set huella = excluded.huella, estado = 'lista'", [pieza, ids.ana, fotos.registro.huella]);
+  // un aviso, un enlace público y un widget, cada uno con su llave de servicio (el texto de la llave no se guarda)
+  const llave = async (kind: string, nombre: string) => (await sql("insert into agent_keys (user_id, name, kind, token_hash, prefix) values ($1, $2, $3, $4, 'nodo_x_aaaa') returning id", [ids.ana, nombre, kind, kind === "webhook" ? null : createHash("sha256").update(nombre).digest("hex")]))[0].id;
+  await sql("insert into webhook_endpoints (workspace_id, area_id, user_id, key_id, nombre, url, eventos) values ($1, $2, $3, $4, 'Aviso a mi hoja', 'https://ejemplo.com/hoja', '{creado}')", [ids.personalAna, ids.areaLecturas, ids.ana, await llave("webhook", "hook-ana")]);
+  await sql("insert into widgets (workspace_id, area_id, owner_id, nombre, key_id, clase) values ($1, $2, $3, 'Mi súper', $4, 'super')", [ids.personalAna, ids.areaLecturas, ids.ana, await llave("widget", "widget-ana")]);
+  await sql("insert into mood_settings (user_id, area_id, reminder) values ($1, $2, true)", [ids.ana, ids.areaLecturas]);
+
+  // directo, sin pasar por la cola, para no gastar las 3 exportaciones diarias que cuentan otras pruebas
+  const exportarAqui = async (tope?: number) => {
+    const archivos = new Map<string, Buffer>();
+    const salida = { archivo: async (ruta: string, producir: (w: (t: string | Uint8Array) => Promise<void>) => Promise<void>) => { const trozos: Buffer[] = []; await producir(async (t) => void trozos.push(Buffer.from(t))); archivos.set(ruta, Buffer.concat(trozos)); } };
+    await withActor(appDb, { userId: ids.ana }, (tx) => exportarDatos(tx, salida, null, new Date(), tope));
+    return archivos;
+  };
+  const zip = await exportarAqui();
+  const leer = (n: string) => JSON.parse(zip.get(n)!.toString());
+  const recetas = leer("recetas.json");
+  assert.equal(recetas.propias.length, 1);
+  const propia = recetas.propias[0];
+  assert.deepEqual([propia.nombre, propia.ingredientes, propia.pasos, propia.fuente], ["Sopa de Ana", [{ nombre: "cebolla", cantidad: 2, unidad: "pieza" }], ["Pica la cebolla."], { nombre: "Libro de la abuela", url: "https://ejemplo.com/sopa", licencia: "CC BY 4.0" }]);
+  assert.deepEqual(recetas.favoritas.map((f: any) => [f.nombre, f.autor]), [["Pozole de Beto", "Beto"]], "nombre y autor visible, no la receta ajena entera");
+  assert.deepEqual(recetas.precios.map((p: any) => [p.ingrediente, p.centavos, p.cantidad, p.base]), [["Cebolla", 4000, 1000, "g"]]);
+  assert.deepEqual(recetas.sin_contar.map((s: any) => [s.receta, s.ingrediente]), [[sopa, "sal"]]);
+  // las fotos, con los bytes que ya estaban en la base
+  const bytesDe = (ruta: string) => zip.get(ruta)?.toString();
+  const area = leer("indice.json").contenido.find((x: any) => x.nombre === "Con fotos");
+  assert.equal(bytesDe("foto_de_perfil.jpg"), "FOTO-perfil");
+  assert.equal(leer("perfil.json").foto_de_perfil.archivo, "foto_de_perfil.jpg");
+  assert.equal(bytesDe(`regalos/${persona}.png`), "FOTO-regalo");
+  assert.equal(leer("regalos.json").personas.find((p: any) => p.id === persona).foto, `regalos/${persona}.png`);
+  assert.equal(bytesDe(propia.foto), "FOTO-receta");
+  assert.equal(bytesDe(`${area.ruta}/imagenes/${pieza}-foto.png`), "FOTO-registro");
+  const enlaces = leer("enlaces.json");
+  assert.deepEqual([enlaces.avisos.map((w: any) => [w.nombre, w.url, w.eventos]), enlaces.widgets.map((w: any) => [w.nombre, w.clase])], [[["Aviso a mi hoja", "https://ejemplo.com/hoja", ["creado"]]], [["Mi súper", "super"]]]);
+  assert.deepEqual(leer("animo.json").recordatorios.map((r: any) => r.recordar), [true]);
+  const todo = textoDe(zip);
+  for (const ajeno of ["PRECIO-DE-BETO", "FOTO-beto", "secret_enc", "token_hash"]) assert.ok(!todo.includes(ajeno), `no debe traer «${ajeno}»`);
+  assert.ok(zip.get("LEEME.md")!.toString().includes("recetas.json"));
+
+  // con poco espacio para fotos, las que no caben se dicen y el resto de la descarga sigue completa
+  const archivos = await exportarAqui(5);
+  const omitidas: string[] = JSON.parse(archivos.get("indice.json")!.toString()).fotos_omitidas;
+  assert.ok(omitidas.includes("foto_de_perfil.jpg") && omitidas.length >= 4, JSON.stringify(omitidas));
+  assert.ok(![...archivos.keys()].some((k) => k.endsWith(".png") && archivos.get(k)!.length > 5), "ninguna foto pasa del tope");
+  assert.ok(archivos.get("LEEME.md")!.toString().includes("no cupieron"));
+  assert.ok(archivos.has("recetas.json") && archivos.has("regalos.json"));
 });
 
 test("exportar: el archivo se guarda cifrado, se baja una sola vez, solo su dueña con sesión reciente, y no con una llave", async () => {

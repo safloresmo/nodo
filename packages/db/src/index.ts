@@ -1,11 +1,18 @@
 import { readdir, readFile } from "node:fs/promises";
 import pg from "pg";
+import { olvidarDinero } from "./dinero.ts";
 import { fromInvariant } from "./errors.ts";
 
 /** Quien actúa: una persona y, si entra con llave, la llave (que solo puede recortarle el permiso). */
 export type Actor = { userId: string; keyId?: string };
 export type Tx = pg.PoolClient;
 export type Pool = pg.Pool;
+
+/** Hoy en la zona de quien actúa (la de su perfil; UTC si no tiene), como AAAA-MM-DD. */
+export async function hoyDe(tx: Tx, ahora: Date = new Date()): Promise<string> {
+  const { rows } = await tx.query("select timezone from profiles where user_id = app.user_id()");
+  return new Intl.DateTimeFormat("en-CA", { timeZone: rows[0]?.timezone ?? "UTC" }).format(ahora);
+}
 
 /** Aplica las migraciones pendientes (hasta la que empiece con `hasta`, si se da) como superusuario y fija las contraseñas de los roles que se den. */
 export async function migrate(adminUrl: string, passwords: { app?: string; auth?: string } = {}, hasta?: string, carpeta = new URL("../migrations/", import.meta.url)): Promise<string[]> {
@@ -65,6 +72,7 @@ export function keepAlive(pool: pg.Pool): pg.Pool {
  */
 export async function withActor<T>(pool: pg.Pool, actor: Actor | null, fn: (tx: Tx) => Promise<T>): Promise<T> {
   const tx = await pool.connect();
+  olvidarDinero(tx);
   try {
     await tx.query("begin");
     if (actor) await tx.query("select set_config('app.user_id', $1, true), set_config('app.key_id', $2, true)", [actor.userId, actor.keyId ?? ""]);
@@ -83,6 +91,7 @@ export async function withActor<T>(pool: pg.Pool, actor: Actor | null, fn: (tx: 
 export * from "./changes.ts";
 export * from "./errors.ts";
 export * from "./definitions.ts";
+export * from "./dinero.ts";
 export * from "./tableros-de-fabrica.ts";
 export * from "./keys.ts";
 export * from "./secretos.ts";

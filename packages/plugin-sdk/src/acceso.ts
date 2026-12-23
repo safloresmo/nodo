@@ -43,7 +43,6 @@ const tokensDe = (secreto: string): TokensOAuth => desempaquetarTokens(secreto.s
 export const secretoDeTokens = (t: TokensOAuth): string => PREFIJO_OAUTH2 + empaquetarTokens(t);
 
 const REAUTORIZAR = { reautorizar: true } as const;
-export const necesitaReautorizar = (e: unknown): boolean => e instanceof DomainError && (e.detail as { reautorizar?: boolean } | undefined)?.reautorizar === true;
 
 /** Las credenciales de la aplicación del operador, abiertas. Lanza `no_disponible` si aún no las puso. */
 export async function aplicacionDe(tx: Tx, llavero: Llavero, conector: string): Promise<AplicacionOAuth> {

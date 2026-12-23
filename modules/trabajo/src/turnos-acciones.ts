@@ -340,7 +340,7 @@ export const accionesDeTurnos: ActionDef[] = [
       else for (const f of sueltos) (rangos.at(-1) && sumarDias(rangos.at(-1)!.hasta, 1) === f ? (rangos.at(-1)!.hasta = f) : rangos.push({ desde: f, hasta: f }));
       for (const r of rangos) {
         if (r.hasta < r.desde) throw new DomainError("invalido", "«hasta» no puede ser antes que «desde»");
-        if (diasEntre(r.hasta, r.desde) >= 366) throw new DomainError("invalido", "un rango abarca a lo más 366 días");
+        if (diasEntre(r.desde, r.hasta) >= 366) throw new DomainError("invalido", "un rango abarca a lo más 366 días");
       }
       const dentro = (f: string) => rangos.some((r) => r.desde <= f && f <= r.hasta);
       const delEmpleo = (t: { d: { empleo: string } }) => !emp || t.d.empleo === emp.id;
@@ -354,7 +354,7 @@ export const accionesDeTurnos: ActionDef[] = [
       const marcas: { ausencia: string | null; desde: string; hasta: string; dias: number; repetido: boolean }[] = [];
       let marcados = 0;
       for (const r of rangos) {
-        const dias = diasEntre(r.hasta, r.desde) + 1;
+        const dias = diasEntre(r.desde, r.hasta) + 1;
         const hecho = await alta(ctx.tx, datos, "ausencias", { empleo: emp?.id ?? null, tipo: e.tipo, desde: r.desde, hasta: r.hasta, dias: null, goce: e.goce ?? null, estado: e.estado, notas: e.notas ?? null }, e.motivo, { huella: `marca|${emp?.id ?? "todos"}|${e.tipo}|${r.desde}|${r.hasta}`, lote });
         marcas.push({ ausencia: hecho.recordId, desde: r.desde, hasta: r.hasta, dias, repetido: hecho.repeated });
         if (!hecho.repeated) marcados += dias;

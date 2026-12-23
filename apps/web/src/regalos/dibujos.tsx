@@ -349,8 +349,6 @@ const DIBUJOS: Record<string, { dibujo: () => ReactNode }> = {
   },
 };
 
-export const CLAVES_DE_DIBUJO = Object.keys(DIBUJOS);
-
 export function DibujoDeIdea({ nombre, tono }: { nombre: string; tono: string }) {
   const clave = claveDeDibujo(nombre);
   return (

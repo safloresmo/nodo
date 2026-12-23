@@ -11,11 +11,12 @@ import { Proyecciones } from "./Proyecciones.tsx";
 import { PagosDelTelefono } from "./PagosDelTelefono.tsx";
 import { RendimientosDelArea } from "./RendimientosDelArea.tsx";
 import { PaginaDeAmigos } from "./Amigos.tsx";
+import { LoQueTeCuesta } from "../dinero/LoQueTeCuesta.tsx";
 import { Semanas } from "./Semanas.tsx";
 import { Tandas } from "./Tandas.tsx";
 import "./finanzas.css";
 
-const TITULO: Record<string, string> = { ...Object.fromEntries(PAGINAS), amigos: "Entre amigos", semanas: "Semanas cotizadas", historial: "Historial de «yo»", telefono: "Pagos desde el teléfono" };
+const TITULO: Record<string, string> = { ...Object.fromEntries(PAGINAS), amigos: "Entre amigos", semanas: "Semanas cotizadas", costos: "Lo que te cuesta cada cosa", historial: "Historial de «yo»", telefono: "Pagos desde el teléfono" };
 
 /** Las páginas de Finanzas que miran hacia adelante: proyecciones, deudas, ingresos, inversiones y el historial de «yo». */
 export function PaginaDeFinanzas({ areaId, pagina }: { areaId: string; pagina: string }) {
@@ -36,6 +37,13 @@ export function PaginaDeFinanzas({ areaId, pagina }: { areaId: string; pagina: s
     return (
       <div className="pagina">
         <Semanas area={area} />
+      </div>
+    );
+  }
+  if (pagina === "costos") {
+    return (
+      <div className="pagina">
+        <LoQueTeCuesta area={area} />
       </div>
     );
   }

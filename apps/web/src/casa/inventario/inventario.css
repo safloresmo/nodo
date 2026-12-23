@@ -182,3 +182,31 @@ div.cuarto { cursor: default; }
 }
 .inv-ficha input[type="date"]:focus-within { outline: 2px solid var(--tinta); outline-offset: 2px; }
 .inventario-pagina .renglones .crece > a { display: flex; align-items: center; min-height: 44px; }
+
+/* Tus cuartos: la lista que se edita y, al lado, la casita que se dibuja con ella */
+.inventario-pagina .cuartos-edicion { display: flex; flex-direction: column; gap: 12px; }
+.inventario-pagina .cuartos-edicion h2 { margin: 0; }
+.inventario-pagina .cuartos-lista, .inventario-pagina .cuartos-quitados { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.inventario-pagina .cuarto-fila { display: grid; grid-template-columns: minmax(0, 1fr) minmax(130px, 170px) auto; gap: 2px 10px; align-items: start; padding: 10px 0; border-top: 1px solid var(--raya); }
+.inventario-pagina .cuarto-fila:first-child { border-top: 0; padding-top: 0; }
+.inventario-pagina .cuarto-usos { grid-column: 1 / -1; font-size: 13px; }
+.inventario-pagina .cuarto-nombre { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; min-height: 36px; margin: 0; }
+.inventario-pagina .cuarto-nombre small { color: var(--gris); }
+.inventario-pagina .cuarto-botones { display: flex; gap: 6px; }
+.inventario-pagina .cuarto-botones .boton, .inventario-pagina .cuartos-quitados .boton, .inventario-pagina .cuarto-nuevo .boton { min-height: 44px; }
+.inventario-pagina .cuartos-quitados > li { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; padding: 12px 14px; border-radius: 12px; background: var(--suave); margin-top: 8px; }
+.inventario-pagina .cuartos-quitados > li > span { flex: 1 0 100%; }
+.inventario-pagina .cuartos-quitados .campo { flex: 1 1 180px; min-width: 0; }
+.inventario-pagina .cuarto-nuevo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; padding-top: 12px; border-top: 1px solid var(--raya); }
+.inventario-pagina .cuartos-edicion .error { color: var(--rojo); margin: 0; }
+.inventario-pagina .cuartos-doce > .hoja-casa { align-self: start; }
+@media (min-width: 900px) {
+  .inventario-pagina .cuartos-doce > .hoja-casa { position: sticky; top: 16px; }
+}
+@media (max-width: 760px) {
+  .inventario-pagina .cuarto-fila { grid-template-columns: minmax(0, 1fr) auto; }
+  .inventario-pagina .cuarto-campo { grid-column: 1 / -1; }
+  .inventario-pagina .cuarto-botones { grid-column: 1 / -1; }
+  .inventario-pagina .cuarto-botones .boton { flex: 1; }
+  .inventario-pagina .cuarto-dibujo { grid-column: 1 / -1; }
+}

@@ -1,5 +1,5 @@
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
-import { EleccionDeFinanzas, type Sugerido, registrarGasto, useDestinoDeGasto } from "../auto/finanzas.tsx";
+import { CasillaDeFinanzas, type EnFinanzas, type Finanzas, dicho, useFinanzas } from "../dinero/Casilla.tsx";
 import { hoyLocal } from "../lib/formato.ts";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
@@ -10,7 +10,6 @@ import { CADA, COLORES, ESPECIES, type FilaDeMascota, QUE_CUIDADOS, SEXOS } from
 // Las hojas de Mascotas: añadir o editar una mascota, anotar un cuidado, un peso y un costal. Piden lo mínimo y escriben con las acciones
 // del módulo; las reglas las pone el servidor. Con costo, una casilla ofrece anotarlo también en Finanzas.
 
-const MOTIVO_FINANZAS = "gasto de mi mascota, desde Mascotas";
 const unico = () => (globalThis.crypto?.randomUUID?.() ?? String(Date.now()));
 
 function Hoja({ abierto, onCerrar, titulo, children }: { abierto: boolean; onCerrar: () => void; titulo: string; children: ReactNode }) {
@@ -63,28 +62,13 @@ function useEnvio(onCerrar: () => void) {
 }
 
 /** Costo opcional y, si hay Finanzas donde escribir, la casilla para anotarlo también allá. */
-function CostoConFinanzas({ costo, setCosto, quiere, setQuiere, destino }: { costo: string; setCosto: (v: string) => void; quiere: boolean; setQuiere: (v: boolean) => void; destino: ReturnType<typeof useDestinoDeGasto> }) {
+function CostoConFinanzas({ areaId, costo, setCosto, f }: { areaId: string; costo: string; setCosto: (v: string) => void; f: Finanzas }) {
   return (
     <>
       <Campo etiqueta="Costo (opcional)" inputMode="decimal" value={costo} onChange={(e) => setCosto(e.target.value)} placeholder="450" />
-      {destino.hay && costo.trim() !== "" && (
-        <>
-          <label className="m-casilla">
-            <input type="checkbox" checked={quiere} onChange={(e) => setQuiere(e.target.checked)} />
-            <span>Anotarlo también en Finanzas</span>
-          </label>
-          {quiere && <EleccionDeFinanzas d={destino} moneda="MXN" />}
-        </>
-      )}
+      {costo.trim() !== "" && <CasillaDeFinanzas f={f} area={areaId} />}
     </>
   );
-}
-
-async function aFinanzas(destino: ReturnType<typeof useDestinoDeGasto>, quiere: boolean, s: Sugerido | null | undefined): Promise<string> {
-  if (!quiere || !s) return "";
-  const r = await registrarGasto(destino, s, undefined, MOTIVO_FINANZAS);
-  if (r.estado === "fallo") throw new Error(`Se guardó, pero no se pudo anotar en Finanzas: ${r.mensaje}`);
-  return r.estado === "confirmar" ? " Finanzas pide tu confirmación del gasto: confírmalo allá." : " También quedó en Finanzas.";
 }
 
 // ---------- la mascota ----------
@@ -187,9 +171,8 @@ function FormularioDeCuidado({ areaId, mascotas, inicial, onCerrar }: { areaId: 
   const [cada, setCada] = useState(0);
   const [siguiente, setSiguiente] = useState("");
   const [costo, setCosto] = useState("");
-  const [quiere, setQuiere] = useState(false);
   const huella = useRef(unico());
-  const destino = useDestinoDeGasto("MXN");
+  const f = useFinanzas({ area: areaId, clave: "cuidados", concepto: nombre.trim() ? `${que} ${nombre.trim()}` : que, monto: costo, fecha });
   const { ocupado, error, enviar } = useEnvio(onCerrar);
   return (
     <form
@@ -197,16 +180,16 @@ function FormularioDeCuidado({ areaId, mascotas, inicial, onCerrar }: { areaId: 
       onSubmit={(e) =>
         enviar(e, async () => {
           const c = aNumero(costo);
-          const r = await escribir<{ gasto_sugerido: Sugerido | null }>("mascotas.anotar_cuidado", {
+          const r = await escribir<{ en_finanzas?: EnFinanzas | null }>("mascotas.anotar_cuidado", {
             area: areaId,
             mascota,
             que,
             ...(nombre.trim() ? { nombre: nombre.trim() } : {}),
             ...(cuando === "hecho" ? { fecha, ...(cada ? { cada_dias: cada } : {}), ...(siguiente ? { siguiente } : {}) } : { siguiente: fecha }),
-            ...(c !== undefined && cuando === "hecho" ? { costo: c } : {}),
+            ...(c !== undefined && cuando === "hecho" ? { costo: c, ...(c > 0 ? f.campo() : {}) } : {}),
             huella: huella.current,
           });
-          return `Anotado.${await aFinanzas(destino, quiere, r.gasto_sugerido)}`;
+          return `Anotado${dicho(r)}`;
         })
       }
     >
@@ -244,7 +227,7 @@ function FormularioDeCuidado({ areaId, mascotas, inicial, onCerrar }: { areaId: 
             ))}
           </Selector>
           {cada === 0 && <Campo etiqueta="O el día en que toca el siguiente (opcional)" type="date" value={siguiente} onChange={(e) => setSiguiente(e.target.value)} />}
-          <CostoConFinanzas costo={costo} setCosto={setCosto} quiere={quiere} setQuiere={setQuiere} destino={destino} />
+          <CostoConFinanzas areaId={areaId} costo={costo} setCosto={setCosto} f={f} />
         </>
       )}
       <Pie ocupado={ocupado} error={error} onCerrar={onCerrar} />
@@ -313,9 +296,8 @@ function FormularioDeAlimento({ areaId, mascotas, inicial, onCerrar }: { areaId:
   const [gramos, setGramos] = useState(previo ? String(previo.gramos_dia) : "");
   const [abierto, setAbierto] = useState(hoyLocal());
   const [costo, setCosto] = useState("");
-  const [quiere, setQuiere] = useState(false);
   const huella = useRef(unico());
-  const destino = useDestinoDeGasto("MXN");
+  const f = useFinanzas({ area: areaId, clave: "alimento", concepto: nombre, monto: costo, fecha: abierto });
   const { ocupado, error, enviar } = useEnvio(onCerrar);
   const k = aNumero(kg);
   const g = aNumero(gramos);
@@ -327,8 +309,8 @@ function FormularioDeAlimento({ areaId, mascotas, inicial, onCerrar }: { areaId:
         enviar(e, async () => {
           if (k === undefined || g === undefined) throw new Error("Pon el tamaño del costal y cuántos gramos come al día.");
           const c = aNumero(costo);
-          const r = await escribir<{ dias: number; gasto_sugerido: Sugerido | null }>("mascotas.abrir_alimento", { area: areaId, mascota, nombre: nombre.trim(), costal_kg: k, gramos_dia: Math.round(g), abierto, ...(c !== undefined ? { costo: c } : {}), huella: huella.current });
-          return `Alcanza para ${r.dias} días.${await aFinanzas(destino, quiere, r.gasto_sugerido)}`;
+          const r = await escribir<{ dias: number; en_finanzas?: EnFinanzas | null }>("mascotas.abrir_alimento", { area: areaId, mascota, nombre: nombre.trim(), costal_kg: k, gramos_dia: Math.round(g), abierto, ...(c !== undefined ? { costo: c, ...(c > 0 ? f.campo() : {}) } : {}), huella: huella.current });
+          return `Alcanza para ${r.dias} días${dicho(r)}`;
         })
       }
     >
@@ -345,7 +327,7 @@ function FormularioDeAlimento({ areaId, mascotas, inicial, onCerrar }: { areaId:
       <Campo etiqueta="Tamaño del costal (kg)" inputMode="decimal" value={kg} onChange={(e) => setKg(e.target.value)} required placeholder="15" />
       <Campo etiqueta="Gramos al día" inputMode="numeric" value={gramos} onChange={(e) => setGramos(e.target.value)} required placeholder="250" ayuda={dias ? `Con eso alcanza para ${dias} días.` : undefined} />
       <Campo etiqueta="Lo abriste el" type="date" value={abierto} onChange={(e) => setAbierto(e.target.value)} required />
-      <CostoConFinanzas costo={costo} setCosto={setCosto} quiere={quiere} setQuiere={setQuiere} destino={destino} />
+      <CostoConFinanzas areaId={areaId} costo={costo} setCosto={setCosto} f={f} />
       <Pie ocupado={ocupado} error={error} onCerrar={onCerrar} />
     </form>
   );

@@ -103,7 +103,7 @@ export interface Resumen {
 const fijoDelDia = (emp: Pick<Empleo, "periodo" | "ancla" | "sueldo_periodo" | "bono_por_dia"> | undefined, fecha: string): number => {
   if (!emp) return 0;
   const p = periodoDeEmpleo(emp, fecha);
-  return (emp.sueldo_periodo ?? 0) / (diasEntre(p.hasta, p.desde) + 1) + (emp.bono_por_dia ?? 0);
+  return (emp.sueldo_periodo ?? 0) / (diasEntre(p.desde, p.hasta) + 1) + (emp.bono_por_dia ?? 0);
 };
 
 /** Lo que ya traen los recibos extraordinarios de ese año como aguinaldo (percepción 002 del SAT); null si no hay. */
@@ -206,7 +206,7 @@ export function calcularResumen(datos: Datos, ahora: number, hoy: string): Resum
   const deHoy = queSigue(Date.parse(aInstante(hoy, "00:00", datos.zona)));
   const enTurno = deHoy && Date.parse(deHoy.entrada) < ahora && ahora < Date.parse(deHoy.salida) ? deHoy : null;
   const cuando = (fecha: string) => {
-    const n = diasEntre(fecha, hoy);
+    const n = diasEntre(hoy, fecha);
     return n === 0 ? "hoy" : n === 1 ? "mañana" : `en ${n} días`;
   };
 

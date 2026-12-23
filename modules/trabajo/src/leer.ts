@@ -240,10 +240,7 @@ export async function zonaDe(tx: Tx): Promise<string> {
   const { rows } = await tx.query("select timezone from profiles where user_id = app.user_id()");
   return rows[0]?.timezone ?? "UTC";
 }
-/** Hoy en la zona de quien actúa. */
-export async function hoyDe(tx: Tx): Promise<string> {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: await zonaDe(tx) }).format(new Date());
-}
+export { hoyDe } from "@nodo/db";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 

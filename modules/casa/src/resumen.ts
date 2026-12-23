@@ -87,7 +87,7 @@ export interface Resumen {
   para_empezar: string[];
   /** Lo que ya está armado: quehaceres, despensa y vencimientos. */
   /** Pagos, mantenimiento y garantías, del más próximo al más lejano. */
-  cuidados: { con_pagos: boolean; con_garantias: boolean; pagos: FilaDeCuidado[]; mantenimiento: FilaDeCuidado[]; garantias: FilaDeCuidado[] };
+  cuidados: { con_pagos: boolean; con_garantias: boolean; pagos: FilaDeCuidado[]; pagados: { registro: string; concepto: string; fecha: string; monto: number }[]; mantenimiento: FilaDeCuidado[]; garantias: FilaDeCuidado[] };
   armar: { quehaceres: boolean; despensa: boolean; vencimientos: boolean; con_cuarto: boolean };
   /** Lo que te toca a ti, hoy o vencido. */
   te_toca: FilaDeQuehacer[];
@@ -196,7 +196,7 @@ export function calcularResumen(datos: Datos, hoy: string, yo: string): Resumen 
         return { registro: c.id, version: v.version, concepto: c.concepto, fecha: c.fecha, dias: c.dias, nivel: c.nivel, costo: c.costo, ultimo_pago: v.d.ultimo_pago ?? null, pago_anterior: v.d.pago_anterior ?? null, cada_meses: v.d.cada_meses, tipo: c.tipo, compra_el: v.d.compra_el ?? null, garantia_meses: v.d.garantia_meses ?? null, pago: v.d.pago === true };
       });
       const sin = ({ pago: _p, ...f }: (typeof filas)[number]) => f;
-      return { con_pagos: datos.conPagos, con_garantias: datos.conGarantias, pagos: filas.filter((f) => f.pago).map(sin), mantenimiento: filas.filter((f) => !f.pago && f.tipo === "Mantenimiento").map(sin), garantias: filas.filter((f) => !f.pago && f.tipo === "Garantía").map(sin) };
+      return { con_pagos: datos.conPagos, con_garantias: datos.conGarantias, pagos: filas.filter((f) => f.pago).map(sin), pagados: datos.pagos.slice(-12).reverse().map((p) => ({ registro: p.id, concepto: p.d.concepto, fecha: p.d.fecha, monto: p.d.monto })), mantenimiento: filas.filter((f) => !f.pago && f.tipo === "Mantenimiento").map(sin), garantias: filas.filter((f) => !f.pago && f.tipo === "Garantía").map(sin) };
     })(),
     armar: { quehaceres: datos.quehaceres.some((q) => !q.d.pausada), despensa: datos.despensa.length > 0, vencimientos: datos.vencimientos.length > 0, con_cuarto: datos.conCuarto },
     te_toca: tocaHoy.filter((f) => f.persona === yo),
@@ -289,7 +289,7 @@ export function paraBloques(r: Resumen, datos: Datos): Summaries {
 
 /** Días que faltan para una fecha, dicho como lo dirías. */
 export const cuandoEs = (fecha: string, hoy: string): string => {
-  const d = diasEntre(fecha, hoy);
+  const d = diasEntre(hoy, fecha);
   return d === 0 ? "hoy" : d === 1 ? "mañana" : d === -1 ? "ayer" : d > 0 ? `en ${d} días` : `hace ${-d} días`;
 };
 

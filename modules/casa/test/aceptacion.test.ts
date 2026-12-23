@@ -33,6 +33,8 @@ let ultimoLote = "";
 
 // hoy en la zona de las personas de prueba (la de siempre), para que nada dependa del día en que corra
 const HOY = "2026-12-15";
+// un vencimiento que siempre queda por delante del reloj real: «Pagado» lo avanza hasta una fecha futura, así que con un día fijo la prueba caduca
+const PROXIMO = sumarDias(new Date().toISOString().slice(0, 10), 10);
 const d = (n: number) => sumarDias(HOY, n);
 const falla = (code: string, re?: RegExp) => (e: unknown) => e instanceof DomainError && e.code === code && (!re || re.test(e.message));
 const correr = (actor: Actor, id: string, entrada: unknown) => runAction(pool, registro, actor, `casa.${id}`, { area, ...(entrada as object) }) as Promise<any>;
@@ -75,7 +77,7 @@ after(async () => {
 });
 
 test("crear_casa: trece colecciones del módulo y cuatro tableros válidos que se calculan sin error", async () => {
-  assert.deepEqual(Object.keys(cols).sort(), ["arreglos", "ausencias", "cosas", "despensa", "gastos", "hechos", "liquidaciones", "menu", "papeles", "partes", "quehaceres", "super", "vencimientos"]);
+  assert.deepEqual(Object.keys(cols).sort(), ["arreglos", "ausencias", "cosas", "despensa", "gastos", "hechos", "liquidaciones", "menu", "pagos_hechos", "papeles", "partes", "quehaceres", "super", "vencimientos"]);
   assert.equal(tableros.length, 4);
   const filas = await sql("select key, owner_module, module_writes_only from collections where area_id = $1 and key <> 'notas' order by key", [area]);
   assert.ok(filas.every((f) => f.owner_module === "casa"));
@@ -416,9 +418,9 @@ test("dinero grande: un gasto de $5,000 o más pide confirmación; con llave la 
   const gasto2 = { concepto: "Lavadora", monto: "8000.00", fecha: HOY, motivo: "lavadora" };
   const pedida = await correr(llave, "registrar_gasto", gasto2).catch((e) => e);
   assert.ok(pedida instanceof DomainError && /necesita que una persona la apruebe/.test(pedida.message));
-  const [solicitud] = solicitudesPendientes(ana.userId);
+  const [solicitud] = await withActor(pool, ana, solicitudesPendientes);
   assert.ok(solicitud);
-  assert.ok(aprobarSolicitud(ana.userId, solicitud!.solicitud));
+  assert.ok(await withActor(pool, ana, (tx) => aprobarSolicitud(tx, solicitud!.solicitud)));
   const escrito = await correr(llave, "registrar_gasto", gasto2);
   assert.equal(escrito.monto, "8000.00");
   // el libro dice quién fue: la persona y su llave
@@ -436,19 +438,19 @@ test("quien aprueba ve la entrada completa de lo que aprueba, y la aprobación v
   });
   const entrada = { concepto: "Estufa", monto: "6000.00", fecha: HOY, motivo: "estufa nueva" };
   const pide = (extra: object = {}) => correr(llave, "registrar_gasto", { ...entrada, ...extra }).then(() => null, (e) => e);
-  const pendiente = (concepto: string) => solicitudesPendientes(ana.userId).find((x) => (x.entrada as { concepto?: string }).concepto === concepto);
+  const pendiente = async (concepto: string) => (await withActor(pool, ana, solicitudesPendientes)).find((x) => (x.entrada as { concepto?: string }).concepto === concepto);
   assert.match((await pide())!.message, /necesita que una persona la apruebe/);
-  const s = pendiente("Estufa")!;
+  const s = (await pendiente("Estufa"))!;
   // lo que ve la persona: qué acción, sobre qué área, con qué monto y a nombre de quién, y el motivo
   assert.equal(s.accion, "casa.registrar_gasto");
   assert.match(s.que, /este gasto de 6000\.00 \(«Estufa»\) lo pagó quien lo registra/);
   assert.deepEqual([s.entrada.area, s.entrada.monto, s.entrada.moneda, s.entrada.motivo], [area, "6000.00", "MXN", "estufa nueva"]);
-  assert.ok(aprobarSolicitud(ana.userId, s.solicitud));
+  assert.ok(await withActor(pool, ana, (tx) => aprobarSolicitud(tx, s.solicitud)));
   // con un dato distinto (un centavo, otro pagador, otro concepto) la aprobación no vale y se pide otra
   for (const [cambio, concepto] of [[{ monto: "6000.01" }, "Estufa"], [{ pago: "Beto" }, "Estufa"], [{ concepto: "Estufa nueva" }, "Estufa nueva"], [{ nota: "x" }, "Estufa"]] as const) {
     const e = await pide(cambio);
     assert.ok(e instanceof DomainError && /necesita que una persona la apruebe/.test(e.message), JSON.stringify(cambio));
-    assert.ok(pendiente(concepto), "queda pendiente la nueva, con su propia entrada");
+    assert.ok(await pendiente(concepto), "queda pendiente la nueva, con su propia entrada");
   }
   // y la exacta, sí: una sola vez
   assert.equal((await correr(llave, "registrar_gasto", entrada)).monto, "6000.00");
@@ -632,13 +634,13 @@ test("armar: el resumen dice qué falta por armar (quehaceres, despensa, vencimi
 });
 
 test("pagos de la casa: «Pagado» guarda lo real, lo compara con el anterior y programa el siguiente; un área sin el campo no los guarda", async () => {
-  const luz = await correr(ana, "registrar_vencimiento", { concepto: "Luz", fecha: HOY, cada_meses: 2, costo: "450", pago: true, motivo: "recibo de la luz" });
+  const luz = await correr(ana, "registrar_vencimiento", { concepto: "Luz", fecha: PROXIMO, cada_meses: 2, costo: "450", pago: true, motivo: "recibo de la luz" });
   assert.equal((await registrosDe("vencimientos")).find((r) => r.id === luz.vencimiento).data.pago, true);
   let c = (await resumen(ana, { campos: ["cuidados"] })).cuidados;
   assert.deepEqual([c.con_pagos, c.pagos.map((p: any) => p.concepto)], [true, ["Luz"]]);
 
   const uno = await correr(ana, "cumplir_vencimiento", { vencimiento: "Luz", monto: "480.00", motivo: "pagué la luz" });
-  assert.deepEqual([uno.pagado, uno.anterior, uno.diferencia, uno.siguiente], ["480.00", null, null, sumarMeses(HOY, 2)]);
+  assert.deepEqual([uno.pagado, uno.anterior, uno.diferencia, uno.siguiente], ["480.00", null, null, sumarMeses(PROXIMO, 2)]);
   const dos = await correr(ana, "cumplir_vencimiento", { vencimiento: "Luz", monto: "600.00", motivo: "el siguiente recibo" });
   assert.deepEqual([dos.pagado, dos.anterior, dos.diferencia], ["600.00", "480.00", "120.00"]);
   c = (await resumen(ana, { campos: ["cuidados"] })).cuidados;
@@ -719,17 +721,17 @@ test("cuarto de los quehaceres: un área anterior sigue igual, «actualizar_casa
 });
 
 test("«Pagado» con la fecha que se veía: dos a la vez o con la pantalla vieja avanzan una sola vez, y deshacer regresa fecha y pagos", async () => {
-  await correr(ana, "registrar_vencimiento", { concepto: "Gas", fecha: HOY, cada_meses: 1, pago: true, costo: "300", motivo: "el gas" });
+  await correr(ana, "registrar_vencimiento", { concepto: "Gas", fecha: PROXIMO, cada_meses: 1, pago: true, costo: "300", motivo: "el gas" });
   const fila = async () => (await registrosDe("vencimientos")).find((r) => r.data.concepto === "Gas").data;
-  const [a, b] = await Promise.all([correr(ana, "cumplir_vencimiento", { vencimiento: "Gas", monto: "310", vence: HOY, motivo: "ana paga" }), correr(beto, "cumplir_vencimiento", { vencimiento: "Gas", monto: "999", vence: HOY, motivo: "beto paga" })]);
+  const [a, b] = await Promise.all([correr(ana, "cumplir_vencimiento", { vencimiento: "Gas", monto: "310", vence: PROXIMO, motivo: "ana paga" }), correr(beto, "cumplir_vencimiento", { vencimiento: "Gas", monto: "999", vence: PROXIMO, motivo: "beto paga" })]);
   assert.deepEqual([a.ya_estaba, b.ya_estaba].sort(), [false, true], "uno solo lo cumple");
   const perdedor = a.ya_estaba ? a : b;
   assert.deepEqual([perdedor.pagado, perdedor.anterior, perdedor.diferencia, perdedor.siguiente, perdedor.lote], [null, null, null, null, null]);
   const ganador = a.ya_estaba ? b : a;
   let g = await fila();
-  assert.deepEqual([g.fecha, g.ultimo_pago, g.pago_anterior ?? null], [sumarMeses(HOY, 1), Number(ganador.pagado) * 100, null], "un solo avance y un solo pago");
+  assert.deepEqual([g.fecha, g.ultimo_pago, g.pago_anterior ?? null], [sumarMeses(PROXIMO, 1), Number(ganador.pagado) * 100, null], "un solo avance y un solo pago");
   // la pantalla vieja de otra persona, más tarde: tampoco escribe
-  const tarde = await correr(ana, "cumplir_vencimiento", { vencimiento: "Gas", monto: "500", vence: HOY, motivo: "pantalla vieja" });
+  const tarde = await correr(ana, "cumplir_vencimiento", { vencimiento: "Gas", monto: "500", vence: PROXIMO, motivo: "pantalla vieja" });
   assert.equal(tarde.ya_estaba, true);
   assert.deepEqual([(await fila()).fecha, (await fila()).ultimo_pago], [g.fecha, g.ultimo_pago]);
 
@@ -744,12 +746,12 @@ test("«Pagado» con la fecha que se veía: dos a la vez o con la pantalla vieja
   assert.deepEqual([g.fecha, g.ultimo_pago, g.pago_anterior ?? null], [antes.fecha, antes.ultimo_pago, antes.pago_anterior ?? null]);
 
   // lo mismo con un mantenimiento sin monto
-  await correr(ana, "registrar_vencimiento", { concepto: "Fumigar", fecha: HOY, cada_meses: 6, tipo: "Mantenimiento", motivo: "fumigar" });
-  const hecho = await correr(ana, "cumplir_vencimiento", { vencimiento: "Fumigar", vence: HOY, motivo: "fumigado" });
-  assert.deepEqual([hecho.ya_estaba, hecho.siguiente], [false, sumarMeses(HOY, 6)]);
-  assert.equal((await correr(beto, "cumplir_vencimiento", { vencimiento: "Fumigar", vence: HOY, motivo: "otra vez" })).ya_estaba, true);
+  await correr(ana, "registrar_vencimiento", { concepto: "Fumigar", fecha: PROXIMO, cada_meses: 6, tipo: "Mantenimiento", motivo: "fumigar" });
+  const hecho = await correr(ana, "cumplir_vencimiento", { vencimiento: "Fumigar", vence: PROXIMO, motivo: "fumigado" });
+  assert.deepEqual([hecho.ya_estaba, hecho.siguiente], [false, sumarMeses(PROXIMO, 6)]);
+  assert.equal((await correr(beto, "cumplir_vencimiento", { vencimiento: "Fumigar", vence: PROXIMO, motivo: "otra vez" })).ya_estaba, true);
   await withActor(pool, ana, (tx) => undoBatch(tx, hecho.lote, "no era hoy"));
-  assert.equal((await registrosDe("vencimientos")).find((r) => r.data.concepto === "Fumigar").data.fecha, HOY);
+  assert.equal((await registrosDe("vencimientos")).find((r) => r.data.concepto === "Fumigar").data.fecha, PROXIMO);
 });
 
 test("el tablero «Hoy en casa»: ya no repite el panel; uno de fábrica sin editar se reemplaza al poner al día y uno editado se conserva", async () => {

@@ -1,7 +1,7 @@
 // Cálculos puros de Finanzas: sin base, sin red y sin reloj. La fecha de hoy llega como argumento.
 // Todo el dinero va en centavos enteros; las fechas, como AAAA-MM-DD. El dinero se redondea con `redondeoMitad` (mitades
 // hacia afuera del cero) de @nodo/core, el mismo que usa el motor de fórmulas.
-import { redondeoMitad } from "@nodo/core";
+import { diasEntre, redondeoMitad, sumarDias } from "@nodo/core";
 
 export type Clase = "efectivo" | "corriente" | "ahorro" | "inversion" | "retiro" | "credito" | "prestamo";
 export type ClaseMovimiento = "gasto" | "ingreso" | "reembolso" | "traspaso" | "pago_tarjeta" | "compra_meses" | "saldo_inicial" | "ajuste";
@@ -35,14 +35,7 @@ export function mesesDespues(base: string, meses: number, dia?: number): string 
   return fecha(Math.floor(total / 12), (total % 12 + 12) % 12 + 1, dia ?? d);
 }
 
-/** Los días de `a` a `b` (negativo si `b` es antes). */
-export const diasEntre = (a: string, b: string): number => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
-
-export function sumarDias(base: string, dias: number): string {
-  const d = new Date(`${base}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + dias);
-  return d.toISOString().slice(0, 10);
-}
+export { diasEntre, sumarDias };
 
 /**
  * La fecha de pago del primer estado de cuenta en que cae una compra: el corte es el primer día de corte

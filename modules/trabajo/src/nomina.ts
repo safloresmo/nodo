@@ -44,7 +44,7 @@ export function proximoPago(emp: EmpleoDePago, recibos: ReciboD[], hoy: string):
   if (emp.hasta !== null && emp.hasta < hoy) return null;
   const candidatos = periodosDePago(emp, sumarDias(hoy, -62), sumarDias(hoy, 62)).filter((p) => p.paga_el >= hoy && vigente(emp, p) && !recibos.some((r) => cubre(r, p)));
   const p = candidatos[0];
-  return p ? { fecha: p.paga_el, periodo_desde: p.desde, periodo_hasta: p.hasta, en_dias: diasEntre(p.paga_el, hoy), estimado: true } : null;
+  return p ? { fecha: p.paga_el, periodo_desde: p.desde, periodo_hasta: p.hasta, en_dias: diasEntre(hoy, p.paga_el), estimado: true } : null;
 }
 
 export interface Faltante extends PeriodoDePago {
@@ -61,7 +61,7 @@ export function recibosQueFaltan(emp: EmpleoDePago, recibos: ReciboD[], hoy: str
   const desde = inicio < sumarDias(hoy, -366) ? sumarDias(hoy, -366) : inicio;
   const faltan = periodosDePago(emp, desde, hoy)
     .filter((p) => p.paga_el < hoy && vigente(emp, p) && !recibos.some((r) => cubre(r, p)))
-    .map((p) => ({ ...p, dias_de_atraso: diasEntre(hoy, p.paga_el) }));
+    .map((p) => ({ ...p, dias_de_atraso: diasEntre(p.paga_el, hoy) }));
   return { faltan, desde };
 }
 

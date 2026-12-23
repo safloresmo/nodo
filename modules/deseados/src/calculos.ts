@@ -3,10 +3,10 @@
 
 // ---------- fechas ----------
 
+import { diasEntre, sumarDias } from "@nodo/core";
+
 const dia = (f: string) => Date.parse(`${f}T00:00:00Z`);
-export const sumarDias = (fecha: string, n: number): string => new Date(dia(fecha) + n * 86_400_000).toISOString().slice(0, 10);
-/** Días de `a` menos días de `b`: positivo si `a` es posterior. */
-export const diasEntre = (a: string, b: string): number => Math.round((dia(a) - dia(b)) / 86_400_000);
+export { diasEntre, sumarDias };
 
 // ---------- lo que leen los cálculos ----------
 
@@ -76,7 +76,7 @@ export function descuento(d: Pick<Deseado, "precio" | "normal">): number | null 
 }
 
 /** Los días desde que se revisó el precio; null si nunca. */
-export const diasDesdeRevision = (d: Pick<Deseado, "revisado">, hoy: string): number | null => (d.revisado ? diasEntre(hoy, d.revisado) : null);
+export const diasDesdeRevision = (d: Pick<Deseado, "revisado">, hoy: string): number | null => (d.revisado ? diasEntre(d.revisado, hoy) : null);
 
 /** «Precio sin confirmar»: tiene precio y su última revisión es más vieja que la caducidad, o nunca se revisó. Sin precio no hay qué confirmar. */
 export function precioSinConfirmar(d: Pick<Deseado, "precio" | "revisado">, hoy: string, caducidad = CADUCIDAD_DIAS): boolean {
@@ -122,7 +122,7 @@ export function bajadas(deseados: Deseado[], precios: PrecioVisto[], hoy: string
       if (lista.length < 2) continue;
       const ultimo = lista.at(-1)!;
       const antes = lista.at(-2)!;
-      if (ultimo.precio >= antes.precio || diasEntre(hoy, ultimo.fecha) > ventana) continue;
+      if (ultimo.precio >= antes.precio || diasEntre(ultimo.fecha, hoy) > ventana) continue;
       const b: Bajada = { deseado: d.id, tienda: ultimo.tienda, antes: antes.precio, ahora: ultimo.precio, baja: antes.precio - ultimo.precio, pct: Math.round(((antes.precio - ultimo.precio) / antes.precio) * 1000) / 10, fecha: ultimo.fecha, minimo_historico: ultimo.precio <= minimo };
       if (!mejor || b.pct > mejor.pct) mejor = b;
     }

@@ -2,6 +2,8 @@
 // AAAA-MM-DD y lo comparten el servidor (que calcula los eventos del rango) y la web (que dibuja y navega).
 
 
+import { diasEntre, sumarDias } from "@nodo/core";
+
 export const VISTAS_DE_CALENDARIO = ["mes", "semana", "agenda"] as const;
 export type VistaDeCalendario = (typeof VISTAS_DE_CALENDARIO)[number];
 export type InicioDeSemana = "lunes" | "domingo";
@@ -17,8 +19,7 @@ export const DIAS_MAXIMOS_DE_UN_EVENTO = 366;
 const ms = (f: string) => Date.parse(`${f}T00:00:00Z`);
 const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
 
-export const sumarDias = (f: string, n: number): string => iso(ms(f) + n * 86_400_000);
-export const diasEntre = (a: string, b: string): number => Math.round((ms(a) - ms(b)) / 86_400_000);
+export { diasEntre, sumarDias };
 /** Día de la semana, con el lunes en 0 o el domingo en 0 según el inicio. */
 const columna = (f: string, inicio: InicioDeSemana): number => (new Date(ms(f)).getUTCDay() + (inicio === "lunes" ? 6 : 0)) % 7;
 export const inicioDeSemana = (f: string, inicio: InicioDeSemana = "lunes"): string => sumarDias(f, -columna(f, inicio));
@@ -57,9 +58,6 @@ export function moverAncla(vista: VistaDeCalendario, ancla: string, n: number): 
 
 /** Un evento toca un rango si empieza antes de que termine y termina después de que empieza (sin `hasta`, dura un día). */
 export const tocaElRango = (e: { fecha: string; hasta?: string | undefined }, r: Rango): boolean => e.fecha <= r.hasta && (e.hasta ?? e.fecha) >= r.desde;
-
-/** Lo que dura un evento en días, contando los dos extremos. */
-export const diasDelEvento = (e: { fecha: string; hasta?: string | undefined }): number => diasEntre(e.hasta ?? e.fecha, e.fecha) + 1;
 
 /** Las fechas AAAA-MM-DD de un rango, de punta a punta. */
 export function diasDelRango(r: Rango): string[] {

@@ -1,4 +1,5 @@
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
+import { CasillaDeFinanzas, type EnFinanzas, dicho, useFinanzas } from "../dinero/Casilla.tsx";
 import { hoyLocal } from "../lib/formato.ts";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
@@ -271,12 +272,13 @@ function FormularioHecho({ areaId, auto, servicio, onCerrar }: { areaId: string;
   const [fecha, setFecha] = useState(hoyLocal());
   const [km, setKm] = useState("");
   const [costo, setCosto] = useState("");
+  const f = useFinanzas({ area: areaId, clave: "gastos", concepto: servicio.que, monto: costo, moneda: auto.moneda, fecha });
   const { ocupado, error, enviar } = useEnvio(onCerrar);
   const guardar = (e: FormEvent) =>
     enviar(e, async () => {
       const k = aKm(km);
-      const r = await escribir<{ siguiente: { dias: number | null; faltan_km: number | null; fecha: string | null } | null }>("auto.hacer_servicio", { area: areaId, auto: auto.auto, servicio: servicio.servicio, fecha, ...(k !== undefined ? { km: k } : {}), ...(costo.trim() ? { costo: costo.trim() } : {}) });
-      return r.siguiente ? `«${servicio.que}» hecho. Ya quedó anotado cuándo toca el siguiente` : `«${servicio.que}» hecho`;
+      const r = await escribir<{ en_finanzas?: EnFinanzas | null; siguiente: { dias: number | null; faltan_km: number | null; fecha: string | null } | null }>("auto.hacer_servicio", { area: areaId, auto: auto.auto, servicio: servicio.servicio, fecha, ...(k !== undefined ? { km: k } : {}), ...(costo.trim() ? { costo: costo.trim(), ...f.campo() } : {}) });
+      return `«${servicio.que}» hecho${dicho(r)}${r.siguiente ? ". Ya quedó anotado cuándo toca el siguiente" : ""}`;
     });
   return (
     <form className="auto-form" onSubmit={(e) => void guardar(e)}>
@@ -284,6 +286,7 @@ function FormularioHecho({ areaId, auto, servicio, onCerrar }: { areaId: string;
       <Campo etiqueta="Cuándo" type="date" value={fecha} max={hoyLocal()} onChange={(e) => setFecha(e.target.value)} />
       <Campo etiqueta="Kilómetros del tablero" inputMode="numeric" value={km} onChange={(e) => setKm(e.target.value)} placeholder={auto.km_actual !== null ? auto.km_actual.toLocaleString("es-MX") : ""} ayuda="Sin ellos se usa la última lectura del auto." />
       <Campo etiqueta="Lo que costó (opcional)" inputMode="decimal" value={costo} onChange={(e) => setCosto(e.target.value)} placeholder="1,500" ayuda="Si lo pones, queda también en los gastos del auto." />
+      {costo.trim() && <CasillaDeFinanzas f={f} area={areaId} />}
       <Pie ocupado={ocupado} error={error} onCerrar={onCerrar} guardar="Ya lo hice" />
     </form>
   );
@@ -358,18 +361,20 @@ function FormularioRenovar({ areaId, auto, tramite, onCerrar }: { areaId: string
   const [costo, setCosto] = useState(tramite.costo ?? "");
   const [siguiente, setSiguiente] = useState("");
   const [ignoro, setIgnoro] = useState(false);
+  const f = useFinanzas({ area: areaId, clave: "gastos", concepto: tramite.nombre ?? tramite.tipo, monto: costo, moneda: auto.moneda, fecha });
   const { ocupado, error, enviar } = useEnvio(onCerrar);
   const guardar = (e: FormEvent) =>
     enviar(e, async () => {
       if (!ignoro && !siguiente) throw new Error("Di cuándo vence el siguiente, o marca que todavía no lo sabes.");
-      await escribir("auto.cumplir_tramite", { area: areaId, auto: auto.auto, tramite: tramite.tramite, fecha, ...(costo.trim() ? { costo: costo.trim() } : {}), ...(!ignoro && siguiente ? { siguiente_vence: siguiente } : {}) });
-      return `«${tramite.nombre ?? tramite.tipo}» renovado`;
+      const r = await escribir<{ en_finanzas?: EnFinanzas | null }>("auto.cumplir_tramite", { area: areaId, auto: auto.auto, tramite: tramite.tramite, fecha, ...(costo.trim() ? { costo: costo.trim(), ...f.campo() } : {}), ...(!ignoro && siguiente ? { siguiente_vence: siguiente } : {}) });
+      return `«${tramite.nombre ?? tramite.tipo}» renovado${dicho(r)}`;
     });
   return (
     <form className="auto-form" onSubmit={(e) => void guardar(e)}>
       <p className="auto-chica">{tramite.nombre ?? tramite.tipo}</p>
       <Campo etiqueta="Lo hiciste el" type="date" value={fecha} max={hoyLocal()} onChange={(e) => setFecha(e.target.value)} />
       <Campo etiqueta="Lo que costó" inputMode="decimal" value={costo} onChange={(e) => setCosto(e.target.value)} placeholder="12,000" ayuda="Si lo pones, queda también en los gastos del auto." />
+      {costo.trim() && <CasillaDeFinanzas f={f} area={areaId} />}
       <Campo etiqueta="¿Cuándo vence el siguiente?" type="date" value={siguiente} min={fecha} disabled={ignoro} onChange={(e) => setSiguiente(e.target.value)} />
       <label className="auto-casilla">
         <input type="checkbox" checked={ignoro} onChange={(e) => setIgnoro(e.target.checked)} /> Todavía no lo sé
@@ -395,13 +400,14 @@ function FormularioDeGasto({ areaId, auto, onCerrar }: { areaId: string; auto: F
   const [km, setKm] = useState("");
   const [nota, setNota] = useState("");
   const huella = useRef(crypto.randomUUID());
+  const f = useFinanzas({ area: areaId, clave: "gastos", concepto: que, monto: costo, moneda: auto.moneda, fecha });
   const { ocupado, error, enviar } = useEnvio(onCerrar);
   const guardar = (e: FormEvent) =>
     enviar(e, async () => {
       if (!costo.trim()) throw new Error("Pon cuánto costó.");
       const k = aKm(km);
-      await escribir("auto.anotar_gasto_auto", { area: areaId, auto: auto.auto, que, costo: costo.trim(), fecha, ...(k !== undefined ? { km: k } : {}), ...(nota.trim() ? { nota: nota.trim() } : {}), huella: huella.current });
-      return "Gasto anotado";
+      const r = await escribir<{ en_finanzas?: EnFinanzas | null }>("auto.anotar_gasto_auto", { area: areaId, auto: auto.auto, que, costo: costo.trim(), fecha, ...(k !== undefined ? { km: k } : {}), ...(nota.trim() ? { nota: nota.trim() } : {}), huella: huella.current, ...f.campo() });
+      return `Gasto anotado${dicho(r)}`;
     });
   return (
     <form className="auto-form" onSubmit={(e) => void guardar(e)}>
@@ -418,6 +424,7 @@ function FormularioDeGasto({ areaId, auto, onCerrar }: { areaId: string; auto: F
         <Campo etiqueta="Kilómetros (opcional)" inputMode="numeric" value={km} onChange={(e) => setKm(e.target.value)} />
       </div>
       <Campo etiqueta="Nota" value={nota} onChange={(e) => setNota(e.target.value)} maxLength={2000} />
+      <CasillaDeFinanzas f={f} area={areaId} />
       <Pie ocupado={ocupado} error={error} onCerrar={onCerrar} guardar="Anotar gasto" />
     </form>
   );

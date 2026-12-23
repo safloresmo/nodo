@@ -210,8 +210,8 @@ function Ficha({ areaId, f, recargar }: { areaId: string; f: Ficha; recargar: ()
       </div>
       <p className="pie-pagina">Es lo que costó, no lo que vale hoy.</p>
 
-      {abierto === "datos" && <DialogoDeCosa areaId={areaId} cosa={c} compartida={f.compartida} conGarantias={f.con_garantias} alCerrar={cerrar} alTerminar={terminar} />}
-      {abierto === "cuarto" && <DialogoDeCuarto areaId={areaId} cosa={c} alCerrar={cerrar} alTerminar={terminar} />}
+      {abierto === "datos" && <DialogoDeCosa areaId={areaId} cosa={c} cuartos={f.lista_de_cuartos} compartida={f.compartida} conGarantias={f.con_garantias} alCerrar={cerrar} alTerminar={terminar} />}
+      {abierto === "cuarto" && <DialogoDeCuarto areaId={areaId} cosa={c} cuartos={f.lista_de_cuartos} alCerrar={cerrar} alTerminar={terminar} />}
       {abierto === "foto" && <DialogoDeFoto cosa={c} alCerrar={cerrar} alTerminar={terminar} />}
       {abierto === "salida" && <DialogoDeSalida areaId={areaId} cosa={c} alCerrar={cerrar} alTerminar={terminar} alQuitada={() => ir(`/a/${areaId}/casa/inventario`)} />}
       {abierto === "garantia" && <DialogoDeGarantia areaId={areaId} cosa={c} alCerrar={cerrar} alTerminar={terminar} />}

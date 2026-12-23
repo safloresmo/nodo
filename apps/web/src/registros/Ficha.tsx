@@ -11,6 +11,7 @@ import { VistaDeEnlace } from "../ui/VistaDeEnlace.tsx";
 import { FotoDeRegistro } from "../ui/FotoDeRegistro.tsx";
 import type { Pedida } from "./contexto.ts";
 import { AccionesDeRegistro } from "../finanzas/AccionesDeRegistro.tsx";
+import { ConexionDeRegistro } from "../dinero/Conexion.tsx";
 import { FotoDeTicket } from "../finanzas/FotoDeTicket.tsx";
 import { Historial } from "./Historial.tsx";
 import { CampoRelacion } from "./Relacion.tsx";
@@ -132,6 +133,7 @@ export function Ficha({ pedida, escribe, alHecho, alCerrar, alConflicto }: { ped
       ) : (
         <Formulario key={hallado?.version ?? 0} pedida={pedida} area={desc.area} campos={desc.campos} hallado={hallado} alHecho={alHecho} alConflicto={alConflicto} cerrar={alCerrar} />
       )}
+      {pedida.modo === "editar" && escribe && hallado && <ConexionDeRegistro coleccion={pedida.coleccion} registro={pedida.registro} datos={hallado.datos} alHecho={() => (alConflicto(), alCerrar())} />}
       {pedida.modo === "editar" && desc && hallado && <FotoDeTicket coleccion={pedida.coleccion} registro={pedida.registro} />}
       {pedida.modo === "editar" && escribe && hallado && <AccionesDeRegistro coleccion={pedida.coleccion} registro={pedida.registro} version={hallado.version} datos={hallado.datos} alHecho={() => (alConflicto(), alCerrar())} />}
       {pedida.modo === "editar" && desc && hallado !== undefined && <Historial registro={pedida.registro} />}

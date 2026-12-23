@@ -55,7 +55,8 @@ test("una mascota se crea una sola vez; la edad aproximada se guarda como fecha 
   assert.equal(a.creado, true);
   const otra = await correr(ana, "definir_mascota", { nombre: " luna ", especie: "Perro", motivo });
   assert.deepEqual([otra.repetido, otra.mascota], [true, a.mascota]);
-  const f = await correr(ana, "ficha_mascota", { mascota: "Luna", hoy: HOY });
+  // la fecha aproximada se calcula con el reloj real: la edad se lee con ese mismo día
+  const f = await correr(ana, "ficha_mascota", { mascota: "Luna", hoy: new Date().toISOString().slice(0, 10) });
   assert.equal(f.edad.meses, 2);
   assert.equal(f.edad_aproximada, true);
   await assert.rejects(correr(ana, "definir_mascota", { nombre: "Sin especie", motivo }), falla("invalido"));

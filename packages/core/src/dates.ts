@@ -6,3 +6,9 @@ export const isCalendarDate = (value: unknown): value is string =>
 export const todayIn = (instant: Date, timeZone: string): string =>
   // en-CA da AAAA-MM-DD
   new Intl.DateTimeFormat("en-CA", { timeZone }).format(instant);
+
+const dia = (iso: string): number => Date.parse(`${iso}T00:00:00Z`);
+/** La fecha AAAA-MM-DD `n` días después (o antes, si `n` es negativo). */
+export const sumarDias = (iso: string, n: number): string => new Date(dia(iso) + n * 86_400_000).toISOString().slice(0, 10);
+/** Días de calendario de `desde` a `hasta`: positivo si `hasta` es posterior, negativo si ya pasó. */
+export const diasEntre = (desde: string, hasta: string): number => Math.round((dia(hasta) - dia(desde)) / 86_400_000);

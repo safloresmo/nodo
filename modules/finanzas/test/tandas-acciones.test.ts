@@ -348,20 +348,22 @@ test("organizas: juntas en el banco y entregas en efectivo; lo de ese turno deja
 
 test("una tanda que ya empezó: lo que se contesta se marca sin movimiento en el mismo lote; sin contestar, queda pendiente", async () => {
   const a = await areaNueva();
-  const base = { ...oficina(a.area), frecuencia: "semanal", primera_fecha: "2026-11-27", aportacion: "1000.00", participantes: ["Ana", "Tú", "Beto", "Caro", "Dani"].map((nombre) => ({ nombre, tuyo: nombre === "Tú" })) };
-  // hoy es el 22 de diciembre: pasaron los turnos del 27 nov, 4, 11 y 18 dic (cuatro), y el tuyo (el 2) ya pasó
+  const hace = (dias: number) => new Date(Date.now() - dias * 86_400_000).toISOString().slice(0, 10);
+  const hoyReal = hace(0);
+  const base = { ...oficina(a.area), frecuencia: "semanal", primera_fecha: hace(25), aportacion: "1000.00", participantes: ["Ana", "Tú", "Beto", "Caro", "Dani"].map((nombre) => ({ nombre, tuyo: nombre === "Tú" })) };
+  // la tanda empezó hace 25 días: pasaron cuatro turnos (hace 25, 18, 11 y 4 días) y el tuyo (el 2) ya pasó; el reloj es el real, porque crear la tanda marca lo que ya pasó con él
   const sin = await correr(ana, f("crear_tanda"), { ...base, nombre: "Sin contestar" });
   assert.equal(sin.marcados, 0);
-  let v = (await correr(ana, f("ver_tandas"), { area: a.area, hoy: HOY })).tandas.find((t: any) => t.nombre === "Sin contestar");
+  let v = (await correr(ana, f("ver_tandas"), { area: a.area, hoy: hoyReal })).tandas.find((t: any) => t.nombre === "Sin contestar");
   assert.equal(v.mio.pagos_hechos, 0, "recién creada, sus pagos vencidos quedan pendientes");
   const con = await correr(ana, f("crear_tanda"), { ...base, nombre: "Contestada", ya_puesto: true, ya_cobrado: true });
   assert.equal(con.marcados, 5, "cuatro pagos y un cobro");
-  v = (await correr(ana, f("ver_tandas"), { area: a.area, hoy: HOY })).tandas.find((t: any) => t.nombre === "Contestada");
+  v = (await correr(ana, f("ver_tandas"), { area: a.area, hoy: hoyReal })).tandas.find((t: any) => t.nombre === "Contestada");
   assert.equal(v.mio.pagos_hechos, 4);
   assert.equal(v.mio.cobrado, "5000.00");
   const s = await revisarSaldo(a, "Contestada", "alta de una tanda empezada");
   assert.equal(s.saldo, 4000 - 5000);
   assert.equal((await a.mirar()).banco, "50000.00", "no mueve ninguna cuenta tuya");
   await correr(ana, f("deshacer_operacion"), { lote: con.lote, motivo: "no era" });
-  assert.equal((await correr(ana, f("ver_tandas"), { area: a.area, hoy: HOY })).tandas.filter((t: any) => t.nombre === "Contestada").length, 0);
+  assert.equal((await correr(ana, f("ver_tandas"), { area: a.area, hoy: hoyReal })).tandas.filter((t: any) => t.nombre === "Contestada").length, 0);
 });

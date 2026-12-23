@@ -1,5 +1,8 @@
 import { Link } from "wouter";
-import { fechaCorta, numero } from "../lib/formato.ts";
+import { Ticket } from "../dinero/dibujos.tsx";
+import "../dinero/dinero.css";
+import { fechaCorta, montoTexto, numero } from "../lib/formato.ts";
+import { useOculto } from "../lib/useOculto.ts";
 import { Mascara } from "../lib/Mascara.tsx";
 import { type Area } from "../marco/areas.tsx";
 import { useNivel } from "../tablero/nivel.ts";
@@ -11,6 +14,7 @@ import { Anillo, Cifra, Seccion } from "./comun.tsx";
 import { ArcoDelDia, type Hito } from "./dibujos.tsx";
 import { Sol } from "./AnimoDibujos.tsx";
 import { Glifo } from "./BotiquinDibujos.tsx";
+import type { GastosLeidos } from "./GastosDeSalud.tsx";
 import { Pastilla } from "./MedicinasDibujos.tsx";
 import { type ResumenSalud, type TipoDeCaptura, cambioDePeso, hace, pesoTexto, useCambiosDeSalud, useResumen } from "./datos.ts";
 import { Metas } from "./Metas.tsx";
@@ -57,6 +61,9 @@ function Contenido({ area, r, abrir, escribe }: { area: Area; r: ResumenSalud; a
   const sinTendencia = p.estado !== "ok";
   const usaHabitos = hab.some((h) => h.hechos_28 > 0);
   const usaComidas = al !== null || r.alimentacion.promedio_7 !== null;
+  const gastos = useAccion<GastosLeidos>("salud.gastos_de_salud", { area: area.area });
+  const enPesos = gastos.datos?.totales.find((t) => t.moneda === "MXN");
+  const oculto = useOculto();
   const meds = useAccion<MedsHoy>("salud.resumen_medicinas", { area: area.area });
   const animo = useAccion<AnimoHoy>("salud.ver_animo", { area: area.area });
   const kit = useAccion<{ disponible: boolean; total: number; caducadas: number; por_caducar: number }>("salud.resumen_botiquin", { area: area.area });
@@ -199,6 +206,14 @@ function Contenido({ area, r, abrir, escribe }: { area: Area; r: ResumenSalud; a
             <Cifra etiqueta="Botiquín" valor={kit.datos?.disponible && kit.datos.total ? String(kit.datos.total) : "—"} unidad={kit.datos?.disponible && kit.datos.total ? (kit.datos.total === 1 ? "cosa" : "cosas") : undefined} nota={kit.datos?.disponible && kit.datos.total ? (kit.datos.caducadas ? `${kit.datos.caducadas === 1 ? "Una ya caducó" : `${kit.datos.caducadas} ya caducaron`}` : kit.datos.por_caducar ? `${kit.datos.por_caducar} caducan pronto` : "Todo sirve") : "Anota qué tienes en casa"} tono={kit.datos?.caducadas ? "aviso" : undefined} />
           </div>
           <span className="sal-ir">Ver mi botiquín</span>
+        </Link>
+
+        <Link href={`/a/${area.area}/salud/gastos`} className="sal-hoja sal-enlace">
+          <div className="sal-hoja-cuerpo sal-con-anillo">
+            <span className="sal-dib sal-ticket"><Ticket modulo="salud" tramos={enPesos?.por_mes.map(Number) ?? []} parte={enPesos ? 0.7 : 0.4} oculto={oculto} /></span>
+            <Cifra etiqueta="Gastos de salud" valor={enPesos ? (oculto ? "•••••" : montoTexto(enPesos.total)) : "—"} nota={enPesos ? "En lo que va del año" : "Consultas, estudios y medicinas"} />
+          </div>
+          <span className="sal-ir">{enPesos ? "Ver mis gastos" : "Anotar un gasto"}</span>
         </Link>
 
         <Link href={`/a/${area.area}/salud/animo`} className="sal-hoja sal-enlace">

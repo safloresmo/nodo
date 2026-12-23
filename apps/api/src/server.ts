@@ -17,6 +17,7 @@ import { createRegistry } from "@nodo/plugin-sdk";
 import { almacenEnDisco, crearTrabajos, estadoDeTrabajos } from "@nodo/worker";
 import { createApp } from "./app.ts";
 import { authPool, createAuth, olvidarClienteOAuth } from "./auth.ts";
+import { horasDesdeElLatido, horasDesdeLaCopiaRemota } from "./latido.ts";
 import { serveWeb } from "./web.ts";
 
 function env(name: string): string {
@@ -49,7 +50,7 @@ const auth = createAuth({
 });
 // los archivos de exportación: disco local con acceso solo del propio usuario; R2 usaría la misma interfaz
 const almacen = almacenEnDisco(process.env.NODO_EXPORTACIONES || "/var/lib/nodo/exportaciones");
-const app = createApp({ pool: appDb, auth, registry: createRegistry([...acciones, ...accionesFinanzas, ...accionesSalud, ...accionesCasa, ...accionesTrabajo, ...accionesProyectos, ...accionesDeseados, ...accionesRecetario(accionesCasa), ...accionesImpuestos, ...accionesAuto, ...accionesViajes, ...accionesMascotas]), origin: new URL(baseURL).origin, responsable: responsableDeLaInstancia(), ipHeader: process.env.NODO_CABECERA_IP || undefined, registro: true, trabajos: () => estadoDeTrabajos(appDb), respaldo: () => horasDesdeElRespaldo(process.env.NODO_LATIDO_RESPALDO ?? "/var/lib/nodo-latido/respaldo"), exportaciones: almacen, olvidarCliente: (usuario, cliente, borrar) => olvidarClienteOAuth(authDb, usuario, cliente, borrar) });
+const app = createApp({ pool: appDb, auth, registry: createRegistry([...acciones, ...accionesFinanzas, ...accionesSalud, ...accionesCasa, ...accionesTrabajo, ...accionesProyectos, ...accionesDeseados, ...accionesRecetario(accionesCasa), ...accionesImpuestos, ...accionesAuto, ...accionesViajes, ...accionesMascotas]), origin: new URL(baseURL).origin, responsable: responsableDeLaInstancia(), ipHeader: process.env.NODO_CABECERA_IP || undefined, registro: true, trabajos: () => estadoDeTrabajos(appDb), respaldo: () => horasDesdeElLatido(process.env.NODO_LATIDO_RESPALDO ?? "/var/lib/nodo-latido/respaldo"), respaldoRemoto: () => horasDesdeLaCopiaRemota(process.env.NODO_LATIDO_RESPALDO_REMOTO ?? "/var/lib/nodo-latido/respaldo-remoto", process.env.NODO_LATIDO_RESPALDO_REMOTO_DESDE ?? "/var/lib/nodo-latido/respaldo-remoto-desde"), exportaciones: almacen, olvidarCliente: (usuario, cliente, borrar) => olvidarClienteOAuth(authDb, usuario, cliente, borrar) });
 // la web compilada: sin ella (desarrollo) la API sola responde, y la web va por Vite
 const dist = process.env.NODO_WEB_DIST || join(import.meta.dirname, "..", "..", "web", "dist");
 if (serveWeb(app, dist)) console.log(`Sirviendo la web de ${dist}`);
@@ -86,11 +87,4 @@ for (const senal of ["SIGINT", "SIGTERM"] as const) {
     await appDb.end();
     process.exit(0);
   });
-}
-
-/** El latido es un archivo con la hora (segundos UTC) del último respaldo bueno; sin él no hay nada que vigilar. */
-async function horasDesdeElRespaldo(ruta: string): Promise<number | null> {
-  const { readFile } = await import("node:fs/promises");
-  const t = Number((await readFile(ruta, "utf8").catch(() => "")).trim());
-  return t > 0 ? (Date.now() / 1000 - t) / 3600 : null;
 }

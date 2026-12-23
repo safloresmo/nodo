@@ -2,15 +2,16 @@ import { randomUUID } from "node:crypto";
 import { type Summaries, type Source, bloquesDelPedido, comprobarRespuesta, computeBlock, coleccionesDelTablero, mismoTablero, pedidoDeCalendario, presupuestoDeLectura, validateDashboard, ventanaDelPedido } from "@nodo/blocks";
 import { DomainError, type Schema, normalizeConcept } from "@nodo/core";
 import { applyChange, createArea, createCollection, createDashboard, puestoPorElModulo, updateCollection, updateDashboard } from "@nodo/db";
-import { type ActionContext, type ActionDef, automatico, camposDeDinero, defineAction } from "@nodo/plugin-sdk";
+import { type ActionContext, type ActionDef, CON_FINANZAS, automatico, camposDeDinero, defineAction } from "@nodo/plugin-sdk";
 import { z } from "zod";
-import { CUARTOS, FRECUENCIAS, MOMENTOS, OPCIONALES, colecciones as definicion } from "./esquema.ts";
+import { FRECUENCIAS, MOMENTOS, OPCIONALES, colecciones as definicion } from "./esquema.ts";
 import { type Pago, sumarDias, despuesDeHacer, diferenciaConElAnterior, vencimientoDeGarantia, piezasDeCantidad, elegirDeLaRotacion, estadoDeQuehacer, quienToca, repartir, siguienteVencimiento, transferencias } from "./calculos.ts";
 import { alta, area, bloquear, cambia, centavos, centavosOCero, delArea, fecha, huella, id, moneda, monto, motivo, persona as personaEntrada, pesos, puedeDefinir } from "./comun.ts";
 import { type Datos, type Reg, hoyDe, leer, personaDe, registroDe, nombreDe } from "./leer.ts";
 import { accionesDeConversion } from "./convertir-acciones.ts";
 import { accionesDeAnotaciones } from "./anotaciones.ts";
 import { accionesDeInventario } from "./inventario.ts";
+import { accionesDeCuartos, elegirCuarto } from "./cuartos-acciones.ts";
 import { calcularResumen, enPesos, gastosConPartes, menuDelRango, paraBloques, saldosDe } from "./resumen.ts";
 import { SIN_QUEHACERES, hoyEnCasa, hoyEnCasaAnterior, tablerosCasa } from "./tableros.ts";
 import { buscarFoto, limpiar } from "./fotos.ts";
@@ -440,7 +441,7 @@ export const acciones: ActionDef[] = [
 
   defineAction({
     id: "casa.actualizar_casa",
-    descripcion: "Pone al día un área de Casa hecha con una versión anterior: crea las colecciones «menu» (menú de la semana) y las del Inventario (cosas, papeles y arreglos) si faltan, añade a las colecciones los campos que faltan (precio, foto y pagos del súper y los vencimientos, cuarto de los quehaceres) y cambia el tablero «Hoy en casa» de fábrica por el de ahora (que ya no repite lo que muestra el panel) si nadie lo editó; uno editado se conserva. No borra ni cambia datos. Solo quien administra el área; repetirla no hace nada.",
+    descripcion: "Pone al día un área de Casa hecha con una versión anterior: crea las colecciones «pagos_hechos» (lo que se paga cada vez), «menu» (menú de la semana) y las del Inventario (cosas, papeles y arreglos) si faltan, añade a las colecciones los campos que faltan (precio, foto y pagos del súper y los vencimientos, cuarto de los quehaceres) y cambia el tablero «Hoy en casa» de fábrica por el de ahora (que ya no repite lo que muestra el panel) si nadie lo editó; uno editado se conserva. No borra ni cambia datos. Solo quien administra el área; repetirla no hace nada.",
     permiso: "definicion",
     agentes: false,
     entrada: z.strictObject({ area, motivo, automatico }),
@@ -501,7 +502,7 @@ export const acciones: ActionDef[] = [
       responsable: personaEntrada.nullable().optional().describe("A quién le toca ahora (fija el turno). null lo libera."),
       proxima: fecha.optional().describe("Cuándo toca (por omisión, hoy al crear)."),
       pausada: z.boolean().optional(),
-      cuarto: z.enum(CUARTOS).nullable().optional().describe("En qué cuarto se hace; null lo quita. Solo en áreas puestas al día con «actualizar_casa»."),
+      cuarto: z.string().trim().min(1).max(40).nullable().optional().describe("En qué cuarto se hace (uno de los de esta casa: «ver_cuartos»); null lo quita. Solo en áreas puestas al día con «actualizar_casa»."),
       motivo,
       prueba: camposDeDinero.prueba,
     }),
@@ -523,7 +524,7 @@ export const acciones: ActionDef[] = [
       if (e.pausada !== undefined) campos.pausada = e.pausada;
       if (e.cuarto !== undefined) {
         if (!datos.conCuarto) throw sinCuarto();
-        campos.cuarto = e.cuarto;
+        campos.cuarto = e.cuarto === null ? null : await elegirCuarto(ctx.tx, e.area, e.cuarto);
       }
       if (e.quehacer === undefined) {
         if (!e.tarea) throw new DomainError("invalido", "para crear un quehacer manda «tarea»");
@@ -676,11 +677,12 @@ export const acciones: ActionDef[] = [
 
   defineAction({
     id: "casa.cumplir_vencimiento",
-    descripcion: "Marca un vencimiento como hecho. Si se repite («cada_meses»), no se cierra: pasa a su siguiente fecha. Si ya estaba hecho, no lo repite.",
+    descripcion: "Marca un vencimiento como hecho. Si se repite («cada_meses»), no se cierra: pasa a su siguiente fecha. Si ya estaba hecho, no lo repite. Con «monto» guarda el pago. " + CON_FINANZAS,
     permiso: "datos",
     prueba: true,
+    dinero: true,
     entrada: z.strictObject({ area, vencimiento: texto.describe("El vencimiento (por su nombre) o su id."), fecha: fecha.optional().describe("El día en que se hizo; por omisión, hoy."), monto: monto.optional().describe("Lo que costó de verdad, en pesos (un pago de la casa): se guarda y se compara con el anterior."), vence: fecha.optional().describe("La fecha de vencimiento que se veía al tocar «Pagado» o «Hecho». Si ya no es la del registro (otra persona lo cumplió antes, o la pantalla estaba vieja), no escribe nada y responde «ya_estaba»."), motivo, prueba: camposDeDinero.prueba }),
-    salida: z.object({ vencimiento: id, version: z.number().int(), concepto: z.string(), ya_estaba: z.boolean(), siguiente: z.string().nullable().describe("La nueva fecha si se repite."), lote: id.nullable().describe("Con él, «deshacer_carga» regresa la fecha y los pagos como estaban."), pagado: z.string().nullable(), anterior: z.string().nullable(), diferencia: z.string().nullable().describe("Cuánto más (positivo) o menos (negativo) que el pago anterior, en pesos."), prueba: z.literal(true).optional() }),
+    salida: z.object({ vencimiento: id, version: z.number().int(), concepto: z.string(), ya_estaba: z.boolean(), siguiente: z.string().nullable().describe("La nueva fecha si se repite."), lote: id.nullable().describe("Con él, «deshacer_carga» regresa la fecha y los pagos como estaban."), pago: id.nullable().optional().describe("El pago que quedó guardado, si se dijo cuánto fue."), pagado: z.string().nullable(), anterior: z.string().nullable(), diferencia: z.string().nullable().describe("Cuánto más (positivo) o menos (negativo) que el pago anterior, en pesos."), prueba: z.literal(true).optional() }),
     area: delArea,
     ejemplo: (e) => ({ area: e.area, vencimiento: "Servicio del boiler", motivo: "ejemplo" }),
     async ejecutar(ctx, e) {
@@ -701,8 +703,27 @@ export const acciones: ActionDef[] = [
       const patch = real === null ? base : { ...base, ultimo_pago: real, pago_anterior: v.d.ultimo_pago ?? null };
       const lote = randomUUID();
       const hecho = await cambia(ctx.tx, datos, "vencimientos", v.id, v.version, patch, e.motivo, lote);
+      const pago = real !== null && datos.colecciones.pagos_hechos ? await alta(ctx.tx, datos, "pagos_hechos", { concepto: v.d.concepto, fecha: dia, monto: real, moneda: "MXN", vencimiento: v.id }, e.motivo, { lote }) : null;
       const dif = real === null ? null : diferenciaConElAnterior(real, v.d.ultimo_pago);
-      return { vencimiento: v.id, version: hecho.record.version, concepto: v.d.concepto, ya_estaba: false, siguiente, lote, pagado: real === null ? null : pesos(real), anterior: v.d.ultimo_pago == null ? null : pesos(v.d.ultimo_pago), diferencia: dif === null ? null : pesos(dif) };
+      return { vencimiento: v.id, version: hecho.record.version, concepto: v.d.concepto, ya_estaba: false, siguiente, lote, pago: pago?.recordId ?? null, pagado: real === null ? null : pesos(real), anterior: v.d.ultimo_pago == null ? null : pesos(v.d.ultimo_pago), diferencia: dif === null ? null : pesos(dif) };
+    },
+  }),
+
+  defineAction({
+    id: "casa.anotar_pago",
+    descripcion: `Anota algo que se pagó para la casa y que no se reparte ni es un vencimiento: el súper, el plomero, un foco. Para cumplir un pago que vence, «cumplir_vencimiento»; para repartirlo entre personas, «registrar_gasto». ${CON_FINANZAS}`,
+    permiso: "datos",
+    prueba: true,
+    dinero: true,
+    entrada: z.strictObject({ area, concepto: texto, monto, moneda: moneda.default("MXN"), fecha: fecha.optional(), huella, motivo, prueba: camposDeDinero.prueba }),
+    salida: z.object({ pago: id, version: z.number().int(), repetido: z.boolean(), prueba: z.literal(true).optional() }),
+    area: delArea,
+    ejemplo: (e) => ({ area: e.area, concepto: "Plomero", monto: "650.00", motivo: "ejemplo" }),
+    async ejecutar(ctx, e) {
+      const datos = await leer(ctx.tx, e.area);
+      if (!datos.colecciones.pagos_hechos) throw sinPagos();
+      const hecho = await alta(ctx.tx, datos, "pagos_hechos", { concepto: e.concepto, fecha: e.fecha ?? (await hoyDe(ctx.tx)), monto: centavos(e.monto), moneda: e.moneda, vencimiento: null }, e.motivo, { huella: e.huella ? `pago|${e.huella}` : undefined });
+      return { pago: hecho.recordId, version: hecho.record.version, repetido: hecho.repeated };
     },
   }),
 
@@ -779,9 +800,10 @@ export const acciones: ActionDef[] = [
   defineAction({
     id: "casa.registrar_gasto",
     descripcion:
-      "Registra un gasto compartido de la casa y lo reparte entre personas: quién pagó y cuánto le toca a cada una. Sin «reparto», en partes iguales entre quienes pueden anotar gastos en el área; con «entre», iguales entre ellas; con «proporciones», por peso (2 y 1: dos tercios y un tercio); con «partes», montos exactos que deben sumar el total. El centavo que sobra lo absorbe quien pagó. Responde cómo quedan tus saldos. Los saldos no se guardan: se calculan.",
+      "Registra un gasto compartido de la casa y lo reparte entre personas: quién pagó y cuánto le toca a cada una. Sin «reparto», en partes iguales entre quienes pueden anotar gastos en el área; con «entre», iguales entre ellas; con «proporciones», por peso (2 y 1: dos tercios y un tercio); con «partes», montos exactos que deben sumar el total. El centavo que sobra lo absorbe quien pagó. Responde cómo quedan tus saldos. Los saldos no se guardan: se calculan. En Finanzas va lo que pagaste, no tu parte. " + CON_FINANZAS,
     permiso: "datos",
     prueba: true,
+    dinero: true,
     confirmar: {
       monto: (e) => centavosOCero(e.monto),
       estado: async (ctx, e) => saldosDe(await leer(ctx.tx, e.area)),
@@ -965,4 +987,5 @@ export const acciones: ActionDef[] = [
   ...accionesDeConversion,
   ...accionesDeAnotaciones,
   ...accionesDeInventario,
+  ...accionesDeCuartos,
 ];

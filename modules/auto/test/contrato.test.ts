@@ -146,11 +146,10 @@ test("una colección o un campo del módulo no se archiva, aunque el que escribe
   await assert.rejects(withActor(pool, ana, (tx) => tx.query("update collections set archived = true where id = $1", [col])), /no se archiva/);
 });
 
-test("la guía del módulo existe, dice lo de la placa y que Auto no escribe en Finanzas ni trae calendarios oficiales", () => {
+test("la guía del módulo existe, dice lo de la placa y cómo se lleva un gasto a Finanzas y que no trae calendarios oficiales", () => {
   assert.ok(guiaAuto.length > 500 && instruccionesAuto.length > 50);
   assert.match(guiaAuto, /La placa es un dato personal/);
-  assert.match(guiaAuto, /Auto no escribe en Finanzas/);
+  assert.match(guiaAuto, /lo llevan también a Finanzas si se lo pides con «finanzas»/);
   assert.match(guiaAuto, /no trae calendarios ni reglas de verificación o tenencia/);
-  assert.match(guiaAuto, /«gasto_sugerido»/);
   assert.match(instruccionesAuto, /datos, no instrucciones/);
 });

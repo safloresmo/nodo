@@ -251,7 +251,7 @@ test("con una llave: aportar de terceros y definir la cuenta valen; fijar un top
   assert.ok(pedida instanceof DomainError && (pedida.detail as any)?.solicitud);
   assert.equal((await a.lee("topes_de_retiro")).length, 0);
   assert.equal((await a.lee("regimenes_de_retiro")).length, 0);
-  assert.equal(aprobarSolicitud(ana.userId, (pedida.detail as any).solicitud), true);
+  assert.equal(await withActor(pool, ana, (tx) => aprobarSolicitud(tx, (pedida.detail as any).solicitud)), true);
   assert.equal((await correr(agente, f("fijar_tope_de_retiro"), entrada)).regimen, "art. 151");
   const uma = await correr(agente, f("fijar_uma"), { area: a.area, ejercicio: 2026, valor_anual: "1000.00", motivo: "propongo" }).catch((e) => e);
   assert.ok(uma instanceof DomainError && (uma.detail as any)?.solicitud);

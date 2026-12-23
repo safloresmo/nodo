@@ -6,7 +6,6 @@ import { type Actor, type Pool, applyChange, createPool, withActor } from "@nodo
 import { type Base, startDatabase } from "@nodo/db/testing";
 import { createRegistry, runAction } from "@nodo/plugin-sdk";
 import { acciones } from "../src/index.ts";
-import { yo } from "./fixtures/yo.ts";
 
 // Deudas, ingresos recurrentes, inversiones, proyecciones e historial de «yo»: base real, pesos MXN, cifras inventadas
 // y calculadas a mano (los cálculos puros están en planeacion.test.ts).
@@ -275,8 +274,24 @@ test("un área hecha antes de estas funciones se actualiza una vez, sin tocar lo
 test("historial de «yo»: páginas y filtros, solo para quien administra el área y nunca con llave", async () => {
   const casa = await withActor(pool, ana, async (tx) => (await tx.query("select app.create_workspace('Casa') as ws")).rows[0].ws as string);
   const a = await areaNueva(casa, "Finanzas de la casa");
-  const r = await correr(ana, f("importar_de_yo"), { area: a.area, exportacion: yo, motivo: "importado de «yo»" });
-  assert.equal(r.libro_importado, 5);
+  // el libro que trajo «yo» (ya no hay importador): cinco renglones sembrados tal como quedaron en la base
+  const en = async (nombre: string) => a.cuenta({ nombre, clase: "corriente", moneda: "MXN" });
+  const [gasto, repetido, meta, pagado] = [await en("Súper"), await en("Repetido"), await en("Meta"), await en("Pagado")];
+  const renglones: [string, string | null, string, string, string, string, unknown, unknown, string][] = [
+    ["1", null, "2026-10-01T12:00:00Z", "yo", "crear", "coleccion", null, { nombre: "movimientos" }, "alta del área"],
+    ["2", gasto, "2026-11-10T12:00:00Z", "yo", "crear", "registro", null, { monto: 80000 }, "gasto"],
+    ["3", repetido, "2026-11-21T12:00:00Z", "yo · atajo", "archivar", "registro", { monto: 99900 }, null, "estaba repetido"],
+    ["4", meta, "2026-11-30T12:00:00Z", "yo", "cambiar", "registro", { guardado: 100000 }, { guardado: 120000 }, "aporte"],
+    ["5", pagado, "2026-11-25T12:00:00Z", "yo", "cambiar", "registro", { estado: "pendiente" }, { estado: "pagado" }, "pagado"],
+  ];
+  const admin = await base.admin();
+  try {
+    for (const [id, registro, cuando, autor, accion, tipo, antes, despues, motivo] of renglones) {
+      await admin.query("insert into imported_ledger (workspace_id, area_id, source, source_id, record_id, at, actor_label, target_type, action, before, after, reason) values ($1, $2, 'yo', $3, $4, $5, $6, $7, $8, $9, $10, $11)", [casa, a.area, id, registro, cuando, autor, tipo, accion, antes === null ? null : JSON.stringify(antes), despues === null ? null : JSON.stringify(despues), motivo]);
+    }
+  } finally {
+    await admin.end();
+  }
   const h = (extra: object = {}, actor = ana) => correr(actor, f("historial_de_yo"), { area: a.area, ...extra });
 
   // del más nuevo al más viejo (30 nov, 25 nov, 21 nov, 10 nov, 1 oct), de 2 en 2

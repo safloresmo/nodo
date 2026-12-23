@@ -1,5 +1,5 @@
 import type { FieldDef } from "@nodo/core";
-import { type Tx, createCollection, createDashboard } from "@nodo/db";
+import { type DineroDeColeccion, type Tx, createCollection, createDashboard, declararDinero } from "@nodo/db";
 import { type AvisosDeModulo, registrarAvisos } from "./avisos.ts";
 import type { ContextoSync, ResultadoSync } from "./conectores.ts";
 import type { ActionDef } from "./index.ts";
@@ -49,6 +49,8 @@ export interface ModuleDef {
   acciones: ActionDef[];
   /** Los avisos que aporta el módulo (el resumen de la mañana); sin ellos, no aporta ninguno. */
   avisos?: AvisosDeModulo;
+  /** Qué registros suyos son gastos y cómo se leen, por colección: con eso se conectan con Finanzas (docs/plan/conexiones.md). */
+  dinero?: Record<string, DineroDeColeccion>;
   /**
    * Lo que trae cada sincronización de un servicio a las colecciones del módulo, por «conector.sincronizacion»
    * (`hevy.entrenos`). El conector de la librería la declara y delega aquí: la librería no importa de los módulos.
@@ -63,6 +65,7 @@ export const sincronizadorDe = (clave: string): Sincronizador | undefined => sin
 
 export function defineModule(def: ModuleDef): ModuleDef {
   if (def.avisos) registrarAvisos(def.id, def.avisos);
+  if (def.dinero) declararDinero(def.id, def.dinero);
   for (const [clave, f] of Object.entries(def.sincronizadores ?? {})) sincronizadores.set(clave, f);
   return def;
 }

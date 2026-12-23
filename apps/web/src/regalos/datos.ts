@@ -100,7 +100,6 @@ export function enCuanto(dias: number): string {
   return `en ${dias} días`;
 }
 
-export const NOMBRES_DE_OCASION = NOMBRE_DE_OCASION;
 export const ORDINALES_DE_AVISO = [3, 7, 14, 30];
 
 /** Lo que dice la tarjeta de una idea debajo del precio. */

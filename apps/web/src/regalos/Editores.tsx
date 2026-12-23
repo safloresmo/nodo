@@ -1,12 +1,13 @@
 import { FECHA_FIJA, NOMBRE_DE_OCASION, OCASIONES, type Ocasion, diaDeAnioValido } from "@nodo/core";
 import { type FormEvent, useRef, useState } from "react";
-import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
+import { ErrorDeAccion, accion } from "../lib/api.ts";
 import { leerEnlace, textoDeError } from "../lib/enlace.ts";
 import { reducirFoto, vistaPrevia } from "../lib/fotoDeTicket.ts";
-import { monedaTexto, montoTexto, pesos } from "../lib/formato.ts";
+import { montoTexto } from "../lib/formato.ts";
 import { PUNTOS } from "../lib/oculto.ts";
 import { useOculto } from "../lib/useOculto.ts";
-import { useAreas } from "../marco/areas.tsx";
+import { CasillaDeFinanzas, useFinanzas } from "../dinero/Casilla.tsx";
+import { Cancelada, useDinero } from "../finanzas/dinero.tsx";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
 import { Dialogo } from "../ui/Dialogo.tsx";
@@ -340,19 +341,38 @@ export function EditorDeIdea({ areaId, personas, persona, idea, alCerrar, alGuar
   );
 }
 
-/** «Ya lo compré»: cuánto, cuándo y para qué fecha; después, si la persona lo pidió, ofrece anotar el gasto en Finanzas. */
-export function HojaDeCompra({ idea, persona, hoy, alCerrar, alComprado }: { idea: IdeaLeida; persona: PersonaLeida; hoy: string; alCerrar: () => void; alComprado: (nueva: IdeaLeida | null) => void }) {
+/** «Ya lo compré»: cuánto, cuándo y para qué fecha y, si la persona lo pidió, el gasto también en Finanzas, solo como «Regalo». */
+export function HojaDeCompra({ areaId, idea, persona, hoy, alCerrar, alComprado }: { areaId: string; idea: IdeaLeida; persona: PersonaLeida; hoy: string; alCerrar: () => void; alComprado: (nueva: IdeaLeida | null) => void }) {
   const avisar = useAviso();
   const [pagado, setPagado] = useState(idea.precio ?? "");
   const [dia, setDia] = useState(hoy);
-  const { areas } = useAreas();
-  const hayFinanzas = areas.some((a) => a.modulo === "finanzas" && (a.nivel === "datos" || a.nivel === "definicion"));
+  // un regalo es privado: su enlace vive en su tabla y no en las conexiones de las áreas; de Finanzas usa la misma casilla
+  const f = useFinanzas({ area: areaId, clave: "deseados" }, { omision: true, categoria: /^regalos?$/i });
+  const [dinero, dialogo] = useDinero();
   const enCurso = useRef(false);
-  const tipos = [...new Set(persona.fechas.map((f) => f.tipo))];
+  const tipos = [...new Set(persona.fechas.map((x) => x.tipo))];
   const [ocasion, setOcasion] = useState<string>(persona.proxima?.tipo ?? "");
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [gasto, setGasto] = useState<{ concepto: string; monto: string; moneda: string; fecha: string; huella: string; idea: IdeaLeida } | null>(null);
+  // ya quedó comprado y falta el gasto en Finanzas (un intento que falló): se reintenta con su huella, sin repetirlo
+  const [falta, setFalta] = useState<{ gasto: Gasto; idea: IdeaLeida } | null>(null);
+
+  async function anotar(gasto: Gasto, nueva: IdeaLeida) {
+    const { finanzas } = f.campo();
+    if (!finanzas) return alComprado(nueva);
+    try {
+      const { area, cuenta, categoria, monto } = finanzas as { area: string; cuenta: string; categoria: string | null; monto?: string };
+      const r = await dinero<{ renglon: string | null; repetido: boolean; movimiento: string }>("finanzas.registrar_movimiento", { area, cuenta, monto: monto ?? gasto.monto, concepto: gasto.concepto, clase: "gasto", fecha: gasto.fecha, huella: gasto.huella, ...(categoria ? { categoria } : {}), motivo: "compré un regalo" });
+      // si ya estaba anotado (un intento que se quedó a medias), el renglón es el del alta de ese movimiento
+      const renglon = r.renglon ?? (await accion<{ renglones: { renglon: string }[] }>("nucleo.ver_libro", { area, objetivo: r.movimiento, limite: 10 })).renglones.at(-1)?.renglon;
+      if (renglon) await accion("nucleo.ligar_gasto_de_regalo", { idea: nueva.id, version: nueva.version, area, renglon });
+      avisar(r.repetido ? "Comprado. Ese gasto ya estaba anotado" : `Comprado. También en Finanzas, con ${f.elegida?.nombre}`);
+      alComprado(nueva);
+    } catch (e) {
+      setFalta({ gasto, idea: nueva });
+      setError(e instanceof Cancelada ? "Quedó comprado, sin anotar en Finanzas." : `Quedó comprado, pero no en Finanzas. ${mensajeDe(e)}`);
+    }
+  }
 
   async function comprar(ev: FormEvent) {
     ev.preventDefault();
@@ -362,44 +382,54 @@ export function HojaDeCompra({ idea, persona, hoy, alCerrar, alComprado }: { ide
     setOcupado(true);
     setError(null);
     try {
-      const r = await accion<{ persona: PersonaLeida; gasto_sugerido: { concepto: string; monto: string; moneda: string; fecha: string; huella: string } }>("nucleo.comprar_regalo", { idea: idea.id, version: idea.version, pagado: pagado.trim(), fecha: dia, ...(ocasion ? { ocasion } : {}) });
-      const nueva = r.persona.ideas.find((i) => i.id === idea.id) ?? null;
-      // sin un área de Finanzas donde escribir, la compra solo se marca
-      if (persona.anotar_gasto && hayFinanzas && nueva) setGasto({ ...r.gasto_sugerido, idea: nueva });
+      if (falta) await anotar(falta.gasto, falta.idea);
       else {
-        avisar("Anotado como comprado");
-        alComprado(nueva);
+        const r = await accion<{ persona: PersonaLeida; gasto_sugerido: Gasto }>("nucleo.comprar_regalo", { idea: idea.id, version: idea.version, pagado: pagado.trim(), fecha: dia, ...(ocasion ? { ocasion } : {}) });
+        const nueva = r.persona.ideas.find((i) => i.id === idea.id) ?? null;
+        if (persona.anotar_gasto && f.si && nueva) await anotar(r.gasto_sugerido, nueva);
+        else {
+          avisar("Anotado como comprado");
+          alComprado(nueva);
+        }
       }
-      setOcupado(false);
     } catch (e) {
       setError(mensajeDe(e));
-      setOcupado(false);
     }
+    setOcupado(false);
     enCurso.current = false;
   }
 
-  if (gasto) return <OfertaDeGasto gasto={gasto} alTerminar={() => alComprado(gasto.idea)} alCerrar={() => alComprado(gasto.idea)} />;
+  const cerrar = () => (falta ? alComprado(falta.idea) : alCerrar());
   return (
-    <Dialogo abierto onCerrar={alCerrar} titulo="Ya lo compré" clase="ficha-regalo" area="deseados">
+    <Dialogo abierto onCerrar={cerrar} titulo="Ya lo compré" clase="ficha-regalo" area="deseados">
       <form onSubmit={(e) => void comprar(e)} noValidate>
         <div className="reg-editor">
           <p className="gris">{idea.nombre}</p>
-          <Campo etiqueta="Cuánto pagaste" inputMode="decimal" value={pagado} onChange={(e) => setPagado(e.target.value)} placeholder="600.00" autoFocus />
-          <Campo etiqueta="Qué día" type="date" value={dia} max={hoy} onChange={(e) => setDia(e.target.value)} />
-          {tipos.length > 0 && (
+          {!falta && (
+            <>
+              <Campo etiqueta="Cuánto pagaste" inputMode="decimal" value={pagado} onChange={(e) => setPagado(e.target.value)} placeholder="600.00" autoFocus />
+              <Campo etiqueta="Qué día" type="date" value={dia} max={hoy} onChange={(e) => setDia(e.target.value)} />
+            </>
+          )}
+          {!falta && tipos.length > 0 && (
             <Selector etiqueta="Para qué fecha" value={ocasion} onChange={(e) => setOcasion(e.target.value)}>
               {tipos.map((t) => {
-                const f = persona.fechas.find((x) => x.tipo === t)!;
+                const x = persona.fechas.find((y) => y.tipo === t)!;
                 return (
                   <option key={t} value={t}>
-                    {f.tipo === "otro" ? f.texto : NOMBRE_DE_OCASION[t]} · {diaMesCorto(f.proxima)}
+                    {x.tipo === "otro" ? x.texto : NOMBRE_DE_OCASION[t]} · {diaMesCorto(x.proxima)}
                   </option>
                 );
               })}
               <option value="">Sin fecha</option>
             </Selector>
           )}
-          {persona.anotar_gasto && hayFinanzas && <p className="chica">Después te ofrece anotar el gasto en Finanzas, solo como «Regalo» (sin su nombre ni lo que es).</p>}
+          {persona.anotar_gasto && f.hay && (
+            <>
+              <CasillaDeFinanzas f={f} area={areaId} />
+              {f.si && <p className="chica">En Finanzas solo dirá «Regalo»: ni su nombre ni lo que es.</p>}
+            </>
+          )}
         </div>
         {error && (
           <p className="error-formulario" role="alert">
@@ -407,14 +437,15 @@ export function HojaDeCompra({ idea, persona, hoy, alCerrar, alComprado }: { ide
           </p>
         )}
         <div className="acciones">
-          <button type="button" className="boton" onClick={alCerrar}>
-            Cancelar
+          <button type="button" className="boton" onClick={cerrar}>
+            {falta ? "Dejarlo así" : "Cancelar"}
           </button>
           <button type="submit" className="boton pri" disabled={ocupado}>
-            {ocupado ? "Guardando…" : "Ya lo compré"}
+            {ocupado ? "Guardando…" : falta ? "Anotar en Finanzas" : "Ya lo compré"}
           </button>
         </div>
       </form>
+      {dialogo}
     </Dialogo>
   );
 }
@@ -425,97 +456,6 @@ interface Gasto {
   moneda: string;
   fecha: string;
   huella: string;
-  idea: IdeaLeida;
-}
-
-/**
- * Anota el gasto de la compra en un área de Finanzas que la persona elige, con la acción de Finanzas y su huella (una sola vez, aunque se repita),
- * con la categoría «Regalos» si existe, y deja ligado el renglón para poder deshacerlo. Finanzas pide confirmación desde $5,000.
- */
-function OfertaDeGasto({ gasto, alTerminar, alCerrar }: { gasto: Gasto; alTerminar: () => void; alCerrar: () => void }) {
-  const { areas } = useAreas();
-  const avisar = useAviso();
-  const finanzas = areas.filter((a) => a.modulo === "finanzas" && (a.nivel === "datos" || a.nivel === "definicion"));
-  const [areaFin, setAreaFin] = useState(finanzas.length === 1 ? finanzas[0]!.area : "");
-  const [cuenta, setCuenta] = useState("");
-  const [ocupado, setOcupado] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [confirmar, setConfirmar] = useState<{ codigo: string; monto: number } | null>(null);
-  const datos = useAccion<{ cuentas: { cuenta: string; nombre: string; moneda: string }[]; categorias_disponibles: { categoria: string; nombre: string }[] }>(areaFin ? "finanzas.resumen" : null, { area: areaFin, campos: ["cuentas", "categorias_disponibles"] });
-  const posibles = (datos.datos?.cuentas ?? []).filter((c) => c.moneda === gasto.moneda);
-  const regalos = datos.datos?.categorias_disponibles.find((c) => /^regalos?$/i.test(c.nombre.trim()));
-
-  const enCurso = useRef(false);
-  async function registrar(codigo?: string) {
-    if (enCurso.current) return;
-    enCurso.current = true;
-    setOcupado(true);
-    setError(null);
-    try {
-      const r = await accion<{ renglon: string | null; repetido: boolean; movimiento: string }>("finanzas.registrar_movimiento", { area: areaFin, cuenta, monto: gasto.monto, concepto: gasto.concepto, clase: "gasto", fecha: gasto.fecha, huella: gasto.huella, ...(regalos ? { categoria: regalos.categoria } : {}), motivo: "compré un regalo", ...(codigo ? { confirmacion: codigo } : {}) });
-      // si ya estaba anotado (un intento que se quedó a medias), el renglón es el del alta de ese movimiento
-      let renglon = r.renglon;
-      if (!renglon && r.movimiento) renglon = (await accion<{ renglones: { renglon: string }[] }>("nucleo.ver_libro", { area: areaFin, objetivo: r.movimiento, limite: 10 })).renglones.at(-1)?.renglon ?? null;
-      if (renglon) await accion("nucleo.ligar_gasto_de_regalo", { idea: gasto.idea.id, version: gasto.idea.version, area: areaFin, renglon });
-      avisar(r.repetido ? "Ese gasto ya estaba anotado" : "Gasto anotado en Finanzas");
-      alTerminar();
-    } catch (e) {
-      const detalle = e instanceof ErrorDeAccion ? (e.detalle as { confirmacion?: string; monto?: number } | undefined) : undefined;
-      if (detalle?.confirmacion) setConfirmar({ codigo: detalle.confirmacion, monto: detalle.monto ?? 0 });
-      else setError(mensajeDe(e));
-    } finally {
-      setOcupado(false);
-      enCurso.current = false;
-    }
-  }
-
-  return (
-    <Dialogo abierto onCerrar={alCerrar} titulo="¿Anotar el gasto en Finanzas?" clase="ficha-regalo" area="deseados">
-      <div className="reg-editor">
-        <p>
-          {montoTexto(gasto.monto, gasto.moneda)} como «Regalo»{regalos ? `, en la categoría ${regalos.nombre}` : ""}. No lleva su nombre ni lo que es.
-        </p>
-        {finanzas.length === 0 ? (
-          <p className="gris">No tienes un área de Finanzas donde escribir. La compra quedó anotada aquí.</p>
-        ) : (
-          <>
-            <Selector etiqueta="Área de Finanzas" value={areaFin} onChange={(e) => (setAreaFin(e.target.value), setCuenta(""), setConfirmar(null))}>
-              <option value="">Elige una</option>
-              {finanzas.map((a) => (
-                <option key={a.area} value={a.area}>
-                  {a.nombre}
-                </option>
-              ))}
-            </Selector>
-            {areaFin && (
-              <Selector etiqueta="Cuenta" value={cuenta} onChange={(e) => (setCuenta(e.target.value), setConfirmar(null))}>
-                <option value="">{datos.cargando ? "Cargando…" : posibles.length ? "Elige una" : `Sin cuentas en ${gasto.moneda}`}</option>
-                {posibles.map((c) => (
-                  <option key={c.cuenta} value={c.cuenta}>
-                    {c.nombre}
-                  </option>
-                ))}
-              </Selector>
-            )}
-          </>
-        )}
-        {confirmar && <p role="alert">{`Esto mueve ${gasto.moneda === "MXN" ? pesos(confirmar.monto) : monedaTexto(confirmar.monto, gasto.moneda)}. ¿Lo confirmas?`}</p>}
-        {error && (
-          <p className="error-formulario" role="alert">
-            {error}
-          </p>
-        )}
-      </div>
-      <div className="acciones">
-        <button type="button" className="boton" onClick={alCerrar}>
-          No anotar
-        </button>
-        <button type="button" className="boton pri" disabled={!areaFin || !cuenta || ocupado} onClick={() => void registrar(confirmar?.codigo)}>
-          {confirmar ? "Confirmar" : "Anotar gasto"}
-        </button>
-      </div>
-    </Dialogo>
-  );
 }
 
 /** El precio de hoy y el aviso «Avísame si baja a…». */

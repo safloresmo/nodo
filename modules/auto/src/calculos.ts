@@ -3,10 +3,10 @@
 
 // ---------- fechas ----------
 
+import { diasEntre, sumarDias } from "@nodo/core";
+
 const dia = (f: string) => Date.parse(`${f}T00:00:00Z`);
-export const sumarDias = (fecha: string, n: number): string => new Date(dia(fecha) + n * 86_400_000).toISOString().slice(0, 10);
-/** Días de `a` menos días de `b`: positivo si `a` es posterior. */
-export const diasEntre = (a: string, b: string): number => Math.round((dia(a) - dia(b)) / 86_400_000);
+export { diasEntre, sumarDias };
 /** Suma meses de calendario; si el día no existe en el mes de llegada, el último (31 de enero + 1 mes = 28 de febrero). */
 export function sumarMeses(fecha: string, n: number): string {
   const [y, m, d] = fecha.split("-").map(Number) as [number, number, number];
@@ -327,7 +327,7 @@ function kmAl(lecturas: Lectura[], fecha: string): number {
   const b = lecturas[i]!;
   if (b.fecha === fecha || i === 0) return b.km;
   const a = lecturas[i - 1]!;
-  return a.km + ((b.km - a.km) * diasEntre(fecha, a.fecha)) / diasEntre(b.fecha, a.fecha);
+  return a.km + ((b.km - a.km) * diasEntre(a.fecha, fecha)) / diasEntre(a.fecha, b.fecha);
 }
 
 /** Kilómetros entre el final del día anterior a `desde` y el final de `hasta`; con menos de dos lecturas, o fuera de ellas, null. */
@@ -532,7 +532,7 @@ export function ritmoDeKm(lecturas: Lectura[], hoy: string): number | null {
   const fin = lecturas.at(-1)!.fecha < hoy ? lecturas.at(-1)!.fecha : hoy;
   const ini = sumarDias(fin, -VENTANA_DE_RITMO);
   const a = ini < lecturas[0]!.fecha ? lecturas[0]!.fecha : ini;
-  const dias = diasEntre(fin, a);
+  const dias = diasEntre(a, fin);
   if (dias < 7) return null;
   const km = kmAl(lecturas, fin) - kmAl(lecturas, a);
   return km > 0 ? km / dias : null;
@@ -553,14 +553,14 @@ export function siguienteServicio(s: Servicio, lecturas: Lectura[], hoy: string)
   if (fechaFija === null && faltan === null) return { siguiente: null, porque: s.cada_km !== null && s.ultimo_km === null ? "falta anotar con cuántos km se hizo la última vez" : "no hay lecturas del kilometraje" };
   if (porKilometros) {
     const fecha = estimadaKm;
-    return { siguiente: { por: "km", en_km: enKm, faltan_km: faltan, fecha, dias: fecha ? diasEntre(fecha, hoy) : null, estimada: fecha !== null && faltan! > 0, vencido: faltan! <= 0 }, porque: null };
+    return { siguiente: { por: "km", en_km: enKm, faltan_km: faltan, fecha, dias: fecha ? diasEntre(hoy, fecha) : null, estimada: fecha !== null && faltan! > 0, vencido: faltan! <= 0 }, porque: null };
   }
-  return { siguiente: { por: "fecha", en_km: enKm, faltan_km: faltan, fecha: fechaFija, dias: diasEntre(fechaFija!, hoy), estimada: false, vencido: fechaFija! < hoy }, porque: null };
+  return { siguiente: { por: "fecha", en_km: enKm, faltan_km: faltan, fecha: fechaFija, dias: diasEntre(hoy, fechaFija!), estimada: false, vencido: fechaFija! < hoy }, porque: null };
 }
 
 // ---------- trámites ----------
 
-export const diasParaVencer = (t: Pick<Tramite, "vence">, hoy: string): number | null => (t.vence ? diasEntre(t.vence, hoy) : null);
+export const diasParaVencer = (t: Pick<Tramite, "vence">, hoy: string): number | null => (t.vence ? diasEntre(hoy, t.vence) : null);
 
 /** Lo que ya no está pendiente se queda como historia: el pagado más reciente de cada tipo, para decir «2026 pagada». */
 export function pagadoAnterior(t: Tramite, todos: Tramite[]): Tramite | null {
@@ -595,7 +595,7 @@ export function loQueSigue(servicios: Servicio[], tramites: Tramite[], lecturasD
   }
   for (const t of tramites) {
     if (t.estado !== "Pendiente" || !t.vence) continue;
-    const dias = diasEntre(t.vence, hoy);
+    const dias = diasEntre(hoy, t.vence);
     filas.push({ tipo: "tramite", id: t.id, auto: t.auto, texto: nombreDeTramite(t), fecha: t.vence, dias, en_km: null, faltan_km: null, por: null, costo: t.costo, quien: t.quien, estimada: false, vencido: dias < 0 });
   }
   return filas.sort((a, b) => (a.fecha ?? "9999").localeCompare(b.fecha ?? "9999") || (a.faltan_km ?? Infinity) - (b.faltan_km ?? Infinity) || a.texto.localeCompare(b.texto, "es"));

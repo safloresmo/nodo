@@ -117,9 +117,6 @@ const HOY_SIN_HORAS = {
   orden_movil: ["ganado", "cuentas", "composicion"],
 };
 
-/** El nombre de cada tablero con el bloque que lo distingue: si ya existe uno con ese nombre, el área está al día con él. */
-export const NOMBRES_DE_TABLERO = ["Hoy", "Horas y pago", "Calendario", "Tareas", "Nómina"] as const;
-
 /**
  * El tablero «Nómina». Sin `conFondo` es el de antes del fondo de ahorro: uno igual a ese (salvo los ids de colección) nunca se editó y
  * «actualizar_trabajo» lo reemplaza por el de ahora.

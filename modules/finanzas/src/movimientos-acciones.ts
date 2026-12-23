@@ -1,6 +1,7 @@
 import { DomainError, isCalendarDate, pesosToCents } from "@nodo/core";
 import { z } from "zod";
 import { CLASES_DE_GASTO, type ClaseMovimiento, esApoyo } from "./calculos.ts";
+import { origenesDe } from "@nodo/db";
 import { defineAction } from "@nodo/plugin-sdk";
 import { area, delArea, pesos } from "./comun.ts";
 import { type Movimiento, type Reg, categoriaDe, cuentaDe, hoyDe, leer } from "./leer.ts";
@@ -96,6 +97,7 @@ export const accionesDeMovimientos = [
       const fotos = new Set<string>();
       if (pagina.length) for (const r of (await tx.query("select registro_id from app.tickets_del_area($1)", [e.area])).rows) fotos.add(r.registro_id as string);
 
+      const origenes = await origenesDe(tx, pagina.map((r) => r.id));
       return {
         hoy,
         total: coinciden.length,
@@ -115,6 +117,8 @@ export const accionesDeMovimientos = [
           foto: fotos.has(r.id),
           en_operacion: !!r.d.operacion,
           logo: logoDe(null, r.d.concepto).logo,
+          // «De tu viaje a Lago Azul»: solo si quien pide también lee esa área
+          de: origenes.get(r.id)?.frase ?? null,
         })),
         siguiente,
       };

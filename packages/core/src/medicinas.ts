@@ -1,6 +1,8 @@
 // Las cuentas de «Medicinas» (Salud): qué tomas tocan un día y para cuántos días alcanza una caja. Son funciones puras sobre fechas
 // de calendario (AAAA-MM-DD): no dependen de la zona ni del cambio de horario, que solo importan al decidir qué día es «hoy».
 
+import { diasEntre, sumarDias } from "./dates.ts";
+
 export const FORMAS_DE_MEDICINA = ["Redonda", "Ovalada", "Cápsula", "Perla", "Jarabe", "Otra"] as const;
 export const COLORES_DE_MEDICINA = ["Blanco", "Azul", "Rosa", "Ámbar", "Verde", "Rojo"] as const;
 export const MOMENTOS_DE_TOMA = ["Al despertar", "Con el desayuno", "Con la comida", "Con la cena", "Antes de dormir", "Otro"] as const;
@@ -39,9 +41,8 @@ export const horarios = (p: Programa): Horario[] =>
 /** «8:00», sin el cero de adelante. */
 export const horaCorta = (hora: string): string => hora.replace(/^0/, "");
 
-const MS_DIA = 86_400_000;
-export const sumaDias = (fecha: string, n: number): string => new Date(Date.parse(`${fecha}T00:00:00Z`) + n * MS_DIA).toISOString().slice(0, 10);
-export const diasEntreFechas = (a: string, b: string): number => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / MS_DIA);
+// los nombres de antes de que las fechas vivieran en dates.ts
+export { diasEntre as diasEntreFechas, sumarDias as sumaDias } from "./dates.ts";
 /** 0 es lunes y 6 domingo. */
 export const diaDeLaSemana = (fecha: string): number => (new Date(`${fecha}T00:00:00Z`).getUTCDay() + 6) % 7;
 
@@ -79,13 +80,13 @@ export function alcance(p: Programa, quedan: number, hoy: string, marcadasHoy: r
   let inicio: string | null = null;
   let vistas = 0;
   for (let n = 0; n <= HORIZONTE_EN_DIAS; n++) {
-    const dia = sumaDias(hoy, n);
+    const dia = sumarDias(hoy, n);
     if (p.hasta && dia > p.hasta) return { dias: null, hasta, se_acaba: null, termina_antes: vistas > 0, sobran: resto, sin_tomas: vistas === 0 };
     const tomas = tomasDelDia(p, dia).filter((t) => n > 0 || !marcadasHoy.includes(t.hora));
     if (tomas.length && inicio === null) inicio = dia;
     for (const _ of tomas) {
       vistas++;
-      if (resto < por) return { dias: diasEntreFechas(inicio ?? dia, dia), hasta, se_acaba: dia, termina_antes: false, sobran: 0, sin_tomas: false };
+      if (resto < por) return { dias: diasEntre(inicio ?? dia, dia), hasta, se_acaba: dia, termina_antes: false, sobran: 0, sin_tomas: false };
       resto -= por;
       hasta = dia;
     }
@@ -96,7 +97,7 @@ export function alcance(p: Programa, quedan: number, hoy: string, marcadasHoy: r
 /** Cuántas tomas tocaban entre dos fechas (inclusive): lo programado, sin importar lo marcado. */
 export function programadas(p: Programa, desde: string, hasta: string): number {
   let n = 0;
-  for (let d = desde; d <= hasta; d = sumaDias(d, 1)) n += tomasDelDia(p, d).length;
+  for (let d = desde; d <= hasta; d = sumarDias(d, 1)) n += tomasDelDia(p, d).length;
   return n;
 }
 

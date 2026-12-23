@@ -130,9 +130,9 @@ export function estadoDeGarantia(g: Garantia | null | undefined, compraDeLaCosa:
   if (!g) return SIN_GARANTIA;
   const desde = g.compra_el ?? compraDeLaCosa;
   const meses = g.garantia_meses ?? (desde ? mesesEntre(desde, g.fecha) : null);
-  const total = desde ? diasEntre(g.fecha, desde) : null;
-  const pasados = desde ? Math.max(0, diasEntre(hoy, desde)) : null;
-  const dias = diasEntre(g.fecha, hoy);
+  const total = desde ? diasEntre(desde, g.fecha) : null;
+  const pasados = desde ? Math.max(0, diasEntre(desde, hoy)) : null;
+  const dias = diasEntre(hoy, g.fecha);
   const estado = g.hecho ? "cumplida" : dias < 0 ? "vencida" : "vigente";
   const aviso = g.aviso_dias ?? 7;
   return { estado, hasta: g.fecha, dias, meses, desde, dias_total: total && total > 0 ? total : null, dias_pasados: pasados, avance: total && total > 0 && pasados !== null ? Math.min(100, Math.round((pasados / total) * 1000) / 10) : null, avisa_el: estado === "vigente" ? restar(g.fecha, aviso) : null, aviso_dias: aviso };

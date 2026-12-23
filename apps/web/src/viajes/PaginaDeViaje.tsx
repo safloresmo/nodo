@@ -5,16 +5,17 @@ import { fechaLarga } from "../lib/formato.ts";
 import { Mascara } from "../lib/Mascara.tsx";
 import { useAreas } from "../marco/areas.tsx";
 import { useNivel } from "../tablero/nivel.ts";
+import { HojaDelGasto } from "../dinero/HojaDelGasto.tsx";
 import { Atras } from "../ui/Atras.tsx";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Cargando, ErrorCarga } from "../ui/Estados.tsx";
 import { Cartera, Maleta } from "./Dibujos.tsx";
 import { HojaDeCosa, HojaDeGasto, HojaDeParada, HojaDeViaje } from "./Hojas.tsx";
-import { escribir, mensajeDe, useFicha } from "./cambios.ts";
+import { escribir, huboCambioDeViajes, mensajeDe, useFicha } from "./cambios.ts";
 import { type Cosa, type Ficha, type Parada, cuando, dineroCorto, mayuscula, rangoDeFechas } from "./datos.ts";
 import "./viajes.css";
 
-type Abierta = { k: "viaje" } | { k: "parada"; parada?: Parada } | { k: "cosa" } | { k: "gasto" };
+type Abierta = { k: "viaje" } | { k: "parada"; parada?: Parada } | { k: "cosa" } | { k: "gasto"; id?: string };
 
 const centavosDe = (t: string) => pesosToCents(t) ?? 0;
 const dinero = (t: string, moneda: string) => <Mascara texto={dineroCorto(t, moneda)} />;
@@ -168,6 +169,7 @@ function ElPresupuesto({ f, escribe, abrir }: { f: Ficha; escribe: boolean; abri
   const pasado = meta !== null && gastado > meta;
   const mayor = Math.max(...p.por_categoria.map((c) => centavosDe(c.monto)), 1);
   const gastos = f.gastos;
+  const [todos, setTodos] = useState(false);
   return (
     <section className="hoja vj-cartera-hoja vj-p5" aria-labelledby="vj-cartera-titulo">
       <div className="vj-encabezado-hoja">
@@ -216,10 +218,16 @@ function ElPresupuesto({ f, escribe, abrir }: { f: Ficha; escribe: boolean; abri
       )}
       {gastos.length > 0 && (
         <ul className="vj-gastos">
-          {gastos.slice(0, 6).map((g) => (
+          {gastos.slice(0, todos ? undefined : 6).map((g) => (
             <li key={g.id}>
               <span className="crece">
-                <span>{g.concepto}</span>
+                {escribe ? (
+                  <button type="button" onClick={() => abrir({ k: "gasto", id: g.id })}>
+                    {g.concepto}
+                  </button>
+                ) : (
+                  <span>{g.concepto}</span>
+                )}
                 <small>{`${g.categoria} · ${rangoDeFechas({ salida: g.fecha, regreso: null })}`}</small>
               </span>
               <b>{dinero(g.monto, g.moneda)}</b>
@@ -227,7 +235,11 @@ function ElPresupuesto({ f, escribe, abrir }: { f: Ficha; escribe: boolean; abri
           ))}
         </ul>
       )}
-      {gastos.length > 6 && <p className="vj-chica">{`Y ${gastos.length - 6} gastos más.`}</p>}
+      {gastos.length > 6 && !todos && (
+        <button type="button" className="boton" onClick={() => setTodos(true)}>
+          {`Ver los ${gastos.length} gastos`}
+        </button>
+      )}
     </section>
   );
 }
@@ -300,7 +312,8 @@ function Contenidos({ areaId, f, escribe }: { areaId: string; f: Ficha; escribe:
       <HojaDeViaje areaId={areaId} viaje={v} abierto={abierta?.k === "viaje"} onCerrar={cerrar} alArchivar={() => history.back()} />
       <HojaDeParada areaId={areaId} viaje={v} parada={abierta?.k === "parada" ? abierta.parada : undefined} abierto={abierta?.k === "parada"} onCerrar={cerrar} />
       <HojaDeCosa areaId={areaId} viaje={v} abierto={abierta?.k === "cosa"} onCerrar={cerrar} hayLista={v.maleta.total > 0} />
-      <HojaDeGasto areaId={areaId} viaje={v} abierto={abierta?.k === "gasto"} onCerrar={cerrar} />
+      <HojaDeGasto areaId={areaId} viaje={v} abierto={abierta?.k === "gasto" && !abierta.id} onCerrar={cerrar} />
+      {abierta?.k === "gasto" && abierta.id && <HojaDelGasto areaId={areaId} clave="gastos" registro={abierta.id} alCambiar={huboCambioDeViajes} alCerrar={cerrar} />}
     </>
   );
 }

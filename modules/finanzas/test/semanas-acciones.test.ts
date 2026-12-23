@@ -114,7 +114,7 @@ test("reglas por año: datos con fuente que no se pisan; con una llave solo se p
   const pedida = await correr(agente, f("fijar_semanas_requeridas"), nueva).catch((e) => e);
   assert.ok(pedida instanceof DomainError && (pedida.detail as any)?.solicitud);
   assert.equal((await a.lee("semanas_reglas")).length, 2);
-  assert.equal(aprobarSolicitud(ana.userId, (pedida.detail as any).solicitud), true);
+  assert.equal(await withActor(pool, ana, (tx) => aprobarSolicitud(tx, (pedida.detail as any).solicitud)), true);
   assert.equal((await correr(agente, f("fijar_semanas_requeridas"), nueva)).semanas, 110);
   // con «prueba» no pide nada y no deja nada
   const ensayo = await correr(agente, f("fijar_semanas_requeridas"), { ...nueva, desde_ejercicio: 2100, hasta_ejercicio: 2100, prueba: true });

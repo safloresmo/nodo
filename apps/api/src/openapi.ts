@@ -1,5 +1,5 @@
 import { esquema } from "@nodo/mcp";
-import { type Registry, shortName } from "@nodo/plugin-sdk";
+import { type Registry, entradaCompleta, shortName } from "@nodo/plugin-sdk";
 
 /**
  * El documento OpenAPI de las acciones que una llave puede ejecutar, generado del registro: nada se
@@ -18,7 +18,7 @@ export function openapi(registry: Registry, origin: string): object {
         tags: [a.id.split(".")[0]],
         "x-nodo-permiso": a.permiso,
         security: [{ llave: [] }],
-        requestBody: { required: true, content: { "application/json": { schema: esquema(a.entrada, "input") } } },
+        requestBody: { required: true, content: { "application/json": { schema: esquema(entradaCompleta(a), "input") } } },
         responses: {
           "200": { description: "Hecho", content: { "application/json": { schema: esquema(a.salida, "output") } } },
           "400": respuestaDeError("La entrada no es válida"),

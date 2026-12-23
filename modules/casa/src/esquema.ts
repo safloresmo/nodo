@@ -10,7 +10,10 @@ import type { ModuleCollection } from "@nodo/plugin-sdk";
 export const MONEDAS = ["MXN", "USD"] as const;
 export const MOMENTOS = ["desayuno", "comida", "cena"] as const;
 export const FRECUENCIAS = ["Diario", "Semanal", "Quincenal", "Mensual", "Cuando haga falta"] as const;
+/** Los cuartos de una casa que no ha elegido los suyos. */
 export const CUARTOS = ["Cocina", "Baño", "Recámara", "Sala", "Comedor", "Lavandería", "Patio", "Toda la casa", "Otro"] as const;
+/** Cómo se dibuja un cuarto: sale del tipo, no del nombre. */
+export const TIPOS_DE_CUARTO = ["cocina", "bano", "recamara", "sala", "comedor", "sala_comedor", "lavado", "patio", "estudio", "cochera", "pasillo", "otro"] as const;
 export const TIPOS_DE_COSA = ["Refrigerador", "Estufa", "Cafetera", "Licuadora", "Televisión", "Mesa", "Lavadora", "Cama", "Sillón", "Computadora", "Herramienta", "Bicicleta", "Otro"] as const;
 export const ESTADOS_DE_COSA = ["Tengo", "Dada", "Vendida"] as const;
 export const TIPOS_DE_PAPEL = ["Recibo", "Manual", "Garantía", "Otro"] as const;
@@ -24,6 +27,17 @@ const entero = (etiqueta: string, extra: Partial<FieldDef> = {}): FieldDef => ({
 const casilla = (etiqueta: string): FieldDef => ({ tipo: "booleano", etiqueta });
 const moneda: FieldDef = { tipo: "texto", etiqueta: "Moneda", opciones: [...MONEDAS], requerido: true };
 const dinero = (etiqueta: string, extra: Partial<FieldDef> = {}): FieldDef => ({ tipo: "dinero", etiqueta, moneda_en: "moneda", ...extra });
+
+/** Los cuartos que eligió una casa: uno por registro. Se crea al definirlos por primera vez y solo la escriben las acciones de Casa. */
+export const COLECCION_DE_CUARTOS: ModuleCollection = {
+  nombre: "Cuartos",
+  soloModulo: true,
+  campos: {
+    nombre: texto("Cuarto", { requerido: true }),
+    tipo: texto("Dibujo", { opciones: [...TIPOS_DE_CUARTO], requerido: true }),
+    orden: entero("Lugar", { minimo: 0, maximo: 99, requerido: true }),
+  },
+};
 
 export const colecciones: Record<string, ModuleCollection> = {
   super: {
@@ -61,7 +75,8 @@ export const colecciones: Record<string, ModuleCollection> = {
       ultima_vez: fecha("Última vez"),
       ultimo_por: persona("Lo hizo por última vez"),
       pausada: casilla("Pausado"),
-      cuarto: texto("Cuarto", { opciones: [...CUARTOS] }),
+      // uno de los cuartos de la casa (la base lo revisa contra su lista, migración 0082)
+      cuarto: texto("Cuarto"),
       // el aparato del Inventario al que le toca este mantenimiento (el id de la cosa)
       cosa: { tipo: "texto", etiqueta: "Cosa del inventario", oculto: true },
     },
@@ -153,6 +168,18 @@ export const colecciones: Record<string, ModuleCollection> = {
       motivo: texto("Motivo"),
     },
   },
+  // cada pago de la casa: un vencimiento es uno solo y se repite, así que lo que se pagó cada vez se guarda aparte (migración 0079)
+  // («pagos» ya la traen las casas que vienen de otra aplicación, con otra forma)
+  pagos_hechos: {
+    nombre: "Pagos de la casa",
+    campos: {
+      concepto: texto("Concepto", { requerido: true }),
+      fecha: fecha("Fecha", { requerido: true }),
+      monto: dinero("Monto", { requerido: true, minimo: 1 }),
+      moneda,
+      vencimiento: { tipo: "relacion", etiqueta: "Pago que se cumplió", coleccion: "vencimientos" },
+    },
+  },
   // el menú no es de las Casas anteriores: «actualizar_casa» lo crea. La receta es el id de una del Recetario (compartido, no es relación).
   menu: {
     nombre: "Menú de la semana",
@@ -172,7 +199,7 @@ export const colecciones: Record<string, ModuleCollection> = {
     soloModulo: true,
     campos: {
       nombre: texto("Qué es", { requerido: true }),
-      cuarto: texto("Cuarto", { opciones: [...CUARTOS] }),
+      cuarto: texto("Cuarto"),
       tipo: texto("Tipo", { opciones: [...TIPOS_DE_COSA] }),
       costo: { tipo: "dinero", etiqueta: "Lo que costó", moneda: "MXN" },
       compra_el: fecha("Comprada el"),
@@ -220,7 +247,7 @@ export const MIEMBROS: ModuleCollection = { nombre: "Personas de la casa", soloM
 /** Las colecciones donde, con una llave, solo escriben las acciones de Casa (con sesión valen las reglas de persona de la base). */
 export const SOLO_MODULO = Object.entries(colecciones).filter(([, c]) => c.soloModulo).map(([k]) => k);
 /** Colecciones que un área puede no tener (las Casas anteriores): todo lo que lee Casa debe seguir sin ellas. */
-export const OPCIONALES = ["menu", "cosas", "papeles", "arreglos"];
+export const OPCIONALES = ["pagos_hechos", "menu", "cosas", "papeles", "arreglos"];
 export const CLAVES = Object.keys(colecciones).filter((k) => !OPCIONALES.includes(k));
 /** Las reglas de persona de cada colección, tal como las guarda la base (`collections.own_rules`). */
 export const PROPIOS = Object.fromEntries(Object.entries(colecciones).map(([k, c]) => [k, c.propios ?? {}]));

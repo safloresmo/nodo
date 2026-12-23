@@ -27,20 +27,20 @@ export function Casita({ cuartos, elegido, alElegir, notas }: { cuartos: FilaDeC
           const etiqueta = nota ? `${c.cuarto}, ${nota.etiqueta}` : `${c.cuarto}, ${cosasTexto(c.cosas)}${c.cosas ? `, ${dinero0(c.total)}` : ""}`;
           const contenido = (
             <>
-              <span className="dibujo" aria-hidden="true" dangerouslySetInnerHTML={{ __html: cuartoSvg(c.cuarto) }} />
+              <span className="dibujo" aria-hidden="true" dangerouslySetInnerHTML={{ __html: cuartoSvg(c.cuarto, c.tipo) }} />
               <span className="rotulo">
                 <b>{c.cuarto}</b>
                 <small>{nota ? nota.texto : c.cosas === 0 ? "Sin cosas" : <Mascara texto={dinero0(c.total)} />}</small>
               </span>
             </>
           );
-          const estilo = { "--muro": muroDe(c.cuarto), "--span": span[i] } as CSSProperties;
+          const estilo = { "--muro": muroDe(c.cuarto, c.tipo), "--span": span[i] } as CSSProperties;
           return alElegir ? (
-            <button key={c.cuarto} type="button" className="cuarto" data-atrasado={nota?.atrasado || undefined} style={estilo} aria-pressed={elegido === c.cuarto} aria-label={etiqueta} onClick={() => alElegir(c.cuarto)}>
+            <button key={`${i}-${c.cuarto}`} type="button" className="cuarto" data-atrasado={nota?.atrasado || undefined} style={estilo} aria-pressed={elegido === c.cuarto} aria-label={etiqueta} onClick={() => alElegir(c.cuarto)}>
               {contenido}
             </button>
           ) : (
-            <div key={c.cuarto} className="cuarto" data-atrasado={nota?.atrasado || undefined} style={estilo} role="img" aria-label={etiqueta}>
+            <div key={`${i}-${c.cuarto}`} className="cuarto" data-atrasado={nota?.atrasado || undefined} style={estilo} role="img" aria-label={etiqueta}>
               {contenido}
             </div>
           );

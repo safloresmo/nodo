@@ -23,6 +23,8 @@ let tablero = "";
 const cols: Record<string, string> = {};
 const ejemplos: Record<string, object> = {};
 
+// necesitan un gasto de otra área: su permiso y su ensayo se prueban en tests/conexiones.test.ts
+const CON_OTRA_AREA = new Set(["finanzas.anotar_de_area", "finanzas.igualar_conexion", "finanzas.soltar_conexion", "finanzas.conectar_gastos", "finanzas.es_de"]);
 const falla = (code: string) => (e: unknown) => e instanceof DomainError && e.code === code;
 const correr = (actor: Actor, id: string, entrada: unknown) => runAction(pool, registro, actor, id, entrada) as Promise<any>;
 const crear = (coleccion: string, data: object) => withActor(pool, ana, (tx) => applyChange(tx, { collectionId: coleccion, change: { kind: "create", data: data as Record<string, unknown> }, reason: "preparo la prueba", unit: "centavos" }));
@@ -139,7 +141,7 @@ test("toda acción que escribe exige motivo", () => {
 
 test("las marcas para agentes: lo que administra o cuadra contra el banco no se ofrece; lo de dinero admite ensayo", () => {
   const sinAgentes = acciones.filter((a) => a.agentes === false).map((a) => a.id).sort();
-  assert.deepEqual(sinAgentes, ["finanzas.actualizar_area", "finanzas.ajustar_saldo", "finanzas.cambiar_enlace_de_amigos", "finanzas.compartir_cuenta_de_amigos", "finanzas.crear_finanzas", "finanzas.historial_de_yo", "finanzas.importar_de_yo"]);
+  assert.deepEqual(sinAgentes, ["finanzas.actualizar_area", "finanzas.ajustar_saldo", "finanzas.cambiar_enlace_de_amigos", "finanzas.compartir_cuenta_de_amigos", "finanzas.crear_finanzas", "finanzas.historial_de_yo", "finanzas.preferir_conexion"]);
   for (const a of acciones.filter((x) => x.permiso === "datos")) {
     assert.equal(a.prueba, true, `${a.id} mueve datos y debe admitir «prueba»`);
     assert.ok("prueba" in (a.entrada as any).shape && "confirmacion" in (a.entrada as any).shape, `${a.id} no declara prueba y confirmacion`);
@@ -151,7 +153,7 @@ test("las marcas para agentes: lo que administra o cuadra contra el banco no se 
 
 test("sin el permiso declarado, toda acción responde sin_permiso y no deja nada en el libro", async () => {
   const antes = await estado();
-  for (const a of acciones.filter((x) => x.permiso !== "leer")) {
+  for (const a of acciones.filter((x) => x.permiso !== "leer" && !CON_OTRA_AREA.has(x.id))) {
     await assert.rejects(correr(lector, a.id, ejemplos[a.id] ?? a.ejemplo(ids)), falla("sin_permiso"), a.id);
     // y una persona ajena a la que no se le dio el área tampoco entra
     await assert.rejects(correr(caro, a.id, ejemplos[a.id] ?? a.ejemplo(ids)), (e) => falla("sin_permiso")(e) || falla("no_existe")(e), a.id);
@@ -162,7 +164,7 @@ test("sin el permiso declarado, toda acción responde sin_permiso y no deja nada
 test("con «prueba»: true toda acción de datos corre y no deja ni un renglón ni un registro nuevo", async () => {
   const antes = await estado();
   // retirar de una meta vacía se rechaza, y eso mismo lo prueba el caso siguiente
-  for (const a of acciones.filter((x) => x.prueba && x.id !== "finanzas.retirar_meta")) {
+  for (const a of acciones.filter((x) => x.prueba && x.id !== "finanzas.retirar_meta" && !CON_OTRA_AREA.has(x.id))) {
     const entrada = { ...((ejemplos[a.id] ?? a.ejemplo(ids)) as object), prueba: true };
     const r = await correr(ana, a.id, entrada);
     assert.equal(r.prueba, true, a.id);

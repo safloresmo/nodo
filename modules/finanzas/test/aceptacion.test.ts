@@ -272,9 +272,9 @@ test("6. un agente con llave de datos solo en Finanzas", async () => {
   await assert.rejects(correr(atajo, fn("registrar_movimiento"), { ...grande, confirmacion: solicitud }), falla("invalido", /necesita que una persona/));
   assert.equal(await saldoDe("Nómina"), "10000.00");
   // la persona la ve y la aprueba; vale para esa llamada exacta, de esa llave, una sola vez
-  assert.deepEqual(solicitudesPendientes(ana.userId).map((p) => [p.solicitud, p.monto]), [[solicitud, 600000]]);
-  assert.equal(aprobarSolicitud(beto.userId, solicitud), false, "ni otra persona");
-  assert.equal(aprobarSolicitud(ana.userId, solicitud), true);
+  assert.deepEqual((await withActor(pool, ana, solicitudesPendientes)).map((p) => [p.solicitud, p.monto]), [[solicitud, 600000]]);
+  assert.equal(await withActor(pool, beto, (tx) => aprobarSolicitud(tx, solicitud)), false, "ni otra persona");
+  assert.equal(await withActor(pool, ana, (tx) => aprobarSolicitud(tx, solicitud)), true);
   await assert.rejects(correr(atajo, fn("registrar_movimiento"), { ...grande, monto: "6001.00" }), falla("invalido", /necesita que una persona/), "otra entrada no está aprobada");
   await correr(atajo, fn("registrar_movimiento"), grande);
   assert.equal(await saldoDe("Nómina"), "4000.00");

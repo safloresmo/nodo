@@ -369,7 +369,7 @@ function buildCalendar(o: Opts, hoy: string, ventana: Rango | undefined, filas: 
     const fecha = r.datos[o.campo_fecha];
     if (!isDate(fecha)) continue;
     const fin = o.campo_hasta ? r.datos[o.campo_hasta] : undefined;
-    const largo = isDate(fin) && fin > fecha && diasEntre(fin, fecha) < DIAS_MAXIMOS_DE_UN_EVENTO;
+    const largo = isDate(fin) && fin > fecha && diasEntre(fecha, fin) < DIAS_MAXIMOS_DE_UN_EVENTO;
     const crudo = o.color_por ? r.datos[o.color_por] : undefined;
     const categoria = o.color_por ? String((f ? shown(f, o.color_por, crudo) : crudo) ?? "") : "";
     const e: EventoDeCalendario = { registro: r.id, version: r.version, fecha, ...(largo ? { hasta: fin as string } : {}), titulo: String((f ? shown(f, o.campo_titulo, r.datos[o.campo_titulo]) : r.datos[o.campo_titulo]) ?? ""), ...(categoria ? { categoria } : {}) };

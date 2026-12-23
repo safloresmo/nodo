@@ -1,6 +1,5 @@
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { pesosToCents } from "@nodo/core";
-import { CUARTOS } from "@nodo/casa/cuartos";
 import { ErrorDeAccion, accion } from "../../lib/api.ts";
 import { reducirFoto, subirTicket, vistaPrevia } from "../../lib/fotoDeTicket.ts";
 import { hoyLocal } from "../../lib/formato.ts";
@@ -68,7 +67,7 @@ const Acciones = ({ ocupado, enviar, cancelar, deshabilitado }: { ocupado: boole
 const costoValido = (t: string) => t.trim() === "" || (pesosToCents(t) !== null && pesosToCents(t)! > 0);
 
 /** Añadir una cosa (rápido: nombre, cuarto y foto; lo demás, si se quiere) o cambiar sus datos. */
-export function DialogoDeCosa({ areaId, cosa, cuartoInicial, compartida, conGarantias, alCerrar, alTerminar }: { areaId: string; cosa?: Ficha["cosa"]; cuartoInicial?: string | null; compartida: boolean; conGarantias: boolean; alCerrar: () => void; alTerminar: (id: string | null, nombre: string) => void }) {
+export function DialogoDeCosa({ areaId, cosa, cuartos, cuartoInicial, compartida, conGarantias, alCerrar, alTerminar }: { areaId: string; cosa?: Ficha["cosa"]; cuartos: { nombre: string }[]; cuartoInicial?: string | null; compartida: boolean; conGarantias: boolean; alCerrar: () => void; alTerminar: (id: string | null, nombre: string) => void }) {
   const editar = cosa !== undefined;
   const avisar = useAviso();
   const [nombre, setNombre] = useState(cosa?.nombre ?? "");
@@ -139,7 +138,7 @@ export function DialogoDeCosa({ areaId, cosa, cuartoInicial, compartida, conGara
         <Campo etiqueta="Qué es" value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Refrigerador" maxLength={200} autoFocus={!editar} />
         <Selector etiqueta="Cuarto" value={cuarto} onChange={(e) => setCuarto(e.target.value)}>
           <option value="" disabled>Elige un cuarto</option>
-          {CUARTOS.map((c) => <option key={c} value={c}>{c}</option>)}
+          {cuartos.map((c) => <option key={c.nombre} value={c.nombre}>{c.nombre}</option>)}
         </Selector>
         {!editar && <FormaDeFoto etiqueta="Foto (si quieres)" archivo={foto} alElegir={(f) => { setFoto(f); setErrorFoto(null); }} error={errorFoto} />}
         {!editar && !mas && <button type="button" className="boton" onClick={() => setMas(true)}>Añadir más datos</button>}
@@ -179,7 +178,7 @@ export function DialogoDeCosa({ areaId, cosa, cuartoInicial, compartida, conGara
   );
 }
 
-export function DialogoDeCuarto({ areaId, cosa, alCerrar, alTerminar }: { areaId: string; cosa: Ficha["cosa"]; alCerrar: () => void; alTerminar: () => void }) {
+export function DialogoDeCuarto({ areaId, cosa, cuartos, alCerrar, alTerminar }: { areaId: string; cosa: Ficha["cosa"]; cuartos: { nombre: string }[]; alCerrar: () => void; alTerminar: () => void }) {
   const avisar = useAviso();
   const [cuarto, setCuarto] = useState(cosa.cuarto ?? "");
   const [ocupado, setOcupado] = useState(false);
@@ -201,7 +200,7 @@ export function DialogoDeCuarto({ areaId, cosa, alCerrar, alTerminar }: { areaId
     <Dialogo abierto onCerrar={alCerrar} titulo="Mover de cuarto" area="casa" clase="inv-ficha">
       <form onSubmit={(ev) => void mover(ev)}>
         <Selector etiqueta="Cuarto" value={cuarto} onChange={(e) => setCuarto(e.target.value)}>
-          {CUARTOS.map((c) => <option key={c} value={c}>{c}</option>)}
+          {cuartos.map((c) => <option key={c.nombre} value={c.nombre}>{c.nombre}</option>)}
         </Selector>
         {error && <p role="alert" className="inv-error">{error}</p>}
         <Acciones ocupado={ocupado} enviar="Mover" cancelar={alCerrar} deshabilitado={cuarto === cosa.cuarto} />

@@ -88,7 +88,7 @@ test("un agente por MCP: ve las herramientas de dinero, no las de cuadrar, y con
   await cliente.connect(transport);
   const nombres = (await cliente.listTools()).tools.map((t) => t.name);
   for (const n of ["registrar_movimiento", "registrar_traspaso", "pagar_tarjeta", "registrar_compra_a_meses", "deshacer_operacion", "resumen", "validar"]) assert.ok(nombres.includes(n), n);
-  for (const n of ["ajustar_saldo", "importar_de_yo", "crear_finanzas"]) assert.ok(!nombres.includes(n), n);
+  for (const n of ["ajustar_saldo", "crear_finanzas"]) assert.ok(!nombres.includes(n), n);
   const llamar = async (name: string, args: object) => {
     const r = (await cliente.callTool({ name, arguments: args as Record<string, unknown> })) as { isError?: boolean; content: { text: string }[] };
     return { error: Boolean(r.isError), json: JSON.parse(r.content[0]!.text) };

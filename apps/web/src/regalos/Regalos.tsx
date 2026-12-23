@@ -615,7 +615,7 @@ function Ficha({ p, l, areaId, personas, alCambiar }: { p: PersonaLeida; l: Lect
 
       {hoja?.cual === "persona" && <EditorDePersona persona={p} hoy={l.hoy} alCerrar={cerrar} alGuardar={tras} alQuitar={() => setHoja({ cual: "quitar-persona" })} />}
       {hoja?.cual === "idea" && <EditorDeIdea areaId={areaId} personas={personas} persona={p} idea={hoja.idea} alCerrar={cerrar} alGuardar={tras} />}
-      {hoja?.cual === "compra" && <HojaDeCompra idea={hoja.idea} persona={p} hoy={l.hoy} alCerrar={cerrar} alComprado={tras} />}
+      {hoja?.cual === "compra" && <HojaDeCompra areaId={areaId} idea={hoja.idea} persona={p} hoy={l.hoy} alCerrar={cerrar} alComprado={tras} />}
       {hoja?.cual === "precio" && <HojaDePrecio idea={hoja.idea} alCerrar={cerrar} alGuardar={tras} />}
       {hoja?.cual === "presupuesto" && <HojaDePresupuesto persona={p} alCerrar={cerrar} alGuardar={tras} />}
       <Confirmar abierto={hoja?.cual === "quitar-persona"} titulo="¿Quitar a esta persona?" texto="Se quita de tu lista con sus ideas y fechas. No se borra nada: lo que ya compraste sigue contando en el presupuesto de su año, y puedes traerla de vuelta con «Deshacer»." accion="Quitar" ocupado={ocupado} onConfirmar={() => void quitarPersona()} onCerrar={cerrar} />

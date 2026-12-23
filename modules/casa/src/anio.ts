@@ -25,7 +25,7 @@ export const anioCasa: NonNullable<AvisosDeModulo["anio"]> = async ({ tx, userId
   const cuartos = [...porCuarto].map(([nombre, n]) => ({ nombre, n })).sort((a, b) => b.n - a.n || (a.nombre < b.nombre ? -1 : 1));
   const [mayor] = cuartos;
   const primero = (await primerMes(tx, { area, modulo: "casa", coleccion: "hechos", fecha: "fecha", anio, userId })) ?? 0;
-  const donde = EN[mayor!.nombre];
+  const donde = EN[mayor!.nombre] ?? (mayor!.nombre === "Otro" ? undefined : `en ${mayor!.nombre}`);
   return {
     registros: total,
     lamina: {

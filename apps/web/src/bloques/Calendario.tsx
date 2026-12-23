@@ -61,8 +61,8 @@ function colocar(semana: string[], eventos: Evento[]): Colocado[] {
   const ocupado: number[] = [];
   for (const e of eventos) {
     if (!tocaElRango(e, { desde: semana[0]!, hasta: semana[6]! })) continue;
-    const desde = Math.max(0, diasEntre(e.fecha, semana[0]!));
-    const hasta = Math.min(6, diasEntre(e.hasta ?? e.fecha, semana[0]!));
+    const desde = Math.max(0, diasEntre(semana[0]!, e.fecha));
+    const hasta = Math.min(6, diasEntre(semana[0]!, e.hasta ?? e.fecha));
     let carril = ocupado.findIndex((fin) => fin < desde);
     if (carril < 0) carril = ocupado.length;
     ocupado[carril] = hasta;
@@ -487,7 +487,7 @@ export function Calendario({ id, d, o, coleccion }: { id: string; d: Datos; o: O
 /** Lo que un evento dice de más en un día: «del 21 al 23» y qué día de la barra es. */
 function detalleDe(e: Evento, f: string): string | null {
   if (!e.hasta) return null;
-  return `del ${diaMes(e.fecha)} al ${diaMes(e.hasta)} · día ${diasEntre(f, e.fecha) + 1} de ${diasEntre(e.hasta, e.fecha) + 1}`;
+  return `del ${diaMes(e.fecha)} al ${diaMes(e.hasta)} · día ${diasEntre(e.fecha, f) + 1} de ${diasEntre(e.fecha, e.hasta) + 1}`;
 }
 
 /** Los eventos por día: uno de varios días sale en cada día que cubre dentro del rango (la agenda lee de arriba abajo). */

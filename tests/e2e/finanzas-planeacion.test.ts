@@ -9,6 +9,17 @@ before(async () => {
 });
 after(() => entorno?.parar());
 
+// El libro antiguo de «yo» ya no se importa con una acción: se siembra tal como lo dejó la importación, en la tabla de solo lectura.
+async function sembrarHistorial(area: string, libro: { id: string; registro: string | null; cuando: string; autor: string; accion: string; tipo: string; antes: unknown; despues: unknown; motivo: string }[]) {
+  const admin = await entorno.base.admin();
+  try {
+    const espacio = (await admin.query("select workspace_id from areas where id = $1", [area])).rows[0].workspace_id;
+    for (const r of libro) await admin.query("insert into imported_ledger (workspace_id, area_id, source, source_id, record_id, at, actor_label, target_type, action, before, after, reason) values ($1, $2, 'yo', $3, $4, $5, $6, $7, $8, $9, $10, $11)", [espacio, area, r.id, r.registro, r.cuando, r.autor, r.tipo, r.accion, r.antes === null ? null : JSON.stringify(r.antes), r.despues === null ? null : JSON.stringify(r.despues), r.motivo]);
+  } finally {
+    await admin.end();
+  }
+}
+
 // Deudas, ingresos, inversiones, proyecciones e historial de «yo» en escritorio y en teléfono, con cifras inventadas y a mano.
 
 async function preparar(page: Page) {
@@ -138,7 +149,7 @@ test("el historial de «yo»: páginas y filtros, y no aparece sin ser quien adm
   const page = await contexto.newPage();
   const { area } = await preparar(page);
   const libro = Array.from({ length: 30 }, (_, i) => ({ id: String(i + 1), registro: null, cuando: `2026-10-${String(i + 1).padStart(2, "0")}T12:00:00Z`, autor: i % 2 ? "atajo" : "yo", accion: i % 2 ? "archivar" : "crear", tipo: "registro", antes: i % 2 ? { monto: 100 } : null, despues: i % 2 ? null : { monto: 200 + i }, motivo: i === 29 ? "estaba repetido" : "movimiento" }));
-  await accion(page, "finanzas.importar_de_yo", { area, exportacion: { fecha: "2026-12-13", colecciones: {}, libro }, motivo: "importado de «yo»" });
+  await sembrarHistorial(area, libro);
 
   await page.goto(`/a/${area}/finanzas/historial`);
   await page.getByText("Página 1 de 2 · 30 renglones").waitFor();
@@ -169,7 +180,7 @@ test("en un teléfono: las páginas no se desbordan, los campos van a 16 px y lo
   const contexto = await entorno.contexto({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await contexto.newPage();
   const { area, colecciones } = await preparar(page);
-  await accion(page, "finanzas.importar_de_yo", { area, exportacion: { fecha: "2026-12-13", colecciones: {}, libro: [{ id: "1", registro: null, cuando: "2026-10-01T12:00:00Z", autor: "yo", accion: "crear", tipo: "registro", antes: null, despues: { concepto: "Un concepto largo para ver cómo se parte en una pantalla angosta" }, motivo: "alta" }] }, motivo: "importado de «yo»" });
+  await sembrarHistorial(area, [{ id: "1", registro: null, cuando: "2026-10-01T12:00:00Z", autor: "yo", accion: "crear", tipo: "registro", antes: null, despues: { concepto: "Un concepto largo para ver cómo se parte en una pantalla angosta" }, motivo: "alta" }]);
   await accion(page, "nucleo.crear_registro", { coleccion: colecciones.ingresos_recurrentes, datos: { nombre: "Sueldo", monto: "20000", moneda: "MXN", frecuencia: "quincenal", siguiente_fecha: "2027-01-15", estado: "activo" }, unidad: "pesos", motivo: "ingreso" });
 
   for (const pagina of ["proyecciones", "deudas", "ingresos", "inversiones", "historial"]) {

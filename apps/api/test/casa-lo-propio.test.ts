@@ -325,7 +325,7 @@ test("el Inventario: ninguna llave lo escribe por la vía genérica, y quien no 
 
 test("las reglas de persona de la base son las que declara el módulo, colección por colección", async () => {
   const filas = await sql("select key, own_rules, module_writes_only from collections where area_id = $1 and owner_module = 'casa'", [area]);
-  assert.deepEqual(filas.map((f) => f.key).sort(), [...COLECCIONES, ...INVENTARIO].sort());
+  assert.deepEqual(filas.map((f) => f.key).sort(), [...COLECCIONES, ...INVENTARIO, "pagos_hechos"].sort());
   for (const f of filas) {
     assert.deepEqual(f.own_rules, PROPIOS[f.key], `own_rules de ${f.key}`);
     assert.deepEqual((await sql("select app.casa_own_rules($1) as r", [f.key]))[0].r, PROPIOS[f.key], `casa_own_rules de ${f.key}`);

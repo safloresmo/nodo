@@ -1,6 +1,8 @@
 import { type FormEvent, useState } from "react";
 import { ErrorDeAccion, accion } from "../lib/api.ts";
 import { montoTexto, pesos as pesosCentavos } from "../lib/formato.ts";
+import { CasillaDeFinanzas, type EnFinanzas, type Finanzas, dicho, useFinanzas } from "../dinero/Casilla.tsx";
+import { HojaDelGasto } from "../dinero/HojaDelGasto.tsx";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
 import { comparacion, encabezadoDePagos, fechaCorta, hoyLocal, lineaDePago, lineaDelUltimo, montoInicial, pagoUrgente } from "./fechas.ts";
@@ -24,6 +26,8 @@ export interface Cuidados {
   con_pagos: boolean;
   con_garantias?: boolean;
   pagos: FilaCuidado[];
+  /** Lo ya pagado, lo más nuevo primero. */
+  pagados?: { registro: string; concepto: string; fecha: string; monto: string }[];
   mantenimiento: FilaCuidado[];
   garantias: FilaCuidado[];
 }
@@ -37,7 +41,7 @@ const mensajeDe = (e: unknown) => (e instanceof ErrorDeAccion ? e.message : "No 
 export function PagosCasa({ areaId, cuidados, hoy, escribe, conGente, alCambiar }: { areaId: string; cuidados: Cuidados; hoy: string; escribe: boolean; conGente: boolean; alCambiar: () => void }) {
   const avisar = useAviso();
   const [pagando, setPagando] = useState<string | null>(null);
-  const [monto, setMonto] = useState("");
+  const [viendo, setViendo] = useState<string | null>(null);
   const [nuevo, setNuevo] = useState(false);
   const [concepto, setConcepto] = useState("");
   const [fecha, setFecha] = useState("");
@@ -47,12 +51,10 @@ export function PagosCasa({ areaId, cuidados, hoy, escribe, conGente, alCambiar 
   const [repartir, setRepartir] = useState<{ concepto: string; monto: string; codigo?: string; texto?: string } | null>(null);
   if (!cuidados.con_pagos) return null;
 
-  async function pagado(f: FilaCuidado, ev: FormEvent) {
-    ev.preventDefault();
-    if (!monto.trim()) return;
+  async function pagado(f: FilaCuidado, monto: string, finanzas: ReturnType<Finanzas["campo"]>) {
     setOcupado(true);
     try {
-      const r = await accion<{ ya_estaba: boolean; pagado: string | null; diferencia: string | null; siguiente: string | null; lote: string | null }>("casa.cumplir_vencimiento", { area: areaId, vencimiento: f.registro, monto: monto.trim(), vence: f.fecha, motivo: MOTIVO });
+      const r = await accion<{ ya_estaba: boolean; pagado: string | null; diferencia: string | null; siguiente: string | null; lote: string | null; en_finanzas?: EnFinanzas | null }>("casa.cumplir_vencimiento", { area: areaId, vencimiento: f.registro, monto: monto.trim(), vence: f.fecha, motivo: MOTIVO, ...finanzas });
       if (r.ya_estaba) {
         // otra persona lo pagó antes o la pantalla estaba vieja: no se escribió nada ni se ofrece repartir
         avisar(`«${f.concepto}»: ya estaba registrado`);
@@ -60,7 +62,7 @@ export function PagosCasa({ areaId, cuidados, hoy, escribe, conGente, alCambiar 
         return;
       }
       const cmp = comparacion(r.diferencia, montoTexto);
-      avisar(`«${f.concepto}» pagado${cmp ? `: ${cmp}` : ""}${r.siguiente ? `. Sigue el ${fechaCorta(r.siguiente, hoy)}` : ""}`, r.lote ? () => void deshacer(f, r.lote!) : undefined);
+      avisar(`«${f.concepto}» pagado${cmp ? `: ${cmp}` : ""}${r.siguiente ? `. Sigue el ${fechaCorta(r.siguiente, hoy)}` : ""}${dicho(r)}`, r.lote ? () => void deshacer(f, r.lote!) : undefined);
       setPagando(null);
       if (conGente && r.pagado) setRepartir({ concepto: f.concepto, monto: r.pagado });
     } catch (e) {
@@ -107,7 +109,7 @@ export function PagosCasa({ areaId, cuidados, hoy, escribe, conGente, alCambiar 
     if (!repartir) return;
     setOcupado(true);
     try {
-      await accion("casa.registrar_gasto", { area: areaId, concepto: repartir.concepto, monto: repartir.monto, motivo: "pago de la casa repartido, desde Casa", ...(confirmacion ? { confirmacion } : {}) });
+      await accion("casa.registrar_gasto", { area: areaId, concepto: repartir.concepto, monto: repartir.monto, motivo: "pago de la casa repartido, desde Casa", finanzas: false, ...(confirmacion ? { confirmacion } : {}) });
       avisar(`«${repartir.concepto}» repartido entre quienes viven aquí`);
       setRepartir(null);
     } catch (e) {
@@ -137,23 +139,39 @@ export function PagosCasa({ areaId, cuidados, hoy, escribe, conGente, alCambiar 
                 {ultimo && <small>{ultimo}</small>}
               </span>
               {escribe && (
-                <button type="button" className={pagoUrgente(f.dias) ? "boton pri" : "boton"} aria-label={`Pagado: ${f.concepto}`} aria-expanded={pagando === f.registro} onClick={() => { setPagando(pagando === f.registro ? null : f.registro); setMonto(montoInicial(normal)); }}>
+                <button type="button" className={pagoUrgente(f.dias) ? "boton pri" : "boton"} aria-label={`Pagado: ${f.concepto}`} aria-expanded={pagando === f.registro} onClick={() => { setPagando(pagando === f.registro ? null : f.registro); }}>
                   Pagado
                 </button>
               )}
               {pagando === f.registro && (
-                <form className="pago-form" onSubmit={(ev) => void pagado(f, ev)}>
-                  <Campo etiqueta={`Cuánto fue de ${f.concepto}`} value={monto} onChange={(e) => setMonto(e.target.value)} placeholder="450.00" inputMode="decimal" autoFocus />
-                  <button type="submit" className="boton pri" disabled={!monto.trim() || ocupado}>Guardar pago</button>
-                </form>
+                <FormaDePago areaId={areaId} fila={f} normal={montoInicial(normal)} hoy={hoy} ocupado={ocupado} alPagar={(monto, finanzas) => void pagado(f, monto, finanzas)} />
               )}
             </li>
           );
         })}
       </ul>
+      {!!cuidados.pagados?.length && (
+        <details className="pago-hechos">
+          <summary>Lo que ya pagaste</summary>
+          <ul className="casa-filas">
+            {cuidados.pagados.map((p) => (
+              <li key={p.registro}>
+                <button type="button" className="pago-hecho" onClick={() => setViendo(p.registro)}>
+                  <span className="casa-texto">
+                    {p.concepto}
+                    <small>{fechaCorta(p.fecha, hoy)}</small>
+                  </span>
+                  <b>{montoTexto(p.monto)}</b>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {viendo && <HojaDelGasto areaId={areaId} clave="pagos_hechos" registro={viendo} alCambiar={alCambiar} alCerrar={() => setViendo(null)} />}
       {repartir && (
         <div className="casa-confirmar" role="region" aria-label="Repartir el pago">
-          <p>{repartir.texto ?? `¿Repartir ${montoTexto(repartir.monto)} de «${repartir.concepto}» entre quienes viven aquí? Queda en los gastos compartidos de Casa; no se registra en Finanzas.`}</p>
+          <p>{repartir.texto ?? `¿Repartir ${montoTexto(repartir.monto)} de «${repartir.concepto}» entre quienes viven aquí? Queda en los gastos compartidos de Casa y no se anota otra vez en Finanzas.`}</p>
           <div className="casa-acciones">
             <button type="button" className="boton pri" disabled={ocupado} onClick={() => void reparto(repartir.codigo)}>{repartir.codigo ? "Confirmar" : "Repartir"}</button>
             <button type="button" className="boton" onClick={() => setRepartir(null)}>No repartir</button>
@@ -183,5 +201,26 @@ export function PagosCasa({ areaId, cuidados, hoy, escribe, conGente, alCambiar 
         </form>
       )}
     </div>
+  );
+}
+
+/** Cuánto fue de verdad, y si va también a Finanzas. */
+function FormaDePago({ areaId, fila, normal, hoy, ocupado, alPagar }: { areaId: string; fila: FilaCuidado; normal: string; hoy: string; ocupado: boolean; alPagar: (monto: string, finanzas: ReturnType<Finanzas["campo"]>) => void }) {
+  const [monto, setMonto] = useState(normal);
+  const f = useFinanzas({ area: areaId, clave: "pagos_hechos", concepto: fila.concepto, monto, fecha: hoy });
+  return (
+    <form
+      className="pago-form"
+      onSubmit={(ev) => {
+        ev.preventDefault();
+        if (monto.trim()) alPagar(monto.trim(), f.campo());
+      }}
+    >
+      <Campo etiqueta={`Cuánto fue de ${fila.concepto}`} value={monto} onChange={(e) => setMonto(e.target.value)} placeholder="450.00" inputMode="decimal" autoFocus />
+      <CasillaDeFinanzas f={f} area={areaId} />
+      <button type="submit" className="boton pri" disabled={!monto.trim() || ocupado}>
+        Guardar pago
+      </button>
+    </form>
   );
 }

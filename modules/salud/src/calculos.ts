@@ -2,7 +2,7 @@
 // Fechas AAAA-MM-DD (de calendario, sin zona); pesos en kg, distancias en m, tiempos en minutos o segundos según el campo.
 // Lo desconocido es null, nunca cero. Nada de esto da consejo médico: son cuentas sobre lo que la persona registró.
 
-import { normalizeConcept } from "@nodo/core";
+import { diasEntre, normalizeConcept, sumarDias } from "@nodo/core";
 
 export interface Punto {
   fecha: string;
@@ -10,8 +10,7 @@ export interface Punto {
 }
 
 const aDias = (f: string): number => Math.round(Date.parse(`${f}T00:00:00Z`) / 864e5);
-export const diasEntre = (a: string, b: string): number => aDias(b) - aDias(a);
-export const sumarDias = (f: string, n: number): string => new Date((aDias(f) + n) * 864e5).toISOString().slice(0, 10);
+export { diasEntre, sumarDias };
 /** El lunes de la semana de `f`: las semanas de Salud van de lunes a domingo. */
 export const lunesDe = (f: string): string => sumarDias(f, -((new Date(`${f}T00:00:00Z`).getUTCDay() + 6) % 7));
 const r1 = (n: number): number => Math.round(n * 10) / 10;

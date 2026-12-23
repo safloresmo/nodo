@@ -39,7 +39,7 @@ async function abrirHoja(page: Page, area: string, auto?: string): Promise<Locat
   const hoja = page.getByRole("dialog", { name: "Anotar una carga" });
   await hoja.waitFor();
   if (auto) {
-    await hoja.getByRole("button", { name: "Cambiar" }).click();
+    await hoja.getByRole("button", { name: "Cambiar", exact: true }).click();
     await hoja.getByRole("button", { name: auto, exact: true }).click();
     await hoja.locator(".auto-cual b", { hasText: auto }).waitFor();
   }
@@ -64,9 +64,10 @@ test("gasolina: pide litros, lo que pagaste y los kilómetros, dice cuánto rind
       await resultado(hoja).getByText("Rindió").waitFor();
       assert.match((await resultado(hoja).textContent())!, /Rindió\s*15\s*km\/L/);
       assert.match((await resultado(hoja).textContent())!, /Son 300 km con gasolina/);
-      const finanzasInterruptor = hoja.getByRole("button", { name: /Anotar el gasto en Finanzas/ });
-      assert.equal(await finanzasInterruptor.getAttribute("aria-pressed"), "true", "gasolina: encendido");
-      assert.match((await finanzasInterruptor.textContent())!, /\$480.*Lago Débito/);
+      const casilla = hoja.getByRole("checkbox", { name: /También en Finanzas/ });
+      await casilla.waitFor();
+      assert.equal(await casilla.isChecked(), true, "gasolina: encendida");
+      await hoja.getByText(/Lago Débito/).first().waitFor();
       assert.equal(await hoja.getByRole("switch").count(), 0);
       assert.deepEqual(await revisarPantalla(page, { telefono: vista.nombre === "390" }), []);
       await page.waitForTimeout(250);
@@ -83,7 +84,7 @@ test("gasolina: pide litros, lo que pagaste y los kilómetros, dice cuánto rind
   await hoja.getByLabel("Kilómetros del tablero").fill("31300");
   await resultado(hoja).getByText("Rindió").waitFor();
   await hoja.getByRole("button", { name: "Guardar carga" }).dblclick();
-  await page.locator(".aviso.ver").getByText("Carga guardada y gasto anotado en Finanzas").waitFor();
+  await page.locator(".aviso.ver").getByText("Carga guardada. También en Finanzas, con Lago Débito").waitFor();
   const ficha = await accion<{ cargas: { energia: string; km: number | null; costo: string | null }[] }>(page, "auto.ficha_auto", { area, auto: "Norvia Alba" });
   assert.equal(ficha.cargas.filter((c) => c.km === 31300).length, 1);
   const mov = await accion<{ cuentas: { nombre: string; saldo: string }[] }>(page, "finanzas.resumen", { area: finanzas, campos: ["cuentas"] });
@@ -112,10 +113,8 @@ test("un enchufable cambia entre gasolina, en casa y pública; en casa calcula c
       const r = (await resultado(hoja).textContent())!;
       assert.match(r, /Te costó \(estimado\)\s*\$30/, "con la tarifa de luz: estimado y dicho");
       assert.match(r, /Alcanza para|Rindió/);
-      const finanzasInterruptor = hoja.getByRole("button", { name: /Anotar el gasto en Finanzas/ });
-      assert.equal(await finanzasInterruptor.getAttribute("aria-pressed"), "false", "en casa: apagado");
-      assert.match((await finanzasInterruptor.textContent())!, /ya viene en tu recibo de luz/);
-      assert.equal(await hoja.getByLabel("Cuenta").count(), 0);
+      await hoja.getByText("No va a Finanzas: ya viene en tu recibo de luz.").waitFor();
+      assert.equal(await hoja.getByRole("checkbox", { name: /También en Finanzas/ }).count(), 0);
       assert.deepEqual(await revisarPantalla(page, { telefono: vista.nombre === "390" }), []);
       await page.waitForTimeout(250);
       await captura(page, `auto-carga-casa-${vista.nombre}-${tema}`, { fullPage: false });
@@ -149,7 +148,8 @@ test("pública anota el gasto por omisión; la tarifa escrita en casa se guarda 
   await hoja.getByRole("group", { name: "Qué cargaste" }).getByRole("button", { name: "Pública" }).click();
   await hoja.getByLabel("Energía").fill("20");
   await hoja.getByLabel("Pagaste").fill("180");
-  assert.equal(await hoja.getByRole("button", { name: /Anotar el gasto en Finanzas/ }).getAttribute("aria-pressed"), "true");
+  await hoja.getByRole("checkbox", { name: /También en Finanzas/ }).waitFor();
+  assert.equal(await hoja.getByRole("checkbox", { name: /También en Finanzas/ }).isChecked(), true);
   assert.equal(await hoja.getByLabel("Tu tarifa").count(), 0, "la tarifa de luz es de la carga en casa");
   await hoja.getByRole("button", { name: "Cancelar" }).click();
   // un eléctrico: solo kWh; sin tanque ni litros
@@ -177,7 +177,7 @@ test("pública anota el gasto por omisión; la tarifa escrita en casa se guarda 
   await contexto.close();
 });
 
-test("un monto grande pide confirmar el gasto en Finanzas y la carga queda guardada de todos modos", async () => {
+test("un monto grande pide confirmar el gasto en Finanzas y, mientras, no se guarda ninguno de los dos", async () => {
   const { area, finanzas, sesion } = await preparar();
   const { contexto, page } = await abrir(sesion, VISTAS[1].opciones);
   const hoja = await abrirHoja(page, area);
@@ -186,36 +186,44 @@ test("un monto grande pide confirmar el gasto en Finanzas y la carga queda guard
   await hoja.getByLabel("Kilómetros del tablero").fill("31400");
   await resultado(hoja).getByText("Rindió").waitFor();
   await hoja.getByRole("button", { name: "Guardar carga" }).click();
-  await hoja.getByText("La carga ya quedó guardada en Auto.").waitFor();
-  await hoja.getByText(/mueve \$9,000\.00 en Finanzas\. ¿Lo confirmas\?/).waitFor();
+  const confirma = page.getByRole("dialog", { name: "Confirma el gasto" });
+  await confirma.getByText("Son $9,000.00 en Finanzas. ¿Lo anoto?").waitFor();
   await captura(page, "auto-carga-confirmar-1280-claro", { fullPage: false });
   const antes = await accion<{ cuentas: { saldo: string }[] }>(page, "finanzas.resumen", { area: finanzas, campos: ["cuentas"] });
   assert.equal(antes.cuentas[0]!.saldo, "50000.00");
-  await hoja.getByRole("button", { name: "Confirmar" }).click();
-  await page.locator(".aviso.ver").getByText("Gasto anotado en Finanzas").waitFor();
+  const cargas = async () => (await accion<{ cargas: { km: number | null }[] }>(page, "auto.ficha_auto", { area, auto: "Norvia Alba" })).cargas.filter((c) => c.km === 31400).length;
+  assert.equal(await cargas(), 0);
+  await confirma.getByRole("button", { name: "Sí, anotar" }).click();
+  await page.locator(".aviso.ver").getByText(/También en Finanzas/).waitFor();
+  assert.equal(await cargas(), 1);
   const despues = await accion<{ cuentas: { saldo: string }[] }>(page, "finanzas.resumen", { area: finanzas, campos: ["cuentas"] });
   assert.equal(despues.cuentas[0]!.saldo, "41000.00");
   await contexto.close();
 });
 
-test("si Finanzas falla, la carga queda guardada y se dice claro; reintentar no duplica", async () => {
+test("si la llamada falla no queda ninguno de los dos, y reintentar no duplica", async () => {
   const { area, finanzas, sesion } = await preparar();
   const { contexto, page } = await abrir(sesion, VISTAS[0].opciones);
-  await page.route("**/acciones/finanzas.registrar_movimiento", (r) => r.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "interno", mensaje: "falló algo adentro" }) }));
   const hoja = await abrirHoja(page, area);
   await hoja.getByLabel("Litros").fill("20");
   await hoja.getByLabel("Pagaste").fill("480");
   await hoja.getByLabel("Kilómetros del tablero").fill("31300");
   await resultado(hoja).getByText("Rindió").waitFor();
+  await hoja.getByRole("checkbox", { name: /También en Finanzas/ }).waitFor();
+  // la carga se guarda, pero la respuesta se pierde en el camino
+  let perder = true;
+  await page.route("**/acciones/auto.anotar_carga", async (r) => {
+    if (!perder || r.request().postDataJSON().prueba) return r.continue();
+    perder = false;
+    await r.fetch();
+    await r.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "interno", mensaje: "falló algo adentro" }) });
+  });
   await hoja.getByRole("button", { name: "Guardar carga" }).click();
-  await hoja.getByText("La carga ya quedó guardada en Auto.").waitFor();
-  assert.match((await hoja.getByRole("alert").textContent())!, /Finanzas no pudo anotar el gasto/);
-  await captura(page, "auto-carga-finanzas-falla-390-claro", { fullPage: false });
+  await hoja.getByRole("alert").waitFor();
+  await hoja.getByRole("button", { name: "Guardar carga" }).click();
+  await page.locator(".aviso.ver").getByText(/Carga guardada/).waitFor();
   const ficha = await accion<{ cargas: { km: number | null }[] }>(page, "auto.ficha_auto", { area, auto: "Norvia Alba" });
   assert.equal(ficha.cargas.filter((c) => c.km === 31300).length, 1);
-  await page.unroute("**/acciones/finanzas.registrar_movimiento");
-  await hoja.getByRole("button", { name: "Reintentar" }).click();
-  await page.locator(".aviso.ver").getByText("Gasto anotado en Finanzas").waitFor();
   const cuentas = await accion<{ cuentas: { saldo: string }[] }>(page, "finanzas.resumen", { area: finanzas, campos: ["cuentas"] });
   assert.equal(cuentas.cuentas[0]!.saldo, "49520.00");
   await contexto.close();
@@ -227,7 +235,7 @@ test("sin un área de Finanzas donde escribir, la hoja no ofrece anotar el gasto
   const hoja = await abrirHoja(page, area);
   await hoja.getByLabel("Litros").fill("20");
   await hoja.getByLabel("Pagaste").fill("480");
-  assert.equal(await hoja.getByRole("button", { name: /Anotar el gasto en Finanzas/ }).count(), 0);
+  assert.equal(await hoja.getByRole("checkbox", { name: /También en Finanzas/ }).count(), 0);
   await hoja.getByLabel("Kilómetros del tablero").fill("31300");
   await hoja.getByRole("button", { name: "Guardar carga" }).click();
   await page.locator(".aviso.ver").getByText("Carga guardada", { exact: true }).waitFor();

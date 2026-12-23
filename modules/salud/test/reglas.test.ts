@@ -50,9 +50,9 @@ after(async () => {
   await base?.stop();
 });
 
-test("un área nueva trae doce colecciones del módulo y cinco tableros, todos válidos y calculables, también vacía", async () => {
+test("un área nueva trae trece colecciones del módulo y cinco tableros, todos válidos y calculables, también vacía", async () => {
   const a = await nuevaArea();
-  assert.deepEqual(Object.keys(a.cols).sort(), ["agenda", "botiquin", "comidas", "ejercicios", "entrenos", "habitos", "medicinas", "metas", "metricas", "pesajes", "series", "tomas"]);
+  assert.deepEqual(Object.keys(a.cols).sort(), ["agenda", "botiquin", "comidas", "ejercicios", "entrenos", "gastos_de_salud", "habitos", "medicinas", "metas", "metricas", "pesajes", "series", "tomas"]);
   assert.equal(a.tableros.length, 5);
   const nombres: string[] = [];
   for (const t of a.tableros) {

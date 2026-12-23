@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { type Summaries, bloquesDelPedido, coleccionesDelTablero, validateDashboard, mismoTablero, comprobarRespuesta, computeBlock, pedidoDeCalendario, presupuestoDeLectura, type Source, ventanaDelPedido } from "@nodo/blocks";
-import { DomainError, type Schema } from "@nodo/core";
+import { DomainError, type Schema, centsToPesos, pesosToCents } from "@nodo/core";
 import { applyChange, cargarTableros, createArea, createCollection, createDashboard, ponerAlDiaUnTablero, updateCollection, updateDashboard } from "@nodo/db";
-import { type ActionContext, type ActionDef, automatico, camposDeDinero, defineAction, seedModule } from "@nodo/plugin-sdk";
+import { type ActionContext, type ActionDef, CON_FINANZAS, automatico, camposDeDinero, defineAction, seedModule } from "@nodo/plugin-sdk";
 import { z } from "zod";
 import { alimentacion, cumplimientoDeHabitos, progresoDeEjercicio, sumarDias, tendenciaDelPeso, volumenDe } from "./calculos.ts";
 import { alta, area, aInstante, cambio, delArea, fecha, habitoDe, hora, huella, id, instante, motivo, zonaDe } from "./comun.ts";
-import { colecciones as definicionDeColecciones, GRUPOS, MOMENTOS, ORIGENES, ORIGENES_DE_SERVICIO, TIPOS_DE_ENTRENO, TIPOS_DE_SERIE } from "./esquema.ts";
+import { colecciones as definicionDeColecciones, GRUPOS, MOMENTOS, ORIGENES, ORIGENES_DE_SERVICIO, TIPOS_DE_ENTRENO, TIPOS_DE_GASTO, TIPOS_DE_SERIE } from "./esquema.ts";
 import { resumenParaCita } from "./cita.ts";
-import { entrenosCompletos, hoyDe, leer } from "./leer.ts";
+import { coleccionesDe, entrenosCompletos, hoyDe, leer } from "./leer.ts";
 import { accionesDeAnimo, animoParaCita } from "./animo.ts";
 import { accionesDeBotiquin } from "./botiquin.ts";
 import { accionesDeMedicinas, leerMedicinas, medicinasParaCita } from "./medicinas.ts";
@@ -103,7 +103,7 @@ export const acciones: ActionDef[] = [
       const campos_anadidos: Record<string, string[]> = {};
       // las colecciones que el módulo añadió después (Medicinas, Botiquín) se crean si faltan, en el orden de su definición: «tomas» y «botiquin» apuntan a «medicinas»
       const creadas: string[] = [];
-      for (const clave of ["medicinas", "tomas", "botiquin"]) {
+      for (const clave of ["gastos_de_salud", "medicinas", "tomas", "botiquin"]) {
         if (cols.some((c) => c.key === clave)) continue;
         const def = definicionDeColecciones[clave]!;
         const nueva = await createCollection(tx, { areaId: e.area, key: clave, name: def.nombre, schema: { campos: def.campos, orden: Object.keys(def.campos) }, reason: e.motivo, ownerModule: base.id, moduleWritesOnly: def.soloModulo === true });
@@ -201,8 +201,8 @@ export const acciones: ActionDef[] = [
       // un resumen de otra área no se lee aquí: ese bloque sale «sin acceso»
       const resumenes: Summaries = (clave, otra) => (otra && otra !== t.area_id ? undefined : propios(clave));
       const lectura = presupuestoDeLectura();
-      // lo que la persona toma es sensible: ningún tablero (ni un enlace público ni un widget, que son de un tablero) lo lee
-      const { rows: cols } = await tx.query("select id, schema from collections where id = any($1::uuid[]) and not archived and not (owner_module = 'salud' and key in ('medicinas', 'tomas', 'botiquin'))", [coleccionesDelTablero(bloques)]);
+      // lo que la persona toma y lo que gasta en su salud es sensible: ningún tablero (ni un enlace público ni un widget, que son de un tablero) lo lee
+      const { rows: cols } = await tx.query("select id, schema from collections where id = any($1::uuid[]) and not archived and not (owner_module = 'salud' and key in ('gastos_de_salud', 'medicinas', 'tomas', 'botiquin'))", [coleccionesDelTablero(bloques)]);
       const fuentes = new Map<string, Source>();
       for (const c of cols) {
         const pedidos = lectura.siguiente();
@@ -434,6 +434,64 @@ export const acciones: ActionDef[] = [
       const proxima = sumarDias(hay.d.fecha < hoy ? hoy : hay.d.fecha, hay.d.cada_dias);
       const siguiente = await alta(ctx.tx, datos, "agenda", { fecha: proxima, que: hay.d.que, tipo: hay.d.tipo, hora: hay.d.hora, detalle: hay.d.detalle, hecho: false, cada_dias: hay.d.cada_dias }, e.motivo, { lote });
       return { registro: hay.id, version: hecho.record.version, siguiente: siguiente.recordId, siguiente_fecha: proxima, lote };
+    },
+  }),
+
+  defineAction({
+    id: "salud.gastos_de_salud",
+    descripcion: "Lo que has gastado en tu salud en un año, solo de lo que anotaste: el total por moneda, por mes y los gastos, del más nuevo al más viejo. No mira Finanzas. «disponible: false» es un área que todavía no los guarda.",
+    permiso: "leer",
+    entrada: z.strictObject({ area, anio: z.number().int().min(1990).max(2100).optional().describe("Sin él, este año.") }),
+    salida: z.object({
+      disponible: z.boolean(),
+      anio: z.number().int(),
+      totales: z.array(z.object({ moneda: z.string(), total: z.string(), por_mes: z.array(z.string()) })),
+      gastos: z.array(z.object({ registro: id, version: z.number().int(), fecha: z.string(), concepto: z.string(), tipo: z.string().nullable(), monto: z.string(), moneda: z.string() })),
+    }),
+    area: delArea,
+    ejemplo: (e) => ({ area: e.area }),
+    async ejecutar({ tx }, e) {
+      const anio = e.anio ?? Number((await hoyDe(tx)).slice(0, 4));
+      const coleccion = (await coleccionesDe(tx, e.area)).gastos_de_salud;
+      if (!coleccion) return { disponible: false, anio, totales: [], gastos: [] };
+      const { rows } = await tx.query("select id, version, data from records where collection_id = $1 and not archived and data ->> 'fecha' between $2 and $3 order by data ->> 'fecha' desc, id desc limit 1000", [coleccion, `${anio}-01-01`, `${anio}-12-31`]);
+      const totales = [...new Set(rows.map((r) => String(r.data.moneda)))].sort().map((moneda) => {
+        const por_mes = Array<number>(12).fill(0);
+        for (const r of rows) if (r.data.moneda === moneda) por_mes[Number(r.data.fecha.slice(5, 7)) - 1]! += r.data.monto;
+        return { moneda, total: centsToPesos(por_mes.reduce((a, b) => a + b, 0)), por_mes: por_mes.map(centsToPesos) };
+      });
+      return { disponible: true, anio, totales, gastos: rows.map((r) => ({ registro: r.id, version: r.version, fecha: r.data.fecha, concepto: r.data.concepto, tipo: r.data.tipo ?? null, monto: centsToPesos(r.data.monto), moneda: r.data.moneda })) };
+    },
+  }),
+
+  defineAction({
+    id: "salud.anotar_gasto_de_salud",
+    descripcion: `Anota lo que costó algo de tu salud: una consulta, un estudio, una medicina. ${CON_FINANZAS} En Finanzas solo dice «Salud»; con «detalle»: true, también qué fue.`,
+    permiso: "datos",
+    prueba: true,
+    dinero: true,
+    entrada: z.strictObject({
+      area,
+      concepto: texto(200, "Qué fue: «Dentista», «Análisis de sangre»."),
+      tipo: z.enum(TIPOS_DE_GASTO).optional(),
+      monto: z.union([z.string(), z.number()]).describe("En pesos, mayor que cero: 850.00."),
+      moneda: z.enum(["MXN", "USD"]).default("MXN"),
+      fecha: fecha.optional(),
+      nota: texto(500, "Una nota.").optional(),
+      huella,
+      motivo,
+      ...camposDeDinero,
+    }),
+    salida: z.object({ gasto: id, version: z.number().int(), repetido: z.boolean(), prueba: z.literal(true).optional() }),
+    area: delArea,
+    ejemplo: (e) => ({ area: e.area, concepto: "Dentista", monto: "850.00", motivo: "ejemplo" }),
+    async ejecutar({ tx }, e) {
+      const coleccion = (await coleccionesDe(tx, e.area)).gastos_de_salud;
+      if (!coleccion) throw new DomainError("invalido", "esta área todavía no guarda gastos: quien la administra la pone al día («actualizar_salud»)");
+      const centavos = pesosToCents(e.monto);
+      if (centavos === null || centavos <= 0) throw new DomainError("invalido", "«monto» va en pesos y debe ser mayor que cero (por ejemplo 850.00)");
+      const hecho = await applyChange(tx, { collectionId: coleccion, change: { kind: "create", data: { fecha: e.fecha ?? (await hoyDe(tx)), concepto: e.concepto, tipo: e.tipo ?? null, monto: centavos, moneda: e.moneda, nota: e.nota ?? null } }, reason: e.motivo, unit: "centavos", fingerprint: e.huella });
+      return { gasto: hecho.recordId, version: hecho.record.version, repetido: hecho.repeated };
     },
   }),
 

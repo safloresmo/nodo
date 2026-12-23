@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { validateDashboard } from "@nodo/blocks";
 import { DomainError, isHttpsUrl, normalizeConcept } from "@nodo/core";
 import { createArea, createCollection, createDashboard } from "@nodo/db";
-import { type ActionContext, type ActionDef, automatico, camposDeDinero, defineAction } from "@nodo/plugin-sdk";
+import { type ActionContext, type ActionDef, CON_FINANZAS, automatico, camposDeDinero, defineAction } from "@nodo/plugin-sdk";
 import { z } from "zod";
 import { ponerAlDia } from "./actualizar.ts";
 import { type Viaje, listaSugerida } from "./calculos.ts";
@@ -13,7 +13,7 @@ import { calcularResumen, enPesos, viajeResumen } from "./resumen.ts";
 import { tablerosViajes } from "./tableros.ts";
 
 // Las acciones de Viajes. Cada una escribe por la puerta de siempre (applyChange): motivo, versión, autoría y libro. Los montos llegan y
-// salen en pesos; adentro todo es centavos enteros. Ninguna escribe en Finanzas: la que anota un gasto responde un «gasto_sugerido».
+// salen en pesos; adentro todo es centavos enteros. Un gasto se lleva a Finanzas con la conexión de dinero (modulo.ts).
 
 export const base = { id: "viajes", version: 1, colecciones: definicion, tableros: tablerosViajes };
 
@@ -311,8 +311,9 @@ export const acciones: ActionDef[] = [
   defineAction({
     id: "viajes.anotar_gasto",
     descripcion:
-      "Anota un gasto de un viaje (concepto, categoría, monto en pesos, moneda y fecha; por omisión la moneda del viaje y hoy). Un gasto en otra moneda se guarda y se dice aparte: nunca se suma al presupuesto. Viajes no escribe en Finanzas: la respuesta trae un «gasto_sugerido» y la persona decide si lo registra allá.",
+      "Anota un gasto de un viaje (concepto, categoría, monto en pesos, moneda y fecha; por omisión la moneda del viaje y hoy). Un gasto en otra moneda se guarda y se dice aparte: nunca se suma al presupuesto. " + CON_FINANZAS,
     permiso: "datos",
+    dinero: true,
     prueba: true,
     entrada: z.strictObject({
       area,
@@ -368,6 +369,7 @@ export const acciones: ActionDef[] = [
     id: "viajes.archivar_viaje",
     descripcion: "Archiva un viaje con todo lo suyo (paradas, equipaje y gastos) en un solo «lote» que «deshacer_carga» devuelve entero. Nada se borra.",
     permiso: "datos",
+    dinero: true,
     prueba: true,
     entrada: z.strictObject({ area, viaje: viajeRef, version, motivo, prueba }),
     salida: z.object({ viaje: id, lote: id, archivados: z.number().int(), ...salidaPrueba }),

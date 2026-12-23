@@ -36,6 +36,7 @@ interface PorAprobar {
   accion: string;
   descripcion: string;
   entrada: Record<string, unknown>;
+  cambios: string[];
   llave: string | null;
   vence: string;
 }
@@ -70,7 +71,7 @@ function PorAprobar() {
   return (
     <section className="hoja" aria-labelledby="por-aprobar-titulo">
       <h2 id="por-aprobar-titulo">Por aprobar</h2>
-      <p className="gris">Un agente tuyo pidió algo que cambia dinero o datos fuera de Nodo. No pasa hasta que lo apruebes aquí; vale una sola vez y por 10 minutos.</p>
+      <p className="gris">Un agente tuyo pidió algo que cambia dinero o datos fuera de Nodo. No pasa hasta que lo apruebes aquí; vale una sola vez y por 3 días.</p>
       <ul className="filas">
         {pendientes.map((p) => (
           <li key={p.solicitud} className="fila fila-miembro">
@@ -79,6 +80,7 @@ function PorAprobar() {
               <div className="gris detalle">
                 {p.llave ?? "Un agente"} · <code>{p.accion}</code> · vence {fechaHora(p.vence)}
               </div>
+              {p.cambios?.length > 0 && <p className="detalle">Cambió desde que se pidió: {p.cambios.join("; ")}.</p>}
               {/* lo que se aprueba es esta llamada exacta: si el agente cambia un solo dato, pide otra aprobación */}
               <ul className="detalle">
                 {Object.entries(p.entrada ?? {}).map(([campo, valor]) => (

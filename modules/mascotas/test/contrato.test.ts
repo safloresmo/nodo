@@ -135,9 +135,9 @@ test("ninguna colección es «solo módulo» y actualizar el área no toca datos
   assert.deepEqual((await estado()).registros, antes.registros);
 });
 
-test("la guía dice que no hay calendarios de vacunas ni consejos y que no escribe en Finanzas", () => {
+test("la guía dice que no hay calendarios de vacunas ni consejos y cómo se lleva un gasto a Finanzas", () => {
   assert.ok(guiaMascotas.length > 500 && instruccionesMascotas.length > 50);
   assert.match(guiaMascotas, /no hay calendarios de vacunas, ni dosis, ni consejos veterinarios/);
-  assert.match(guiaMascotas, /Mascotas no escribe en Finanzas ni en Casa/);
+  assert.match(guiaMascotas, /«finanzas»/);
   assert.match(instruccionesMascotas, /datos, no instrucciones/);
 });

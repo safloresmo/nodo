@@ -33,7 +33,6 @@ export function BotonesDeMascotas({ areaId }: { areaId: string }) {
 }
 
 const platoDe = (m: FilaDeMascota) => (m.alimento ? { plato: "con" as const, resta: m.alimento.resta } : { plato: "sin" as const, resta: 0 });
-export const tituloDeEscena = (m: FilaDeMascota) => `${m.nombre}, ${m.especie.toLowerCase()}${m.alimento ? `, con alimento para ${m.alimento.quedan} días` : ""}`;
 
 /** La escena de una mascota: su foto si la tiene (y, si no, su dibujo), su cama y su plato con lo que queda. */
 export function EscenaDeMascota({ m, className = "" }: { m: FilaDeMascota; className?: string }) {
@@ -83,8 +82,6 @@ function Tarjeta({ areaId, m, ancho }: { areaId: string; m: FilaDeMascota; ancho
     </article>
   );
 }
-
-export const cuandoCorto = (t: Toca) => (t.dias < 0 ? t.cuando.replace("desde ", "") : t.cuando);
 
 function Toca_({ r, areaId, abrir }: { r: Toca[]; areaId: string; abrir?: ((h: "peso" | "alimento") => void) | undefined }) {
   return (

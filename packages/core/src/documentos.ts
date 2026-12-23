@@ -1,4 +1,4 @@
-import { isCalendarDate } from "./dates.ts";
+import { diasEntre, isCalendarDate, sumarDias } from "./dates.ts";
 
 // Documentos de una persona: cuándo vencen, cuándo avisar, qué hace falta para renovar. Todo es puro: la fecha de hoy llega como
 // argumento (en la zona de la persona) y nada toca la base. Solo se guardan los últimos dígitos, nunca el número completo.
@@ -44,15 +44,9 @@ export const FICHAS: Record<TipoDeDocumento, Ficha> = {
 /** El pasaporte lleva esta línea porque algunos países piden vigencia al entrar. */
 export const NOTA_DE_PASAPORTE = "Algunos países piden 6 meses de vigencia para entrar. Así te da tiempo.";
 
-export const esTipoDeDocumento = (v: unknown): v is TipoDeDocumento => (TIPOS_DE_DOCUMENTO as readonly unknown[]).includes(v);
-
 /** La lista de fábrica de un tipo, lista para guardar. */
 export const listaDeFabrica = (tipo: TipoDeDocumento): PasoDeLista[] => FICHAS[tipo].lista.map((p, i) => ({ id: `p${i + 1}`, texto: p.texto, detalle: p.detalle ?? null, hecho: false }));
 
-const dia = (iso: string): number => Date.parse(`${iso}T00:00:00Z`);
-export const sumarDias = (iso: string, n: number): string => new Date(dia(iso) + n * 86_400_000).toISOString().slice(0, 10);
-/** Días de calendario de `desde` a `hasta`; negativo si ya pasó. */
-export const diasEntre = (desde: string, hasta: string): number => Math.round((dia(hasta) - dia(desde)) / 86_400_000);
 
 /** «19 días», «8 meses», «3 años»; lo vencido y lo de hoy se dicen con palabras. */
 export function cuantoFalta(dias: number): string {

@@ -1,0 +1,111 @@
+/* La conexión de un gasto con Finanzas: la casilla de los formularios, el otro lado en su hoja y «Lo que te cuesta cada cosa». Solo variables de @nodo/ui. */
+.cx { display: grid; gap: 12px; padding: 6px 14px; border-radius: 14px; background: var(--suave); }
+.cx:has(.cx-campos, .cx-igual, .campo) { padding-bottom: 14px; }
+.cx-renglon { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cx-casilla { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 52px; cursor: pointer; flex: 1; min-width: 0; }
+.cx-casilla input { width: 22px; height: 22px; margin: 0; accent-color: var(--acento); }
+.cx-casilla > span, .cx-ligado p, .cx-lista li > span, .cx-parecidos li > span { min-width: 0; overflow-wrap: anywhere; }
+.cx small, .cx-pagina small, .cx-ligado small { display: block; color: var(--gris); font-size: 14px; line-height: 1.35; }
+.cx .boton, .cx-ligado .boton, .cx-pagina .boton { min-height: 44px; }
+.cx.cx .boton, .cx-ligado.cx-ligado .boton:not(.pri) { background: var(--hoja); flex: none; }
+.cx-igual { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cx-igual p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.cx-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cx-campos > *, .cx-campos select { min-width: 0; max-width: 100%; }
+.cx-entera { grid-column: 1 / -1; }
+
+.cx-ligado { display: grid; gap: 12px; margin-top: 16px; padding: 12px 14px; border-radius: 14px; background: var(--suave); }
+.cx-ligado .cx { padding: 0; }
+.cx-ligado p { margin: 0; }
+.cx-ligado a { display: inline-flex; align-items: center; min-height: 44px; color: var(--tinta); font-weight: 600; text-underline-offset: 3px; }
+.cx-ligado > .boton { justify-self: start; }
+.cx-ligado select { max-width: 100%; }
+.cx-elegir { display: grid; gap: 8px; }
+.cx-elegir > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.cx-pregunta .acciones { flex-wrap: wrap; }
+
+.cx-pagina { display: flex; flex-direction: column; gap: var(--hueco); }
+.cx-pagina .cab-pagina { display: flex; align-items: end; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
+.cx-periodo { display: flex; gap: 10px; }
+.cx-periodo .campo { margin: 0; min-width: 118px; }
+.cx-pagina .hoja h2, .cx-portada h2 { margin: 0; font-size: 22px; font-weight: 500; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.cx-pagina .hoja p { margin: 0; }
+
+.cx-costos { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px 40px; align-items: center; }
+.cx-dicho { display: grid; gap: 8px; justify-items: start; min-width: 0; }
+.cx-dicho > p { margin: 0; color: var(--gris); }
+.cx-pagina .cx-dicho h2, .cx-portada .cx-dicho h2 { font-size: 30px; line-height: 1.12; text-wrap: balance; }
+.cx-dicho .cx-cifra { color: var(--acento); font-size: clamp(38px, 5.2vw, 68px); line-height: 1; font-weight: 500; letter-spacing: -.045em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cx-dicho h2 a { color: inherit; text-decoration: none; }
+.cx-dicho h2 a:hover { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 2px; }
+.cx-dicho .boton { margin-top: 6px; text-decoration: none; display: inline-flex; align-items: center; }
+
+/* los tickets cuelgan de la misma línea */
+.cx-tickets { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: 14px; align-items: start; border-top: 3px solid var(--tinta); }
+.cx-tickets li { flex: 1 1 0; max-width: 128px; min-width: 0; display: grid; gap: 4px; justify-items: center; text-align: center; font-size: 14px; line-height: 1.25; }
+.cx-tickets li > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; max-width: 100%; }
+.cx-ticket { display: block; width: 100%; height: auto; margin-top: -8px; }
+/* de los renglones de áreas, los nombres de los campos solo en el primero */
+@media (min-width: 701px) { .cx-areas li:not(:first-child) .campo > span:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+.cx-papel { fill: var(--hoja); stroke: var(--acento); stroke-width: 2.5; stroke-linejoin: round; }
+.cx-sin .cx-papel { stroke-dasharray: 5 5; }
+.cx-papel-solo { fill: var(--hoja); }
+.cx-lleno { fill: var(--acento); }
+.cx-trazo { fill: none; stroke: var(--acento); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.cx-llanta { fill: var(--hoja); }
+.cx-raya { fill: none; stroke: var(--hoja); stroke-width: 2.4; stroke-linecap: round; }
+.cx-mes { fill: var(--acento); }
+.cx-mes-par { fill-opacity: .55; }
+.cx-renglon-ticket { fill: none; stroke: var(--acento); stroke-opacity: .5; stroke-width: 4; stroke-linecap: round; }
+.cx-hilo { fill: none; stroke: var(--acento); stroke-width: 4; stroke-linecap: round; }
+
+.cx-pagina ul:not(.cx-tickets) { list-style: none; margin: 10px 0 0; padding: 0; }
+.cx-lista li { padding: 4px 0 10px; border-top: 1px solid var(--suave); }
+.cx-parecidos li, .cx-areas li { padding: 10px 0; border-top: 1px solid var(--suave); }
+.cx-lista li:first-child, .cx-parecidos li:first-child, .cx-areas li:first-child { border-top: 0; }
+.cx-lista li { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.cx-lista li > span { flex: 1; }
+.cx-lista a { display: inline-flex; align-items: center; min-height: 44px; color: var(--tinta); font-weight: 500; font-size: 17px; text-decoration: none; }
+.cx-lista a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cx-pagina li > b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
+.cx-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.cx-cab p, .cx-areas > p { color: var(--gris); }
+.cx-cab .boton { flex: none; }
+.cx-parecidos li { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 5fr) minmax(110px, 2fr); gap: 4px 20px; align-items: center; }
+.cx-areas li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 220px) minmax(0, 260px); gap: 16px; align-items: end; }
+.cx-areas li > span { font-weight: 500; font-size: 17px; align-self: center; overflow-wrap: anywhere; }
+.cx-areas .campo { margin: 0; min-width: 0; }
+
+.cx-vacio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center; }
+.cx-vacio figure { margin: 0; display: grid; place-items: center; }
+.cx-vacio > div { display: grid; gap: 14px; justify-items: start; }
+.cx-pagina .cx-vacio h2 { font-size: 30px; line-height: 1.15; text-wrap: balance; }
+.cx-vacio p { color: var(--gris); }
+.cx-vacio .boton { text-decoration: none; display: inline-flex; align-items: center; }
+.cx-dos { width: min(340px, 100%); height: auto; }
+
+/* un solo ticket: lo que cuesta tu salud */
+.cx-uno { margin: 0; display: grid; place-items: center; }
+.cx-uno .cx-ticket { width: 150px; margin: 0; }
+.cx-form { display: grid; gap: 14px; }
+.cx-form .campo { margin: 0; min-width: 0; }
+.cx-dos-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cx-lista li button { min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-weight: 500; font-size: 17px; color: var(--tinta); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.cx-lista li button:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 700px) {
+  .cx-costos, .cx-vacio { grid-template-columns: minmax(0, 1fr); }
+  .cx-periodo { width: 100%; }
+  .cx-periodo .campo { flex: 1; min-width: 0; }
+  .cx-tickets { gap: 6px; }
+  .cx-tickets li { font-size: 13px; }
+  .cx-tickets li:nth-child(n + 5) { display: none; }
+  .cx-campos { grid-template-columns: minmax(0, 1fr); }
+  .cx-igual { flex-direction: column; align-items: stretch; }
+  .cx-cab { flex-direction: column; align-items: stretch; }
+  .cx-parecidos li { grid-template-columns: minmax(0, 1fr) auto; }
+  .cx-parecidos li > span { padding-left: 34px; grid-column: 1; grid-row: 2; }
+  .cx-parecidos li > b { grid-column: 2; grid-row: 1 / span 2; }
+  .cx-areas li { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+  .cx-areas li > span { grid-column: 1 / -1; }
+}

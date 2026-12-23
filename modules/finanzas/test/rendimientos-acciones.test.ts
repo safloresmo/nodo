@@ -219,7 +219,7 @@ test("con una llave, definir o cambiar condiciones solo se propone: espera a una
   assert.match(pedida.message, /una persona la apruebe/);
   assert.equal((await a.lee("condiciones")).length, 0);
   assert.equal((await a.lee("retenciones")).length, 0);
-  assert.equal(aprobarSolicitud(ana.userId, (pedida.detail as any).solicitud), true);
+  assert.equal(await withActor(pool, ana, (tx) => aprobarSolicitud(tx, (pedida.detail as any).solicitud)), true);
   assert.equal((await correr(agente, f("definir_condiciones"), entrada)).retiene, true);
   assert.equal((await a.lee("condiciones")).length, 1);
   // la aprobación vale una sola vez y solo para esa llamada
