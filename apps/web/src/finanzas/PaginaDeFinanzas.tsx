@@ -10,10 +10,11 @@ import { Proyecciones } from "./Proyecciones.tsx";
 import { PagosDelTelefono } from "./PagosDelTelefono.tsx";
 import { RendimientosDelArea } from "./RendimientosDelArea.tsx";
 import { PaginaDeAmigos } from "./Amigos.tsx";
+import { Semanas } from "./Semanas.tsx";
 import { Tandas } from "./Tandas.tsx";
 import "./finanzas.css";
 
-const TITULO: Record<string, string> = { ...Object.fromEntries(PAGINAS), amigos: "Entre amigos", historial: "Historial de «yo»", telefono: "Pagos desde el teléfono" };
+const TITULO: Record<string, string> = { ...Object.fromEntries(PAGINAS), amigos: "Entre amigos", semanas: "Semanas cotizadas", historial: "Historial de «yo»", telefono: "Pagos desde el teléfono" };
 
 /** Las páginas de Finanzas que miran hacia adelante: proyecciones, deudas, ingresos, inversiones y el historial de «yo». */
 export function PaginaDeFinanzas({ areaId, pagina }: { areaId: string; pagina: string }) {
@@ -30,6 +31,13 @@ export function PaginaDeFinanzas({ areaId, pagina }: { areaId: string; pagina: s
     );
   }
   if (pagina === "amigos") return <PaginaDeAmigos areaId={area.area} grupo={new URLSearchParams(busqueda).get("cuenta") ?? undefined} />;
+  if (pagina === "semanas") {
+    return (
+      <div className="pagina">
+        <Semanas area={area} />
+      </div>
+    );
+  }
   // las tandas llevan su propio encabezado, con «Nueva tanda» a la derecha
   if (pagina === "tandas") {
     return (

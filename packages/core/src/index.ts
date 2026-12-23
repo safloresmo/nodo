@@ -21,3 +21,6 @@ export * from "./documentos.ts";
 export * from "./medicinas.ts";
 export * from "./regalos.ts";
 export * from "./animo.ts";
+export * from "./xml.ts";
+export * from "./recibo-xml.ts";
+export * from "./periodicidad-sat.ts";

@@ -5,8 +5,12 @@ import { type ActionContext, type ActionDef, camposDeDinero, defineAction, seedM
 import { z } from "zod";
 import { perfilVigente } from "./calculos.ts";
 import { accionesDeConversion } from "./convertir-acciones.ts";
+import { ahora, candado } from "./contexto.ts";
+import { accionesDeVistas } from "./vistas-acciones.ts";
+import { accionesDeCotejo } from "./cotejo-acciones.ts";
+import { coleccionesCotejo } from "./cotejo-esquema.ts";
 import { alta, archiva, area, cambia, centavos, delArea, ejercicio, fecha, huella, id, monto, motivo, pesos, porcentaje, porciento } from "./comun.ts";
-import { METODOS, ORIGENES_DE_TIPO, REGIMENES_SUGERIDOS, TIPOS_DE_FUENTE, TIPOS_DE_PAGO, colecciones as definicion } from "./esquema.ts";
+import { METODOS, ORIGENES_DE_TIPO, REGIMENES_SUGERIDOS, REGLAS_ANUALES, SOBRE_DE_TOPE, TIPOS_DE_FUENTE, TIPOS_DE_PAGO, colecciones as definicion } from "./esquema.ts";
 import { type Datos, type Reg, type Regimen, hoyDe, leer, regimenPorNombre, tipoPorNombre } from "./leer.ts";
 import { leerOrigen } from "./origen.ts";
 import { AVISO, calcularResumen, enPesos, paraBloques, validar } from "./resumen.ts";
@@ -18,7 +22,7 @@ import { tablerosImpuestos } from "./tableros.ts";
 // llegan y salen en pesos; adentro todo es centavos enteros. Ninguna acción escribe en Finanzas ni en Trabajo: se leen. Lo que cambia
 // el perfil o las reglas del ejercicio, con una llave solo se propone y una persona lo aprueba. Todo lo que dicen es un estimado.
 
-export const base = { id: "impuestos", version: 1, colecciones: definicion, tableros: tablerosImpuestos };
+export const base = { id: "impuestos", version: 1, colecciones: { ...definicion, ...coleccionesCotejo }, tableros: tablerosImpuestos };
 
 const prueba = camposDeDinero.prueba;
 const salidaPrueba = { prueba: z.literal(true).optional() };
@@ -36,9 +40,6 @@ const comoPropuesta = {
   mensaje: () => "este cambio del perfil o de las reglas fiscales lo propone un agente",
 };
 
-/** Una escritura a la vez por área: lo que revisa «no está repetido» no se cruza con otra llamada. */
-const candado = (ctx: ActionContext, areaId: string) => ctx.tx.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [`impuestos:${areaId}`]);
-
 /** El régimen por su nombre; si todavía no está en el catálogo, se añade (y la respuesta lo dice). */
 async function regimenDe(ctx: ActionContext, datos: Datos, nombre: string, razon: string, lote: string): Promise<{ reg: Reg<Regimen>; creado: boolean }> {
   const hay = regimenPorNombre(datos, nombre);
@@ -47,15 +48,6 @@ async function regimenDe(ctx: ActionContext, datos: Datos, nombre: string, razon
   const reg: Reg<Regimen> = { id: hecho.recordId, version: hecho.record.version, d: { nombre: nombre.trim(), nota: null } };
   datos.regimenes.push(reg);
   return { reg, creado: true };
-}
-
-async function ahora(ctx: ActionContext, areaId: string, ejercicioPedido?: number, hoyPedido?: string) {
-  const datos = await leer(ctx.tx, areaId);
-  const hoy = hoyPedido ?? (await hoyDe(ctx.tx));
-  const ej = ejercicioPedido ?? Number(hoy.slice(0, 4));
-  const perfil = perfilVigente(datos.perfiles, ej);
-  const origen = await leerOrigen(ctx.tx, datos, ej, { finanzas: perfil?.d.area_finanzas ?? null, trabajo: perfil?.d.area_trabajo ?? null });
-  return { datos, hoy, ejercicio: ej, origen };
 }
 
 /** Comprueba que el área que se elige para leer sea de ese módulo y la pueda ver quien actúa. */
@@ -72,11 +64,22 @@ const umasDe = (v: unknown): number => {
 
 const limites = z
   .strictObject({
-    porcentaje: porcentaje.optional().describe("Por ciento de los ingresos acumulables del ejercicio (los de los regímenes «por tarifa anual»)."),
+    porcentaje: porcentaje.optional().describe("Por ciento de los ingresos del ejercicio de los regímenes «por tarifa anual»: en el tope global, de todo lo que ganó (con lo exento); en el de un tipo, de lo acumulable."),
     monto: monto.optional().describe("Un monto fijo, en pesos."),
     umas: z.union([z.number(), z.string()]).optional().describe("Número de UMA anuales: 5, 2.5. Necesita el valor de la UMA del ejercicio."),
+    sobre: z.enum(SOBRE_DE_TOPE).optional().describe("Sobre qué se mide el «porcentaje»: «total» (todo lo ganado, con lo exento; lo de siempre en el tope global), «acumulable» (lo acumulable del año; lo de siempre en el tope de un tipo) o «acumulable_anterior» (lo acumulable del ejercicio anterior, como los donativos; sin él calculable, el tope no se sabe)."),
   })
-  .refine((l) => l.porcentaje !== undefined || l.monto !== undefined || l.umas !== undefined, "manda al menos un límite: «porcentaje», «monto» o «umas»");
+  .refine((l) => l.porcentaje !== undefined || l.monto !== undefined || l.umas !== undefined, "manda al menos un límite: «porcentaje», «monto» o «umas»")
+  .refine((l) => l.sobre === undefined || l.porcentaje !== undefined, "«sobre» solo va con «porcentaje»");
+
+const reglaAnual = z
+  .strictObject({
+    regla: z.enum(REGLAS_ANUALES).describe("«correccion_de_recibos» y «devolucion_automatica» llevan «fecha»; «limite_para_declarar» y «limite_para_efirma», «monto»."),
+    fecha: fecha.optional(),
+    monto: monto.optional(),
+  })
+  .refine((r) => (r.fecha === undefined) !== (r.monto === undefined), "manda la «fecha» o el «monto», no los dos ni ninguno")
+  .refine((r) => (r.regla.startsWith("limite") ? r.monto !== undefined : r.fecha !== undefined), "las fechas son de «correccion_de_recibos» y «devolucion_automatica»; los montos, de los «limite_para_…»");
 
 const reglaDeRegimen = z
   .strictObject({
@@ -125,8 +128,8 @@ export const acciones: ActionDef[] = [
     area: delArea,
     ejemplo: (e) => ({ area: e.area }),
     async ejecutar(ctx, e) {
-      const { datos, hoy, ejercicio: ej, origen } = await ahora(ctx, e.area, e.ejercicio, e.hoy);
-      const r = calcularResumen(datos, origen, ej, hoy) as unknown as Record<string, unknown>;
+      const { datos, hoy, ejercicio: ej, origen, anterior } = await ahora(ctx, e.area, e.ejercicio, e.hoy);
+      const r = calcularResumen(datos, origen, ej, hoy, anterior) as unknown as Record<string, unknown>;
       const pedido = e.campos ? Object.fromEntries([["hoy", r.hoy], ["ejercicio", r.ejercicio], ["aviso", r.aviso], ["ejercicios_con_datos", r.ejercicios_con_datos], ...e.campos.map((k) => [k, r[k]])]) : r;
       return enPesos(pedido) as Record<string, unknown>;
     },
@@ -142,8 +145,8 @@ export const acciones: ActionDef[] = [
     area: delArea,
     ejemplo: (e) => ({ area: e.area }),
     async ejecutar(ctx, e) {
-      const { datos, hoy, ejercicio: ej, origen } = await ahora(ctx, e.area, e.ejercicio, e.hoy);
-      return enPesos({ aviso: AVISO, ...calcularResumen(datos, origen, ej, hoy).estimado }) as Record<string, unknown>;
+      const { datos, hoy, ejercicio: ej, origen, anterior } = await ahora(ctx, e.area, e.ejercicio, e.hoy);
+      return enPesos({ aviso: AVISO, ...calcularResumen(datos, origen, ej, hoy, anterior).estimado }) as Record<string, unknown>;
     },
   }),
 
@@ -251,6 +254,7 @@ export const acciones: ActionDef[] = [
         ejercicio,
         uma_anual: monto.optional().describe("El valor anual de la UMA del ejercicio, en pesos."),
         tarifa: tablaEntrada.optional().describe("La tarifa anual, por filas."),
+        reglas_anuales: z.array(reglaAnual).max(12).optional().describe("Lo que el SAT publica cada año y no se hereda: fechas (corrección de recibos, devolución automática) y montos (desde cuánto se declara, desde cuánto se pide e.firma). Sin la del ejercicio, la pantalla dice «por publicarse»."),
         tope_global: limites.optional().describe("El tope de las deducciones personales que entran al tope global."),
         topes_de_tipo: z.array(z.strictObject({ tipo: nombreCorto.describe("El nombre de un tipo de deducción ya definido."), limites: limites })).max(30).optional(),
         regimenes: z.array(reglaDeRegimen).max(12).optional(),
@@ -261,7 +265,7 @@ export const acciones: ActionDef[] = [
         motivo,
         prueba,
       })
-      .refine((e) => e.uma_anual !== undefined || e.tarifa !== undefined || e.tope_global !== undefined || e.topes_de_tipo?.length || e.regimenes?.length, "manda al menos una regla: «uma_anual», «tarifa», «tope_global», «topes_de_tipo» o «regimenes»"),
+      .refine((e) => e.uma_anual !== undefined || e.tarifa !== undefined || e.reglas_anuales?.length || e.tope_global !== undefined || e.topes_de_tipo?.length || e.regimenes?.length, "manda al menos una regla: «uma_anual», «tarifa», «tope_global», «topes_de_tipo» o «regimenes»"),
     salida: z.object({
       lote: id,
       ejercicio: z.number().int(),
@@ -279,18 +283,19 @@ export const acciones: ActionDef[] = [
       const comun = { fundamento: e.fundamento ?? null, fuente: e.fuente ?? null, comprobado_el: e.comprobado_el ?? null, nota: e.nota ?? null };
       const creados: { clase: string; regimen: string | null; tipo: string | null; parametro: string; tramos: number }[] = [];
       const nuevos: string[] = [];
-      const hay = (clase: string, regimen: string | null, tipo: string | null) => datos.parametros.some((p) => p.d.ejercicio === e.ejercicio && p.d.clase === clase && (p.d.regimen ?? null) === regimen && (p.d.tipo ?? null) === tipo);
+      const hay = (clase: string, regimen: string | null, tipo: string | null, regla: string | null = null) => datos.parametros.some((p) => p.d.ejercicio === e.ejercicio && p.d.clase === clase && (p.d.regimen ?? null) === regimen && (p.d.tipo ?? null) === tipo && (p.d.regla ?? null) === regla);
       const crear = async (clase: string, regimen: Reg<Regimen> | null, tipo: Reg<{ nombre: string }> | null, campos: Record<string, unknown>, filas: ReturnType<typeof filasDe> = []) => {
-        if (hay(clase, regimen?.id ?? null, tipo?.id ?? null)) throw new DomainError("invalido", `ya hay una regla de ${clase.replace(/_/g, " ")}${regimen ? ` de «${regimen.d.nombre}»` : ""}${tipo ? ` de «${tipo.d.nombre}»` : ""} en ${e.ejercicio}: las reglas no se pisan; si estaba mal, deshaz su lote con «deshacer_impuestos»`);
-        const hecho = await alta(ctx.tx, datos, "parametros", { ejercicio: e.ejercicio, clase, regimen: regimen?.id ?? null, tipo: tipo?.id ?? null, metodo: null, porcentaje: null, monto: null, umas: null, ...comun, ...campos }, e.motivo, { lote });
+        if (hay(clase, regimen?.id ?? null, tipo?.id ?? null, (campos.regla as string | undefined) ?? null)) throw new DomainError("invalido", `ya hay una regla de ${clase.replace(/_/g, " ")}${campos.regla ? ` «${campos.regla}»` : ""}${regimen ? ` de «${regimen.d.nombre}»` : ""}${tipo ? ` de «${tipo.d.nombre}»` : ""} en ${e.ejercicio}: las reglas no se pisan; si estaba mal, deshaz su lote con «deshacer_impuestos»`);
+        const hecho = await alta(ctx.tx, datos, "parametros", { ejercicio: e.ejercicio, clase, regimen: regimen?.id ?? null, tipo: tipo?.id ?? null, metodo: null, porcentaje: null, monto: null, umas: null, sobre: null, regla: null, fecha: null, ...comun, ...campos }, e.motivo, { lote });
         for (const f of filas) await alta(ctx.tx, datos, "tramos", { parametro: hecho.recordId, ...f }, e.motivo, { lote });
-        datos.parametros.push({ id: hecho.recordId, version: hecho.record.version, d: { ejercicio: e.ejercicio, clase: clase as never, regimen: regimen?.id ?? null, tipo: tipo?.id ?? null, metodo: null, porcentaje: null, monto: null, umas: null, fundamento: null, fuente: null, comprobado_el: null, nota: null, ...(campos as object) } });
+        datos.parametros.push({ id: hecho.recordId, version: hecho.record.version, d: { ejercicio: e.ejercicio, clase: clase as never, regimen: regimen?.id ?? null, tipo: tipo?.id ?? null, metodo: null, porcentaje: null, monto: null, umas: null, sobre: null, regla: null, fecha: null, fundamento: null, fuente: null, comprobado_el: null, nota: null, ...(campos as object) } });
         creados.push({ clase, regimen: regimen?.d.nombre ?? null, tipo: tipo?.d.nombre ?? null, parametro: hecho.recordId, tramos: filas.length });
       };
-      const dejaLimites = (l: z.infer<typeof limites>) => ({ porcentaje: l.porcentaje === undefined ? null : porciento(l.porcentaje), monto: l.monto === undefined ? null : centavos(l.monto, "monto"), umas: l.umas === undefined ? null : umasDe(l.umas) });
+      const dejaLimites = (l: z.infer<typeof limites>) => ({ porcentaje: l.porcentaje === undefined ? null : porciento(l.porcentaje), monto: l.monto === undefined ? null : centavos(l.monto, "monto"), umas: l.umas === undefined ? null : umasDe(l.umas), sobre: l.sobre ?? null });
 
       if (e.uma_anual !== undefined) await crear("uma", null, null, { monto: centavos(e.uma_anual, "uma_anual") });
       if (e.tarifa) await crear("tarifa", null, null, {}, filasDe(e.tarifa, "tarifa"));
+      for (const r of e.reglas_anuales ?? []) await crear("regla_anual", null, null, r.monto !== undefined ? { regla: r.regla, monto: centavos(r.monto, "monto") } : { regla: r.regla, fecha: r.fecha });
       if (e.tope_global) await crear("tope_global", null, null, dejaLimites(e.tope_global));
       for (const t of e.topes_de_tipo ?? []) {
         const tipo = tipoPorNombre(datos, t.tipo);
@@ -478,4 +483,6 @@ export const acciones: ActionDef[] = [
   }),
 
   ...accionesDeConversion,
+  ...accionesDeVistas,
+  ...accionesDeCotejo,
 ];

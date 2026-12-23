@@ -113,6 +113,7 @@ test("Hoy junta lo que cada área tiene que decir y calla las que no", async () 
 
   const f = de(r, "Finanzas");
   assert.deepEqual(f.filter((x) => x.urgencia === "hoy").map((x) => x.texto).sort(), ["Luz", "Tienes 1 pago por confirmar"]);
+  assert.equal(f.find((x) => x.texto === "Tienes 1 pago por confirmar")?.ir, `/a/${areas.finanzas}?ver=por-confirmar`);
   const luz = f.find((x) => x.texto === "Luz")!;
   assert.equal(luz.monto, "$540.00");
   assert.equal(luz.ir, `/a/${areas.finanzas}/vence`);

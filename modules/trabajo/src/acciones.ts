@@ -13,6 +13,7 @@ import { accionesDeFondo } from "./fondo-acciones.ts";
 import { accionesDeNomina } from "./nomina-acciones.ts";
 import { horasYPagoDeFabrica, hoySinHoras, tableroDeNomina, tablerosTrabajo } from "./tableros.ts";
 import { calcularResumen, enPesos, paraBloques } from "./resumen.ts";
+import { accionesDeToca } from "./toca-acciones.ts";
 import { accionesDeTraer } from "./traer-acciones.ts";
 import { accionesDeTurnos } from "./turnos-acciones.ts";
 import { accionesDeTareas } from "./tareas-acciones.ts";
@@ -415,4 +416,5 @@ export const acciones: ActionDef[] = [
   ...accionesDeTurnos,
   ...accionesDeTareas,
   ...accionesDeTraer,
+  ...accionesDeToca,
 ];

@@ -130,13 +130,16 @@ function useLista(d: Documento, alGuardar: () => void) {
   const avisar = useAviso();
   const [local, setLocal] = useState<{ version: number; lista: PasoDeLista[] } | null>(null);
   const [ocupado, setOcupado] = useState(false);
-  const lista = local && local.version === d.version ? local.lista : d.lista;
+  // lo guardado manda hasta que llega la recarga: si no, el siguiente cambio saldría con la versión vieja y se perdería
+  const vigente = local && local.version >= d.version ? local : d;
+  const { lista, version } = vigente;
   async function cambiar(nueva: PasoDeLista[]) {
     if (ocupado) return;
-    setLocal({ version: d.version, lista: nueva.map((p, i) => ({ ...p, id: p.id || `nuevo-${i}` })) });
+    setLocal({ version, lista: nueva.map((p, i) => ({ ...p, id: p.id || `nuevo-${i}` })) });
     setOcupado(true);
     try {
-      await accion("nucleo.cambiar_lista_de_documento", { documento: d.id, version: d.version, lista: nueva.map((p) => ({ ...(p.id ? { id: p.id } : {}), texto: p.texto, detalle: p.detalle ?? null, hecho: p.hecho })) });
+      const r = await accion<{ documento: Documento }>("nucleo.cambiar_lista_de_documento", { documento: d.id, version, lista: nueva.map((p) => ({ ...(p.id ? { id: p.id } : {}), texto: p.texto, detalle: p.detalle ?? null, hecho: p.hecho })) });
+      setLocal({ version: r.documento.version, lista: r.documento.lista });
       alGuardar();
     } catch (e) {
       setLocal(null);
@@ -145,7 +148,7 @@ function useLista(d: Documento, alGuardar: () => void) {
     }
     setOcupado(false);
   }
-  return { lista, ocupado, cambiar };
+  return { lista, version, ocupado, cambiar };
 }
 
 function TarjetaDeDocumento({ d, hoy, persona }: { d: Documento; hoy: string; persona: string }) {
@@ -237,14 +240,14 @@ function Ficha({ d, l, persona, recargar }: { d: Documento; l: Lectura; persona:
   const [, ir] = useLocation();
   const [dialogo, setDialogo] = useState<"renovar" | "editar" | null>(null);
   const [ocupado, setOcupado] = useState(false);
-  const { lista, ocupado: ocupadaLista, cambiar } = useLista(d, recargar);
+  const { lista, version, ocupado: ocupadaLista, cambiar } = useLista(d, recargar);
   const hechos = lista.filter((p) => p.hecho).length;
   const titulo = d.tipo === "otro" ? oculta(oculto, d.nombre) : d.nombre;
 
   async function cambiarAviso(cambio: { avisar_dias?: number; agenda?: boolean }) {
     setOcupado(true);
     try {
-      await accion("nucleo.guardar_documento", { documento: d.id, version: d.version, ...cambio });
+      await accion("nucleo.guardar_documento", { documento: d.id, version, ...cambio });
       await recargar();
     } catch (e) {
       avisar(mensajeDe(e));

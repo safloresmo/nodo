@@ -22,15 +22,22 @@ export function tablerosImpuestos(ids: Record<string, string>): Tablero[] {
       },
     },
     {
-      nombre: "Deducciones",
+      // lo de la antigua pestaña «Deducciones» (lo aplicado, por tipo y lo registrado) bajo la pantalla de topes y fechas
+      nombre: "Fechas y topes",
       definicion: {
         bloques: [
-          { id: "aplicadas", tipo: "cifra", ancho: 5, opciones: { titulo: "Deducciones aplicadas", foco: true, resumen: { clave: "deducciones_aplicadas" }, frase: { texto: "{valor} de deducciones aplicadas al estimado del ejercicio.", sin: "Todavía no hay deducciones: regístralas con el formulario de esta página." } } },
-          { id: "tope", tipo: "progreso", ancho: 7, opciones: { titulo: "Frente al tope", resumen: { clave: "deduccion_tope" }, campo_etiqueta: "nombre", campo_valor: "aplicado", campo_meta: "tope", forma: "barra", limite: 8 } },
-          { id: "tipos", tipo: "composicion", ancho: 5, opciones: { titulo: "Por tipo", resumen: { clave: "deducciones_por_tipo" }, campo_etiqueta: "nombre", campo_valor: "total" } },
-          { id: "lista", tipo: "lista", ancho: 7, opciones: { titulo: "Lo registrado", coleccion: ids.deducciones, campos: ["fecha", "concepto", "monto", "tipo"], orden: { campo: "fecha", sentido: "desc" }, limite: 15 } },
+          { id: "aplicadas", tipo: "cifra", ancho: 5, opciones: { titulo: "Deducciones aplicadas", foco: true, resumen: { clave: "deducciones_aplicadas" }, frase: { texto: "{valor} de deducciones aplicadas al estimado del ejercicio.", sin: "Todavía no hay deducciones: regístralas con el formulario de «Este año»." } } },
+          { id: "tipos", tipo: "composicion", ancho: 7, opciones: { titulo: "Por tipo", resumen: { clave: "deducciones_por_tipo" }, campo_etiqueta: "nombre", campo_valor: "total" } },
+          { id: "lista", tipo: "lista", ancho: 12, opciones: { titulo: "Lo registrado", coleccion: ids.deducciones, campos: ["fecha", "concepto", "monto", "tipo"], orden: { campo: "fecha", sentido: "desc" }, limite: 15 } },
         ],
-        orden_movil: ["aplicadas", "tope", "lista", "tipos"],
+        orden_movil: ["aplicadas", "tipos", "lista"],
+      },
+    },
+    {
+      nombre: "Declaración",
+      definicion: {
+        bloques: [{ id: "presentadas", tipo: "lista", ancho: 12, opciones: { titulo: "Declaraciones presentadas", coleccion: ids.declaraciones, campos: ["ejercicio", "presentada", "saldo", "estado"], orden: { campo: "ejercicio", sentido: "desc" }, limite: 8 } }],
+        orden_movil: ["presentadas"],
       },
     },
     {
@@ -45,8 +52,20 @@ export function tablerosImpuestos(ids: Record<string, string>): Tablero[] {
         orden_movil: ["guardados", "constancias", "recibos", "declaraciones"],
       },
     },
+    // va al final de la lista y la pantalla lo muestra entre «Este año» y «Fechas y topes»: así las áreas ya hechas lo ganan sin mover nada
+    ...(ids.cotejo_comprobantes
+      ? [
+          {
+            nombre: "Cotejo",
+            definicion: {
+              bloques: [{ id: "traidos", tipo: "lista", ancho: 12, plegado: true, opciones: { titulo: "Lo que has traído del SAT", coleccion: ids.cotejo_comprobantes, campos: ["fecha", "tipo", "monto", "emisor"], orden: { campo: "fecha", sentido: "desc" }, limite: 15 } }],
+              orden_movil: ["traidos"],
+            },
+          },
+        ]
+      : []),
   ];
 }
 
 /** El bloque que distingue a cada tablero: si un tablero ya lo tiene, el área está al día con él. */
-export const MARCAS: Record<string, string> = { "Este año": "fuentes", Deducciones: "aplicadas", Documentos: "guardados" };
+export const MARCAS: Record<string, string> = { "Este año": "fuentes", Cotejo: "traidos", "Fechas y topes": "aplicadas", Declaración: "presentadas", Documentos: "guardados" };

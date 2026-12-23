@@ -155,6 +155,9 @@ export interface TopeDeRetiro {
   fuente: string | null;
   nota: string | null;
 }
+export interface PeriodoDeSemanas { nombre: string; desde: string; hasta: string | null; nota: string | null }
+export interface DatosDeSemanas { total: number | null; constancia_fecha: string | null; descontadas: number | null; reintegradas: number | null; regimen: "ley73" | "ley97" | null; nacimiento: number | null }
+export interface ReglaDeSemanas { regimen: "ley73" | "ley97"; desde_ejercicio: number; hasta_ejercicio: number | null; semanas: number; fundamento: string | null; fuente: string | null; comprobada: string | null; nota: string | null }
 export interface Uma {
   ejercicio: number;
   valor_anual: number;
@@ -215,6 +218,10 @@ export interface Datos {
   subvalores: Reg<Valuacion>[];
   /** Lo que el fondo de ahorro de nómina de un empleo de Trabajo suma y resta a la cuenta que lo representa (de otra área: se lee, no se guarda). */
   fondos?: FlujoDeFondo[];
+  /** Semanas cotizadas. Vacíos si el área es anterior a ellas. */
+  semanas_periodos?: Reg<PeriodoDeSemanas>[];
+  semanas_datos?: Reg<DatosDeSemanas>[];
+  semanas_reglas?: Reg<ReglaDeSemanas>[];
   /** Vacío si el área no tiene la colección «plan» o no se eligió ninguno. */
   plan?: Reg<PlanGuardado>[];
   /** Vacíos si el área es anterior a las tandas. */
@@ -242,7 +249,7 @@ export interface PagoGuardado {
 
 const CLAVES = ["cuentas", "movimientos", "cuotas", "categorias", "recurrentes", "metas", "aportes", "por_confirmar", "tipos_de_cambio"] as const;
 /** Las que llegaron con las versiones 2 a 4 del módulo: un área anterior no las tiene hasta que se actualiza. */
-const OPCIONALES = ["ingresos_recurrentes", "valuaciones", "condiciones", "retenciones", "regimenes_de_retiro", "aportaciones_retiro", "topes_de_retiro", "umas", "plan", "tandas", "tanda_lugares", "tanda_pagos", "grupos", "grupo_personas", "grupo_gastos", "grupo_partes", "grupo_pagos"] as const;
+const OPCIONALES = ["ingresos_recurrentes", "valuaciones", "condiciones", "retenciones", "regimenes_de_retiro", "aportaciones_retiro", "topes_de_retiro", "umas", "semanas_periodos", "semanas_datos", "semanas_reglas", "plan", "tandas", "tanda_lugares", "tanda_pagos", "grupos", "grupo_personas", "grupo_gastos", "grupo_partes", "grupo_pagos"] as const;
 
 /** Las colecciones del módulo en un área, por clave. Si no hay, el área no es de Finanzas. */
 export async function coleccionesDe(tx: Tx, area: string): Promise<Record<string, string>> {
@@ -264,7 +271,7 @@ export async function leer(tx: Tx, area: string): Promise<Datos> {
   const colecciones = await coleccionesDe(tx, area);
   const { rows } = await tx.query("select id, collection_id, version, data from records where area_id = $1 and not archived and collection_id = any($2::uuid[]) order by id", [area, Object.values(colecciones)]);
   const clave = new Map(Object.entries(colecciones).map(([k, id]) => [id, k]));
-  const datos: Datos = { area, colecciones, cuentas: [], movimientos: [], cuotas: [], categorias: [], recurrentes: [], metas: [], aportes: [], por_confirmar: [], tipos_de_cambio: [], ingresos_recurrentes: [], valuaciones: [], condiciones: [], retenciones: [], regimenes_de_retiro: [], aportaciones_retiro: [], topes_de_retiro: [], umas: [], subvalores: [], plan: [], tandas: [], tanda_lugares: [], tanda_pagos: [], grupos: [], grupo_personas: [], grupo_gastos: [], grupo_partes: [], grupo_pagos: [] };
+  const datos: Datos = { area, colecciones, cuentas: [], movimientos: [], cuotas: [], categorias: [], recurrentes: [], metas: [], aportes: [], por_confirmar: [], tipos_de_cambio: [], ingresos_recurrentes: [], valuaciones: [], condiciones: [], retenciones: [], regimenes_de_retiro: [], aportaciones_retiro: [], topes_de_retiro: [], umas: [], semanas_periodos: [], semanas_datos: [], semanas_reglas: [], subvalores: [], plan: [], tandas: [], tanda_lugares: [], tanda_pagos: [], grupos: [], grupo_personas: [], grupo_gastos: [], grupo_partes: [], grupo_pagos: [] };
   for (const r of rows) (datos as unknown as Record<string, Reg<unknown>[]>)[clave.get(r.collection_id)!]?.push({ id: r.id, version: r.version, d: r.data });
   // el desglose por subcuenta no es el valor de la cuenta: los demás cálculos solo ven el de toda la cuenta
   datos.subvalores = datos.valuaciones.filter((v) => v.d.subcuenta);

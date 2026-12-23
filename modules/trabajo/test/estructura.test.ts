@@ -23,7 +23,7 @@ const reg = <T,>(id: string, d: T): Reg<T> => ({ id, version: 1, d });
 const turno = (id: string, fecha: string, de: string, a: string, extra: Partial<TurnoD> = {}): Reg<TurnoD> =>
   reg(id, { id, empleo: "e1", fecha, entrada: aInstante(fecha, de, Z), salida: aInstante(fecha, a, Z), descanso_min: 0, estado: "Trabajado", propinas: 0, bono: 0, moneda: "MXN", hora_estimada: false, origen: "manual", nota: null, ...extra });
 
-const vacio = (): Datos => ({ area: randomUUID(), colecciones: ids, partes: PARTES, zona: Z, empleos: [], tarifas: [], reglas: [], horarios: [], turnos: [], pagos: [], ausencias: [], festivos: [], proyectos: [], tareas: [], tipos: [], recibos: [], conceptos: [], fondos: [], entregas: [] });
+const vacio = (): Datos => ({ area: randomUUID(), colecciones: ids, partes: PARTES, zona: Z, empleos: [], tarifas: [], reglas: [], horarios: [], turnos: [], pagos: [], ausencias: [], festivos: [], proyectos: [], tareas: [], tipos: [], recibos: [], conceptos: [], fondos: [], entregas: [], parametros: [], repartos: [] });
 const empleo = reg("e1", { id: "e1", nombre: "Restaurante", moneda: "MXN", periodo: "Semanal" as const, ancla: null, dias_para_pago: 5, ingreso: "2024-12-01", vacaciones_dias: null, hasta: null });
 const conDatos = (): Datos => ({
   ...vacio(),
@@ -59,7 +59,7 @@ test("los esquemas de las colecciones son válidos y las relaciones apuntan a un
     assert.doesNotThrow(() => validateCollectionSchema({ campos: def.campos, orden: Object.keys(def.campos) }), clave);
     for (const [k, campo] of Object.entries(def.campos)) if (campo.tipo === "relacion") assert.ok(claves.indexOf(campo.coleccion!) < claves.indexOf(clave), `${clave}.${k} apunta a una colección que va después`);
   }
-  assert.deepEqual(Object.entries(colecciones).filter(([, c]) => c.soloModulo).map(([k]) => k), ["pagos"]);
+  assert.deepEqual(Object.entries(colecciones).filter(([, c]) => c.soloModulo).map(([k]) => k), ["pagos", "parametros_laborales", "reparto_utilidades"]);
   // los recibos y sus conceptos no son «solo módulo»: sus reglas viven en la base y así un agente puede deshacerlos con «deshacer_carga»
 });
 

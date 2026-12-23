@@ -82,17 +82,17 @@ test("toda acción que escribe exige motivo", () => {
 test("las marcas para agentes: lo que administra no se ofrece, lo cotidiano es de nivel «datos» y lo de dinero pide confirmación", () => {
   assert.deepEqual(acciones.filter((a) => a.agentes === false).map((a) => a.id).sort(), ["trabajo.activar_parte", "trabajo.actualizar_trabajo", "trabajo.crear_trabajo", "trabajo.traer_a_trabajo"]);
   assert.deepEqual(acciones.filter((a) => a.permiso === "definicion").map((a) => a.id).sort(), ["trabajo.activar_parte", "trabajo.actualizar_trabajo", "trabajo.crear_trabajo"]);
-  assert.deepEqual(acciones.filter((a) => a.permiso === "leer").map((a) => a.id).sort(), ["trabajo.fondo_de_ahorro", "trabajo.ingreso_para_finanzas", "trabajo.nomina", "trabajo.resumen_trabajo", "trabajo.validar_trabajo", "trabajo.ver_tablero_trabajo"]);
+  assert.deepEqual(acciones.filter((a) => a.permiso === "leer").map((a) => a.id).sort(), ["trabajo.fondo_de_ahorro", "trabajo.ingreso_para_finanzas", "trabajo.lo_que_te_toca", "trabajo.nomina", "trabajo.resumen_trabajo", "trabajo.validar_trabajo", "trabajo.ver_tablero_trabajo"]);
   assert.deepEqual(
     acciones.filter((a) => a.permiso === "datos").map((a) => a.id).sort(),
-    ["anadir_tarea", "corregir_recibo", "corregir_turno", "definir_empleo", "definir_fondo_de_ahorro", "definir_horario", "definir_proyecto", "definir_regla_de_horas", "definir_tarifa", "fichar_entrada", "fichar_salida", "importar_recibo_xml", "ligar_fondo", "ligar_recibo", "marcar_dias", "mover_tarea", "registrar_cobro", "registrar_entrega_de_fondo", "registrar_festivo", "registrar_recibo", "registrar_turno", "traer_a_trabajo"].map((x) => `trabajo.${x}`),
+    ["anadir_tarea", "corregir_recibo", "corregir_turno", "definir_empleo", "definir_fondo_de_ahorro", "definir_horario", "definir_proyecto", "definir_regla_de_horas", "definir_reparto_de_utilidades", "definir_tarifa", "fichar_entrada", "fichar_salida", "fijar_parametros_laborales", "importar_recibo_xml", "ligar_fondo", "ligar_recibo", "marcar_dias", "mover_tarea", "registrar_cobro", "registrar_entrega_de_fondo", "registrar_festivo", "registrar_recibo", "registrar_turno", "traer_a_trabajo"].map((x) => `trabajo.${x}`),
   );
   for (const a of acciones.filter((x) => x.permiso === "datos")) {
     assert.equal(a.prueba, true, `${a.id} escribe y debe admitir «prueba»`);
     assert.ok("prueba" in (a.entrada as any).shape, `${a.id} no declara prueba`);
   }
   // el dinero pide confirmación: el cobro y la tarifa siempre que pasan de su umbral, y las propinas y bonos de un turno también
-  assert.deepEqual(acciones.filter((a) => a.confirmar).map((a) => a.id).sort(), ["trabajo.corregir_turno", "trabajo.definir_tarifa", "trabajo.fichar_salida", "trabajo.registrar_cobro", "trabajo.registrar_turno"]);
+  assert.deepEqual(acciones.filter((a) => a.confirmar).map((a) => a.id).sort(), ["trabajo.corregir_turno", "trabajo.definir_tarifa", "trabajo.fichar_salida", "trabajo.fijar_parametros_laborales", "trabajo.registrar_cobro", "trabajo.registrar_turno"]);
   for (const a of acciones.filter((x) => x.confirmar)) assert.ok("confirmacion" in (a.entrada as any).shape, a.id);
   assert.equal(acciones.find((a) => a.id === "trabajo.definir_tarifa")!.confirmar!.umbral, 1, "toda tarifa se confirma");
 });
@@ -141,7 +141,7 @@ test("una colección del módulo no se archiva, aunque el que escribe sea el due
 test("la guía del módulo existe y dice lo que hay que saber", async () => {
   const { guiaTrabajo, instruccionesTrabajo } = await import("../src/index.ts");
   assert.ok(guiaTrabajo.length > 1000 && instruccionesTrabajo.length > 50);
-  for (const palabra of ["resumen_trabajo", "estimado", "EMPIEZA", "fichar_entrada", "para_finanzas", "aprueb", "registrar_recibo", "importar_recibo_xml", "ligar_recibo", "asesoría fiscal", "2,060.00", "definir_fondo_de_ahorro", "fondo_de_ahorro", "ligar_fondo", "registrar_entrega_de_fondo", "1,200.00"]) assert.match(guiaTrabajo, new RegExp(palabra));
+  for (const palabra of ["resumen_trabajo", "estimado", "EMPIEZA", "fichar_entrada", "para_finanzas", "aprueb", "registrar_recibo", "importar_recibo_xml", "ligar_recibo", "asesoría fiscal", "2,060.00", "definir_fondo_de_ahorro", "fondo_de_ahorro", "ligar_fondo", "registrar_entrega_de_fondo", "1,200.00", "lo_que_te_toca", "fijar_parametros_laborales", "definir_reparto_de_utilidades"]) assert.match(guiaTrabajo, new RegExp(palabra));
   // el área nueva tiene turnos, tareas y nómina
-  assert.deepEqual(Object.keys(m.cols).sort(), ["ausencias", "conceptos", "empleos", "entregas_de_fondo", "festivos", "fondos_de_ahorro", "horarios", "pagos", "proyectos", "recibos", "reglas", "tareas", "tarifas", "tipos_de_concepto", "turnos"]);
+  assert.deepEqual(Object.keys(m.cols).sort(), ["ausencias", "conceptos", "empleos", "entregas_de_fondo", "festivos", "fondos_de_ahorro", "horarios", "pagos", "parametros_laborales", "proyectos", "recibos", "reglas", "reparto_utilidades", "tareas", "tarifas", "tipos_de_concepto", "turnos"]);
 });

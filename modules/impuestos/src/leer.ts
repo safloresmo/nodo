@@ -12,7 +12,7 @@ export interface Reg<T> {
 export interface Regimen { nombre: string; nota: string | null }
 export interface Perfil { desde_ejercicio: number; regimenes: string[]; rfc: string | null; presenta_anual: "sí" | "no" | null; area_finanzas: string | null; area_trabajo: string | null; nota: string | null }
 export interface TipoDeDeduccion { nombre: string; entra_al_tope: boolean | null; desde_finanzas: "aportaciones_retiro" | null; nota: string | null }
-export interface Parametro { ejercicio: number; clase: ClaseDeParametro; regimen: string | null; tipo: string | null; metodo: Metodo | null; porcentaje: number | null; monto: number | null; umas: number | null; fundamento: string | null; fuente: string | null; comprobado_el: string | null; nota: string | null }
+export interface Parametro { ejercicio: number; clase: ClaseDeParametro; regimen: string | null; tipo: string | null; metodo: Metodo | null; porcentaje: number | null; monto: number | null; umas: number | null; sobre: "total" | "acumulable" | "acumulable_anterior" | null; regla: string | null; fecha: string | null; fundamento: string | null; fuente: string | null; comprobado_el: string | null; nota: string | null }
 export interface Tramo { parametro: string; orden: number; limite_inferior: number; cuota_fija: number; porcentaje: number }
 export interface Fuente { tipo: "nomina" | "procedencia" | "categoria"; valor: string | null; regimen: string; nota: string | null }
 export interface Deduccion { concepto: string; monto: number; fecha: string; tipo: string | null; ejercicio: number; comprobante: string | null; entra_al_tope: boolean | null; regimen: string | null; nota: string | null }
@@ -70,7 +70,7 @@ export function desdeFilas(area: string, colecciones: Record<string, string>, ro
         datos.tipos.push(reg({ nombre: String(d.nombre ?? ""), entra_al_tope: b(d.entra_al_tope), desde_finanzas: d.desde_finanzas === "aportaciones_retiro" ? "aportaciones_retiro" : null, nota: t(d.nota) }));
         break;
       case "parametros":
-        datos.parametros.push(reg({ ejercicio: n(d.ejercicio) ?? 0, clase: d.clase as ClaseDeParametro, regimen: t(d.regimen), tipo: t(d.tipo), metodo: (t(d.metodo) as Metodo | null), porcentaje: n(d.porcentaje), monto: n(d.monto), umas: n(d.umas), fundamento: t(d.fundamento), fuente: t(d.fuente), comprobado_el: t(d.comprobado_el), nota: t(d.nota) }));
+        datos.parametros.push(reg({ ejercicio: n(d.ejercicio) ?? 0, clase: d.clase as ClaseDeParametro, regimen: t(d.regimen), tipo: t(d.tipo), metodo: (t(d.metodo) as Metodo | null), porcentaje: n(d.porcentaje), monto: n(d.monto), umas: n(d.umas), sobre: d.sobre === "total" || d.sobre === "acumulable" || d.sobre === "acumulable_anterior" ? d.sobre : null, regla: t(d.regla), fecha: t(d.fecha), fundamento: t(d.fundamento), fuente: t(d.fuente), comprobado_el: t(d.comprobado_el), nota: t(d.nota) }));
         break;
       case "tramos":
         datos.tramos.push(reg({ parametro: String(d.parametro ?? ""), orden: n(d.orden) ?? 0, limite_inferior: n(d.limite_inferior) ?? 0, cuota_fija: n(d.cuota_fija) ?? 0, porcentaje: n(d.porcentaje) ?? 0 }));

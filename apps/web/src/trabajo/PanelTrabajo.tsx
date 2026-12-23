@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
 import { montoTexto, pesos as pesosCentavos } from "../lib/formato.ts";
 import { type Area, useAreas } from "../marco/areas.tsx";
@@ -202,6 +202,10 @@ export function PanelTrabajo({ areaId, alCambiar, alCambiarTableros }: { areaId:
         </p>
       </div>
       )}
+
+      <Link href={`/a/${areaId}/trabajo/toca`} className="boton trabajo-toca-enlace">
+        Lo que te toca: aguinaldo, utilidades y si te vas
+      </Link>
 
       {empleo.aguinaldo_y_vacaciones && (fijo || empleo.aguinaldo_y_vacaciones.falta === null) && (
         <TarjetaAguinaldo areaId={areaId} nombre={empleo.nombre} moneda={empleo.moneda} hoy={datos.hoy} datos={empleo.aguinaldo_y_vacaciones} />

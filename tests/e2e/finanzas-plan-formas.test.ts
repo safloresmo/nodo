@@ -197,7 +197,7 @@ test("sobres: barras y anillos hasta cinco; con seis o con otros planes no se of
   // seis sobres: ya no queda legible en anillos
   await sobresDe(["Ropa", "Gasolina", "Café", "Viajes"]);
   await page.reload();
-  await sobres.getByText(/Comida/).first().waitFor();
+  await sobres.getByText("Ver 1 más").waitFor();
   assert.equal(await sobres.getByRole("group", { name: "Forma de la gráfica" }).count(), 0);
   assert.equal(await sobres.locator(".fin-anillos").count(), 0);
   await contexto.close();

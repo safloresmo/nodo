@@ -5,6 +5,7 @@ import { useAreas } from "../marco/areas.tsx";
 import { useNivel } from "../tablero/nivel.ts";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
+import { useEjercicio } from "./comun.tsx";
 import "./impuestos.css";
 
 interface Paso {
@@ -45,7 +46,7 @@ const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno
 const sinParentesis = (t: string) => t.replace(/(\d+) (\p{L}+)\(s\)/gu, (_, n: string, w: string) => `${n} ${w}${n === "1" ? "" : "s"}`);
 
 /** Lo que falta, en palabras de la persona: los «cómo» son para la integración y no se muestran. */
-function faltante(que: string, ejercicio: number): { texto: string; perfil?: boolean } {
+export function faltante(que: string, ejercicio: number): { texto: string; perfil?: boolean } {
   let m: RegExpMatchArray | null;
   if (/^tu perfil fiscal/.test(que)) return { texto: "Falta tu perfil fiscal: dinos tu régimen.", perfil: true };
   if (/^al menos una fuente de ingreso/.test(que)) return { texto: "Falta decir de dónde salen tus ingresos: tu nómina o tus ingresos de Finanzas." };
@@ -68,7 +69,7 @@ function deDonde(p: Paso): string {
 /** Capturar una deducción y ver el estimado con de dónde sale cada número. Lo demás (perfil, reglas, fuentes) lo cargan las acciones. */
 export function PanelImpuestos({ areaId, alCambiar }: { areaId: string; alCambiar: () => void }) {
   const anioActual = Number(hoyLocal().slice(0, 4));
-  const [ejercicio, setEjercicio] = useState(anioActual);
+  const [ejercicio, setEjercicio] = useEjercicio(areaId);
   const estimado = useAccion<Estimado>("impuestos.estimado_anual", { area: areaId, ejercicio });
   const resumen = useAccion<Resumen>("impuestos.resumen_impuestos", { area: areaId, ejercicio, campos: ["catalogo", "perfil"] });
   // los recibos de nómina del año, si hay un solo área de Trabajo que leer
@@ -289,7 +290,7 @@ function FormaUma({ areaId, ejercicio, alGuardar }: { areaId: string; ejercicio:
   );
 }
 
-function FormaPerfil({ areaId, ejercicio, actual, catalogo, alGuardar, alCancelar }: { areaId: string; ejercicio: number; actual: Perfil | null; catalogo: string[]; alGuardar: () => void; alCancelar: () => void }) {
+export function FormaPerfil({ areaId, ejercicio, actual, catalogo, alGuardar, alCancelar }: { areaId: string; ejercicio: number; actual: Perfil | null; catalogo: string[]; alGuardar: () => void; alCancelar: () => void }) {
   const avisar = useAviso();
   const [regimenes, setRegimenes] = useState<string[]>(actual?.regimenes ?? []);
   const [rfc, setRfc] = useState(actual?.rfc ?? "");

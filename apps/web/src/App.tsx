@@ -31,6 +31,7 @@ const PaginaApi = lazy(() => import("./integraciones/Api.tsx").then((m) => ({ de
 const PaginaLlaves = lazy(() => import("./integraciones/Llaves.tsx").then((m) => ({ default: m.PaginaLlaves })));
 const Colecciones = lazy(() => import("./editor/Colecciones.tsx").then((m) => ({ default: m.Colecciones })));
 const PaginaDeFinanzas = lazy(() => import("./finanzas/PaginaDeFinanzas.tsx").then((m) => ({ default: m.PaginaDeFinanzas })));
+const LoQueTeTocaDeArea = lazy(() => import("./trabajo/LoQueTeToca.tsx").then((m) => ({ default: m.LoQueTeTocaDeArea })));
 const MovimientosDeArea = lazy(() => import("./finanzas/MovimientosDeArea.tsx").then((m) => ({ default: m.MovimientosDeArea })));
 const MesDeArea = lazy(() => import("./finanzas/MesDeArea.tsx").then((m) => ({ default: m.MesDeArea })));
 const MetaDeComidaDeArea = lazy(() => import("./salud/MetaDeComida.tsx").then((m) => ({ default: m.MetaDeComidaDeArea })));
@@ -274,6 +275,13 @@ function Rutas() {
         {({ area, auto }) => (
           <Privada>
             <PaginaDeAuto areaId={area} autoId={auto} />
+          </Privada>
+        )}
+      </Route>
+      <Route path="/a/:area/trabajo/toca/:pestana?">
+        {(p) => (
+          <Privada>
+            <LoQueTeTocaDeArea areaId={p.area!} pestana={p.pestana} />
           </Privada>
         )}
       </Route>

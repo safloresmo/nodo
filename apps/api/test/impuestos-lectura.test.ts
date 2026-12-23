@@ -149,6 +149,21 @@ test("el estimado completo a mano: ingresos de Trabajo y de Finanzas, deduccione
   assert.deepEqual([acum.gravado, acum.exento, acum.isr_retenido], ["22000.00", "1000.00", "2400.00"]);
   // y leer no escribió nada allá
   assert.deepEqual([await libro(fin.area), await libro(trab.area)], antes);
+
+  // «Declaración», paso 2: un renglón por concepto de los recibos, y el total cuadra con el estimado
+  const d = await imps("declaracion", { ejercicio: EJ, hoy: HOY });
+  assert.equal(d.estado, "con_resultado");
+  const filas = d.ganaste.filas.map((f: any) => f.etiqueta);
+  assert.deepEqual(filas.slice(0, 2), ["Sueldo", "Bono"]);
+  // lo de Finanzas va a un régimen con tasa fija: no entra a la tarifa anual de esta pantalla, y se avisa
+  assert.equal(filas.length, 2);
+  assert.ok(d.avisos.some((a: string) => /no va en la tarifa anual/.test(a)));
+  const sumaDe = (k: string) => d.ganaste.filas.reduce((n: number, f: any) => n + Number(f[k]), 0).toFixed(2);
+  assert.deepEqual([sumaDe("recibiste"), sumaDe("no_paga"), sumaDe("si_paga")], [d.ganaste.total.recibiste, d.ganaste.total.no_paga, d.ganaste.total.si_paga]);
+  assert.equal(d.ganaste.total.si_paga, "22000.00");
+  assert.equal(d.ganaste.total.no_paga, "1000.00");
+  assert.equal(d.ganaste.total.recibiste, "23000.00");
+  assert.equal(d.sales.saldo, "1390.00");
 });
 
 test("los tableros pintan el estimado, las deducciones frente al tope y los documentos", async () => {
@@ -163,8 +178,8 @@ test("los tableros pintan el estimado, las deducciones frente al tope y los docu
   const d = await correr(ana, "impuestos.ver_tablero_impuestos", { tablero: imp.tableros[1], ejercicio: EJ, hoy: HOY });
   assert.equal(d.datos.aplicadas.valor, 700_000);
   // solo los tipos con tope propio y el tope global: una barra sin tope no dice nada
-  assert.ok(d.datos.tope.filas.length >= 1);
-  assert.ok(d.datos.tope.filas.every((f: any) => !/sin tope/.test(String(f.valores?.concepto ?? f.etiqueta ?? ""))));
+  assert.ok(v.datos.tope.filas.length >= 1);
+  assert.ok(v.datos.tope.filas.every((f: any) => !/sin tope/.test(String(f.valores?.concepto ?? f.etiqueta ?? ""))));
   // el ejercicio siguiente sigue con las últimas reglas y lo avisa
   const siguiente = await imps("resumen_impuestos", { ejercicio: EJ + 1, hoy: HOY, campos: ["estimado"] });
   assert.ok(siguiente.estimado.saldo);

@@ -1,0 +1,178 @@
+/* Cotejo con el SAT: solo variables de @nodo/ui. Lo común (hojas, renglones, botones) viene de impuestos.css. */
+
+.cot-pagina .boton { min-height: 44px; }
+.cot-pagina a.boton { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; background: var(--suave); color: var(--acento); }
+.cot-oculto { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.cot-ojo { color: var(--rojo); font-weight: 500; }
+.cot-solo { margin-top: 12px; background: var(--suave); color: var(--acento); }
+
+/* la portada: dos papeles sobre la mesa y lo que dicen */
+.cot-hero { padding: 0; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); overflow: hidden; }
+.cot-hero:not(:has(.cot-mesa)) { grid-template-columns: minmax(0, 1fr); }
+.cot-hero-texto { padding: 30px 28px; display: flex; flex-direction: column; gap: 14px; justify-content: center; min-width: 0; }
+.cot-hero-texto .imp-botones { margin-top: 6px; }
+.cot-mesa { display: flex; justify-content: center; align-items: center; min-height: 322px; padding: 30px 24px; background: var(--suave); }
+.cot-papel { width: 272px; padding: 20px 22px 26px; background: var(--blanco); color: var(--nota-texto); box-shadow: 0 1px 2px color-mix(in srgb, var(--nota-texto) 30%, transparent), 0 10px 24px color-mix(in srgb, var(--nota-texto) 18%, transparent); font-variant-numeric: tabular-nums; }
+.cot-papel.p1 { transform: rotate(-2.4deg) translate(8px, 6px); }
+.cot-papel.p2 { transform: rotate(1.8deg) translate(-8px, -4px); }
+.cot-papel > p { margin: 0; display: flex; flex-direction: column; padding-bottom: 10px; border-bottom: 2px solid var(--nota-texto); }
+.cot-papel.p2 > p { border-bottom: 4px solid var(--acento); }
+.cot-papel > p b { font-size: 16px; font-weight: 600; }
+.cot-papel small { font-size: 13px; color: color-mix(in srgb, var(--nota-texto) 68%, var(--blanco)); }
+.cot-papel dl { margin: 0; }
+.cot-papel dl > div { padding: 9px 0; border-bottom: 1px dashed color-mix(in srgb, var(--nota-texto) 28%, var(--blanco)); }
+.cot-papel dl > div:last-child { border: 0; padding-bottom: 0; }
+.cot-papel dt { font-size: 13px; color: color-mix(in srgb, var(--nota-texto) 68%, var(--blanco)); }
+.cot-papel dd { margin: 0; font-size: 19px; font-weight: 500; letter-spacing: -0.01em; line-height: 1.3; }
+.cot-papel mark { background: var(--nota); color: var(--nota-texto); border-radius: 4px; padding: 1px 6px; margin-left: -6px; }
+
+/* recibo por recibo: un disco partido por recibo, arriba el de Nodo y abajo el del SAT */
+.cot-cinta { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 4px; }
+.cot-cinta li { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.cot-cinta li > span { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; min-height: 36px; align-items: center; }
+.cot-cinta b { font-weight: 500; font-size: 14px; margin-top: 6px; }
+.cot-cinta small { font-size: 13px; color: var(--gris); min-height: 18px; }
+.cot-par { --d: 28px; width: var(--d); height: var(--d); position: relative; display: inline-block; flex: none; }
+.cot-par::before, .cot-par::after { content: ""; position: absolute; left: 0; right: 0; height: calc(50% - 1px); box-sizing: border-box; background: var(--acento); }
+.cot-par::before { top: 0; border-radius: 99px 99px 0 0; }
+.cot-par::after { bottom: 0; border-radius: 0 0 99px 99px; }
+.cot-par.falta::after { background: none; border: 2px solid var(--rojo); }
+.cot-par.nodo::before { background: none; border: 2px solid var(--rojo); }
+.cot-par.mal::after { background: var(--cat-3); transform: translateX(6px); }
+.cot-par.mal { margin-right: 6px; }
+.cot-par.espera::before, .cot-par.espera::after { background: none; border: 2px solid color-mix(in srgb, var(--acento) 45%, transparent); }
+.cot-par.duda::before, .cot-par.duda::after { background: none; border: 2px dotted var(--gris); }
+.cot-claves { margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 14px; color: var(--gris); }
+.cot-claves span { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; }
+.cot-claves .cot-par { --d: 20px; }
+.cot-claves .cot-par.mal { margin-right: 4px; }
+
+/* las hojas en fila, de a dos, sin huecos */
+.cot-fila { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); min-width: 0; }
+.cot-fila:empty { display: none; }
+.cot-fila > * { grid-column: span 6; min-width: 0; }
+.cot-fila > :last-child:nth-child(odd) { grid-column: span 12; }
+.cot-fila > .cot-seis { grid-column: span 7; }
+.cot-fila > .cot-cinco { grid-column: span 5; }
+.cot-fila > .cot-seis:nth-last-child(2) { grid-column: span 7; }
+
+.cot-tarjeta { display: flex; flex-direction: column; }
+.cot-tarjeta > p { margin: 10px 0 0; }
+.cot-tarjeta > p.imp-chica { margin-top: 10px; }
+.cot-cifra { font-size: 44px; font-weight: 500; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.cot-cifra small { font-size: 17px; font-weight: 400; letter-spacing: 0; color: var(--gris); }
+.cot-mensaje { margin: 14px 0 0; padding: 16px 18px; border-radius: 12px; background: var(--mesa); user-select: all; }
+.cot-abajo { margin-top: auto; padding-top: 16px; }
+.cot-versus { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.cot-versus div { padding: 14px 16px; border-radius: 12px; background: var(--suave); display: flex; flex-direction: column; }
+.cot-versus span { font-size: 13px; color: var(--gris); }
+.cot-versus b { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.cot-versus .otro { background: none; box-shadow: inset 0 0 0 2px var(--cat-3); }
+
+.cot-pares { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 44px; }
+.cot-pares > li:nth-child(2) { border-top: 0; }
+.cot-pares:has(> li:only-child) { grid-template-columns: minmax(0, 1fr); }
+.cot-aparte { flex-wrap: wrap; }
+.cot-aparte .imp-crece small { margin-top: 2px; }
+.cot-botones-fila { display: flex; flex-wrap: wrap; gap: 8px; flex: none; }
+.cot-tabla { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.cot-tabla th, .cot-tabla td { text-align: right; padding: 11px 0 11px 12px; border-top: 1px solid var(--raya); font-weight: 400; }
+.cot-tabla thead th { border-top: 0; font-size: 13px; color: var(--gris); }
+.cot-tabla th:first-child { text-align: left; padding-left: 0; }
+.cot-tabla mark, .cot-compara mark { background: var(--nota); color: var(--nota-texto); border-radius: 4px; padding: 1px 6px; margin-right: -6px; }
+
+/* sin nada traído: dos vías y lo que Nodo hace y no hace */
+.cot-vacio .imp-dicho { font-size: 28px; }
+.cot-via { padding: 0 0 20px; overflow: hidden; display: flex; flex-direction: column; }
+.cot-via > :not(.cot-escena) { margin-left: 22px; margin-right: 22px; }
+.cot-via > .imp-h2 { margin-top: 18px; margin-bottom: 6px; }
+.cot-via > .imp-botones { margin-top: auto; padding-top: 16px; }
+.cot-escena { height: 196px; background: var(--suave); display: grid; place-items: center; }
+.cot-dibujo { width: 138px; height: auto; }
+.cot-sombra { fill: var(--nota-texto); opacity: 0.12; }
+.cot-hoja-d { fill: var(--blanco); }
+.cot-doblez { fill: color-mix(in srgb, var(--nota-texto) 14%, var(--blanco)); }
+.cot-contorno { fill: none; stroke: var(--nota-texto); stroke-opacity: 0.12; }
+.cot-renglon { fill: none; stroke: color-mix(in srgb, var(--nota-texto) 20%, var(--blanco)); stroke-width: 5; stroke-linecap: round; }
+.cot-etiqueta-d { fill: var(--acento); }
+.cot-sigla { fill: var(--sobre-acento); font: 700 21px inherit; font-family: inherit; letter-spacing: 1px; }
+.cot-libreta { fill: var(--nota); }
+.cot-linea-libreta { fill: none; stroke: color-mix(in srgb, var(--nota-texto) 40%, var(--nota)); stroke-width: 2; }
+.cot-espiral { fill: none; stroke: var(--nota-texto); stroke-width: 5; stroke-linecap: round; }
+.cot-cifras text { fill: var(--nota-texto); font-size: 15px; font-weight: 600; font-family: inherit; }
+.cot-raya-libreta { fill: none; stroke: var(--nota-texto); stroke-width: 3; stroke-linecap: round; }
+.cot-lapiz { fill: var(--acento); }
+.cot-goma { fill: var(--cat-3); }
+.cot-madera { fill: color-mix(in srgb, var(--cat-3) 25%, var(--blanco)); }
+.cot-punta { fill: var(--nota-texto); }
+.cot-numerada { counter-reset: n; }
+.cot-numerada > li { counter-increment: n; justify-content: flex-start; gap: 16px; }
+.cot-numerada > li::before { content: counter(n); font-size: 26px; letter-spacing: -0.03em; color: var(--acento); width: 24px; flex: none; }
+
+/* los cuadros */
+dialog.cot-ficha { width: min(720px, calc(100vw - 24px)); }
+.cot-dos-vias { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.cot-dos-vias .cot-via { background: var(--mesa); box-shadow: none; }
+.cot-resumen { margin: 8px 0; padding-left: 20px; display: grid; gap: 4px; }
+.cot-rechazados { max-height: 240px; overflow-y: auto; }
+.cot-rechazados b { overflow-wrap: anywhere; }
+.cot-compara { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.cot-compara th, .cot-compara td { text-align: right; padding: 11px 0 11px 12px; border-top: 1px solid var(--raya); font-weight: 400; vertical-align: middle; }
+.cot-compara thead th { border-top: 0; font-size: 13px; color: var(--gris); padding-top: 0; }
+.cot-compara th:first-child { text-align: left; padding-left: 0; font-weight: 500; }
+.cot-compara th small { display: block; font-size: 13px; font-weight: 400; color: var(--gris); }
+.cot-opciones { border: 0; margin: 18px 0 0; padding: 0; display: grid; gap: 8px; min-width: 0; }
+.cot-opciones legend { padding: 0; margin-bottom: 8px; font-weight: 500; }
+.cot-opcion { position: relative; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 16px; border-radius: 12px; background: var(--mesa); cursor: pointer; }
+.cot-opcion small { display: block; color: var(--gris); font-size: 14px; }
+.cot-opcion.elegida { background: var(--suave); }
+.cot-opcion.apagada { opacity: 0.6; cursor: not-allowed; }
+.cot-opcion input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: inherit; }
+.cot-opcion:has(input:focus-visible) { outline: 2px solid var(--acento); outline-offset: 2px; }
+.cot-opcion i { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--borde); box-sizing: border-box; position: relative; }
+.cot-opcion.elegida i { background: var(--acento); border-color: var(--acento); }
+.cot-opcion.elegida i::after { content: ""; position: absolute; left: 8px; top: 4px; width: 6px; height: 11px; border: solid var(--sobre-acento); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.cot-resultado { margin-top: 14px; padding: 16px 18px; border-radius: 12px; background: var(--suave); }
+.cot-rotulo { color: var(--acento); font-size: 15px; }
+.cot-resultado strong { display: block; font-size: 28px; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.cot-resultado strong small { font-size: 16px; font-weight: 400; letter-spacing: 0; }
+.cot-pie { justify-content: flex-end; }
+.cot-pie .boton:first-child { margin-right: auto; }
+
+@media (max-width: 700px) {
+  .cot-tarjeta .cot-abajo { display: grid; grid-template-columns: 1fr 1fr; }
+  .cot-tarjeta .cot-abajo > .boton.pri { grid-column: 1 / -1; }
+  .cot-tarjeta .cot-abajo > .boton:not(.pri):last-child:nth-child(2) { grid-column: 1 / -1; }
+  .cot-hero { grid-template-columns: minmax(0, 1fr); }
+  .cot-hero-texto { padding: 20px 18px; }
+  .cot-hero-texto .imp-dicho { font-size: 26px; }
+  .cot-hero-texto .imp-botones .boton { flex: 1 1 100%; }
+  .cot-mesa { min-height: 270px; padding: 26px 6px; }
+  .cot-papel { width: 176px; padding: 14px 13px 16px; }
+  .cot-papel > p b { font-size: 14px; }
+  .cot-papel small { font-size: 12px; }
+  .cot-papel dd { font-size: 17px; }
+  .cot-papel.p1 { transform: rotate(-2deg) translate(3px, 6px); }
+  .cot-papel.p2 { transform: rotate(1.6deg) translate(-3px, -4px); }
+  .cot-cinta { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 0; }
+  .cot-par { --d: 26px; }
+  .cot-claves { flex-direction: column; gap: 4px; }
+  .cot-fila > *, .cot-fila > :last-child:nth-child(odd), .cot-fila > .cot-seis, .cot-fila > .cot-cinco { grid-column: span 12; }
+  .cot-pares { grid-template-columns: minmax(0, 1fr); }
+  .cot-pares > li:nth-child(2) { border-top: 1px solid var(--raya); }
+  .cot-cifra { font-size: 38px; }
+  .cot-vacio .imp-dicho { font-size: 25px; }
+  .cot-via { display: grid; grid-template-columns: 118px minmax(0, 1fr); grid-template-rows: auto auto 1fr; padding: 0; }
+  .cot-via .cot-escena { grid-row: 1 / 4; height: auto; }
+  .cot-dibujo { width: 84px; }
+  .cot-via > :not(.cot-escena) { margin: 0 16px; }
+  .cot-via > .imp-h2 { margin-top: 16px; flex-direction: column; gap: 0; }
+  .cot-via > .imp-gris { margin-top: 4px; }
+  .cot-via > .imp-botones { padding: 12px 0 16px; margin-top: 0; }
+  .cot-via .imp-botones .boton { flex: 1; }
+  .cot-dos-vias { grid-template-columns: minmax(0, 1fr); }
+  .cot-compara { font-size: 14px; }
+  .cot-compara th, .cot-compara td { padding-left: 6px; }
+  .cot-pie .boton { flex: 1; }
+  .cot-aparte .cot-botones-fila .boton { flex: 1; }
+}

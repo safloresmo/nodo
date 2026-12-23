@@ -9,7 +9,7 @@ before(async () => {
 after(() => entorno?.parar());
 
 const CAPTURAS = process.env.CAPTURAS ?? "";
-const hace = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+const hace = (n: number) => new Date(Date.now() - n * 86_400_000).toLocaleDateString("en-CA");
 
 const vistas = [
   { nombre: "movil", opciones: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },

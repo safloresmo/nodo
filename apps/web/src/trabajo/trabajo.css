@@ -45,3 +45,4 @@ label.boton:focus-within { outline: 2px solid currentColor; outline-offset: 2px;
 .trabajo-aguinaldo .boton { display: inline-flex; align-items: center; align-self: flex-start; white-space: normal; min-height: 44px; text-decoration: none; margin-bottom: 6px; }
 .trabajo-aguinaldo .trabajo-otro-dia { margin-top: 4px; }
 .trabajo-aguinaldo summary:focus-visible, .trabajo-aguinaldo .boton:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.trabajo-toca-enlace { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 44px; margin-bottom: 12px; text-decoration: none; white-space: normal; }

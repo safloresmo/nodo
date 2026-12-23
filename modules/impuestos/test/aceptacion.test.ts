@@ -61,13 +61,13 @@ after(async () => {
   await base?.stop();
 });
 
-test("crear_impuestos: once colecciones del módulo sin ningún régimen ni cifra cargados, y tres tableros", async () => {
-  assert.equal(Object.keys(cols).length, 11);
-  assert.equal(tableros.length, 3);
+test("crear_impuestos: catorce colecciones del módulo (tres del cotejo) sin ningún régimen ni cifra cargados, y cinco tableros", async () => {
+  assert.equal(Object.keys(cols).length, 14);
+  assert.equal(tableros.length, 5);
   const filas = await sql("select key, owner_module, module_writes_only from collections where area_id = $1 and key <> 'notas' order by key", [area]);
   assert.ok(filas.every((f) => f.owner_module === "impuestos"));
   const selladas = filas.filter((f) => f.module_writes_only).map((f) => f.key).sort();
-  assert.deepEqual(selladas, ["deducciones", "fuentes", "pagos", "parametros", "perfil_fiscal", "tramos"]);
+  assert.deepEqual(selladas, ["cotejo_cargas", "cotejo_comprobantes", "cotejo_notas", "deducciones", "fuentes", "pagos", "parametros", "perfil_fiscal", "tramos"]);
   for (const k of ["regimenes", "perfil_fiscal", "parametros", "tramos", "fuentes", "tipos_de_deduccion"]) assert.deepEqual(await registrosDe(k), [], k);
 });
 
@@ -86,7 +86,7 @@ test("sin nada cargado el módulo funciona y dice qué falta: no hay estimado ni
   assert.match(r.aviso, /no es asesoría fiscal/);
 });
 
-test("los tres tableros son válidos y, sin datos, dicen cómo empezar en vez de mostrar ceros", async () => {
+test("los cinco tableros son válidos y, sin datos, dicen cómo empezar en vez de mostrar ceros", async () => {
   for (const t of tableros) {
     const def = (await withActor(pool, ana, (tx) => tx.query("select definition from dashboards where id = $1", [t]))).rows[0].definition;
     assert.doesNotThrow(() => validateDashboard(def));
@@ -97,7 +97,9 @@ test("los tres tableros son válidos y, sin datos, dicen cómo empezar en vez de
   assert.deepEqual(Object.keys(hoy.datos).sort(), ["fuentes", "libres", "tope"]);
   const ded = await tablero(ana, { tablero: tableros[1], hoy: HOY, ejercicio: EJ });
   assert.equal(ded.datos.aplicadas.valor, null);
-  const docs = await tablero(ana, { tablero: tableros[2], hoy: HOY, ejercicio: EJ });
+  const presentadas = await tablero(ana, { tablero: tableros[2], hoy: HOY, ejercicio: EJ });
+  assert.deepEqual(Object.keys(presentadas.datos), ["presentadas"]);
+  const docs = await tablero(ana, { tablero: tableros[3], hoy: HOY, ejercicio: EJ });
   assert.equal(docs.datos.guardados.valor, null);
 });
 
@@ -298,4 +300,100 @@ test("los tableros con datos pintan lo cargado, y el aviso de que es un estimado
   assert.ok(hoy.datos.tope.filas.every((f: any) => f.meta !== null && !/sin tope propio/.test(f.etiqueta)));
   const lista = await correr(ana, "resumen_impuestos", { ejercicio: EJ });
   assert.match(lista.aviso, /estimado/);
+});
+
+test("fijar_parametros: las reglas anuales son datos del ejercicio, no se pisan y no pasan al año siguiente", async () => {
+  const hecho = await correr(ana, "fijar_parametros", { ejercicio: EJ, reglas_anuales: [{ regla: "devolucion_automatica", fecha: `${EJ + 1}-07-31` }, { regla: "limite_para_declarar", monto: "400000.00" }], fundamento: "ejemplo inventado", motivo });
+  assert.deepEqual(hecho.creados.map((c: any) => c.clase), ["regla_anual", "regla_anual"]);
+  await assert.rejects(correr(ana, "fijar_parametros", { ejercicio: EJ, reglas_anuales: [{ regla: "devolucion_automatica", fecha: `${EJ + 1}-08-31` }], motivo }), falla("invalido", /no se pisan/));
+  await assert.rejects(correr(ana, "fijar_parametros", { ejercicio: EJ, reglas_anuales: [{ regla: "limite_para_efirma", fecha: `${EJ + 1}-08-31` }], motivo }), falla("invalido"));
+  await assert.rejects(correr(ana, "fijar_parametros", { ejercicio: EJ, reglas_anuales: [{ regla: "correccion_de_recibos" }], motivo }), falla("invalido"));
+  // el siguiente ejercicio no hereda la fecha: la ve «por publicarse» con la anterior solo como referencia
+  const sig = await correr(ana, "fechas_y_topes", { ejercicio: EJ + 1, hoy: `${EJ}-12-22` });
+  const dev = sig.calendario.find((h: any) => h.clave === "devolucion_automatica");
+  assert.deepEqual([dev.estado, dev.fecha, dev.referencia], ["por_publicarse", null, { ejercicio: EJ, fecha: `${EJ + 1}-07-31` }]);
+  const propio = await correr(ana, "fechas_y_topes", { ejercicio: EJ, hoy: `${EJ}-12-22` });
+  assert.equal(propio.calendario.find((h: any) => h.clave === "devolucion_automatica").estado, "firme");
+  // este perfil no es de sueldos: no lleva la corrección de recibos de nómina
+  assert.equal(propio.calendario.some((h: any) => h.clave === "correccion_de_recibos"), false);
+});
+
+test("fechas_y_topes: vasos en pesos con lo que cabe, ejercicio sin reglas, y quien no ve el área no ve nada", async () => {
+  const v = await correr(ana, "fechas_y_topes", { ejercicio: EJ, hoy: `${EJ}-12-22` });
+  assert.match(v.aviso, /estimado/);
+  const global = v.vasos.find((x: any) => x.clave === "global");
+  assert.ok(["vacio", "parcial", "lleno", "no_se_sabe"].includes(global.estado), global.estado);
+  if (global.tope !== null) assert.match(global.tope, /^\d+\.\d{2}$/);
+  assert.ok(v.reglas.some((r: any) => r.clase === "uma" && r.valor === "1000.00" && !r.heredada));
+  const futuro = await correr(ana, "fechas_y_topes", { ejercicio: 2100, hoy: `${EJ}-12-22` });
+  assert.equal(futuro.sin_reglas, true);
+  assert.ok(futuro.vasos.every((x: any) => x.estado === "sin_tope" && x.tope === null));
+  assert.ok(futuro.faltan.some((f: any) => f.clave === "uma"));
+  const beto: Actor = { userId: randomUUID() };
+  await withActor(pool, null, (tx) => tx.query("select app.register_user($1, 'beto', 'Beto')", [beto.userId]));
+  for (const id of ["fechas_y_topes", "declaracion"]) await assert.rejects(runAction(pool, registro, beto, `impuestos.${id}`, { area, ejercicio: EJ }), (e: unknown) => e instanceof DomainError && ["no_existe", "sin_permiso"].includes(e.code));
+  await assert.rejects(runAction(pool, registro, beto, "impuestos.presentar_declaracion", { area, ejercicio: EJ, presentada: `${EJ + 1}-04-12`, saldo_sat: "1.00", sentido: "a_cargo", motivo }), (e: unknown) => e instanceof DomainError && ["no_existe", "sin_permiso"].includes(e.code));
+});
+
+test("declaración: sin resultado no hay números; presentarla congela la vista, se da seguimiento y se deshace", async () => {
+  const antes = await correr(ana, "declaracion", { ejercicio: 2095, marcas: ["intereses"] });
+  assert.equal(antes.estado, "sin_resultado");
+  assert.deepEqual([antes.ganaste, antes.sales, antes.portal], [null, null, null]);
+  assert.ok(antes.faltan.length > 0);
+  assert.equal((await correr(ana, "declaracion", { ejercicio: 2095, marcas: ["liquidacion"] })).estado, "aparte");
+
+  const e = 2094;
+  await assert.rejects(correr(ana, "seguimiento_declaracion", { ejercicio: e, estado: "en_revision", motivo }), falla("no_existe"));
+  const hecha = await correr(ana, "presentar_declaracion", { ejercicio: e, presentada: `${e + 1}-04-12`, saldo_sat: "211.19", sentido: "a_favor", sat: { retenido: "50.00" }, motivo });
+  assert.equal(hecha.nodo_calculado, false);
+  assert.equal(hecha.coincide, null);
+  const [r] = (await vivos("declaraciones")).filter((x) => x.data.ejercicio === e);
+  assert.deepEqual([r!.data.saldo, r!.data.estado, r!.data.sat_retenido, r!.data.tipo], [-21_119, "presentada", 5000, "anual"]);
+  const vista = await correr(ana, "declaracion", { ejercicio: e });
+  assert.equal(vista.estado, "presentada");
+  assert.deepEqual([vista.presentada.registro.presentada, vista.presentada.registro.sat_saldo, vista.presentada.registro.estado], [`${e + 1}-04-12`, "-211.19", "presentada"]);
+  await assert.rejects(correr(ana, "presentar_declaracion", { ejercicio: e, presentada: `${e + 1}-04-13`, saldo_sat: "1.00", sentido: "a_cargo", motivo }), falla("invalido", /ya hay una declaración presentada/));
+  await assert.rejects(correr(ana, "seguimiento_declaracion", { ejercicio: e, estado: "en_revision", deposito: `${e + 1}-05-01`, motivo }), falla("invalido"));
+  const dep = await correr(ana, "seguimiento_declaracion", { ejercicio: e, estado: "depositada", deposito: `${e + 1}-05-20`, motivo });
+  assert.equal((await correr(ana, "declaracion", { ejercicio: e })).presentada.registro.deposito, `${e + 1}-05-20`);
+  assert.equal((await correr(ana, "deshacer_impuestos", { lote: dep.lote, motivo })).deshechos, 1);
+  assert.equal((await correr(ana, "declaracion", { ejercicio: e })).presentada.registro.estado, "presentada");
+  // presentada por error: se deshace y el ejercicio vuelve a calcularse en vivo
+  const otra = await correr(ana, "presentar_declaracion", { ejercicio: 2092, presentada: "2093-04-12", saldo_sat: "10.00", sentido: "a_cargo", motivo });
+  assert.equal((await correr(ana, "declaracion", { ejercicio: 2092 })).estado, "presentada");
+  await correr(ana, "deshacer_impuestos", { lote: otra.lote, motivo });
+  assert.notEqual((await correr(ana, "declaracion", { ejercicio: 2092 })).estado, "presentada");
+  // con pasos de seguimiento de por medio, se quita archivándola; también se recupera
+  await correr(ana, "presentar_declaracion", { ejercicio: 2092, presentada: "2093-04-12", saldo_sat: "10.00", sentido: "a_cargo", motivo });
+  await correr(ana, "seguimiento_declaracion", { ejercicio: 2092, estado: "en_revision", motivo });
+  const quitada = await correr(ana, "quitar_declaracion", { ejercicio: 2092, motivo });
+  assert.notEqual((await correr(ana, "declaracion", { ejercicio: 2092 })).estado, "presentada");
+  await assert.rejects(correr(ana, "quitar_declaracion", { ejercicio: 2092, motivo }), falla("no_existe"));
+  await correr(ana, "deshacer_impuestos", { lote: quitada.lote, motivo });
+  assert.equal((await correr(ana, "declaracion", { ejercicio: 2092 })).estado, "presentada");
+});
+
+test("el aviso de regla publicada cuesta una consulta, no lleva cifras y respeta el área", async () => {
+  const { modulo } = await import("../src/index.ts");
+  const hoy = new Date().toISOString().slice(0, 10);
+  await correr(ana, "fijar_parametros", { ejercicio: 2093, uma_anual: "777.00", fundamento: "inventado", motivo });
+  const antes = await withActor(pool, ana, async (tx) => {
+    let n = 0;
+    const q = tx.query.bind(tx);
+    (tx as any).query = (...a: unknown[]) => (n++, (q as any)(...a));
+    const p = await modulo.avisos!.hoy({ tx, userId: ana.userId, area, hoy });
+    return { n, p };
+  });
+  assert.equal(antes.n, 1);
+  assert.ok(antes.p.some((x) => x.tipo === "impuestos_regla" && /UMA de 2093/.test(x.texto)));
+  assert.ok(antes.p.every((x) => !/\d{3}\.\d{2}|\$/.test(x.texto)));
+  assert.ok(modulo.avisos!.tipos.some((t) => t.id === "impuestos_regla"));
+});
+
+test("actualizar_impuestos: la pestaña «Deducciones» de antes sin editar pasa a ser «Fechas y topes»", async () => {
+  await sql("update dashboards set name = 'Deducciones', definition = $2 where id = $1", [tableros[1], JSON.stringify({ bloques: [{ id: "aplicadas", tipo: "cifra", ancho: 12, opciones: { titulo: "Deducciones aplicadas", resumen: { clave: "deducciones_aplicadas" } } }] })]);
+  const r = await correr(ana, "actualizar_impuestos", { motivo });
+  assert.deepEqual(r.reemplazados, ["Fechas y topes"]);
+  assert.equal((await sql("select name from dashboards where id = $1", [tableros[1]]))[0].name, "Fechas y topes");
+  assert.deepEqual(await correr(ana, "actualizar_impuestos", { motivo }), { reemplazados: [], anadidos: [], conservados: [] });
 });

@@ -6,7 +6,12 @@ import type { ModuleCollection } from "@nodo/plugin-sdk";
 // las claves del área genérica «Impuestos», para que una área hecha con ella se convierta sin perder nada; los campos que la
 // genérica no tenía son `alta`, no `requerido`: lo que ya existe no los trae.
 
-export const CLASES_DE_PARAMETRO = ["uma", "tope_global", "tope_de_tipo", "regimen", "tarifa"] as const;
+export const CLASES_DE_PARAMETRO = ["uma", "tope_global", "tope_de_tipo", "regimen", "tarifa", "regla_anual"] as const;
+/** Lo que el SAT publica cada año y no se hereda: fechas (corrección de recibos, devolución automática) y montos (a partir de cuánto se declara, de cuánto pide e.firma). */
+export const REGLAS_ANUALES = ["correccion_de_recibos", "devolucion_automatica", "limite_para_declarar", "limite_para_efirma"] as const;
+/** Sobre qué se mide el porcentaje de un tope: todo lo ganado (con lo exento), lo acumulable del año o lo acumulable del año anterior. */
+export const SOBRE_DE_TOPE = ["total", "acumulable", "acumulable_anterior"] as const;
+export const ESTADOS_DE_DECLARACION = ["presentada", "en_revision", "depositada", "con_problema"] as const;
 /** Cómo se calcula el impuesto de un régimen: entrando a la tarifa anual con lo demás, con una tasa fija, o con una tabla propia. */
 export const METODOS = ["tarifa_anual", "tasa_fija", "tabla_marginal", "tabla_sobre_total"] as const;
 export const TIPOS_DE_FUENTE = ["nomina", "procedencia", "categoria"] as const;
@@ -70,6 +75,9 @@ export const colecciones: Record<string, ModuleCollection> = {
       porcentaje: porcentaje("Porcentaje"),
       monto: dinero("Monto", { minimo: 1 }),
       umas: { tipo: "numero", etiqueta: "Número de UMA anuales", minimo: 0 },
+      sobre: opcion("Sobre qué se mide el porcentaje", SOBRE_DE_TOPE),
+      regla: opcion("Qué regla anual es", REGLAS_ANUALES),
+      fecha: fecha("Fecha de la regla"),
       fundamento: texto("Fundamento (ley y artículo)"),
       fuente: texto("Fuente"),
       comprobado_el: fecha("Comprobado el"),
@@ -156,9 +164,20 @@ export const colecciones: Record<string, ModuleCollection> = {
       ejercicio: ejercicio("Ejercicio", { alta: true }),
       tipo: texto("Tipo (anual, provisional, complementaria…)"),
       presentada: fecha("Presentada el"),
-      saldo: dinero("Saldo (positivo a cargo, negativo a favor)"),
+      saldo: dinero("Saldo que calculó el SAT (positivo a cargo, negativo a favor)"),
       acuse: { tipo: "enlace", etiqueta: "Acuse" },
       nota: texto("Nota"),
+      estado: opcion("Cómo va", ESTADOS_DE_DECLARACION),
+      deposito: fecha("Depositada el"),
+      nodo_saldo: dinero("Saldo que calculó Nodo al presentarla"),
+      nodo_acumulable: dinero("Ingresos acumulables según Nodo", { minimo: 0 }),
+      nodo_deducciones: dinero("Deducciones personales según Nodo", { minimo: 0 }),
+      nodo_tarifa: dinero("ISR conforme a la tarifa según Nodo", { minimo: 0 }),
+      nodo_retenido: dinero("ISR retenido según Nodo", { minimo: 0 }),
+      sat_acumulable: dinero("Ingresos acumulables según el SAT", { minimo: 0 }),
+      sat_deducciones: dinero("Deducciones personales según el SAT", { minimo: 0 }),
+      sat_tarifa: dinero("ISR conforme a la tarifa según el SAT", { minimo: 0 }),
+      sat_retenido: dinero("ISR retenido según el SAT", { minimo: 0 }),
     },
   },
 };

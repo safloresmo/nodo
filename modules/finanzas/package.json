@@ -6,7 +6,8 @@
     ".": "./src/index.ts",
     "./frase": "./src/frase.ts",
     "./tandas": "./src/tandas.ts",
-    "./amigos": "./src/amigos.ts"
+    "./amigos": "./src/amigos.ts",
+    "./semanas": "./src/semanas-cotizadas.ts"
   },
   "dependencies": {
     "@nodo/blocks": "*",

@@ -78,7 +78,7 @@ function delDia(datos: Awaited<ReturnType<typeof leer>>, area: string, hoy: stri
   const info = (clave: string, texto: string, detalle?: string, urgencia: "hoy" | "info" = "info"): Pendiente => ({ clave: `finanzas:${clave}:${area}`, tipo: clave, fecha: hoy, texto, urgencia, ir: `/a/${area}`, ...(detalle ? { detalle } : {}) });
   const salida: Pendiente[] = [];
   const porConfirmar = r.por_confirmar.length;
-  if (porConfirmar) salida.push(info("por_confirmar", `${porConfirmar === 1 ? "Tienes 1 pago" : `Tienes ${porConfirmar} pagos`} por confirmar`, undefined, "hoy"));
+  if (porConfirmar) salida.push({ ...info("por_confirmar", `${porConfirmar === 1 ? "Tienes 1 pago" : `Tienes ${porConfirmar} pagos`} por confirmar`, undefined, "hoy"), ir: `/a/${area}?ver=por-confirmar` });
   const gasto = r.por_moneda.MXN?.gasto_mes ?? 0;
   if (gasto > 0) {
     // el mes pasado hasta este mismo día, como en la gráfica «Gastado este mes»

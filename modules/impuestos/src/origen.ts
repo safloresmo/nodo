@@ -28,7 +28,7 @@ export interface Origen {
 const TOPE = 20_000;
 const norm = (v: unknown) => normalizeConcept(typeof v === "string" ? v : "");
 
-async function areaDe(tx: Tx, modulo: "finanzas" | "trabajo", elegida: string | null, requerida: boolean, faltan: Faltante[]): Promise<{ area: string; nombre: string } | null> {
+export async function areaDe(tx: Tx, modulo: "finanzas" | "trabajo", elegida: string | null, requerida: boolean, faltan: Faltante[]): Promise<{ area: string; nombre: string } | null> {
   const { rows } = await tx.query("select id, name from areas where module = $1 and not archived order by created_at, id", [modulo]);
   if (elegida) {
     const r = rows.find((x) => x.id === elegida);
@@ -41,7 +41,7 @@ async function areaDe(tx: Tx, modulo: "finanzas" | "trabajo", elegida: string | 
   return null;
 }
 
-async function coleccionesDeOtro(tx: Tx, area: string, modulo: string, claves: string[]): Promise<Record<string, string>> {
+export async function coleccionesDeOtro(tx: Tx, area: string, modulo: string, claves: string[]): Promise<Record<string, string>> {
   const { rows } = await tx.query("select key, id from collections where area_id = $1 and owner_module = $2 and not archived and key = any($3)", [area, modulo, claves]);
   return Object.fromEntries(rows.map((r) => [r.key as string, r.id as string]));
 }
@@ -74,10 +74,11 @@ export async function leerOrigen(tx: Tx, datos: Pick<Datos, "fuentes" | "tipos" 
       const grupoDeTipo = new Map(tipos.map((t) => [`${t.data.clase}|${t.data.clave}`, t.data.grupo as string | undefined]));
       const nombres = new Map<string, string>();
       if (cols.empleos) for (const e of (await tx.query("select id, data->>'nombre' as nombre from records where collection_id = $1 and not archived", [cols.empleos])).rows) nombres.set(e.id, e.nombre ?? "");
-      const porRecibo = new Map<string, { gravado: number; exento: number; isr: number; percepciones: number }>();
+      const porRecibo = new Map<string, { gravado: number; exento: number; isr: number; percepciones: number; lineas: { concepto: string; gravado: number; exento: number }[] }>();
       for (const c of conceptos) {
-        const x = porRecibo.get(c.data.recibo) ?? { gravado: 0, exento: 0, isr: 0, percepciones: 0 };
+        const x = porRecibo.get(c.data.recibo) ?? { gravado: 0, exento: 0, isr: 0, percepciones: 0, lineas: [] };
         if (c.data.clase === "percepcion") {
+          x.lineas.push({ concepto: String(c.data.concepto ?? "Otros"), gravado: c.data.gravado ?? 0, exento: c.data.exento ?? 0 });
           x.gravado += c.data.gravado ?? 0;
           x.exento += c.data.exento ?? 0;
           x.percepciones++;
@@ -102,8 +103,16 @@ export async function leerOrigen(tx: Tx, datos: Pick<Datos, "fuentes" | "tipos" 
         const f = porNombre.get(norm(empleo)) ?? general;
         if (!f) continue;
         const l = acum.get(f.id) ?? vacia(f, f.d.valor ? `Nómina de ${f.d.valor}` : "Nómina", "trabajo");
-        const x = porRecibo.get(r.id) ?? { gravado: 0, exento: 0, isr: 0, percepciones: 0 };
+        const x = porRecibo.get(r.id) ?? { gravado: 0, exento: 0, isr: 0, percepciones: 0, lineas: [] };
         l.n++;
+        const fecha = String(r.data.fecha_pago ?? "");
+        if (fecha && fecha > (l.ultima_fecha ?? "")) l.ultima_fecha = fecha;
+        l.conceptos ??= [];
+        for (const p of x.lineas) {
+          const k = l.conceptos.find((y) => norm(y.concepto) === norm(p.concepto));
+          if (k) (k.n++, (k.gravado += p.gravado), (k.exento += p.exento));
+          else l.conceptos.push({ concepto: p.concepto, n: 1, gravado: p.gravado, exento: p.exento });
+        }
         l.bruto += r.data.total_percepciones ?? 0;
         l.gravado += x.gravado;
         l.exento += x.exento;
@@ -164,6 +173,7 @@ export async function leerOrigen(tx: Tx, datos: Pick<Datos, "fuentes" | "tipos" 
         const l = acum.get(f.id) ?? vacia(f, etiquetaDeFinanzas(f.d.tipo, f.d.valor), "finanzas");
         const bruto = typeof m.data.bruto === "number" && m.data.bruto > 0 ? m.data.bruto : importe;
         l.n++;
+        if (typeof m.data.fecha === "string" && m.data.fecha > (l.ultima_fecha ?? "")) l.ultima_fecha = m.data.fecha;
         l.bruto += bruto;
         l.gravado += bruto;
         l.retenido += typeof m.data.retencion === "number" ? m.data.retencion : 0;

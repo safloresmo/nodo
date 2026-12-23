@@ -4,6 +4,7 @@ import type { Tx } from "@nodo/db";
 import { perfilVigente } from "./calculos.ts";
 import { type Datos, hoyDe, leer } from "./leer.ts";
 import { leerOrigen } from "./origen.ts";
+import { acumulableAnterior } from "./contexto.ts";
 import { calcularResumen, paraBloques } from "./resumen.ts";
 
 // Un tablero con lo que pinta cada bloque, calculado en el momento desde quien lo pide. shortcut: es la misma lectura que hacen
@@ -20,7 +21,7 @@ export async function verTablero(tx: Tx, tablero: string, hoyPedido?: string, ej
     const ejercicio = ejercicioPedido ?? Number(hoy.slice(0, 4));
     const perfil = perfilVigente(datos.perfiles, ejercicio);
     const origen = await leerOrigen(tx, datos, ejercicio, { finanzas: perfil?.d.area_finanzas ?? null, trabajo: perfil?.d.area_trabajo ?? null });
-    resumenes = paraBloques(calcularResumen(datos, origen, ejercicio, hoy));
+    resumenes = paraBloques(calcularResumen(datos, origen, ejercicio, hoy, await acumulableAnterior(tx, datos, ejercicio)));
   } catch (error) {
     if (!(error instanceof DomainError && error.code === "invalido")) throw error;
   }

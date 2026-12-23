@@ -26,6 +26,9 @@ export function leerAvisoDeTelefono(titulo: string | undefined, texto: string | 
   return { monto, moneda: usd ? "USD" : "MXN", comercio, terminacion };
 }
 
+/** El nombre de la tarjeta que guardó el aviso en su nota. */
+export const tarjetaDeNota = (nota: string | null | undefined): string | undefined => /^Tarjeta: (.+)$/.exec(nota ?? "")?.[1];
+
 /** La cuenta cuyo nombre coincide con el nombre de la tarjeta que da la Cartera del iPhone («Nu», «BBVA Azul»), si es una sola. */
 export function cuentaPorNombreDeTarjeta<C extends { d: { nombre: string } }>(cuentas: C[], tarjeta: string | null | undefined): C | null {
   const t = tarjeta?.trim().toLowerCase();

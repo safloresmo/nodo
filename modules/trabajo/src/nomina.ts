@@ -1,4 +1,4 @@
-import { centsToPesos } from "@nodo/core";
+import { PERIODICIDAD_SAT, centsToPesos, periodoDeClaveSat } from "@nodo/core";
 import { type Desglose, type Empleo, type Periodo, type TipoDePeriodo, diasEntre, pagarTurnos, periodoDe, periodoSiguiente, sueldoDelPeriodo, sumarDias } from "./calculos.ts";
 import { GRUPOS_DE_CONCEPTO } from "./esquema.ts";
 import type { Datos, GrupoDeConcepto, ReciboD, Reg } from "./leer.ts";
@@ -6,10 +6,7 @@ import type { Datos, GrupoDeConcepto, ReciboD, Reg } from "./leer.ts";
 // La nómina de Trabajo: Nodo suma lo que dice cada recibo y lo ordena por periodo y por año. No calcula impuestos ni cuotas:
 // todo número sale del recibo (capturado a mano o leído de su XML). Los importes van en centavos; las acciones los pasan a pesos.
 
-/** La clave de «periodicidad de pago» del catálogo del SAT (c_PeriodicidadPago) de cada periodo que Trabajo conoce. */
-export const PERIODICIDAD_SAT: Record<TipoDePeriodo, string> = { Semanal: "02", Catorcenal: "03", Quincenal: "04", Mensual: "05" };
-const DE_CLAVE_SAT: Record<string, TipoDePeriodo> = { "02": "Semanal", "2": "Semanal", "03": "Catorcenal", "3": "Catorcenal", "04": "Quincenal", "4": "Quincenal", "05": "Mensual", "5": "Mensual" };
-export const periodoDeClaveSat = (clave: string | null): TipoDePeriodo | null => (clave === null ? null : (DE_CLAVE_SAT[clave.trim()] ?? null));
+export { PERIODICIDAD_SAT, periodoDeClaveSat };
 
 // ---------- periodos de pago esperados ----------
 

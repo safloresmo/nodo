@@ -85,7 +85,7 @@ test("convertir: adopta sus colecciones por clave, crea las que faltan, no carga
   assert.deepEqual(r.colecciones.adoptadas, ["deducciones", "recibos", "constancias", "declaraciones"]);
   assert.deepEqual(r.colecciones.con_campo_cambiado, [{ coleccion: "deducciones", campos: ["monto"] }, { coleccion: "declaraciones", campos: ["ejercicio"] }]);
   assert.equal(r.registros_adoptados, 0);
-  assert.deepEqual(r.tableros, { creados: ["Este año", "Deducciones", "Documentos"], restaurados: [] });
+  assert.deepEqual(r.tableros, { creados: ["Este año", "Fechas y topes", "Declaración", "Documentos"], restaurados: [] });
   const filas = await sql("select key, owner_module, module_writes_only from collections where area_id = $1 and key <> 'notas'", [area]);
   assert.equal(filas.length, 11);
   assert.ok(filas.every((c) => c.owner_module === "impuestos"));

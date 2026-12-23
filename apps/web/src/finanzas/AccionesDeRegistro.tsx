@@ -127,7 +127,7 @@ function Acomodar({ area, registro, version, alHecho }: { area: Area; registro: 
   }
   return (
     <div className="acomodar">
-      <Selector etiqueta="Cuenta" ayuda={sugerida ? `Sugerida por la terminación: ${sugerida}` : "No sé cuál es: elige una."} value={cuenta} onChange={(e) => setCuenta(e.target.value)}>
+      <Selector etiqueta="Cuenta" ayuda={sugerida ? `Sugerida por tu tarjeta: ${sugerida}` : "No sé cuál es: elige una."} value={cuenta} onChange={(e) => setCuenta(e.target.value)}>
         <option value="">{sugerida ?? "Elige una cuenta"}</option>
         {datos.datos.cuentas.filter((c) => !c.tanda).map((c) => (
           <option key={c.cuenta} value={c.cuenta}>

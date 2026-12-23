@@ -10,6 +10,7 @@ export const CLASES_DE_CUENTA = ["efectivo", "corriente", "ahorro", "inversion",
 export const CLASES_DE_MOVIMIENTO = ["gasto", "ingreso", "reembolso", "traspaso", "pago_tarjeta", "compra_meses", "saldo_inicial", "ajuste"] as const;
 export const MONEDAS = ["MXN", "USD"] as const;
 export const TIPOS_DE_RETIRO = ["afore", "ppr", "otro"] as const;
+export const REGIMENES_DE_SEMANAS = ["ley73", "ley97"] as const;
 export const ORIGENES_DE_APORTACION = ["propia", "obligatoria", "patronal", "gobierno"] as const;
 
 const moneda: FieldDef = { tipo: "texto", etiqueta: "Moneda", opciones: [...MONEDAS] };
@@ -278,6 +279,46 @@ export const colecciones: Record<string, ModuleCollection> = {
       ejercicio: { tipo: "entero", etiqueta: "Ejercicio", requerido: true, minimo: 2000, maximo: 2100 },
       valor_anual: { tipo: "dinero", etiqueta: "Valor anual", moneda: "MXN", requerido: true, minimo: 1 },
       fuente: texto("Fuente"),
+      nota: texto("Nota"),
+    },
+  },
+  // «Semanas cotizadas» (IMSS): a mano. Los periodos que la persona anota, lo que dice su constancia y las semanas que piden las reglas de cada año.
+  // Nada guarda CURP ni número de seguro social. Las reglas son datos con fuente: con una llave solo se proponen.
+  semanas_periodos: {
+    nombre: "Periodos de semanas cotizadas",
+    soloModulo: true,
+    campos: {
+      nombre: texto("Patrón o nombre corto", { requerido: true }),
+      desde: { tipo: "fecha", etiqueta: "Desde", requerido: true },
+      hasta: { tipo: "fecha", etiqueta: "Hasta (vacío: sigue abierto)" },
+      nota: texto("Nota"),
+    },
+  },
+  // un solo registro vivo: la constancia, lo descontado por desempleo, el régimen que eligió la persona y su año de nacimiento
+  semanas_datos: {
+    nombre: "Constancia y régimen de semanas",
+    soloModulo: true,
+    campos: {
+      total: { tipo: "entero", etiqueta: "Semanas que dice la constancia", minimo: 0, maximo: 5000 },
+      constancia_fecha: { tipo: "fecha", etiqueta: "Fecha de la constancia" },
+      descontadas: { tipo: "entero", etiqueta: "Semanas descontadas por retiro de desempleo", minimo: 0, maximo: 5000 },
+      reintegradas: { tipo: "entero", etiqueta: "Semanas reintegradas", minimo: 0, maximo: 5000 },
+      regimen: texto("Régimen", { opciones: [...REGIMENES_DE_SEMANAS] }),
+      nacimiento: { tipo: "entero", etiqueta: "Año de nacimiento", minimo: 1900, maximo: 2100 },
+    },
+  },
+  // las semanas que pide el IMSS en cada ejercicio, como dato con fundamento y fuente. Nunca se pisan
+  semanas_reglas: {
+    nombre: "Semanas requeridas por ejercicio",
+    soloModulo: true,
+    campos: {
+      regimen: texto("Régimen", { requerido: true, opciones: [...REGIMENES_DE_SEMANAS] }),
+      desde_ejercicio: { tipo: "entero", etiqueta: "Rige desde el ejercicio", requerido: true, minimo: 1950, maximo: 2200 },
+      hasta_ejercicio: { tipo: "entero", etiqueta: "Rige hasta el ejercicio (vacío: sin fin)", minimo: 1950, maximo: 2200 },
+      semanas: { tipo: "entero", etiqueta: "Semanas que se piden", requerido: true, minimo: 1, maximo: 5000 },
+      fundamento: texto("Fundamento (ley y artículo)"),
+      fuente: texto("Fuente"),
+      comprobada: { tipo: "fecha", etiqueta: "Comprobada el" },
       nota: texto("Nota"),
     },
   },

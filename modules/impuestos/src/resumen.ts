@@ -39,9 +39,9 @@ export interface Resumen {
 
 const suma = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
-export function calcularResumen(datos: Datos, origen: Origen, ejercicio: number, hoy: string): Resumen {
+export function calcularResumen(datos: Datos, origen: Origen, ejercicio: number, hoy: string, acumulableAnterior: number | null = null): Resumen {
   const nombre = (id: string) => datos.regimenes.find((r) => r.id === id)?.d.nombre ?? "Régimen archivado";
-  const e = estimar({ ejercicio, datos, lineas: origen.lineas, retiro: origen.retiro, umaDeFinanzas: origen.uma_de_finanzas, faltanDelOrigen: origen.faltan, avisosDelOrigen: origen.avisos });
+  const e = estimar({ ejercicio, datos, lineas: origen.lineas, retiro: origen.retiro, umaDeFinanzas: origen.uma_de_finanzas, acumulableAnterior, faltanDelOrigen: origen.faltan, avisosDelOrigen: origen.avisos });
   const p = perfilVigente(datos.perfiles, ejercicio);
   const uma_de = origen.uma_de_finanzas !== null ? ejercicio : (reglasVigentes(datos.parametros, ejercicio).find((x) => x.d.clase === "uma")?.d.ejercicio ?? null);
   const por_fuente = origen.lineas.map((l) => ({ ...l, regimen_nombre: nombre(l.regimen) }));
@@ -63,7 +63,7 @@ export function calcularResumen(datos: Datos, origen: Origen, ejercicio: number,
   };
 }
 
-const DINERO = new Set(["ingresos", "bruto", "gravado", "exento", "retenido", "deducciones", "base", "impuesto", "capturado", "tope", "aplicado", "tope_global", "sobre_el_tope", "neto", "pagos", "monto", "total", "retenciones", "limite_inferior", "cuota_fija"]);
+const DINERO = new Set(["ingresos", "bruto", "gravado", "exento", "retenido", "deducciones", "base", "impuesto", "capturado", "tope", "aplicado", "tope_global", "sobre_el_tope", "neto", "pagos", "monto", "total", "retenciones", "limite_inferior", "cuota_fija", "recibiste", "no_paga", "si_paga", "llevas", "caben", "de_mas", "valor", "uma", "saldo", "nodo", "sat", "sat_saldo", "acumulable", "tarifa", "base_gravable", "exento", "limite"]);
 /** Los centavos de un resumen pasan a pesos exactos, como los reciben y devuelven las acciones. */
 export function enPesos(valor: unknown, clave = ""): unknown {
   if (Array.isArray(valor)) return valor.map((v) => enPesos(v, clave));

@@ -48,7 +48,7 @@ after(async () => {
 
 test("el contrato de Finanzas declara solo movimientos, cuotas, rendimientos, retiro, tandas y cuentas entre amigos, y la base lo guarda igual", async () => {
   const declaradas = Object.entries((await import("@nodo/finanzas")).modulo.colecciones).filter(([, d]) => d.soloModulo).map(([k]) => k).sort();
-  assert.deepEqual(declaradas, ["aportaciones_retiro", "condiciones", "cuotas", "grupo_gastos", "grupo_pagos", "grupo_partes", "grupo_personas", "grupos", "movimientos", "plan", "retenciones", "tanda_lugares", "tanda_pagos", "tandas", "topes_de_retiro", "umas"]);
+  assert.deepEqual(declaradas, ["aportaciones_retiro", "condiciones", "cuotas", "grupo_gastos", "grupo_pagos", "grupo_partes", "grupo_personas", "grupos", "movimientos", "plan", "retenciones", "semanas_datos", "semanas_periodos", "semanas_reglas", "tanda_lugares", "tanda_pagos", "tandas", "topes_de_retiro", "umas"]);
   const enBase = (await consulta("select key from collections where area_id = $1 and module_writes_only order by key", [area])).map((r) => r.key);
   assert.deepEqual(enBase, declaradas);
 });
@@ -83,6 +83,9 @@ test("recorrido: toda colección de Finanzas, toda acción genérica de escritur
     aportaciones_retiro: { cuenta: afore, fecha: "2026-12-04", monto: 100, moneda: "MXN", origen: "gobierno", ejercicio: 2026, deducible: false },
     topes_de_retiro: { regimen, desde_ejercicio: 2026, porcentaje: 10 },
     umas: { ejercicio: 2026, valor_anual: 100000 },
+    semanas_periodos: { nombre: "Papelería", desde: "2020-01-06", hasta: "2020-12-27" },
+    semanas_datos: { total: 600, constancia_fecha: "2026-12-01", regimen: "ley97" },
+    semanas_reglas: { regimen: "ley97", desde_ejercicio: 2026, hasta_ejercicio: 2026, semanas: 875 },
     plan: { gasto: "50_30_20" },
   };
   // las de tandas y cuentas entre amigos van ligadas entre sí (números seguidos, partes que suman): las escribe su acción. Una de cada queda viva y otra, quitada
@@ -107,6 +110,7 @@ test("recorrido: toda colección de Finanzas, toda acción genérica de escritur
     if (clave === "regimenes_de_retiro") return { ...d, nombre: `Régimen ${n}` };
     if (clave === "topes_de_retiro") return { ...d, desde_ejercicio: 2000 + n };
     if (clave === "umas") return { ...d, ejercicio: 2000 + n };
+    if (clave === "semanas_reglas") return { ...d, desde_ejercicio: 2000 + n, hasta_ejercicio: 2000 + n };
     return d;
   };
   assert.deepEqual(Object.keys(datos).sort(), Object.keys(col).sort(), "una colección nueva de Finanzas necesita su fila en este recorrido");

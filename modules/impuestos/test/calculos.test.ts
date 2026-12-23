@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Entrada, type LineaDeIngreso, estimar, reglasVigentes, impuestoDeTabla, porCiento, porVeces, topeDe } from "../src/calculos.ts";
+import { type Entrada, type LineaDeIngreso, basesDeTopes, estimar, reglasVigentes, impuestoDeTabla, porCiento, porVeces, topeDe } from "../src/calculos.ts";
 import type { Datos, Deduccion, Parametro, Pago, Reg } from "../src/leer.ts";
 
 // El estimado con parámetros INVENTADOS (ninguna cifra de aquí es la ley) y cuentas hechas a mano, en centavos. El ejercicio es fijo:
@@ -16,7 +16,7 @@ const TIPO_A = "t-a";
 const TIPO_B = "t-b";
 const TARIFA = "p-tarifa";
 
-const param = (id: string, d: Partial<Parametro> & Pick<Parametro, "clase">): Reg<Parametro> => r(id, { ejercicio: EJ, regimen: null, tipo: null, metodo: null, porcentaje: null, monto: null, umas: null, fundamento: "inventado", fuente: null, comprobado_el: null, nota: null, ...d });
+const param = (id: string, d: Partial<Parametro> & Pick<Parametro, "clase">): Reg<Parametro> => r(id, { ejercicio: EJ, regimen: null, tipo: null, metodo: null, porcentaje: null, monto: null, umas: null, sobre: null, regla: null, fecha: null, fundamento: "inventado", fuente: null, comprobado_el: null, nota: null, ...d });
 const ded = (id: string, concepto: string, monto: number, d: Partial<Deduccion> = {}): Reg<Deduccion> => r(id, { concepto, monto, fecha: `${EJ}-02-01`, tipo: null, ejercicio: EJ, comprobante: null, entra_al_tope: null, regimen: null, nota: null, ...d });
 const pago = (id: string, tipo: Pago["tipo"], monto: number): Reg<Pago> => r(id, { tipo, ejercicio: EJ, fecha: `${EJ}-03-01`, monto, regimen: null, concepto: null, nota: null });
 const linea = (regimen: string, gravado: number, extra: Partial<LineaDeIngreso> = {}): LineaDeIngreso => ({ fuente: `f-${regimen}`, etiqueta: `Fuente de ${regimen}`, de: "finanzas", regimen, bruto: gravado, gravado, exento: 0, retenido: 0, n: 1, sin_desglose: 0, ...extra });
@@ -225,4 +225,41 @@ test("si ningún régimen entra a la tarifa, las deducciones personales no se re
   assert.equal(e.calculable, true, JSON.stringify(e.faltan));
   assert.equal(paso(e, "impuesto"), peso(2000) + peso(1000));
   assert.ok(e.avisos.some((a) => /no entran a la tarifa anual/.test(a)));
+});
+
+test("el tope global usa el total de ingresos con los exentos; el de un tipo, lo acumulable", () => {
+  const d = datos({
+    parametros: [
+      param("p-uma", { clase: "uma", monto: peso(100_000) }),
+      param(TARIFA, { clase: "tarifa" }),
+      param("p-global", { clase: "tope_global", porcentaje: 15, umas: 5 }),
+      param("p-tipo", { clase: "tope_de_tipo", tipo: TIPO_A, porcentaje: 10 }),
+      param("p-uno", { clase: "regimen", regimen: UNO, metodo: "tarifa_anual" }),
+      param("p-dos", { clase: "regimen", regimen: DOS, metodo: "tasa_fija", porcentaje: 2 }),
+    ],
+    deducciones: [ded("d1", "Uno", peso(50_000), { tipo: TIPO_A })],
+    pagos: [],
+  });
+  const e = estimar(entrada({ datos: d }));
+  // 15 % de 210,000.00 (200,000.00 gravados y 10,000.00 exentos) y no de 200,000.00; 5 UMA serían 500,000.00
+  assert.equal(e.deducciones.tope_global, peso(31_500));
+  // el tipo con porcentaje sigue sobre lo acumulable: 10 % de 200,000.00
+  assert.equal(e.deducciones.por_tipo.find((x) => x.tipo === TIPO_A)?.tope, peso(20_000));
+  assert.deepEqual(basesDeTopes([{ metodo: "tarifa_anual", ingresos: 10, exento: 5 }, { metodo: "tasa_fija", ingresos: 99, exento: 99 }]), { acumulable: 10, total: 15 });
+});
+
+test("un tope en porcentaje puede medirse sobre el total, lo acumulable o lo acumulable del año anterior", () => {
+  const con = (sobre: Parametro["sobre"], extra: Partial<Entrada> = {}) => {
+    const d = datos({ parametros: [param("p-uma", { clase: "uma", monto: peso(100_000) }), param(TARIFA, { clase: "tarifa" }), param("p-global", { clase: "tope_global", porcentaje: 10, sobre }), param("p-uno", { clase: "regimen", regimen: UNO, metodo: "tarifa_anual" })] });
+    return estimar(entrada({ datos: d, ...extra }));
+  };
+  // 200,000.00 gravados y 10,000.00 exentos: el global mide por omisión sobre el total
+  assert.equal(con(null).deducciones.tope_global, peso(21_000));
+  assert.equal(con("total").deducciones.tope_global, peso(21_000));
+  assert.equal(con("acumulable").deducciones.tope_global, peso(20_000));
+  assert.equal(con("acumulable_anterior", { acumulableAnterior: peso(150_000) }).deducciones.tope_global, peso(15_000));
+  // sin lo del año anterior no se sabe: no se inventa ni se usa lo de este año
+  const sin = con("acumulable_anterior");
+  assert.equal(sin.deducciones.tope_global, null);
+  assert.ok(sin.faltan.length === 0 || sin.faltan.some((f) => /lo que ganaste en 2097/.test(f.que)));
 });

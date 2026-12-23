@@ -44,7 +44,9 @@ before(async () => {
   lote = tipo.lote;
   const ledger = (await withActor(pool, ana, (tx) => tx.query("select id from ledger where target_id = $1", [tipo.tipo]))).rows[0].id;
   ids = { espacio, area, coleccion: hecha.colecciones.deducciones, registro: tipo.tipo, version: tipo.version, renglon: ledger, lote, tablero: tableros[0]!, invitacion: randomUUID() };
+  await correr(ana, "impuestos.presentar_declaracion", { area, ejercicio: 2098, presentada: "2099-04-12", saldo_sat: "100.00", sentido: "a_favor", motivo: "preparo la prueba" });
   Object.assign(ejemplos, {
+    "impuestos.presentar_declaracion": { area, ejercicio: 2097, presentada: "2098-04-12", saldo_sat: "100.00", sentido: "a_cargo", motivo: "ensayo" },
     "impuestos.asignar_fuente": { area, tipo: "nomina", regimen: "Régimen de ejemplo", motivo: "ensayo" },
     "impuestos.registrar_deduccion": { area, concepto: "Cosa", monto: "10.00", fecha: "2098-01-15", tipo: "Tipo de la prueba", motivo: "ensayo" },
   });
@@ -86,7 +88,7 @@ test("las marcas para agentes: lo que administra no se ofrece; lo cotidiano es d
   const sinAgentes = acciones.filter((a) => a.agentes === false).map((a) => a.id).sort();
   assert.deepEqual(sinAgentes, ["impuestos.actualizar_impuestos", "impuestos.convertir_impuestos", "impuestos.crear_impuestos", "impuestos.deshacer_conversion_impuestos"]);
   const cotidiano = acciones.filter((a) => a.permiso === "datos").map((a) => a.id).sort();
-  assert.deepEqual(cotidiano, ["impuestos.asignar_fuente", "impuestos.definir_perfil", "impuestos.definir_tipo_de_deduccion", "impuestos.deshacer_impuestos", "impuestos.fijar_parametros", "impuestos.registrar_deduccion", "impuestos.registrar_pago_fiscal"]);
+  assert.deepEqual(cotidiano, ["impuestos.anotar_cotejo", "impuestos.asignar_fuente", "impuestos.definir_perfil", "impuestos.definir_tipo_de_deduccion", "impuestos.deshacer_impuestos", "impuestos.fijar_parametros", "impuestos.presentar_declaracion", "impuestos.quitar_declaracion", "impuestos.registrar_deduccion", "impuestos.registrar_pago_fiscal", "impuestos.seguimiento_declaracion", "impuestos.traer_cotejo_totales", "impuestos.traer_cotejo_xml"]);
   assert.deepEqual(acciones.filter((a) => a.permiso === "definicion").map((a) => a.id).sort(), sinAgentes);
   for (const a of acciones.filter((x) => x.permiso === "datos")) {
     assert.equal(a.prueba, true, `${a.id} escribe y debe admitir «prueba»`);
@@ -109,7 +111,7 @@ test("sin el permiso declarado, toda acción responde sin_permiso y no deja nada
 
 test("con «prueba»: true toda acción de datos corre y no deja ni un renglón ni un registro nuevo", async () => {
   const antes = await estado();
-  for (const a of acciones.filter((x) => x.prueba && x.id !== "impuestos.deshacer_conversion_impuestos")) {
+  for (const a of acciones.filter((x) => x.prueba && x.id !== "impuestos.deshacer_conversion_impuestos" && x.id !== "impuestos.anotar_cotejo")) {
     const entrada = { ...((ejemplos[a.id] ?? a.ejemplo(ids)) as object), prueba: true };
     const r = await correr(ana, a.id, entrada);
     assert.equal(r.prueba, true, a.id);

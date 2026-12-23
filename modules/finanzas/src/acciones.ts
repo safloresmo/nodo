@@ -16,13 +16,14 @@ import { accionesDeRendimientos } from "./rendimientos-acciones.ts";
 import { accionesDeRetiro } from "./retiro-acciones.ts";
 import { accionesDeAmigos } from "./amigos-acciones.ts";
 import { accionesDeTandas } from "./tandas-acciones.ts";
+import { accionesDeSemanas } from "./semanas-acciones.ts";
 import { type Cuenta, type Datos, type Reg, categoriaDe, cuentaDe, hoyDe, leer, metaDe } from "./leer.ts";
 import { calcularResumen, enPesos, paraBloques } from "./resumen.ts";
 import { saldoPorDia } from "./saldo-por-dia.ts";
 import { accionesDePlan } from "./plan-acciones.ts";
 import { BLOQUES_ANTERIORES, BLOQUES_CON_GRAFICAS_ANTERIORES, MARCAS, conLibre, conRendimientos, deudasAnterior, finanzasAhora, finanzasAnterior, finanzasAnteriorAlReparto, finanzasSinRendimientos, ingresosAnterior, ingresosAnteriorAlReparto, inversionesAnterior, inversionesAntiguas, inversionesUnidoAnterior, retiroAnterior, tableroDeRendimientos, tableroFinanzas, proyeccionesAnteriores } from "./tableros.ts";
 import { conceptosParecidos, validarFinanzas } from "./validar.ts";
-import { cuentaPorNombreDeTarjeta, leerAvisoDeTelefono } from "./aviso-telefono.ts";
+import { cuentaPorNombreDeTarjeta, leerAvisoDeTelefono, tarjetaDeNota } from "./aviso-telefono.ts";
 
 // Las acciones de Finanzas. Cada una escribe por la puerta de siempre (applyChange): motivo, versión y libro.
 // Los montos llegan y salen en pesos; adentro todo es centavos enteros. Las reglas que no pueden fallar
@@ -517,7 +518,7 @@ export const acciones: ActionDef[] = [
       if (!p) throw new DomainError("no_existe", "ese aviso no existe, ya se acomodó o no es de esta área");
       if (!p.d.monto) throw new DomainError("invalido", "el aviso no trae monto");
       const sugeridas = p.d.terminacion ? datos.cuentas.filter((c) => c.d.terminaciones?.includes(p.d.terminacion!)) : [];
-      const porNombre = cuentaPorNombreDeTarjeta(datos.cuentas, /^Tarjeta: (.+)$/.exec(p.d.nota ?? "")?.[1]);
+      const porNombre = cuentaPorNombreDeTarjeta(datos.cuentas, tarjetaDeNota(p.d.nota));
       const cuenta = e.cuenta ? cuentaDe(datos, e.cuenta) : sugeridas.length === 1 ? sugeridas[0]! : porNombre;
       if (!cuenta) throw new DomainError("invalido", "no sé en qué cuenta va: manda «cuenta»");
       if ((p.d.moneda ?? "MXN") !== cuenta.d.moneda) throw new DomainError("invalido", `el aviso es en ${p.d.moneda} y «${cuenta.d.nombre}» es ${cuenta.d.moneda}`);
@@ -761,5 +762,6 @@ export const acciones: ActionDef[] = [
   ...accionesDeRendimientos,
   ...accionesDeRetiro(dosLados),
   ...accionesDeTandas(dosLados),
+  ...accionesDeSemanas,
   ...accionesDeAmigos(dosLados),
 ];

@@ -102,6 +102,11 @@ before(async () => {
     "finanzas.cambiar_enlace_de_amigos": { area, grupo: "Playa", apagar: true, motivo: "ensayo" },
     "finanzas.quitar_cuenta_de_amigos": { area, grupo: "Playa", motivo: "ensayo" },
   });
+  const periodo = await correr(ana, "finanzas.anotar_periodo_de_semanas", { area, nombre: "Papelería", desde: "2020-01-06", hasta: "2020-12-27", motivo: "preparo la prueba" });
+  Object.assign(ejemplos, {
+    "finanzas.cambiar_periodo_de_semanas": { area, periodo: periodo.periodo, version: periodo.version, nombre: "Otra", motivo: "ensayo" },
+    "finanzas.quitar_periodo_de_semanas": { area, periodo: periodo.periodo, version: periodo.version, motivo: "ensayo" },
+  });
   lector = await withActor(pool, ana, async (tx) => {
     const k = (await tx.query("insert into agent_keys (user_id, name, kind, token_hash, prefix) values ($1, 'lector', 'llave', $2, 'nodo_xxxxx') returning id", [ana.userId, randomUUID()])).rows[0].id;
     await tx.query("insert into key_grants (key_id, area_id, workspace_id, level) values ($1, $2, $3, 'read')", [k, area, ws]);
@@ -141,7 +146,7 @@ test("las marcas para agentes: lo que administra o cuadra contra el banco no se 
   }
   // lo que saca dinero de una cuenta o cambia lo que se debe pagar pide confirmación desde $5,000, y con una llave un cambio de condiciones de rendimiento siempre espera a una persona; corregir un texto o una fecha no mueve dinero y no la pide
   const piden = acciones.filter((a) => a.confirmar).map((a) => a.id).sort();
-  assert.deepEqual(piden, ["finanzas.acomodar_pago", "finanzas.ajustar_cuota", "finanzas.anotar_gasto_de_amigos", "finanzas.anotar_pago_de_amigos", "finanzas.anotar_pago_de_tanda", "finanzas.aportar_a_retiro", "finanzas.cambiar_condiciones", "finanzas.cambiar_gasto_de_amigos", "finanzas.cobrar_tanda", "finanzas.confirmar_aviso_de_amigos", "finanzas.cuadrar_cuenta_de_amigos", "finanzas.definir_condiciones", "finanzas.entregar_tanda", "finanzas.fijar_retencion", "finanzas.fijar_tope_de_retiro", "finanzas.fijar_uma", "finanzas.pagar_tarjeta", "finanzas.registrar_compra_a_meses", "finanzas.registrar_movimiento", "finanzas.registrar_recurrente", "finanzas.registrar_rendimiento", "finanzas.registrar_traspaso", "finanzas.saldo_inicial"]);
+  assert.deepEqual(piden, ["finanzas.acomodar_pago", "finanzas.ajustar_cuota", "finanzas.anotar_gasto_de_amigos", "finanzas.anotar_pago_de_amigos", "finanzas.anotar_pago_de_tanda", "finanzas.aportar_a_retiro", "finanzas.cambiar_condiciones", "finanzas.cambiar_gasto_de_amigos", "finanzas.cobrar_tanda", "finanzas.confirmar_aviso_de_amigos", "finanzas.cuadrar_cuenta_de_amigos", "finanzas.definir_condiciones", "finanzas.entregar_tanda", "finanzas.fijar_retencion", "finanzas.fijar_semanas_requeridas", "finanzas.fijar_tope_de_retiro", "finanzas.fijar_uma", "finanzas.pagar_tarjeta", "finanzas.registrar_compra_a_meses", "finanzas.registrar_movimiento", "finanzas.registrar_recurrente", "finanzas.registrar_rendimiento", "finanzas.registrar_traspaso", "finanzas.saldo_inicial"]);
 });
 
 test("sin el permiso declarado, toda acción responde sin_permiso y no deja nada en el libro", async () => {

@@ -4,6 +4,7 @@ import { DomainError, type FieldDef, type Schema } from "@nodo/core";
 import { createCollection, createDashboard, undoBatch, updateCollection, updateDashboard } from "@nodo/db";
 import type { Tx } from "@nodo/db";
 import { CLAVES, colecciones as definicion } from "./esquema.ts";
+import { coleccionesCotejo } from "./cotejo-esquema.ts";
 import { MARCAS, tablerosImpuestos } from "./tableros.ts";
 
 // Convertir un área de Impuestos genérica (la que llegó de otra aplicación con las colecciones deducciones, recibos, declaraciones
@@ -192,6 +193,11 @@ export async function ponerAlDia(tx: Tx, areaId: string, motivo: string): Promis
   const { rows: cols } = await tx.query("select id, key from collections where area_id = $1 and owner_module = 'impuestos' and not archived", [areaId]);
   if (!cols.length) throw new DomainError("invalido", "esa área no es de Impuestos");
   const ids = Object.fromEntries(cols.map((c) => [c.key as string, c.id as string]));
+  // las colecciones del cotejo con el SAT: un área anterior las gana aquí, sin tocar lo que ya tenía
+  for (const [clave, def] of Object.entries(coleccionesCotejo)) {
+    if (ids[clave]) continue;
+    ids[clave] = (await createCollection(tx, { areaId, key: clave, name: def.nombre, schema: { campos: def.campos, orden: Object.keys(def.campos) }, reason: motivo, ownerModule: "impuestos", moduleWritesOnly: def.soloModulo === true })).id;
+  }
   const { rows: existentes } = await tx.query("select id, name, version, definition from dashboards where area_id = $1 and visible order by id", [areaId]);
   const salida = { reemplazados: [] as string[], anadidos: [] as string[], conservados: [] as string[] };
   for (const t of tablerosImpuestos(ids)) {
@@ -203,7 +209,8 @@ export async function ponerAlDia(tx: Tx, areaId: string, motivo: string): Promis
       salida.anadidos.push(t.nombre);
     } else if (igual(actual.definition, definition)) continue;
     else if (actual.version === 1) {
-      await updateDashboard(tx, { dashboardId: actual.id, version: actual.version, reason: motivo, definition });
+      // la pestaña «Deducciones» de antes es la de «Fechas y topes»: cambia de nombre y de pantalla, con lo que tenía
+      await updateDashboard(tx, { dashboardId: actual.id, version: actual.version, reason: motivo, definition, ...(actual.name !== t.nombre ? { name: t.nombre } : {}) });
       salida.reemplazados.push(t.nombre);
     } else {
       salida.conservados.push(t.nombre);

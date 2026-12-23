@@ -12,15 +12,19 @@ import { PanelTrabajo } from "../trabajo/PanelTrabajo.tsx";
 import { PanelDeseados } from "../deseados/PanelDeseados.tsx";
 import { PestanasDeDeseados } from "../regalos/Pestanas.tsx";
 import { PanelFinanzas } from "../finanzas/PanelFinanzas.tsx";
+import { Declaracion } from "../impuestos/Declaracion.tsx";
+import { Cotejo } from "../impuestos/Cotejo.tsx";
+import { enOrdenDeImpuestos } from "../impuestos/cotejoOrden.ts";
+import { FechasYTopes } from "../impuestos/FechasYTopes.tsx";
 import { PanelImpuestos } from "../impuestos/PanelImpuestos.tsx";
 import { PanelProyectos } from "../proyectos/PanelProyectos.tsx";
 import { useAccion } from "../lib/api.ts";
 import { useAreas } from "../marco/areas.tsx";
 import { finanzasQueContiene, impuestosDe } from "../marco/dentro-de-finanzas.ts";
-import { Pestanas as PestanasDeFinanzas } from "../finanzas/comun.tsx";
 import { esSalud } from "../salud/datos.ts";
 import { useCerrarAviso } from "../ui/Aviso.tsx";
 import { Cargando, ErrorCarga } from "../ui/Estados.tsx";
+import { PestanasDeslizables } from "../ui/PestanasDeslizables.tsx";
 import { ProveedorDeFormas } from "../bloques/forma.tsx";
 import { EditorTablero } from "../editor/EditorTablero.tsx";
 import { MenuArea } from "../editor/MenuArea.tsx";
@@ -42,6 +46,8 @@ void Ficha.precargar().catch(() => {});
 
 /** Los tableros de Finanzas que tienen su página para capturar y ver el detalle. */
 const PAGINA_DE_TABLERO: Record<string, string> = { Inversiones: "inversiones", Deudas: "deudas", Ingresos: "ingresos", Proyecciones: "proyecciones" };
+
+/** Un área de Impuestos de antes recibe sus pestañas nuevas al final: aquí van en su orden, y las propias de la persona después. */
 
 interface Resumen {
   tablero: string;
@@ -72,7 +78,8 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
   const tableros = useAccion<{ tableros: Resumen[] }>(area ? "nucleo.listar_tableros" : null, { area: areaId });
   // en Trabajo con sueldo fijo y sin turnos, el tablero de horas de fábrica no se muestra
   const sinHoras = useAccion<{ tableros_sin_horas?: string[] }>(area?.modulo === "trabajo" ? "trabajo.resumen_trabajo" : null, { area: areaId, campos: ["empleos"] });
-  const lista = tableros.datos?.tableros.filter((t) => t.tablero === tableroId || !sinHoras.datos?.tableros_sin_horas?.includes(t.tablero));
+  const sinOrden = tableros.datos?.tableros.filter((t) => t.tablero === tableroId || !sinHoras.datos?.tableros_sin_horas?.includes(t.tablero));
+  const lista = area?.modulo === "impuestos" && sinOrden ? enOrdenDeImpuestos(sinOrden) : sinOrden;
   const actual = tableroId ?? lista?.[0]?.tablero;
   const accionDeVista = actual && area ? (["finanzas", "casa", "trabajo", "proyectos", "deseados", "impuestos", "auto"].includes(area.modulo) ? `${area.modulo}.ver_tablero_${area.modulo}` : esSalud(area) ? "salud.ver_tablero_salud" : "nucleo.ver_tablero") : null;
   const vista = useAccion<Vista>(accionDeVista, { tablero: actual });
@@ -110,8 +117,8 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
       {area && esSalud(area) && <Atras a={`/a/${areaId}/salud/hoy`} nombre={area.nombre} />}
       {area?.modulo === "impuestos" && finanzasDelEspacio && <Atras a={`/a/${finanzasDelEspacio.area}`} nombre={finanzasDelEspacio.nombre} />}
       <div className="cab-area">
-        <h1 className="titulo-pagina">{finanzasDelEspacio?.nombre ?? area?.nombre ?? (sinArea ? "Área" : "")}</h1>
-        {!finanzasDelEspacio && lista && lista.length > 0 && <Pestanas areaId={areaId} lista={lista} actual={actual} otras={area?.modulo === "finanzas" ? impuestosDe(areas.areas, area) : []} />}
+        <h1 className="titulo-pagina">{area?.nombre ?? (sinArea ? "Área" : "")}</h1>
+        {lista && lista.length > 0 && <Pestanas areaId={areaId} lista={lista} actual={actual} otras={area?.modulo === "finanzas" ? impuestosDe(areas.areas, area) : []} />}
         {area && (
           <div className="acciones-area">
             {area.modulo === "finanzas" && (
@@ -168,8 +175,6 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
         )}
       </div>
       {area?.modulo === "deseados" && <PestanasDeDeseados areaId={areaId} actual="mi" />}
-      {finanzasDelEspacio && <PestanasDeFinanzas area={finanzasDelEspacio} actual={areaId} />}
-      {finanzasDelEspacio && lista && lista.length > 0 && <Pestanas areaId={areaId} lista={lista} actual={actual} />}
       {sinPermiso && <p className="pie aviso-permiso">No tienes permiso para editar los tableros de esta área. Pídeselo a quien administra el espacio.</p>}
 
       {sinArea ? (
@@ -244,10 +249,13 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
           )}
           {!conPatrimonio && panelFinanzas}
           {area?.modulo === "impuestos" && actual === lista?.[0]?.tablero && <PanelImpuestos areaId={areaId} alCambiar={vista.recargar} />}
+          {area?.modulo === "impuestos" && nombreActual === "Cotejo" && <Cotejo areaId={areaId} alCambiar={vista.recargar} alDeclaracion={() => { const d = lista?.find((t) => t.nombre === "Declaración"); if (d) irA(`/a/${areaId}/${d.tablero}`); }} />}
+          {area?.modulo === "impuestos" && nombreActual === "Fechas y topes" && <FechasYTopes areaId={areaId} />}
+          {area?.modulo === "impuestos" && nombreActual === "Declaración" && <Declaracion areaId={areaId} alCambiar={vista.recargar} />}
           <ProveedorDeFormas tablero={vista.datos.tablero} version={vista.datos.version} puedeDefinir={puedeDefinir} recargar={vista.recargar}>
             {area?.modulo === "finanzas" && sinInversiones(vista.datos) ? (
               <SinInversiones areaId={areaId} />
-            ) : (area?.modulo === "proyectos" && actual === lista?.[0]?.tablero && proySinTrabajo) || (area?.modulo === "auto" && actual === lista?.[0]?.tablero && sinAutoRestante(vista.datos)) ? null : (
+            ) : (area?.modulo === "proyectos" && actual === lista?.[0]?.tablero && proySinTrabajo) || (area?.modulo === "impuestos" && nombreActual === "Cotejo") || (area?.modulo === "auto" && actual === lista?.[0]?.tablero && sinAutoRestante(vista.datos)) ? null : (
               <ProveedorDeCalendarios accion={accionDeVista} tablero={vista.datos.tablero}>
                 <Rejilla key={vista.datos.tablero} vista={area?.modulo === "auto" && actual === lista?.[0]?.tablero ? sinLoDelPanel(vista.datos) : vista.datos} alAnadir={!puedeDefinir ? undefined : () => setEditando("anadir")} secciones={area?.modulo === "finanzas" && esTableroUnido(vista.datos.definicion) ? seccionesDeInversiones(areaId) : undefined} trasPatrimonio={conPatrimonio ? panelFinanzas : undefined} />
               </ProveedorDeCalendarios>
@@ -333,10 +341,35 @@ export function llenarFilas(anchos: number[]): number[] {
 /** Lo que abre Finanzas: el patrimonio neto y, si va enseguida, lo que tienes y debes. El plan y lo demás de la página van después. */
 const PATRIMONIO = ["patrimonio", "desglose"];
 
+/** Un aviso de Inicio puede pedir una tarjeta (?ver=por-confirmar): se deja a la vista mientras lo de arriba termina de cargar, sin pelear con quien ya se mueve. */
+function llevarA(caja: HTMLElement | null, titulo: string) {
+  const hoja = caja?.querySelector<HTMLElement>(`section[aria-label="${CSS.escape(titulo)}"]`);
+  if (!hoja) return;
+  hoja.tabIndex = -1;
+  hoja.focus({ preventScroll: true });
+  const hasta = performance.now() + 1500;
+  let id = 0;
+  const intentar = () => {
+    hoja.scrollIntoView({ block: "center" });
+    if (performance.now() < hasta) id = requestAnimationFrame(intentar);
+  };
+  const parar = () => {
+    cancelAnimationFrame(id);
+    for (const e of ["wheel", "touchstart", "keydown", "pointerdown"]) removeEventListener(e, parar);
+  };
+  for (const e of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(e, parar, { passive: true });
+  intentar();
+  return parar;
+}
+
 export function Rejilla({ vista, alAnadir, secciones = [], trasPatrimonio }: { vista: Vista; alAnadir?: () => void; secciones?: Seccion[]; trasPatrimonio?: ReactNode }) {
   const { bloques, orden_movil: orden = [] } = vista.definicion;
   const [abierto, setAbierto] = useState(false);
   const escritorio = useEscritorio();
+  const caja = useRef<HTMLDivElement>(null);
+  const [pedido] = useState(() => new URLSearchParams(location.search).get("ver"));
+  const tituloPedido = bloques.find((b) => b.id === pedido)?.opciones.titulo as string | undefined;
+  useEffect(() => (tituloPedido ? llevarA(caja.current, tituloPedido) : undefined), [tituloPedido]);
   if (!bloques.length) {
     return (
       <div className="estado vacio-area">
@@ -385,7 +418,7 @@ export function Rejilla({ vista, alAnadir, secciones = [], trasPatrimonio }: { v
   const lugarMovil = new Map(piezas([...orden, ...bloques.map((b) => b.id).filter((id) => !orden.includes(id))]).map((p, i) => [p.clave, i]));
   const anchos = escritorio ? llenarFilas(enPantalla.map((p) => (p.que ? 12 : p.bloque!.ancho))) : [];
   return (
-    <div className={`rejilla rejilla-area${hayPlegados && !abierto ? " cerrada" : ""}`}>
+    <div ref={caja} className={`rejilla rejilla-area${hayPlegados && !abierto ? " cerrada" : ""}`}>
       {enPantalla.map((p, i) => {
         const ordenMovil = lugarMovil.get(p.clave) ?? i;
         if (p.que === "panel") return <div key={p.clave} className="panel-en-rejilla" style={{ "--ancho": 12, "--orden-movil": ordenMovil } as CSSProperties}>{trasPatrimonio}</div>;
@@ -406,39 +439,20 @@ export function Rejilla({ vista, alAnadir, secciones = [], trasPatrimonio }: { v
   );
 }
 
-/** Los tableros del área como pestañas. En el teléfono desplazan: la activa queda a la vista y un desvanecido avisa de que hay más a cada lado. */
+/** Los tableros del área como pestañas. */
 function Pestanas({ areaId, lista, actual, otras = [] }: { areaId: string; lista: Resumen[]; actual: string | undefined; otras?: { area: string; nombre: string }[] }) {
-  const nav = useRef<HTMLElement>(null);
-  const [bordes, setBordes] = useState({ izq: false, der: false });
-  useEffect(() => {
-    const el = nav.current;
-    if (!el) return;
-    const medir = () => setBordes({ izq: el.scrollLeft > 4, der: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
-    const activa = el.querySelector<HTMLElement>('[aria-current="page"]');
-    if (activa) el.scrollLeft = activa.offsetLeft - (el.clientWidth - activa.offsetWidth) / 2;
-    medir();
-    el.addEventListener("scroll", medir, { passive: true });
-    const o = new ResizeObserver(medir);
-    o.observe(el);
-    return () => {
-      el.removeEventListener("scroll", medir);
-      o.disconnect();
-    };
-  }, [actual, lista.length]);
   return (
-    <div className="pestanas-caja" data-izq={bordes.izq || undefined} data-der={bordes.der || undefined}>
-      <nav className="pestanas" aria-label="Tableros" ref={nav}>
-        {lista.map((t) => (
-          <Link key={t.tablero} replace href={`/a/${areaId}/${t.tablero}`} aria-current={t.tablero === actual ? "page" : undefined}>
-            {t.nombre}
-          </Link>
-        ))}
-        {otras.map((o) => (
-          <Link key={o.area} href={`/a/${o.area}`}>
-            {otras.length > 1 ? o.nombre : "Impuestos"}
-          </Link>
-        ))}
-      </nav>
-    </div>
+    <PestanasDeslizables etiqueta="Tableros" clase="pestanas" actual={`${actual}|${lista.length}`}>
+      {lista.map((t) => (
+        <Link key={t.tablero} replace href={`/a/${areaId}/${t.tablero}`} aria-current={t.tablero === actual ? "page" : undefined}>
+          {t.nombre}
+        </Link>
+      ))}
+      {otras.map((o) => (
+        <Link key={o.area} href={`/a/${o.area}`}>
+          {otras.length > 1 ? o.nombre : "Impuestos"}
+        </Link>
+      ))}
+    </PestanasDeslizables>
   );
 }

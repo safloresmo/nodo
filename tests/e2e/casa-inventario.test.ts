@@ -23,7 +23,7 @@ const dia = (meses: number, extra = 0) => {
   const d = new Date();
   d.setUTCMonth(d.getUTCMonth() + meses);
   d.setUTCDate(d.getUTCDate() + extra);
-  return d.toISOString().slice(0, 10);
+  return d.toLocaleDateString("en-CA");
 };
 /** (nombre, cuarto, pesos, meses desde la compra, meses de garantía) */
 const COSAS: [string, string, string | undefined, number, number | undefined][] = [

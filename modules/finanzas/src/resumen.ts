@@ -1,6 +1,7 @@
 import { centsToPesos, resolverMarca } from "@nodo/core";
 import type { Summaries, SummarySource } from "@nodo/blocks";
 import { DE_INVERSION, type EstadoDeCuenta, type Vence, aPesos, apoyoDelMes, estadoDeCuenta, gastoPorCategoria, ingresoDelMes, loQueVence, mesDe, proximoPago, saldos, sumarDias, tipoDeCambioVigente, valorDeCuenta } from "./calculos.ts";
+import { cuentaPorNombreDeTarjeta, tarjetaDeNota } from "./aviso-telefono.ts";
 import type { Datos } from "./leer.ts";
 import { type CargosRepetidos, cargosRepetidos } from "./cargos-repetidos.ts";
 import { type CostoDeFijos, costoDeFijos } from "./costo-de-fijos.ts";
@@ -162,11 +163,11 @@ export function calcularResumen(datos: Datos, hoy: string): Resumen {
     return { meta: m.id, nombre: m.d.nombre, moneda: m.d.moneda, guardado: g, objetivo: m.d.objetivo, limite: m.d.limite, avance: m.d.objetivo ? Math.floor((g * 100) / m.d.objetivo) : null, aparta_al_mes: ap?.aparta_al_mes ?? null, nota: ap?.nota ?? null };
   });
 
-  const sugerida = (terminacion: string | null) => {
+  const sugerida = (terminacion: string | null, nota: string | null | undefined) => {
     const hay = terminacion ? datos.cuentas.filter((c) => c.d.terminaciones?.includes(terminacion)) : [];
-    return hay.length === 1 ? hay[0]!.d.nombre : null;
+    return hay.length === 1 ? hay[0]!.d.nombre : (cuentaPorNombreDeTarjeta(datos.cuentas, tarjetaDeNota(nota))?.d.nombre ?? null);
   };
-  const por_confirmar = datos.por_confirmar.map((p) => ({ pago: p.id, version: p.version, concepto: p.d.concepto, fecha: p.d.fecha, monto: p.d.monto, moneda: p.d.moneda, terminacion: p.d.terminacion, cuenta_sugerida: sugerida(p.d.terminacion) }));
+  const por_confirmar = datos.por_confirmar.map((p) => ({ pago: p.id, version: p.version, concepto: p.d.concepto, fecha: p.d.fecha, monto: p.d.monto, moneda: p.d.moneda, terminacion: p.d.terminacion, cuenta_sugerida: sugerida(p.d.terminacion, p.d.nota) }));
 
   return {
     hoy, mes, cuentas, por_moneda, total_en_pesos, categorias,

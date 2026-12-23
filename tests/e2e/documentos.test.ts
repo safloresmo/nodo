@@ -98,12 +98,18 @@ for (const [pantalla, opciones] of [["390", MOVIL], ["1280", ESCRITORIO]] as con
       await captura(page, `documentos-licencia-${pantalla}-${tema}`, pantalla);
 
       // marcar un paso y añadir uno propio
+      // con la recarga lenta: lo que se añade enseguida no se pierde
+      await page.route("**/nucleo.leer_documentos*", async (ruta) => {
+        await new Promise((ya) => setTimeout(ya, 1500));
+        await ruta.continue().catch(() => {}); // la lectura pudo cancelarse mientras tanto
+      });
       await lista.locator("button.cosa").filter({ hasText: /Sacar cita/ }).click();
       await lista.getByText("3 de 4").waitFor();
       await lista.getByLabel("Añadir a la lista").fill("Llevar una foto");
       await lista.getByRole("button", { name: "Añadir", exact: true }).click();
       await lista.locator("button.cosa").filter({ hasText: /Llevar una foto/ }).waitFor();
       await lista.getByText("3 de 5").waitFor();
+      await page.unroute("**/nucleo.leer_documentos*");
 
       // cambiar el primer aviso y la agenda
       await ya.getByRole("button", { name: "3 meses" }).click();

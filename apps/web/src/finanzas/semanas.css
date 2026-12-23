@@ -1,0 +1,125 @@
+/* Semanas cotizadas (Finanzas › Retiro): el tejido de semanas, lo que piden las reglas de cada año y las lagunas. Solo variables de @nodo/ui. */
+.sem { display: flex; flex-direction: column; gap: var(--hueco); }
+.sem .cab-pagina { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
+.sem .atras { margin-bottom: -10px; }
+.sem .boton { min-height: 44px; }
+.sem .cab-pagina .boton:not(.pri) { background: var(--hoja); }
+.sem .gris { color: var(--gris); }
+.sem .num { font-variant-numeric: tabular-nums; }
+.sem-solo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sem-nota { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; margin: 0; padding: 0 4px; color: var(--gris); }
+.sem-nota b { color: var(--tinta); font-weight: 600; }
+.sem-nota button { min-height: 44px; border: 0; background: none; padding: 0 4px; font: inherit; color: var(--tinta); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sem .doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: stretch; }
+.sem .doce > * { grid-column: span var(--n, 6); }
+.sem .hoja h2 { font-size: 22px; font-weight: 500; letter-spacing: -.02em; margin: 0 0 6px; }
+.sem .hoja-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.sem .hoja-cab h2 { margin: 0; }
+.sem .sem-vacio h2 { font-size: 32px; }
+.sem .hoja-cab span { color: var(--gris); font-size: 14px; }
+.sem .pie-pagina { color: var(--gris); font-size: 14px; padding: 0 4px; margin: 0; }
+
+/* lo que llevas, con el tejido a un lado */
+.sem-llevas { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 28px 40px; align-items: start; }
+.sem-cifra { margin: 0; font-size: 72px; line-height: 1; font-weight: 500; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.sem-cifra small { font-size: 18px; font-weight: 400; letter-spacing: 0; color: var(--gris); margin-left: 8px; }
+.sem-barra { height: 14px; border-radius: 7px; background: var(--suave); overflow: hidden; margin: 18px 0 14px; }
+.sem-barra i { display: block; height: 100%; border-radius: 7px; background: var(--acento); }
+.sem-dicho { margin: 0 0 14px; font-size: 18px; text-wrap: balance; }
+.sem-dicho b { font-weight: 600; }
+.sem-leyenda { list-style: none; margin: 0; padding: 0; }
+.sem-leyenda li { display: flex; align-items: center; gap: 10px; min-height: 44px; border-top: 1px solid var(--suave); }
+.sem-leyenda li:first-child { border-top: 0; }
+.sem-leyenda .nombre { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sem-leyenda b { font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.sem-punto { width: 12px; height: 12px; flex: none; border-radius: 3px; background: var(--c, var(--cat-1)); }
+.sem-punto.vacio { background: none; box-shadow: inset 0 0 0 1.5px var(--borde); }
+.sem-c0 { --c: var(--cat-4); } .sem-c1 { --c: var(--cat-3); } .sem-c2 { --c: var(--cat-5); } .sem-c3 { --c: var(--cat-1); } .sem-c4 { --c: var(--cat-2); } .sem-c5 { --c: var(--cat-6); }
+
+/* el tejido: un renglón por año, 52 casillas de una semana */
+.sem-tejido-cab { display: flex; justify-content: space-between; gap: 12px; color: var(--gris); font-size: 14px; margin: 0 0 8px; }
+.sem-anios { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.sem-anios li { display: grid; grid-template-columns: 38px minmax(0, 1fr) 28px; align-items: center; gap: 8px; font-size: 14px; color: var(--gris); font-variant-numeric: tabular-nums; }
+.sem-anios li > span:last-child { text-align: right; color: var(--tinta); font-weight: 600; }
+.sem-anios svg { display: block; width: 100%; height: 12px; }
+.sem-anios .lleno { fill: var(--c); }
+.sem-anios path.sem-c0 { fill: var(--cat-4); } .sem-anios path.sem-c1 { fill: var(--cat-3); } .sem-anios path.sem-c2 { fill: var(--cat-5); } .sem-anios path.sem-c3 { fill: var(--cat-1); } .sem-anios path.sem-c4 { fill: var(--cat-2); } .sem-anios path.sem-c5 { fill: var(--cat-6); }
+.sem-anios .hueco { fill: none; stroke: var(--borde); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.sem-anios .falta { fill: var(--suave); }
+html[data-oculto="si"] .sem-tejido .sem-anios svg { filter: blur(6px); }
+
+/* las laguna y lo que dicen las cuentas */
+.sem-renglones { list-style: none; margin: 0; padding: 0; }
+.sem-renglones > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 12px 0; border-top: 1px solid var(--suave); }
+.sem-renglones > li:first-child { border-top: 0; }
+.sem-renglones b { font-weight: 500; font-size: 17px; }
+.sem-renglones small { grid-row: 2; color: var(--gris); font-size: 14px; }
+.sem-renglones .der { grid-row: 1 / span 2; grid-column: 2; text-align: right; align-self: center; font-variant-numeric: tabular-nums; }
+.sem-renglones .der small { display: block; }
+.sem-renglones .der:has(> button) { display: flex; align-items: center; justify-content: flex-end; gap: 16px; }
+.sem-alto { color: var(--tinta); }
+.sem-aviso { margin: 8px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--suave); color: var(--tinta); }
+.sem-pasos { margin: 10px 0 12px; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+.sem-pasos b { font-weight: 500; }
+.sem-pasos span { display: block; color: var(--gris); font-size: 14px; }
+.sem-mensaje { width: 100%; height: 190px; min-height: 150px; resize: vertical; font: inherit; font-size: 14px; padding: 12px; border-radius: 12px; border: 1px solid var(--borde); background: var(--hoja); color: var(--tinta); }
+
+/* cuántas te piden cada año */
+.sem-piden { list-style: none; margin: 14px 0 6px; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; align-items: end; height: 190px; }
+.sem-piden li { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; font-size: 12px; color: var(--gris); font-variant-numeric: tabular-nums; min-width: 0; }
+.sem-piden .barra { width: 100%; border-radius: 6px 6px 0 0; background: var(--suave); min-height: 6px; }
+.sem-piden .barra.sin { background: none; box-shadow: inset 0 0 0 1.5px var(--borde); border-style: none; height: 18px; }
+.sem-piden li.ahora { color: var(--tinta); font-weight: 600; }
+.sem-piden li.ahora .barra { background: var(--acento); }
+.sem-piden .anio { font-size: 13px; }
+
+/* lo que sigue, cuando ya están las semanas */
+.sem-sigue { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.sem-sigue li { display: grid; grid-template-columns: minmax(0, 1fr) 28px; gap: 12px; align-items: center; padding: 12px 16px; border-radius: 16px; background: var(--suave); }
+.sem-sigue li.falta { background: none; box-shadow: inset 0 0 0 1.5px var(--borde); }
+.sem-sigue b { font-weight: 500; font-size: 17px; display: block; }
+.sem-sigue small { color: var(--gris); font-size: 14px; }
+.sem-sigue .marca { width: 26px; height: 26px; border-radius: 50%; background: var(--acento); color: var(--sobre-acento); display: grid; place-items: center; }
+.sem-sigue li.falta .marca { background: none; box-shadow: inset 0 0 0 2px var(--borde); }
+.sem-titulo-grande { margin: 18px 0 8px; font-size: 28px; line-height: 1.15; font-weight: 400; letter-spacing: -.03em; text-wrap: balance; }
+
+/* sin nada todavía */
+.sem-vacio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-radius: var(--radio-hoja); overflow: hidden; background: var(--hoja); }
+.sem-vacio > figure { margin: 0; background: var(--suave); display: grid; place-items: center; padding: 28px; }
+.sem-vacio > figure svg { width: min(300px, 100%); height: auto; }
+.sem-vacio > div { padding: 32px; display: flex; flex-direction: column; gap: 14px; justify-content: center; }
+.sem-vacio h2 { font-size: 32px; margin: 0; letter-spacing: -.03em; font-weight: 400; }
+.sem-vacio p { margin: 0; }
+.sem-botones { display: flex; gap: 8px; flex-wrap: wrap; }
+.sem a.boton { display: inline-flex; align-items: center; text-decoration: none; }
+.sem-papel { fill: var(--hoja); } .sem-sombra { fill: var(--borde); opacity: .35; } .sem-cinta { fill: var(--acento); } .sem-trazo { fill: var(--suave); }
+.sem-celda { fill: var(--acento); } .sem-celda.hueco { fill: var(--suave); } .sem-signo { fill: var(--tinta); font-size: 34px; font-weight: 700; }
+.sem-papel-texto { fill: var(--tinta); font-size: 13px; font-weight: 600; } .sem-papel-menor { fill: var(--gris); font-size: 10px; }
+
+/* los formularios */
+.sem-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; }
+.sem-form .ancho { grid-column: 1 / -1; }
+.sem-form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.sem-form legend { padding: 0; margin-bottom: 8px; font-weight: 500; }
+.sem-form .ayuda { margin: 0 0 8px; color: var(--gris); font-size: 14px; }
+.sem-opciones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 4px; border-radius: 14px; background: var(--suave); }
+.sem-opciones label { position: relative; display: grid; place-items: center; min-height: 44px; border-radius: 10px; cursor: pointer; text-align: center; padding: 0 8px; }
+.sem-opciones input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; }
+.sem-opciones label:has(input:checked) { background: var(--acento); color: var(--sobre-acento); font-weight: 600; }
+.sem-opciones label:has(input:focus-visible) { outline: 2px solid var(--tinta); outline-offset: 2px; }
+.sem-regla { display: grid; gap: 2px; padding: 12px 0; border-top: 1px solid var(--suave); }
+.sem-regla:first-of-type { border-top: 0; }
+.sem-regla b { font-weight: 500; }
+.sem-regla small { color: var(--gris); font-size: 14px; }
+
+@media (max-width: 900px) {
+  .sem .doce > * { grid-column: 1 / -1; }
+  .sem-llevas { grid-template-columns: minmax(0, 1fr); }
+  .sem-vacio { grid-template-columns: minmax(0, 1fr); }
+  .sem-vacio > div { padding: 22px; }
+  .sem-form { grid-template-columns: minmax(0, 1fr); }
+  .sem-cifra { font-size: 60px; }
+  .sem-piden { height: 160px; }
+  .sem-piden .anio { font-size: 12px; }
+  .sem-piden li:not(.ahora) > span:first-of-type + span { visibility: hidden; }
+}

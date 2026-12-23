@@ -336,6 +336,7 @@ test("el aviso de Android se lee del texto y el del iPhone sugiere la cuenta por
   assert.equal(iphone.cuenta_sugerida, "Nómina");
   const avisos = (await correr(ana, fn("resumen"), { area: finanzas, campos: ["por_confirmar"] })).por_confirmar;
   assert.ok(avisos.some((p: { concepto: string; monto: string }) => p.concepto === "OXXO Centro" && p.monto === "1234.50"));
+  assert.equal(avisos.find((p: { pago: string }) => p.pago === iphone.pago).cuenta_sugerida, "Nómina");
   const hecho = await correr(ana, fn("acomodar_pago"), { area: finanzas, pago: iphone.pago, version: iphone.version, motivo: "acomodo el aviso" });
   assert.equal(hecho.importe, "-89.00");
   await correr(ana, fn("deshacer_operacion"), { movimiento: hecho.movimiento, motivo: "era prueba" });

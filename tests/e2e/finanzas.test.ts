@@ -123,7 +123,7 @@ test("en escritorio: acomodar un aviso del teléfono desde su hoja y deshacer su
   const porConfirmar = page.getByRole("region", { name: "Por confirmar" });
   await porConfirmar.getByRole("button", { name: "OXXO" }).click();
   const ficha = page.getByRole("dialog");
-  await ficha.getByText("Sugerida por la terminación: Azul").waitFor();
+  await ficha.getByText("Sugerida por tu tarjeta: Azul").waitFor();
   await ficha.getByRole("button", { name: "Acomodar como gasto" }).click();
   await page.locator(".aviso.ver").getByText("Aviso acomodado como gasto").waitFor();
   assert.equal(await saldo(), "-45.00");
@@ -134,6 +134,27 @@ test("en escritorio: acomodar un aviso del teléfono desde su hoja y deshacer su
   await page.locator(".aviso.ver").getByText("Listo").waitFor();
   assert.equal(await saldo(), "0.00");
   await page.getByRole("region", { name: "Por confirmar" }).getByRole("button", { name: "OXXO" }).waitFor();
+});
+
+test("en un teléfono: el aviso de Inicio lleva a la vista la tarjeta «Por confirmar»", async () => {
+  const contexto = await entorno.contexto({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await contexto.newPage();
+  await registrarse(page, usuarioNuevo("fina"));
+  await page.getByRole("heading", { name: "Inicio" }).waitFor();
+  const f = await accion(page, "finanzas.crear_finanzas", { espacio: await espacioPersonal(page), motivo: "mis cuentas" });
+  await accion(page, "nucleo.crear_registro", { coleccion: f.colecciones.cuentas, datos: { nombre: "Verde", clase: "credito", moneda: "MXN" }, motivo: "cuenta" });
+  await accion(page, "finanzas.registrar_pago", { area: f.area, comercio: "Café", monto: "30.00", tarjeta: "Verde", motivo: "aviso del teléfono" });
+  await page.goto("/");
+  await page.getByRole("link", { name: "Tienes 1 pago por confirmar" }).first().click();
+  const cafe = page.getByRole("region", { name: "Por confirmar" }).getByRole("button", { name: "Café" });
+  await cafe.waitFor();
+  await page.waitForTimeout(1800);
+  const y = (await cafe.boundingBox())!.y;
+  assert.ok(y > 60 && y < 760, `la tarjeta quedó fuera de la vista (${y})`);
+  if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/aviso-por-confirmar.png` });
+  await cafe.click();
+  await page.getByRole("dialog").getByText("Sugerida por tu tarjeta: Verde").waitFor();
+  await contexto.close();
 });
 
 test("en escritorio: definir el rendimiento de una cuenta desde su ficha y cambiar la tasa con una fecha pasada", async () => {

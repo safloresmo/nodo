@@ -58,11 +58,11 @@ export interface DeTope {
   faltan: string[];
 }
 /** Un tope es el menor de los límites definidos. Un porcentaje necesita la base; las UMA, su valor del ejercicio. */
-export function topeDe(l: Limites, base: number | null, uma: number | null): DeTope {
+export function topeDe(l: Limites, base: number | null, uma: number | null, queBase = "los ingresos acumulables"): DeTope {
   const partes: DeTope["partes"] = [];
   const faltan: string[] = [];
   if (l.porcentaje !== null) {
-    if (base === null) faltan.push("los ingresos acumulables, para el porcentaje del tope");
+    if (base === null) faltan.push(`${queBase}, para el porcentaje del tope`);
     else partes.push({ limite: "porcentaje", valor: porCiento(base, l.porcentaje) });
   }
   if (l.monto !== null) partes.push({ limite: "monto", valor: l.monto });
@@ -80,7 +80,8 @@ export function topeDe(l: Limites, base: number | null, uma: number | null): DeT
 export function reglasVigentes(parametros: Reg<Parametro>[], ejercicio: number): Reg<Parametro>[] {
   const porClave = new Map<string, Reg<Parametro>>();
   for (const p of parametros) {
-    if (p.d.ejercicio > ejercicio) continue;
+    // una regla anual (fechas y montos que publica el SAT cada año) nunca se hereda
+    if (p.d.ejercicio > ejercicio || p.d.clase === "regla_anual") continue;
     const clave = [p.d.clase, p.d.regimen ?? "", p.d.tipo ?? ""].join("|");
     const hay = porClave.get(clave);
     if (!hay || p.d.ejercicio > hay.d.ejercicio) porClave.set(clave, p);
@@ -106,6 +107,10 @@ export interface LineaDeIngreso {
   n: number;
   /** Recibos sin desglose de gravado y exento: no se puede decir cuánto acumula. */
   sin_desglose: number;
+  /** Lo de los recibos por concepto (sueldo, aguinaldo, prima vacacional…); solo en las fuentes de nómina. */
+  conceptos?: { concepto: string; n: number; gravado: number; exento: number }[];
+  /** La fecha más reciente de lo que se leyó (fecha de pago del último recibo, día del último ingreso). */
+  ultima_fecha?: string | null;
 }
 export interface Faltante {
   que: string;
@@ -126,6 +131,8 @@ export interface Entrada {
   /** Las aportaciones de retiro deducibles del ejercicio que dice Finanzas, o null si no se leyó. */
   retiro: { monto: number; n: number } | null;
   umaDeFinanzas: number | null;
+  /** Lo acumulable del ejercicio anterior, si es calculable; null si no se pidió o no se sabe (para un tope «sobre el año anterior»). */
+  acumulableAnterior?: number | null;
   faltanDelOrigen: Faltante[];
   avisosDelOrigen: string[];
 }
@@ -149,6 +156,21 @@ export interface ParteDeDeduccion {
   tope: number | null;
   aplicado: number;
 }
+/** Las dos bases de un tope en porcentaje: lo acumulable (gravado de los regímenes por tarifa anual) y el total con lo exento. */
+export function basesDeTopes(regimenes: Pick<ParteDeRegimen, "metodo" | "ingresos" | "exento">[]): { acumulable: number; total: number } {
+  const t = regimenes.filter((r) => r.metodo === "tarifa_anual");
+  const acumulable = sum(t.map((r) => r.ingresos));
+  return { acumulable, total: acumulable + sum(t.map((r) => r.exento)) };
+}
+
+/** La base de un tope en porcentaje según lo que diga su regla; sin decirlo, la de siempre (el global, el total; el de un tipo, lo acumulable). */
+export function baseDeTope(sobre: Parametro["sobre"], porOmision: "total" | "acumulable", b: { hayTarifa: boolean; acumulable: number; total: number; anterior: number | null; ejercicio: number }): { base: number | null; queBase: string } {
+  const s = sobre ?? porOmision;
+  if (s === "acumulable_anterior") return { base: b.anterior, queBase: `lo que ganaste en ${b.ejercicio - 1}` };
+  if (s === "total") return { base: b.hayTarifa ? b.total : null, queBase: "los ingresos acumulables" };
+  return { base: b.hayTarifa ? b.acumulable : null, queBase: "los ingresos acumulables" };
+}
+
 export interface Estimado {
   ejercicio: number;
   estimado: true;
@@ -268,15 +290,16 @@ export function estimar(e: Entrada): Estimado {
   }
   const topeGlobal = delEjercicio.find((p) => p.d.clase === "tope_global");
   // la base de un tope en porcentaje: los ingresos de los regímenes que entran a la tarifa anual, antes de sus deducciones propias
-  const ingresosAcumulables = sum(regimenes.filter((r) => r.metodo === "tarifa_anual").map((r) => r.ingresos));
-  const baseDeTopes = hayTarifa ? ingresosAcumulables : null;
+  const { acumulable: ingresosAcumulables, total: ingresosTotales } = basesDeTopes(regimenes);
+  // el tope global lleva 15 % del TOTAL de ingresos, exentos incluidos (LISR 151, último párrafo); el de retiro, 10 % de lo acumulable
   const porTipo: ParteDeDeduccion[] = [];
   for (const g of grupos.values()) {
     const nombre = datos.tipos.find((t) => t.id === g.tipo)?.d.nombre ?? "Sin tipo";
     const regla = g.tipo ? delEjercicio.find((p) => p.d.clase === "tope_de_tipo" && p.d.tipo === g.tipo) : undefined;
     let tope: number | null = null;
     if (regla) {
-      const t = topeDe(regla.d, baseDeTopes, uma);
+      const b = baseDeTope(regla.d.sobre, "acumulable", { hayTarifa, acumulable: ingresosAcumulables, total: ingresosTotales, anterior: e.acumulableAnterior ?? null, ejercicio });
+      const t = topeDe(regla.d, b.base, uma, b.queBase);
       for (const f of t.faltan) fp.push({ que: `${f} (tope de «${nombre}»)`, como: "«fijar_parametros» con la UMA y los regímenes del ejercicio" });
       tope = t.valor;
     }
@@ -286,7 +309,8 @@ export function estimar(e: Entrada): Estimado {
   const libres = sum(porTipo.filter((x) => x.entra_al_tope === false).map((x) => x.aplicado));
   let valorGlobal: number | null = null;
   if (topeGlobal) {
-    const t = topeDe(topeGlobal.d, baseDeTopes, uma);
+    const b = baseDeTope(topeGlobal.d.sobre, "total", { hayTarifa, acumulable: ingresosAcumulables, total: ingresosTotales, anterior: e.acumulableAnterior ?? null, ejercicio });
+    const t = topeDe(topeGlobal.d, b.base, uma, b.queBase);
     if (entran > 0) for (const f of t.faltan) fp.push({ que: `${f} (tope global)`, como: "«fijar_parametros» con la UMA, o con un régimen por tarifa anual y sus ingresos" });
     valorGlobal = t.valor;
   } else if (entran > 0) fp.push({ que: `el tope global de deducciones personales de ${ejercicio}`, como: "«fijar_parametros» con «tope_global»: { porcentaje, monto o umas }" });

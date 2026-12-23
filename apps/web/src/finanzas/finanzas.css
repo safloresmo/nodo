@@ -71,6 +71,9 @@ input.monto-gasto { font-size: 28px; font-weight: 500; font-variant-numeric: tab
 details.fin-eventos summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; }
 
 @media (max-width: 700px) {
+  /* una sola fila que se desliza: en varias filas el menú tapaba media pantalla */
+  .fin-pestanas { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; white-space: nowrap; scrollbar-width: none; }
+  .fin-pestanas::-webkit-scrollbar { display: none; }
   .fin-filtros { grid-template-columns: minmax(0, 1fr); }
   .fin-tabla th, .fin-tabla td { padding: 8px 8px; }
 }

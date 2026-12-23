@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from "react";
+import { Link } from "wouter";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
 import { diaMes, hoyLocal } from "../lib/formato.ts";
 import type { Area } from "../marco/areas.tsx";
@@ -69,6 +70,12 @@ export function Inversiones({ area }: { area: Area }) {
                 ))}
               </Hoja>
             )}
+            <Hoja titulo="Semanas cotizadas">
+              <p className="gris">Cuántas semanas llevas en el IMSS, tus lagunas y cuántas te faltan, con lo que anotas a mano.</p>
+              <Link className="boton" href={`/a/${area.area}/finanzas/semanas`}>
+                Ver mis semanas
+              </Link>
+            </Hoja>
             <Hoja titulo="Posiciones">
               {r.posiciones.length === 0 ? (
                 <p className="gris">No hay inversiones. Crea una cuenta de clase «inversión» o «retiro» y aporta con un traspaso.</p>

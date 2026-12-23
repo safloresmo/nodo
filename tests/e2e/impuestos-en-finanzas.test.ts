@@ -79,13 +79,13 @@ for (const [dispositivo, ajustes, movil] of [["390", TELEFONO, true], ["1280", C
       await captura(page, `inicio-saldo-${dispositivo}-${tema}`);
       await page.unroute("**/acciones/impuestos.resumen_impuestos");
 
-      // la página: título, acento y pestañas de Finanzas, con Impuestos marcada
+      // la página: su título y solo sus pestañas, con el acento de Finanzas
       await carta(page, "Finanzas").getByRole("link", { name: /Saldo a favor|Todavía sin estimado/ }).click();
       await page.waitForURL(`**/a/${impuestos.area}`);
-      await page.getByRole("heading", { level: 1, name: "Finanzas" }).waitFor();
-      const pestanas = page.getByRole("navigation", { name: "Finanzas" });
-      await pestanas.getByRole("link", { name: "Impuestos" }).waitFor();
-      assert.equal(await pestanas.locator('[aria-current="page"]').innerText(), "Impuestos");
+      await page.getByRole("heading", { level: 1, name: "Impuestos" }).waitFor();
+      const pestanas = page.getByRole("navigation", { name: "Tableros" });
+      await pestanas.locator('[aria-current="page"]').waitFor();
+      assert.equal(await page.getByRole("navigation", { name: "Finanzas" }).count(), 0);
       assert.equal(await page.locator(".marco").getAttribute("data-area"), "finanzas");
       await page.getByRole("region", { name: "Estimado de impuestos" }).waitFor();
       await page.getByRole("navigation", { name: "Tableros" }).waitFor();
@@ -111,7 +111,10 @@ for (const [dispositivo, ajustes, movil] of [["390", TELEFONO, true], ["1280", C
 
       // otras páginas de Finanzas la llevan a Impuestos y el regreso va a Finanzas
       await page.goto(`/a/${finanzas!.area}/finanzas/proyecciones`);
-      await page.getByRole("navigation", { name: "Finanzas" }).getByRole("link", { name: "Impuestos" }).click();
+      const menu = page.getByRole("navigation", { name: "Finanzas" });
+      if (movil) assert.ok((await menu.boundingBox())!.height < 60, "el menú de Finanzas ocupa más de una fila");
+      await captura(page, `menu-${dispositivo}-${tema}`);
+      await menu.getByRole("link", { name: "Impuestos" }).click();
       await page.waitForURL(`**/a/${impuestos.area}`);
       await page.locator(`a.atras[href$="/a/${finanzas!.area}"]:visible, a[href$="/a/${finanzas!.area}"][aria-label^="Volver"]:visible`).first().click();
       await page.waitForURL(`**/a/${finanzas!.area}`);

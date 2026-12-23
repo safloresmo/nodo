@@ -275,8 +275,50 @@ export const coleccionesDeFondo: Record<string, ModuleCollection> = {
   },
 };
 
+export const CLASES_DE_PARAMETRO = ["Salario mínimo general", "UMA"] as const;
+export const PATRONES = ["Empresa", "Persona"] as const;
+
+// «Lo que te toca»: las cifras que cambian por año (salario mínimo y UMA) como datos con su fuente, que una persona aprueba, y los datos
+// del reparto de utilidades de cada empleo y año. Van con la parte de turnos (cuelgan de los empleos) pero no cuentan para saber si el
+// área la tiene: un área anterior sigue igual hasta que se ponga al día con «actualizar_trabajo».
+export const coleccionesDeToca: Record<string, ModuleCollection> = {
+  parametros_laborales: {
+    nombre: "Salario mínimo y UMA",
+    soloModulo: true,
+    campos: {
+      ejercicio: entero("Año", { requerido: true, minimo: 2000, maximo: 2200 }),
+      clase: opcion("Qué valor es", CLASES_DE_PARAMETRO, { requerido: true }),
+      monto: dinero("Valor por día", { requerido: true, minimo: 1 }),
+      moneda,
+      fundamento: texto("Ley o decreto, tal como lo dice la fuente"),
+      fuente: texto("Dónde se consultó"),
+      comprobado_el: fecha("Cuándo se consultó"),
+      nota: texto("Nota"),
+    },
+  },
+  reparto_utilidades: {
+    nombre: "Reparto de utilidades",
+    soloModulo: true,
+    campos: {
+      empleo: empleo({ requerido: true }),
+      ejercicio: entero("Año de las utilidades", { requerido: true, minimo: 2000, maximo: 2200 }),
+      a_repartir: dinero("Lo que se reparte entre todos (el 10 % de la utilidad)", { minimo: 0 }),
+      dias_todos: entero("Días trabajados por todos", { minimo: 1, maximo: 1_000_000_000 }),
+      sueldos_todos: dinero("Sueldos de todos", { minimo: 1 }),
+      mis_dias: entero("Tus días trabajados", { minimo: 0, maximo: 366 }),
+      mi_sueldo: dinero("Tu sueldo del año, sin aguinaldo ni extras", { minimo: 0 }),
+      confianza: casilla("Soy personal de confianza"),
+      sindicalizado_max_diario: dinero("Salario diario del sindicalizado que más gana", { minimo: 1 }),
+      promedio_3_anios: dinero("Promedio de tu reparto de los últimos 3 años", { minimo: 0 }),
+      patron: opcion("Tu patrón es", PATRONES),
+      moneda,
+      nota: texto("Nota"),
+    },
+  },
+};
+
 export type Parte = "turnos" | "tareas" | "nomina";
-export const PARTES: Record<Parte, Record<string, ModuleCollection>> = { turnos: coleccionesDeTurnos, tareas: coleccionesDeTareas, nomina: { ...coleccionesDeNomina, ...coleccionesDeFondo } };
-export const colecciones: Record<string, ModuleCollection> = { ...coleccionesDeTurnos, ...coleccionesDeTareas, ...coleccionesDeNomina, ...coleccionesDeFondo };
+export const PARTES: Record<Parte, Record<string, ModuleCollection>> = { turnos: { ...coleccionesDeTurnos, ...coleccionesDeToca }, tareas: coleccionesDeTareas, nomina: { ...coleccionesDeNomina, ...coleccionesDeFondo } };
+export const colecciones: Record<string, ModuleCollection> = { ...coleccionesDeTurnos, ...coleccionesDeToca, ...coleccionesDeTareas, ...coleccionesDeNomina, ...coleccionesDeFondo };
 /** Las colecciones donde, con una llave, solo escriben las acciones de Trabajo. */
 export const SOLO_MODULO = Object.entries(colecciones).filter(([, c]) => c.soloModulo).map(([k]) => k);

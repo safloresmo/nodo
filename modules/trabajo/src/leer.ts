@@ -88,6 +88,32 @@ export interface EntregaD {
   nota: string | null;
 }
 
+export interface ParametroD {
+  ejercicio: number;
+  clase: string;
+  monto: number;
+  moneda: string;
+  fundamento: string | null;
+  fuente: string | null;
+  comprobado_el: string | null;
+  nota: string | null;
+}
+export interface RepartoD {
+  empleo: string;
+  ejercicio: number;
+  a_repartir: number | null;
+  dias_todos: number | null;
+  sueldos_todos: number | null;
+  mis_dias: number | null;
+  mi_sueldo: number | null;
+  confianza: boolean;
+  sindicalizado_max_diario: number | null;
+  promedio_3_anios: number | null;
+  patron: "empresa" | "persona";
+  moneda: string;
+  nota: string | null;
+}
+
 export interface Datos {
   area: string;
   colecciones: Record<string, string>;
@@ -108,6 +134,8 @@ export interface Datos {
   conceptos: Reg<ConceptoD>[];
   fondos: Reg<FondoD>[];
   entregas: Reg<EntregaD>[];
+  parametros: Reg<ParametroD>[];
+  repartos: Reg<RepartoD>[];
 }
 
 /** Las colecciones del módulo en un área, por clave. Sin ninguna de las dos partes completas, el área no es de Trabajo. */
@@ -143,7 +171,7 @@ export async function leer(tx: Tx, area: string, ahora = Date.now()): Promise<Da
   const { rows } = await tx.query("select id, collection_id, version, data from records where area_id = $1 and not archived and collection_id = any($2::uuid[]) order by id limit 50001", [area, Object.values(mapa)]);
   if (rows.length > 50_000) throw new DomainError("limite", "el área tiene más de 50 000 registros vivos: archiva lo viejo");
   const clave = new Map(Object.entries(mapa).map(([k, id]) => [id, k]));
-  const datos: Datos = { area, colecciones: mapa, partes, zona: await zonaDe(tx), empleos: [], tarifas: [], reglas: [], horarios: [], turnos: [], pagos: [], ausencias: [], festivos: [], proyectos: [], tareas: [], tipos: [], recibos: [], conceptos: [], fondos: [], entregas: [] };
+  const datos: Datos = { area, colecciones: mapa, partes, zona: await zonaDe(tx), empleos: [], tarifas: [], reglas: [], horarios: [], turnos: [], pagos: [], ausencias: [], festivos: [], proyectos: [], tareas: [], tipos: [], recibos: [], conceptos: [], fondos: [], entregas: [], parametros: [], repartos: [] };
   for (const r of rows) {
     const d = r.data as Record<string, unknown>;
     const reg = <T>(x: T): Reg<T> => ({ id: r.id, version: r.version, d: x });
@@ -186,6 +214,12 @@ export async function leer(tx: Tx, area: string, ahora = Date.now()): Promise<Da
         break;
       case "entregas_de_fondo":
         datos.entregas.push(reg({ empleo: String(d.empleo ?? ""), fecha: FECHA(d.fecha), monto: c(d.monto), moneda: String(d.moneda ?? "MXN"), ingreso_finanzas: t(d.ingreso_finanzas), cuenta_destino: t(d.cuenta_destino), nota: t(d.nota) }));
+        break;
+      case "parametros_laborales":
+        datos.parametros.push(reg({ ejercicio: c(d.ejercicio), clase: String(d.clase ?? ""), monto: c(d.monto), moneda: String(d.moneda ?? "MXN"), fundamento: t(d.fundamento), fuente: t(d.fuente), comprobado_el: t(d.comprobado_el), nota: t(d.nota) }));
+        break;
+      case "reparto_utilidades":
+        datos.repartos.push(reg({ empleo: String(d.empleo ?? ""), ejercicio: c(d.ejercicio), a_repartir: n(d.a_repartir), dias_todos: n(d.dias_todos), sueldos_todos: n(d.sueldos_todos), mis_dias: n(d.mis_dias), mi_sueldo: n(d.mi_sueldo), confianza: d.confianza === true, sindicalizado_max_diario: n(d.sindicalizado_max_diario), promedio_3_anios: n(d.promedio_3_anios), patron: d.patron === "Persona" ? "persona" : "empresa", moneda: String(d.moneda ?? "MXN"), nota: t(d.nota) }));
         break;
       case "proyectos":
         datos.proyectos.push(reg({ nombre: String(d.nombre ?? ""), cliente: t(d.cliente), estado: String(d.estado ?? "Planeado"), entrega: t(d.entrega) }));
