@@ -36,7 +36,7 @@ export const anioAuto: NonNullable<AvisosDeModulo["anio"]> = async ({ tx, userId
     registros: delAnio.length,
     lamina: {
       titulo: "Tu auto",
-      frase: `Recorriste ${total.toLocaleString("es-MX")} km${parte >= 0.7 ? `, casi todo en ${MESES_DEL_ANIO[mes]}` : parte >= 0.4 ? `, sobre todo en ${MESES_DEL_ANIO[mes]}` : `. Tu mes más largo fue ${MESES_DEL_ANIO[mes]}`}.`,
+      frase: `Recorriste ${total.toLocaleString("es-MX")} km${meses.filter((x) => x > 0).length < 2 ? "" : parte >= 0.7 ? `, casi todo en ${MESES_DEL_ANIO[mes]}` : parte >= 0.4 ? `, sobre todo en ${MESES_DEL_ANIO[mes]}` : `. Tu mes más largo fue ${MESES_DEL_ANIO[mes]}`}.`,
       dibujo: { tipo: "camino", meses },
       meses: lecturasPorMes,
       desde: primero,

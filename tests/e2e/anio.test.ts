@@ -52,7 +52,7 @@ test("Tu año: con poco dice cuánto falta, con datos dibuja cada área, tapa lo
   await salud.getByText("Aún no anotabas antes de febrero").waitFor();
   assert.equal(await salud.locator("svg rect").count(), 365);
   assert.equal(await salud.locator("svg rect.anio-a").count(), 10);
-  await page.getByText(/Anotaste 21 cosas en 2 áreas\. Tu mejor mes fue febrero, con 11/).waitFor();
+  await page.getByText(/Anotaste 21 cosas en 2 áreas\. El mes en que más anotaste fue febrero, con 11/).waitFor();
   assert.equal(await page.locator(".anio-portada svg rect").count() > 0, true);
   await page.waitForTimeout(450); // que termine la entrada de las láminas
   if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/anio-1280.png`, fullPage: true });

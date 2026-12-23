@@ -14,7 +14,7 @@ import "../trabajo/trabajo.css";
 export type Dibujo =
   | { tipo: "tiras"; meses: number[]; extra?: number[]; dinero: boolean }
   | { tipo: "tejido"; dias: string }
-  | { tipo: "banderas"; items: { nombre: string; mes: number }[] }
+  | { tipo: "banderas"; items: { nombre: string; mes: number }[]; mas?: number }
   | { tipo: "casita"; cuartos: { nombre: string; n: number }[] }
   | { tipo: "camino"; meses: number[] }
   | { tipo: "checador"; meses: number[] }
@@ -114,8 +114,9 @@ export function Tejido({ dias, anio, desde }: { dias: string; anio: number; desd
 }
 
 /** La obra terminada, con su bandera, por cada proyecto lanzado. */
-export function Obras({ items }: { items: { nombre: string; mes: number }[] }) {
+export function Obras({ items, mas = 0 }: { items: { nombre: string; mes: number }[]; mas?: number | undefined }) {
   return (
+    <>
     <ul className="anio-obras">
       {items.map((it, i) => (
         <li key={i}>
@@ -127,6 +128,8 @@ export function Obras({ items }: { items: { nombre: string; mes: number }[] }) {
         </li>
       ))}
     </ul>
+    {mas > 0 && <p className="gris anio-nota anio-mas">y {mas} más</p>}
+    </>
   );
 }
 
@@ -168,21 +171,12 @@ export function Camino({ meses, desde }: { meses: number[]; desde: number }) {
   );
 }
 
-/** Doce tarjetas de checador, una por mes, con las horas trabajadas. */
+/** Una tarjeta de checador por mes desde que anotas, con las horas trabajadas: los meses de antes solo se dicen, no ocupan lugar. */
 export function Checadores({ meses, desde }: { meses: number[]; desde: number }) {
   return (
     <>
-      <ul className="trabajo-checadores anio-checadores" aria-hidden="true">
-        {meses.map((h, i) =>
-          i < desde ? (
-            <li key={i} className="anio-checador-aun">
-              <b>{MESES_CORTOS[i]}</b>
-              <span>sin anotar</span>
-            </li>
-          ) : (
-            <TarjetaDeDia key={i} inicial={MESES_CORTOS[i]!} horas={Math.round(h)} estado={h > 0 ? "hecho" : "libre"} />
-          ),
-        )}
+      <ul className={`trabajo-checadores anio-checadores${12 - desde <= 4 ? " pocos" : ""}`} aria-hidden="true">
+        {meses.map((h, i) => (i < desde ? null : <TarjetaDeDia key={i} inicial={MESES_CORTOS[i]!} horas={Math.round(h)} estado={h > 0 ? "hecho" : "libre"} />))}
       </ul>
       <AunNoAnotabas desde={desde} />
     </>
@@ -233,7 +227,7 @@ export function DibujoDeLamina({ dibujo, anio, desde }: { dibujo: Dibujo; anio: 
     case "tejido":
       return <Tejido dias={dibujo.dias} anio={anio} desde={desde} />;
     case "banderas":
-      return <Obras items={dibujo.items} />;
+      return <Obras items={dibujo.items} mas={dibujo.mas} />;
     case "casita":
       return <Casita cuartos={dibujo.cuartos} />;
     case "camino":

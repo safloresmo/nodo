@@ -50,9 +50,9 @@
 /* tarjetas de checador, una por mes */
 .anio-checadores { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; flex: 1; align-content: center; margin: 0; }
 .anio-checadores li { background: var(--hoja); }
-.anio-checador-aun { display: grid; justify-items: center; gap: 2px; padding: 10px 0; border: 1.5px dashed color-mix(in srgb, var(--gris) 45%, transparent); border-radius: 12px; color: var(--gris); text-align: center; min-height: 96px; align-content: center; }
-.anio-checador-aun b { font-size: 14px; font-weight: 600; opacity: .55; }
-.anio-checador-aun span { font-size: 12px; opacity: .6; }
+.anio-checadores.pocos { display: flex; justify-content: center; }
+.anio-checadores.pocos li { flex: 0 1 130px; padding-block: 18px; }
+.anio-mas { text-align: center; }
 .anio-casita { flex: 1; display: flex; }
 .anio-casita .casa { flex: 1; }
 .anio-casita .cuartos { grid-auto-rows: minmax(110px, 1fr); }
@@ -87,13 +87,19 @@
 @media (max-width: 700px) {
   .anio-laminas { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; gap: 12px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
   .anio-laminas::-webkit-scrollbar { display: none; }
-  .anio-lamina, .anio-lamina.ancha, .anio-lamina.anio-cifras, .anio-lamina.anio-portada { flex: 0 0 calc(100% - 28px); scroll-snap-align: center; height: calc(100svh - 250px); min-height: 460px; display: flex; padding: 18px; overflow: hidden; }
+  .anio-lamina, .anio-lamina.ancha, .anio-lamina.anio-cifras, .anio-lamina.anio-portada { flex: 0 0 calc(100% - 28px); scroll-snap-align: center; min-height: max(460px, calc(100svh - 250px)); display: flex; padding: 18px; }
   .anio-frase { font-size: 22px; }
   .anio-cifra { font-size: 40px; }
   .anio-portada h2 { font-size: 64px; }
-  .anio-dibujo-caja { min-height: 0; flex: 1 1 52%; }
+  /* crece para llenar, pero nunca mide menos que su dibujo: si no cabe, crece la lámina y no se encima con el texto */
+  .anio-dibujo-caja { min-height: 0; flex: 1 0 auto; }
+  .anio-dibujo { flex: 1 0 auto; }
   .anio-checadores { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-  .anio-obras li, .anio-obra { width: 110px; }
+  .anio-obras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; align-items: start; }
+  .anio-obras li, .anio-obras li:only-child { width: auto; }
+  .anio-obras li:only-child { grid-column: 1 / -1; }
+  .anio-obras b { font-size: 14px; }
+  .anio-obra { width: 110px; }
   .anio-obra { height: 74px; }
   .anio-pocas { grid-template-columns: minmax(0, 1fr); }
   .anio-puntos { display: flex; justify-content: center; gap: 8px; margin-top: -4px; }

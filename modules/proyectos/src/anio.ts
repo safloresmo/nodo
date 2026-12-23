@@ -11,7 +11,7 @@ export const anioProyectos: NonNullable<AvisosDeModulo["anio"]> = async ({ tx, u
        from records r join collections c on c.id = r.collection_id
       where r.area_id = $1 and c.area_id = $1 and c.owner_module = 'proyectos' and c.key = 'proyectos' and not r.archived and not c.archived
         and r.created_by = $2 and r.data->>'etapa' = 'Lanzado' and r.data->>'etapa_desde' between $3 and $4
-      order by r.data->>'etapa_desde' limit 12`,
+      order by r.data->>'etapa_desde' limit 500`,
     [area, userId, desde, hasta],
   );
   if (rows.length === 0) return { registros: 0, lamina: null };
@@ -24,7 +24,7 @@ export const anioProyectos: NonNullable<AvisosDeModulo["anio"]> = async ({ tx, u
     lamina: {
       titulo: "Tus proyectos",
       frase: n <= 3 ? `Lanzaste ${lista(nombres)}.` : `Lanzaste ${n} proyectos, entre ellos ${lista(nombres.slice(0, 3))}.`,
-      dibujo: { tipo: "banderas", items: rows.map((r) => ({ nombre: r.nombre as string, mes: r.mes as number })) },
+      dibujo: { tipo: "banderas", items: rows.slice(0, 4).map((r) => ({ nombre: r.nombre as string, mes: r.mes as number })), mas: Math.max(0, n - 4) },
       meses,
     },
   };

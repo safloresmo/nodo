@@ -1,4 +1,4 @@
-import { type AvisosDeModulo, MESES_DEL_ANIO, agregarPorMes, mesMayor, primerMes } from "@nodo/plugin-sdk";
+import { type AvisosDeModulo, MESES_DEL_ANIO, agregarPorMes, mesQueDestaca, primerMes } from "@nodo/plugin-sdk";
 
 // Lo que Trabajo aporta a «Tu año»: las horas de los turnos que trabajaste, mes por mes (entrada a salida, menos el descanso sin pago).
 
@@ -12,7 +12,7 @@ export const anioTrabajo: NonNullable<AvisosDeModulo["anio"]> = async ({ tx, use
   const horas = r.suma.map((h) => Math.max(0, Math.round(h * 10) / 10));
   const total = Math.round(horas.reduce((a, x) => a + x, 0));
   if (total <= 0) return { registros: r.total, lamina: null };
-  const mes = mesMayor(horas);
+  const mes = mesQueDestaca(horas);
   const desde = (await primerMes(tx, base)) ?? 0;
   return {
     registros: r.total,

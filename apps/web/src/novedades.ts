@@ -6,6 +6,7 @@ export const NOVEDADES: Novedad[] = [
   {
     fecha: "2026-12-23",
     puntos: [
+      "«Tu año» ya cabe bien en el teléfono: con muchos proyectos o frases largas el dibujo no se encima con el texto, y los meses en que aún no anotabas ya no llenan la lámina.",
       "Nueva área «Mascotas»: cada una con su dibujo, su plato que baja con el alimento que le queda, su cartilla con sellos, su peso y lo que gastas en ella al año. Te avisa lo que le toca y cuándo se acaba el costal. Solo guarda lo que tú o su veterinario anotan.",
       "Nuevo «Tu año»: el cierre de tu 2026, con una portada y una lámina por cada área donde anotaste algo. Solo cuenta lo tuyo, y los meses antes de tu primer registro se marcan «aún no anotabas». Está en «Tu semana» y, en diciembre y enero, en Inicio.",
       "Nuevo «Suscripciones» en Finanzas: cuánto se te va al mes y cuánto pagarás en los próximos doce, con el próximo cobro de cada una, si subió de precio y cuántas horas de trabajo son. La luz, la renta y los préstamos van aparte.",

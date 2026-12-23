@@ -281,5 +281,8 @@ export const tiposDeAviso = (): TipoDeAviso[] => [TIPO_RESUMEN, ...[...registrad
 
 export const MESES_DEL_ANIO = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"] as const;
 
+/** El mes que destaca, para decirlo en una frase; -1 si solo hay un mes con algo: no hay con qué compararlo. */
+export const mesQueDestaca = (v: number[]): number => (v.filter((x) => x > 0).length > 1 ? mesMayor(v) : -1);
+
 /** El índice (0 a 11) del mayor valor, o -1 si todos son cero. */
 export const mesMayor = (v: number[]): number => (Math.max(...v) > 0 ? v.indexOf(Math.max(...v)) : -1);

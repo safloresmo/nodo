@@ -1,4 +1,4 @@
-import { type AvisosDeModulo, MESES_DEL_ANIO, agregarPorMes, mesMayor, primerMes } from "@nodo/plugin-sdk";
+import { type AvisosDeModulo, MESES_DEL_ANIO, agregarPorMes, mesQueDestaca, primerMes } from "@nodo/plugin-sdk";
 
 // Lo que Finanzas aporta a «Tu año»: lo que entró, lo que salió y lo que quedó, en pesos y mes por mes. Las mismas cuentas que «Tu semana»
 // (sin traspasos ni pagos de tarjeta; el apoyo familiar no es ingreso), agregadas en SQL.
@@ -18,7 +18,7 @@ export const anioFinanzas: NonNullable<AvisosDeModulo["anio"]> = async ({ tx, us
   const sumar = (v: number[]) => v.reduce((a, x) => a + x, 0);
   if (sumar(salio) <= 0 && sumar(entro) <= 0) return { registros: todos.total, lamina: null };
   const quedo = sumar(entro) - sumar(salio);
-  const caro = mesMayor(salio);
+  const caro = mesQueDestaca(salio);
   const desde = (await primerMes(tx, { ...base, donde: SIN_SALDO_INICIAL })) ?? 0;
   return {
     registros: todos.total,

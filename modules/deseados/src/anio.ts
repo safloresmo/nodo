@@ -1,4 +1,4 @@
-import { type AvisosDeModulo, MESES_DEL_ANIO, agregarPorMes, mesMayor, primerMes } from "@nodo/plugin-sdk";
+import { type AvisosDeModulo, MESES_DEL_ANIO, agregarPorMes, mesQueDestaca, primerMes } from "@nodo/plugin-sdk";
 
 // Lo que Deseados aporta a «Tu año»: lo que compraste de tu lista, mes por mes. Sin importes: cada deseo tiene su moneda.
 
@@ -8,7 +8,7 @@ export const anioDeseados: NonNullable<AvisosDeModulo["anio"]> = async ({ tx, us
   const base = { area, modulo: "deseados", coleccion: "deseados", fecha: "comprado_el", anio, userId, donde: COMPRADO } as const;
   const r = await agregarPorMes(tx, base);
   if (r.total === 0) return { registros: 0, lamina: null };
-  const mes = mesMayor(r.n);
+  const mes = mesQueDestaca(r.n);
   const desde = (await primerMes(tx, base)) ?? 0;
   return {
     registros: r.total,

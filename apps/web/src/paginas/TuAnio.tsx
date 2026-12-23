@@ -78,7 +78,7 @@ function Portadilla({ datos }: { datos: Lectura }) {
         <h2 id="anio-portada">Tu {datos.anio}</h2>
         <p className="anio-frase">
           Anotaste {datos.registros.toLocaleString("es-MX")} {datos.registros === 1 ? "cosa" : "cosas"} en {n} {n === 1 ? "área" : "áreas"}
-          {mejor > 0 ? `. Tu mejor mes fue ${MESES_LARGOS[mes]}, con ${mejor.toLocaleString("es-MX")}` : ""}.
+          {porMes.filter((x) => x > 0).length > 1 ? `. El mes en que más anotaste fue ${MESES_LARGOS[mes]}, con ${mejor.toLocaleString("es-MX")}` : ""}.
         </p>
         <ul className="anio-detalle anio-leyenda">
           {datos.laminas.map((l) => (

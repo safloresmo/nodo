@@ -163,10 +163,10 @@ test("Casa, Deseados, Trabajo y Auto cuentan lo suyo con sus propias cifras", as
   assert.equal(por.casa!.frase, "Hiciste 2 quehaceres en la casa.");
   assert.equal(por.casa!.meses![3], 2);
   assert.equal(por.casa!.dibujo.cuartos[0].n, 2);
-  assert.equal(por.deseados!.frase, "Compraste 2 cosas de tu lista. Tu mejor mes fue junio.");
+  assert.equal(por.deseados!.frase, "Compraste 2 cosas de tu lista.");
   assert.equal(por.deseados!.desde, 5);
   assert.equal(por.deseados!.dibujo.meses[5], 2);
   assert.equal(por.trabajo!.valor, "7 h");
-  assert.equal(por.auto!.frase, "Recorriste 300 km, casi todo en enero.");
+  assert.equal(por.auto!.frase, "Recorriste 300 km.");
   assert.equal(por.auto!.dibujo.meses.reduce((a: number, x: number) => a + x, 0), 300);
 });

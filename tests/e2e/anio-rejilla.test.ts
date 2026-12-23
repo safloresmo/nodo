@@ -63,3 +63,50 @@ test("Tu año: con 1 a 9 láminas de área la rejilla de escritorio no deja huec
     assert.ok(ancho.contenido <= ancho.ventana, `${n} láminas a 390: desbordamiento ${ancho.contenido} > ${ancho.ventana}`);
   }
 });
+
+// lo que de verdad pasó: 12 proyectos de nombre largo, todo en diciembre y frases de tres renglones
+test("Tu año a 390: con mucho dato ninguna lámina encima el dibujo con el texto ni lo corta", async () => {
+  const largos = ["tablero-de-escritorio", "personalizacion-general", "widget-compacto", "extension-del-navegador"];
+  const casos = [
+    { ...lamina(4), frase: "Lanzaste 12 proyectos, entre ellos barra-de-estado, firma-digital y tablero.", dibujo: { tipo: "banderas", items: largos.map((nombre) => ({ nombre, mes: 12 })), mas: 8 } },
+    { ...lamina(3), frase: "Trabajaste 5 turnos.", valor: "38 h", desde: 11, dibujo: { tipo: "checador", meses: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 38] } },
+    { ...lamina(6), frase: "Trabajaste 212 turnos. El mes con más horas fue septiembre.", valor: "1,696 h", desde: 0, dibujo: { tipo: "checador", meses: Array(12).fill(141) } },
+    { ...lamina(0), frase: "Salió más de lo que entró, y tu mes más caro fue septiembre.", dinero: -1200000, nota: "Es lo que entró menos lo que salió en pesos, sin contar traspasos, pagos de tarjeta ni apoyo familiar.", desde: 11, dibujo: { tipo: "tiras", meses: Array(12).fill(5), extra: Array(12).fill(6), dinero: true } },
+    { ...lamina(1), dibujo: { tipo: "tejido", dias: "1".repeat(365) }, nota: "Tu peso bajó 4.3 kg en el año.", desde: 11 },
+    { ...lamina(2), dibujo: { tipo: "casita", cuartos: ["Cocina", "Baño", "Recámara", "Sala", "Comedor", "Lavandería", "Patio", "Toda la casa"].map((nombre) => ({ nombre, n: 12 })) } },
+    { ...lamina(5), dibujo: DIBUJOS[1]! },
+  ];
+  for (const alto of [667, 844]) {
+    const ctx = await entorno.contexto({ viewport: { width: 390, height: alto }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: "dark" });
+    const page = await ctx.newPage();
+    await registrarse(page, usuarioNuevo("aniotel"));
+    await page.getByRole("heading", { name: "Inicio" }).waitFor();
+    await page.route("**/api/v1/acciones/nucleo.anio", (r) => r.fulfill({ json: { anio: 2026, registros: 200, pocas: false, anterior: false, laminas: casos } }));
+    await page.goto("/anio");
+    await page.locator("section.anio-lamina").first().waitFor();
+    await page.waitForTimeout(450);
+    const faltas = await page.locator("section.anio-lamina[data-lamina]").evaluateAll((laminas) =>
+      laminas.flatMap((l) => {
+        const hijos = [...l.children].map((h) => h.getBoundingClientRect());
+        const caja = l.querySelector(".anio-dibujo-caja")!;
+        const nombre = l.querySelector("h2")!.textContent;
+        const salida: string[] = [];
+        hijos.slice(1).forEach((h, i) => h.top < hijos[i]!.bottom - 1 && salida.push(`${nombre}: el elemento ${i + 1} se encima con el anterior`));
+        if (hijos.at(-1)!.bottom > l.getBoundingClientRect().bottom) salida.push(`${nombre}: se sale por abajo`);
+        const c = caja.getBoundingClientRect();
+        for (const d of caja.querySelectorAll("svg, li, b, p, small")) {
+          const r = d.getBoundingClientRect();
+          if (r.top < c.top - 1 || r.bottom > c.bottom + 1 || r.left < c.left - 1 || r.right > c.right + 1) { salida.push(`${nombre}: ${d.tagName} fuera de su caja`); break; }
+        }
+        return salida;
+      }),
+    );
+    assert.deepEqual(faltas, [], `a 390x${alto}`);
+    if (process.env.CAPTURAS) for (const [i] of casos.entries()) {
+      await page.locator("section.anio-lamina[data-lamina]").nth(i).scrollIntoViewIfNeeded();
+      await page.waitForTimeout(350);
+      await page.screenshot({ path: `${process.env.CAPTURAS}/anio-tel-${alto}-${i}.png` });
+    }
+    await ctx.close();
+  }
+});
