@@ -90,7 +90,15 @@
 .hito.fiesta b { margin-top: 15px; }
 
 /* las personas */
-.personas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--hueco); }
+.personas, .ideas { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); }
+.personas > * { grid-column: span 3; }
+.ideas > * { grid-column: span 4; }
+/* la última fila reparte el ancho entre las que le tocan, así no queda un hueco a la derecha */
+@media (min-width: 1001px) {
+  .personas > :last-child:nth-child(4n+1), .ideas > :last-child:nth-child(3n+1) { grid-column: 1 / -1; }
+  .personas > :nth-last-child(2):nth-child(4n+1), .personas > :last-child:nth-child(4n+2), .ideas > :nth-last-child(2):nth-child(3n+1), .ideas > :last-child:nth-child(3n+2) { grid-column: span 6; }
+  .personas > :nth-last-child(3):nth-child(4n+1), .personas > :nth-last-child(2):nth-child(4n+2), .personas > :last-child:nth-child(4n+3) { grid-column: span 4; }
+}
 .persona { padding: 18px 20px; gap: 14px; color: inherit; text-decoration: none; }
 .persona:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
 .persona-arriba { display: flex; align-items: center; gap: 14px; min-width: 0; }
@@ -120,7 +128,6 @@
 .gustos dt { font-size: 14px; color: var(--gris); }
 .gustos dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
 .gustos dd.gris { font-weight: 400; }
-.ideas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hueco); }
 .medicina { padding: 0; overflow: hidden; }
 .medicina-cuerpo { padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 12px; flex: 1; min-width: 0; }
 .medicina h2 { font-size: 17px; font-weight: 500; margin: 0 0 2px; overflow-wrap: anywhere; }
@@ -188,8 +195,8 @@
 @media (max-width: 1000px) {
   .regalos-pagina .doce { grid-template-columns: minmax(0, 1fr); }
   .regalos-pagina .doce > * { grid-column: auto; }
-  .personas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ideas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .personas > *, .ideas > * { grid-column: span 6; }
+  .personas > :last-child:nth-child(odd), .ideas > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   .persona-hero { flex-wrap: wrap; }
   .persona-hero .botones { flex-direction: row; }
 }
@@ -209,7 +216,8 @@
   .reg-vacio { flex-direction: column; align-items: stretch; padding: 22px 18px; }
   .reg-vacio .vacio-dibujo { width: 150px; align-self: center; }
   .reg-vacio .boton { width: 100%; }
-  .personas { grid-template-columns: minmax(0, 1fr); }
+  .personas, .ideas { grid-template-columns: minmax(0, 1fr); }
+  .personas > *, .ideas > *, .personas > :last-child, .ideas > :last-child { grid-column: auto !important; }
   .persona { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 14px; padding: 16px 18px; }
   .persona > :nth-child(n+3) { grid-column: 1 / -1; }
   .persona-fecha { text-align: right; align-self: center; }
@@ -218,7 +226,6 @@
   .persona-hero { flex-direction: column; align-items: stretch; padding: 20px 18px; }
   .persona-hero .botones .boton { flex: 1; }
   .persona-quien h1 { font-size: 28px; }
-  .ideas { grid-template-columns: minmax(0, 1fr); }
   .idea .botones .boton { flex: 1; }
   .ficha-regalo .fecha-campos { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .ficha-regalo .fecha-campos .campo:last-child { grid-column: 1 / -1; }

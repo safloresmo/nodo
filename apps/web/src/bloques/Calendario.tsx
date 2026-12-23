@@ -96,6 +96,14 @@ export function Calendario({ id, d, o, coleccion }: { id: string; d: Datos; o: O
   const enfocar = useRef(false);
   const contenido = useRef<HTMLDivElement>(null);
 
+  // abre en el mes que pide el tablero (el del próximo viaje) si no es el actual, mientras nadie haya navegado
+  const abrirEn = pedidor?.abrirEn && pedidor.abrirEn.slice(0, 7) > hoy.slice(0, 7) ? pedidor.abrirEn : null;
+  useEffect(() => {
+    if (!abrirEn || navegado.current) return;
+    setAncla(abrirEn);
+    setDia(abrirEn);
+  }, [abrirEn]);
+
   // lo que el servidor calculó con el tablero es la primera página en caché; recargar el tablero la renueva
   if (semilla.current !== d) {
     semilla.current = d;

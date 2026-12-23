@@ -50,9 +50,24 @@
   --paisaje-cerro: #8E6A86;
   --paisaje-cerro-lejos: #C7A6B8;
   --paisaje-brillo: #FFFFFF;
+  /* el pelaje que se elige en Mascotas (el dibujo lo toma de aquí) */
+  --pelo-arena: #D6BE92;
+  --pelo-blanco: #F4F1EA;
+  --pelo-gris: #9AA0A8;
+  --pelo-negro: #34363B;
+  --pelo-cafe: #8A5A3B;
+  --pelo-naranja: #E08A45;
+  --pelo-manchado: #C9B79C;
 }
 
 [data-tema="oscuro"] {
+  --pelo-arena: #C2AA7E;
+  --pelo-blanco: #E6E2D8;
+  --pelo-gris: #8C929A;
+  --pelo-negro: #4A4D54;
+  --pelo-cafe: #A8714B;
+  --pelo-naranja: #E39A58;
+  --pelo-manchado: #B3A185;
   --sol-1: #A396B5;
   --sol-2: #C98BA8;
   --sol-3: #DB7C70;
@@ -90,6 +105,7 @@
 [data-area="viajes"] { --acento: #9A490C; --suave: #F4E3D3; }
 [data-area="deseados"] { --acento: #5F6B14; --suave: #E7EBCB; }
 [data-area="auto"] { --acento: #475479; --suave: #E1E5F0; }
+[data-area="mascotas"] { --acento: #9B3D5A; --suave: #F5E1E8; }
 /* Recetario: terracota (blanco sobre él, 7.3:1; sobre su suave, 5.8:1) */
 [data-area="recetario"] { --acento: #8E3F29; --suave: #F5E3DC; }
 /* Documentos (en Yo, sin área): azul acero */
@@ -104,5 +120,6 @@
 [data-tema="oscuro"] [data-area="viajes"] { --acento: #EAA472; --suave: #4B2F1B; }
 [data-tema="oscuro"] [data-area="deseados"] { --acento: #AFC06C; --suave: #343A1D; }
 [data-tema="oscuro"] [data-area="auto"] { --acento: #AAB3DE; --suave: #30354D; }
+[data-tema="oscuro"] [data-area="mascotas"] { --acento: #E8A0B8; --suave: #4A2634; }
 [data-tema="oscuro"] [data-area="recetario"] { --acento: #ECA089; --suave: #4E2D22; }
 [data-tema="oscuro"] [data-area="documentos"] { --acento: #86BEDF; --suave: #1F3A4A; }

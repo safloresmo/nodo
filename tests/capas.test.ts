@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 // Las flechas van solo hacia abajo (docs/arquitectura.md §1). Un paquete nuevo se añade aquí
 // con su nivel; mientras no esté, la prueba falla para que nadie lo olvide.
-const NIVEL: Record<string, number> = { core: 0, db: 1, blocks: 1, ui: 1, "plugin-sdk": 2, nucleo: 3, finanzas: 3, "importar-yo": 3, salud: 3, casa: 3, trabajo: 3, proyectos: 3, deseados: 3, impuestos: 3, auto: 3, viajes: 3, recetario: 3, mcp: 4, worker: 4, api: 5, web: 5 };
+const NIVEL: Record<string, number> = { core: 0, db: 1, blocks: 1, ui: 1, "plugin-sdk": 2, nucleo: 3, finanzas: 3, "importar-yo": 3, salud: 3, casa: 3, trabajo: 3, proyectos: 3, deseados: 3, impuestos: 3, auto: 3, viajes: 3, mascotas: 3, recetario: 3, mcp: 4, worker: 4, api: 5, web: 5 };
 const raiz = join(import.meta.dirname, "..");
 
 async function archivos(dir: string): Promise<string[]> {

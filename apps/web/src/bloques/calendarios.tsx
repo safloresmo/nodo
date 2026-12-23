@@ -10,6 +10,8 @@ import type { Ok } from "./tipos.ts";
  */
 export interface PedidorDeCalendarios {
   tablero: string;
+  /** Un día en que abrir el calendario en lugar de hoy (el mes del próximo viaje). */
+  abrirEn?: string | null;
   pedir: (bloque: string, rango: Rango) => Promise<Ok<"calendario">>;
 }
 
@@ -17,12 +19,13 @@ const Contexto = createContext<PedidorDeCalendarios | null>(null);
 
 export const usePedidorDeCalendarios = (): PedidorDeCalendarios | null => useContext(Contexto);
 
-export function ProveedorDeCalendarios({ accion, tablero, children }: { accion: string | null; tablero: string; children: ReactNode }) {
+export function ProveedorDeCalendarios({ accion, tablero, abrirEn, children }: { accion: string | null; tablero: string; abrirEn?: string | null; children: ReactNode }) {
   const valor = useMemo<PedidorDeCalendarios | null>(
     () =>
       accion
         ? {
             tablero,
+            abrirEn,
             async pedir(bloque, rango) {
               const r = await leer<{ datos: Record<string, { estado: string; tipo?: string; mensaje?: string }> }>(accion, { tablero, calendario: { bloque, desde: rango.desde, hasta: rango.hasta } });
               const d = r.datos[bloque];
@@ -31,7 +34,7 @@ export function ProveedorDeCalendarios({ accion, tablero, children }: { accion: 
             },
           }
         : null,
-    [accion, tablero],
+    [accion, tablero, abrirEn],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

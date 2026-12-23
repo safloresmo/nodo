@@ -6,6 +6,7 @@ export const NOVEDADES: Novedad[] = [
   {
     fecha: "2026-12-23",
     puntos: [
+      "Nueva área «Mascotas»: cada una con su dibujo, su plato que baja con el alimento que le queda, su cartilla con sellos, su peso y lo que gastas en ella al año. Te avisa lo que le toca y cuándo se acaba el costal. Solo guarda lo que tú o su veterinario anotan.",
       "Nuevo «Tu año»: el cierre de tu 2026, con una portada y una lámina por cada área donde anotaste algo. Solo cuenta lo tuyo, y los meses antes de tu primer registro se marcan «aún no anotabas». Está en «Tu semana» y, en diciembre y enero, en Inicio.",
       "Nuevo «Suscripciones» en Finanzas: cuánto se te va al mes y cuánto pagarás en los próximos doce, con el próximo cobro de cada una, si subió de precio y cuántas horas de trabajo son. La luz, la renta y los préstamos van aparte.",
       "Nueva área «Viajes»: tu próximo viaje como un pase de abordar, el camino día por día, una maleta que se llena al empacar y el presupuesto que se va gastando. Si guardas tu pasaporte en Documentos, te avisa cuando no alcanza para el regreso. Créala desde Inicio, en «Nueva área».",

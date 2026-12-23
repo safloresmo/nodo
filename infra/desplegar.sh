@@ -7,7 +7,8 @@ destino=${1:?falta el servidor, por ejemplo ubuntu@1.2.3.4}
 cd "$(dirname "$0")/.."
 
 npm run build
-rsync -az --delete \
+# H: las carpetas ocultas de esta máquina no viaja y, si ya estaba allá, se quita
+rsync -az --delete --filter="H /.*/" \
   --exclude node_modules --exclude .git --exclude .datos --exclude docs --exclude tests \
   --exclude '*.test.ts' --exclude .github --exclude .env.local \
   ./ "$destino":/opt/nodo/

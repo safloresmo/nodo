@@ -75,15 +75,20 @@ export function Paisaje({ tipo }: { tipo: string | null }) {
   );
 }
 
-/** Una marca por día del viaje (hasta 31): llenas las que ya pasaron. Sin fechas, una línea punteada. */
+const LETRAS = ["D", "L", "M", "X", "J", "V", "S"];
+
+/** Un cuadro por día del viaje (hasta 31), con la letra de su día de la semana: llenos los que ya pasaron. Sin fechas, una línea punteada. */
 export function TiraDeDias({ viaje, hoy }: { viaje: FilaDeViaje; hoy: string }) {
   const n = Math.min(viaje.dias_de_viaje ?? 0, 31);
   if (!viaje.salida || n === 0) return <span className="vj-tira sin" aria-hidden="true" />;
   const pasados = viaje.fase === "pasado" ? n : viaje.fase === "en_curso" ? Math.round((Date.parse(`${hoy}T00:00:00Z`) - Date.parse(`${viaje.salida}T00:00:00Z`)) / 86_400_000) + 1 : 0;
+  const primero = new Date(`${viaje.salida}T00:00:00Z`).getUTCDay();
   return (
     <span className="vj-tira" aria-hidden="true">
       {Array.from({ length: n }, (_, i) => (
-        <i key={i} className={i < pasados ? "ya" : i === pasados && viaje.fase === "en_curso" ? "hoy" : ""} />
+        <i key={i} className={i < pasados ? "ya" : i === pasados && viaje.fase === "en_curso" ? "hoy" : ""}>
+          {LETRAS[(primero + i) % 7]}
+        </i>
       ))}
     </span>
   );

@@ -121,6 +121,9 @@
   .animo .anadir-linea { padding: 8px 16px 12px; }
   .mes-area, .mes-dolor, .mes-eje { grid-template-columns: minmax(0, 1fr); }
   .niveles { display: none; }
+  .mes-dias { height: 124px; }
+  .mes-eje small { margin-top: 2px; }
+  .mes-tabla { margin-top: 4px; }
   .mes-dias i { width: 10px; height: 10px; }
   .mes-dias .n1 i, .mes-dias .n2 i { border-width: 2px; }
   .mes-dias .n5 i { box-shadow: 0 0 0 2px color-mix(in srgb, var(--t) 32%, transparent); }

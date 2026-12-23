@@ -3,6 +3,7 @@ import { serve } from "@hono/node-server";
 import { createPool, llaveroDeEntorno, reencriptarConexiones } from "@nodo/db";
 import { acciones as accionesAuto } from "@nodo/auto";
 import { acciones as accionesViajes } from "@nodo/viajes";
+import { acciones as accionesMascotas } from "@nodo/mascotas";
 import { acciones as accionesCasa } from "@nodo/casa";
 import { acciones as accionesDeseados } from "@nodo/deseados";
 import { accionesRecetario } from "@nodo/recetario";
@@ -48,7 +49,7 @@ const auth = createAuth({
 });
 // los archivos de exportación: disco local con acceso solo del propio usuario; R2 usaría la misma interfaz
 const almacen = almacenEnDisco(process.env.NODO_EXPORTACIONES || "/var/lib/nodo/exportaciones");
-const app = createApp({ pool: appDb, auth, registry: createRegistry([...acciones, ...accionesFinanzas, ...accionesSalud, ...accionesCasa, ...accionesTrabajo, ...accionesProyectos, ...accionesDeseados, ...accionesRecetario(accionesCasa), ...accionesImpuestos, ...accionesAuto, ...accionesViajes]), origin: new URL(baseURL).origin, responsable: responsableDeLaInstancia(), ipHeader: process.env.NODO_CABECERA_IP || undefined, registro: true, trabajos: () => estadoDeTrabajos(appDb), respaldo: () => horasDesdeElRespaldo(process.env.NODO_LATIDO_RESPALDO ?? "/var/lib/nodo-latido/respaldo"), exportaciones: almacen, olvidarCliente: (usuario, cliente, borrar) => olvidarClienteOAuth(authDb, usuario, cliente, borrar) });
+const app = createApp({ pool: appDb, auth, registry: createRegistry([...acciones, ...accionesFinanzas, ...accionesSalud, ...accionesCasa, ...accionesTrabajo, ...accionesProyectos, ...accionesDeseados, ...accionesRecetario(accionesCasa), ...accionesImpuestos, ...accionesAuto, ...accionesViajes, ...accionesMascotas]), origin: new URL(baseURL).origin, responsable: responsableDeLaInstancia(), ipHeader: process.env.NODO_CABECERA_IP || undefined, registro: true, trabajos: () => estadoDeTrabajos(appDb), respaldo: () => horasDesdeElRespaldo(process.env.NODO_LATIDO_RESPALDO ?? "/var/lib/nodo-latido/respaldo"), exportaciones: almacen, olvidarCliente: (usuario, cliente, borrar) => olvidarClienteOAuth(authDb, usuario, cliente, borrar) });
 // la web compilada: sin ella (desarrollo) la API sola responde, y la web va por Vite
 const dist = process.env.NODO_WEB_DIST || join(import.meta.dirname, "..", "..", "web", "dist");
 if (serveWeb(app, dist)) console.log(`Sirviendo la web de ${dist}`);

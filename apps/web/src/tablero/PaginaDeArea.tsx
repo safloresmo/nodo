@@ -5,6 +5,7 @@ import { Link, useLocation } from "wouter";
 import { Bloque } from "../bloques/Bloque.tsx";
 import { BotonAnadir } from "../bloques/Hoja.tsx";
 import { vacioDe } from "../bloques/vacios.ts";
+import { acomodar, pesoDe } from "./filas.ts";
 import type { BloqueDef, Ok } from "../bloques/tipos.ts";
 import { ProveedorDeCalendarios } from "../bloques/calendarios.tsx";
 import { BotonCompartir } from "../compartir/Compartir.tsx";
@@ -42,7 +43,7 @@ import { CrearTablero } from "./CrearTablero.tsx";
 import { EmpezarConLista } from "./EmpezarConLista.tsx";
 import { SinInversiones } from "../finanzas/SinInversiones.tsx";
 import { type Seccion, esTableroUnido, seccionesDeInversiones } from "../finanzas/secciones.tsx";
-import { useViajesPropio } from "../viajes/propio.ts";
+import { useProximaSalida, useViajesPropio } from "../viajes/propio.ts";
 import { useNivel } from "./nivel.ts";
 
 // Auto se baja solo al abrir un área de Auto: el resto de las áreas no lo carga
@@ -50,6 +51,8 @@ const PanelAuto = lazy(() => import("../auto/Portada.tsx").then((m) => ({ defaul
 const BotonesDeAuto = lazy(() => import("../auto/Portada.tsx").then((m) => ({ default: m.BotonesDeAuto })));
 const PanelViajes = lazy(() => import("../viajes/Portada.tsx").then((m) => ({ default: m.PanelViajes })));
 const BotonesDeViajes = lazy(() => import("../viajes/Portada.tsx").then((m) => ({ default: m.BotonesDeViajes })));
+const PanelMascotas = lazy(() => import("../mascotas/Portada.tsx").then((m) => ({ default: m.PanelMascotas })));
+const BotonesDeMascotas = lazy(() => import("../mascotas/Portada.tsx").then((m) => ({ default: m.BotonesDeMascotas })));
 import "./tablero.css";
 
 void Ficha.precargar().catch(() => {});
@@ -97,7 +100,7 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
   const sinOrden = tableros.datos?.tableros.filter((t) => t.tablero === tableroId || !sinHoras.datos?.tableros_sin_horas?.includes(t.tablero));
   const lista = area?.modulo === "impuestos" && sinOrden ? enOrdenDeImpuestos(sinOrden) : sinOrden;
   const actual = tableroId ?? lista?.[0]?.tablero;
-  const accionDeVista = actual && area ? (["finanzas", "casa", "trabajo", "proyectos", "deseados", "impuestos", "auto"].includes(area.modulo) ? `${area.modulo}.ver_tablero_${area.modulo}` : esSalud(area) ? "salud.ver_tablero_salud" : "nucleo.ver_tablero") : null;
+  const accionDeVista = actual && area ? (["finanzas", "casa", "trabajo", "proyectos", "deseados", "impuestos", "auto", "mascotas"].includes(area.modulo) ? `${area.modulo}.ver_tablero_${area.modulo}` : esSalud(area) ? "salud.ver_tablero_salud" : "nucleo.ver_tablero") : null;
   const vista = useAccion<Vista>(accionDeVista, { tablero: actual });
   const panelFinanzas = area?.modulo === "finanzas" && actual === lista?.[0]?.tablero && <PanelFinanzas area={area} />;
   const conPatrimonio = vista.datos?.definicion.bloques.some((b) => b.id === PATRIMONIO[0]);
@@ -114,7 +117,9 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
   const conBotonesDeAuto = area?.modulo === "auto" && actual === lista?.[0]?.tablero;
   // las áreas de Viajes de la plantilla de antes siguen con sus tableros; las del módulo abren con su portada
   const viajesPropio = useViajesPropio(areaId, area?.modulo);
+  const proximaSalida = useProximaSalida(areaId, area?.modulo);
   const conPanelDeViajes = viajesPropio === true && actual === lista?.[0]?.tablero;
+  const conPanelDeMascotas = area?.modulo === "mascotas" && actual === lista?.[0]?.tablero;
   const nombreActual = lista?.find((t) => t.tablero === actual)?.nombre ?? "";
   const nivel = useNivel(areaId);
   const puedeDefinir = nivel.define && !sinPermiso;
@@ -147,6 +152,11 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
               <Link href={`/a/${areaId}/vence`} className="boton enlace-boton">
                 Lo que vence
               </Link>
+            )}
+            {conPanelDeMascotas && ancha && (
+              <Suspense fallback={null}>
+                <BotonesDeMascotas areaId={areaId} />
+              </Suspense>
             )}
             {conBotonesDeAuto && ancha && (
               <Suspense fallback={null}>
@@ -275,6 +285,13 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
           {area?.modulo === "proyectos" && nombreActual === "Por etapas" && <PanelEtapas areaId={areaId} alCambiar={vista.recargar} alFaltar={setSinPanel} />}
           {area?.modulo === "proyectos" && actual === lista?.[0]?.tablero && <PanelProyectos areaId={areaId} alCambiar={vista.recargar} alSaber={setProySinTrabajo} alFaltar={setSinPanel} />}
           {area?.modulo === "deseados" && actual === lista?.[0]?.tablero && <PanelDeseados areaId={areaId} alCambiar={vista.recargar} />}
+          {conPanelDeMascotas && !ancha && (
+            <div className="m-botones-fila">
+              <Suspense fallback={null}>
+                <BotonesDeMascotas areaId={areaId} />
+              </Suspense>
+            </div>
+          )}
           {conBotonesDeAuto && !ancha && (
             <div className="auto-botones-fila">
               <Suspense fallback={null}>
@@ -299,6 +316,11 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
               <PanelAuto areaId={areaId} />
             </Suspense>
           )}
+          {conPanelDeMascotas && (
+            <Suspense fallback={<Cargando que="tus mascotas" />}>
+              <PanelMascotas areaId={areaId} />
+            </Suspense>
+          )}
           {!conPatrimonio && panelFinanzas}
           {area?.modulo === "impuestos" && actual === lista?.[0]?.tablero && <PanelImpuestos areaId={areaId} alCambiar={vista.recargar} />}
           {area?.modulo === "impuestos" && nombreActual === "Cotejo" && <Cotejo areaId={areaId} alCambiar={vista.recargar} alDeclaracion={() => { const d = lista?.find((t) => t.nombre === "Declaración"); if (d) irA(`/a/${areaId}/${d.tablero}`); }} />}
@@ -307,9 +329,9 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
           <ProveedorDeFormas tablero={vista.datos.tablero} version={vista.datos.version} puedeDefinir={puedeDefinir} recargar={vista.recargar}>
             {area?.modulo === "finanzas" && sinInversiones(vista.datos) ? (
               <SinInversiones areaId={areaId} />
-            ) : (area?.modulo === "proyectos" && actual === lista?.[0]?.tablero && proySinTrabajo) || (area?.modulo === "casa" && nombreActual === "Dinero de la casa" && dineroVacio) || (area?.modulo === "impuestos" && nombreActual === "Cotejo") || (conPanelDeViajes && sinLoDelPanelDeViajes(vista.datos).definicion.bloques.length === 0) || (area?.modulo === "auto" && actual === lista?.[0]?.tablero && sinAutoRestante(vista.datos)) ? null : (
-              <ProveedorDeCalendarios accion={accionDeVista} tablero={vista.datos.tablero}>
-                <Rejilla key={vista.datos.tablero} vista={conPanelDeViajes ? sinLoDelPanelDeViajes(vista.datos) : area?.modulo === "auto" && actual === lista?.[0]?.tablero ? sinLoDelPanel(vista.datos) : area?.modulo === "casa" && actual === lista?.[0]?.tablero && !sinPanel ? sinLoDelPanelDeCasa(vista.datos) : area?.modulo === "casa" && nombreActual === "Vencimientos y despensa" && conRepisa ? sinLoDelPanelDeCasa(vista.datos, { "caduca-pronto": "Por caducar" }) : area?.modulo === "proyectos" && nombreActual === "Por etapas" && !sinPanel ? sinLoDelPanel(vista.datos, DEL_PANEL_DE_ETAPAS) : vista.datos} alAnadir={!puedeDefinir ? undefined : () => setEditando("anadir")} secciones={area?.modulo === "finanzas" && esTableroUnido(vista.datos.definicion) ? seccionesDeInversiones(areaId) : undefined} trasPatrimonio={conPatrimonio ? panelFinanzas : undefined} ocultos={area?.modulo === "proyectos" && actual === lista?.[0]?.tablero && !sinPanel ? DEL_PANEL_DE_PROYECTOS : undefined} />
+            ) : (area?.modulo === "proyectos" && actual === lista?.[0]?.tablero && proySinTrabajo) || (area?.modulo === "casa" && nombreActual === "Dinero de la casa" && dineroVacio) || (area?.modulo === "impuestos" && nombreActual === "Cotejo") || (conPanelDeViajes && sinLoDelPanelDeViajes(vista.datos).definicion.bloques.length === 0) || (area?.modulo === "auto" && actual === lista?.[0]?.tablero && sinAutoRestante(vista.datos)) || (conPanelDeMascotas && sinMascotasRestante(vista.datos)) ? null : (
+              <ProveedorDeCalendarios accion={accionDeVista} tablero={vista.datos.tablero} abrirEn={conPanelDeViajes ? proximaSalida : null}>
+                <Rejilla key={vista.datos.tablero} vista={conPanelDeViajes ? sinLoDelPanelDeViajes(vista.datos) : conPanelDeMascotas ? sinLoDelPanel(vista.datos, DEL_PANEL_DE_MASCOTAS) : area?.modulo === "auto" && actual === lista?.[0]?.tablero ? sinLoDelPanel(vista.datos) : area?.modulo === "casa" && actual === lista?.[0]?.tablero && !sinPanel ? sinLoDelPanelDeCasa(vista.datos) : area?.modulo === "casa" && nombreActual === "Vencimientos y despensa" && conRepisa ? sinLoDelPanelDeCasa(vista.datos, { "caduca-pronto": "Por caducar" }) : area?.modulo === "proyectos" && nombreActual === "Por etapas" && !sinPanel ? sinLoDelPanel(vista.datos, DEL_PANEL_DE_ETAPAS) : vista.datos} alAnadir={!puedeDefinir ? undefined : () => setEditando("anadir")} secciones={area?.modulo === "finanzas" && esTableroUnido(vista.datos.definicion) ? seccionesDeInversiones(areaId) : undefined} trasPatrimonio={conPatrimonio ? panelFinanzas : undefined} ocultos={area?.modulo === "proyectos" && actual === lista?.[0]?.tablero && !sinPanel ? DEL_PANEL_DE_PROYECTOS : undefined} />
               </ProveedorDeCalendarios>
             )}
           </ProveedorDeFormas>
@@ -358,6 +380,8 @@ const sinLoDelPanelDeCasa = (v: Vista, de: Record<string, string> = DEL_PANEL_DE
 const DEL_PANEL_DE_VIAJES = ["viajes", "sigue"];
 const sinLoDelPanelDeViajes = (v: Vista): Vista => ({ ...v, definicion: { ...v.definicion, bloques: v.definicion.bloques.filter((b) => !DEL_PANEL_DE_VIAJES.includes(b.id)), orden_movil: (v.definicion.orden_movil ?? []).filter((x) => !DEL_PANEL_DE_VIAJES.includes(x)) } });
 const sinAutoRestante = (v: Vista) => sinLoDelPanel(v).definicion.bloques.length === 0;
+const DEL_PANEL_DE_MASCOTAS = ["toca", "anio", "n", "lista", "comida", "pesos"];
+const sinMascotasRestante = (v: Vista) => sinLoDelPanel(v, DEL_PANEL_DE_MASCOTAS).definicion.bloques.length === 0;
 
 /** El tablero «Inversiones» de antes de juntarlo con rendimientos y retiro (uno editado que se quedó así), sin una sola posición. */
 const sinInversiones = (v: Vista) => {
@@ -375,33 +399,6 @@ const useEscritorio = () => useSyncExternalStore(
   () => window.matchMedia(ESCRITORIO).matches,
   () => false,
 );
-
-/**
- * El ancho de cada pieza en escritorio: las filas que la rejilla arma al colocarlas en orden y que no suman 12 columnas
- * reparten lo que falta entre sus piezas, para que ninguna fila deje un hueco a la derecha. No toca lo guardado.
- */
-export function llenarFilas(anchos: number[]): number[] {
-  const salida: number[] = [];
-  let fila: number[] = [];
-  const cerrar = () => {
-    const suma = fila.reduce((a, b) => a + b, 0);
-    if (suma > 0 && suma < 12) {
-      const nuevos = fila.map((a) => Math.floor((a * 12) / suma));
-      let resto = 12 - nuevos.reduce((a, b) => a + b, 0);
-      for (let i = 0; resto > 0; i = (i + 1) % nuevos.length, resto--) nuevos[i]!++;
-      fila = nuevos;
-    }
-    salida.push(...fila);
-    fila = [];
-  };
-  for (const a of anchos) {
-    const w = Math.min(12, Math.max(1, a));
-    if (fila.reduce((x, y) => x + y, 0) + w > 12) cerrar();
-    fila.push(w);
-  }
-  cerrar();
-  return salida;
-}
 
 /** Lo que abre Finanzas: el patrimonio neto y, si va enseguida, lo que tienes y debes. El plan y lo demás de la página van después. */
 const PATRIMONIO = ["patrimonio", "desglose"];
@@ -494,9 +491,14 @@ export function Rejilla({ vista, alAnadir, secciones = [], trasPatrimonio, ocult
     return v ? [{ clave: p.clave, ...v }] : [];
   });
   const sinDatos = new Set(vacios.map((v) => v.clave));
-  const enPantalla = todas.filter((p) => !sinDatos.has(p.clave));
+  const sinOrdenar = todas.filter((p) => !sinDatos.has(p.clave));
+  // en escritorio, un bloque ligero no comparte fila con uno alto; solo cambia cómo se presenta, no lo guardado ni el orden en el teléfono
+  const colocado = escritorio
+    ? acomodar(sinOrdenar.map((p) => ({ ancho: p.que ? 12 : p.bloque!.ancho, peso: p.que ? "fijo" : p.bloque!.plegado ? "fijo" : pesoDe((p.bloque!.opciones as { foco?: boolean }).foco === true, vista.datos[p.bloque!.id]) })))
+    : null;
+  const enPantalla = colocado ? colocado.orden.map((i) => sinOrdenar[i]!) : sinOrdenar;
   const lugarMovil = new Map(piezas([...orden, ...bloques.map((b) => b.id).filter((id) => !orden.includes(id))]).map((p, i) => [p.clave, i]));
-  const anchos = escritorio ? llenarFilas(enPantalla.map((p) => (p.que ? 12 : p.bloque!.ancho))) : [];
+  const anchos = colocado?.anchos ?? [];
   return (
     <div ref={caja} className={`rejilla rejilla-area${hayPlegados && !abierto ? " cerrada" : ""}`}>
       {enPantalla.map((p, i) => {

@@ -1,7 +1,7 @@
 import { ErrorDeAccion, accion } from "../lib/api.ts";
 
 /** Qué acción pone al día los tableros de cada módulo; los demás usan la de la plantilla. Proyectos y Casa suman antes sus campos nuevos. */
-const PROPIA: Record<string, string> = { salud: "salud.actualizar_salud", finanzas: "finanzas.actualizar_area", trabajo: "trabajo.actualizar_trabajo", impuestos: "impuestos.actualizar_impuestos", auto: "auto.actualizar_auto" };
+const PROPIA: Record<string, string> = { salud: "salud.actualizar_salud", finanzas: "finanzas.actualizar_area", trabajo: "trabajo.actualizar_trabajo", impuestos: "impuestos.actualizar_impuestos", auto: "auto.actualizar_auto", mascotas: "mascotas.actualizar_mascotas" };
 const ANTES: Record<string, string> = { proyectos: "proyectos.actualizar_proyectos", casa: "casa.actualizar_casa" };
 
 type Resultado = { tableros_cambiados?: string[]; reemplazados?: string[]; anadidos?: string[]; creadas?: string[]; campos_anadidos?: Record<string, string[]> };

@@ -212,7 +212,7 @@
 .casa-hoy .casa-ahora { grid-column: auto; }
 .casa-hoy .casa-ahora .casa-cuartos, .casa-hoy .casa-ahora .casa-cuarto:only-child .casa-urgencia { display: block; }
 .casa-resumen { margin-bottom: 12px; }
-.casa-repisa figure { flex: 0 1 72px; min-width: 44px; }
+.casa-repisa figure { flex: 1 1 72px; max-width: 130px; min-width: 44px; }
 .casa-repisa { gap: 6px; justify-content: space-around; }
 .casa-caduca { margin-bottom: var(--hueco); }
 .hoja.casa-vacio-hoja, .hoja.casa-dos-platos { width: 100%; flex-direction: row; align-items: center; justify-content: flex-start; align-self: start; min-height: 0; }

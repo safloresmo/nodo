@@ -2,6 +2,7 @@
 
 .cal { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .cal-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cal-barra .boton { min-width: 44px; }
 .cal-nav { display: flex; gap: 6px; }
 .cal-flecha { min-width: 44px; padding-inline: 10px; font-size: 18px; line-height: 1; }
 .cal-titulo { flex: 1 1 140px; min-width: 0; margin: 0; font-size: 16px; font-weight: 600; }

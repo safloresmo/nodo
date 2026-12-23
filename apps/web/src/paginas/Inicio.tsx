@@ -1,19 +1,61 @@
-import { Suspense, useState } from "react";
+import { Suspense, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { acentoDe, useAreas } from "../marco/areas.tsx";
 import { perezoso } from "../lib/perezoso.ts";
 import { ResumenHoy } from "./Hoy.tsx";
 import { Vistazo } from "./Vistazo.tsx";
 import { ordenadas, usePlantillas } from "./Plantillas.tsx";
+import { repartirEnColumnas } from "./columnas.ts";
 import "./paginas.css";
 import { OfertaRecetario } from "../marco/OfertaRecetario.tsx";
 
 const CrearArea = perezoso(() => import("./CrearArea.tsx").then((m) => m.CrearArea));
 
+const HUECO = 22;
+
+/** En computadora las tarjetas de las áreas se reparten en dos columnas que terminan a la par: la última de la columna corta crece lo que falta. */
+function useColumnasParejas(n: number) {
+  const caja = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = caja.current;
+    if (!el) return;
+    const ancha = matchMedia("(min-width: 1101px)");
+    const poner = () => {
+      const tarjetas = [...el.children] as HTMLElement[];
+      for (const t of tarjetas) t.style.minHeight = "";
+      if (!ancha.matches || tarjetas.length < 2) {
+        for (const t of tarjetas) {
+          t.style.gridColumn = tarjetas.length === 1 && ancha.matches ? "1 / -1" : "";
+          t.style.setProperty("--alto", String(Math.ceil(t.getBoundingClientRect().height)));
+        }
+        return;
+      }
+      const altos = tarjetas.map((t) => Math.ceil(t.getBoundingClientRect().height));
+      const { columna, crece } = repartirEnColumnas(altos.map((a) => a + HUECO));
+      tarjetas.forEach((t, i) => {
+        t.style.gridColumn = String(columna[i]! + 1);
+        if (crece[i]) t.style.minHeight = `${altos[i]! + crece[i]!}px`;
+        t.style.setProperty("--alto", String(altos[i]! + crece[i]!));
+      });
+    };
+    poner();
+    const o = new ResizeObserver(poner);
+    o.observe(el);
+    for (const t of el.children) o.observe(t);
+    ancha.addEventListener("change", poner);
+    return () => {
+      o.disconnect();
+      ancha.removeEventListener("change", poner);
+    };
+  }, [n]);
+  return caja;
+}
+
 export function Inicio() {
   // el orden es el de la persona (el servidor lo da); aquí no se reordena
   const { areas, enBarra } = useAreas();
   const [, ir] = useLocation();
+  const columnas = useColumnasParejas(enBarra.length);
   const [creando, setCreando] = useState(false);
   const [elegida, setElegida] = useState<string | undefined>();
   const plantillas = usePlantillas(areas.length === 0);
@@ -80,7 +122,7 @@ export function Inicio() {
           </Link>
         )}
       </p>
-      <div className="vistazos">
+      <div className="vistazos" ref={columnas}>
         {enBarra.map((a) => (
           <Vistazo key={a.area} area={a} />
         ))}

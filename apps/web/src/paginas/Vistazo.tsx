@@ -1,5 +1,5 @@
 import type { BlockData, DashboardDef } from "@nodo/blocks";
-import { type ReactNode, Suspense, lazy, useLayoutEffect, useRef } from "react";
+import { type ReactNode, Suspense, lazy } from "react";
 import { Link } from "wouter";
 import { Bloque } from "../bloques/Bloque.tsx";
 import { Mini } from "../bloques/Mini.tsx";
@@ -20,6 +20,7 @@ import { FotoDeRegistro } from "../ui/FotoDeRegistro.tsx";
 import "../recetario/recetario.css";
 import type { FilaDeAuto, PorHacer } from "../auto/datos.ts";
 import type { FilaDeViaje } from "../viajes/datos.ts";
+import { type FilaDeMascota, subtitulo } from "../mascotas/datos.ts";
 
 // Cómo va un área de un vistazo: una cosa principal, a lo más dos más y, si ayuda, algo pequeño que ver.
 // Cada módulo pide a su acción de resumen solo los campos que usa; lo que se calcula (y todo el dinero) viene ya hecho del servidor.
@@ -39,6 +40,7 @@ const PRIMER_PASO: Record<string, string> = {
   deseados: "Agrega algo que quieras y cuándo te gustaría tenerlo.",
   auto: "Agrega tu auto y anota la primera carga.",
   viajes: "Añade un viaje: a dónde vas y, si ya lo sabes, cuándo.",
+  mascotas: "Agrega a tu mascota y anota su primera vacuna o su alimento.",
 };
 const PASO_GENERICO = "Agrega el primer dato que quieras consultar aquí.";
 
@@ -567,6 +569,42 @@ function DeViajes({ area }: { area: Area }) {
   );
 }
 
+// Mascotas ------------------------------------------------------------------------------------------------------------------
+
+const MiniMascota = lazy(() => import("../mascotas/MiniMascota.tsx"));
+interface ResMascotas {
+  mascotas: FilaDeMascota[];
+  archivadas: FilaDeMascota[];
+  lo_que_toca: { id: string; texto: string; mascota_nombre: string; cuando: string; dias: number }[];
+}
+
+function DeMascotas({ area }: { area: Area }) {
+  const lectura = useAccion<ResMascotas>("mascotas.resumen_mascotas", { area: area.area });
+  return (
+    <Lee lectura={lectura} area={area}>
+      {(r) => {
+        const m = r.mascotas[0];
+        if (!m) return <PrimerPaso area={area} texto={PRIMER_PASO.mascotas!} boton="Añadir mascota" />;
+        const toca = r.lo_que_toca[0];
+        return (
+          <>
+            <div className="m-vz">
+              <Suspense fallback={<div className="m-mini m-mini-hueco" />}>
+                <MiniMascota mascota={m} />
+              </Suspense>
+              <div>
+                <p className="vz-principal">{r.mascotas.length > 1 ? `${m.nombre} y ${r.mascotas.length - 1} más` : m.nombre}</p>
+                <p className="gris">{subtitulo(m)}</p>
+              </div>
+            </div>
+            <Filas filas={[toca ? ["Toca", `${toca.texto}, ${toca.mascota_nombre}: ${toca.cuando}`] : null, m.alimento ? ["Alimento", `${m.alimento.quedan} ${m.alimento.quedan === 1 ? "día" : "días"} de ${m.nombre}`] : null]} />
+          </>
+        );
+      }}
+    </Lee>
+  );
+}
+
 // Cualquier otra área, y las de un módulo que todavía no lo son --------------------------------------------------------
 
 interface Vista {
@@ -681,24 +719,15 @@ const PIEZAS: Record<string, (p: { area: Area }) => ReactNode> = {
   casa: DeCasa,
   auto: DeAuto,
   viajes: DeViajes,
+  mascotas: DeMascotas,
 };
 
 /** La tarjeta de un área en el Inicio: el título la lleva al área y cada módulo pone lo suyo debajo. */
 export function Vistazo({ area }: { area: Area }) {
   useOculto();
   const Pieza = area.modulo === "salud" && esSalud(area) ? DeSalud : (PIEZAS[area.modulo] ?? Generica);
-  // en dos columnas cada tarjeta mide lo suyo y ocupa los renglones de 1 px que necesita: una corta no se estira junto a una alta
-  const caja = useRef<HTMLElement>(null);
-  useLayoutEffect(() => {
-    const el = caja.current!;
-    const medir = () => el.style.setProperty("--alto", String(Math.ceil(el.getBoundingClientRect().height)));
-    medir();
-    const o = new ResizeObserver(medir);
-    o.observe(el);
-    return () => o.disconnect();
-  }, []);
   return (
-    <section ref={caja} className="vistazo" data-area={acentoDe(area.modulo)} aria-label={`${area.nombre}, de un vistazo`}>
+    <section className="vistazo" data-area={acentoDe(area.modulo)} aria-label={`${area.nombre}, de un vistazo`}>
       <header>
         <h2>
           <Link className="vistazo-enlace" href={`/a/${area.area}`}>

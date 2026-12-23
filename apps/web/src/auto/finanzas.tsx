@@ -71,7 +71,7 @@ export type Destino = ReturnType<typeof useDestinoDeGasto>;
 export type Resultado = { estado: "listo" } | { estado: "confirmar"; codigo: string; monto: number } | { estado: "fallo"; mensaje: string };
 
 /** Registra el gasto sugerido. Con el código que pidió Finanzas, lo confirma. Nunca lanza: dice qué pasó. */
-export async function registrarGasto(d: Destino, s: Sugerido, confirmacion?: string): Promise<Resultado> {
+export async function registrarGasto(d: Destino, s: Sugerido, confirmacion?: string, motivo = "gasto de mi auto, desde Auto"): Promise<Resultado> {
   if (!d.cuenta) return { estado: "fallo", mensaje: "Elige la cuenta de Finanzas." };
   try {
     await accion("finanzas.registrar_movimiento", {
@@ -83,7 +83,7 @@ export async function registrarGasto(d: Destino, s: Sugerido, confirmacion?: str
       fecha: s.fecha,
       huella: s.huella,
       ...(d.categoria ? { categoria: d.categoria } : {}),
-      motivo: "gasto de mi auto, desde Auto",
+      motivo,
       ...(confirmacion ? { confirmacion } : {}),
     });
     try {

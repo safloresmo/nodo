@@ -7,3 +7,10 @@ export function useViajesPropio(areaId: string, modulo: string | undefined): boo
   if (r.datos) return true;
   return r.error?.codigo === "invalido" ? false : null;
 }
+
+/** El día de salida del próximo viaje, para que su calendario abra en ese mes; null si no hay o no es de este módulo. */
+export function useProximaSalida(areaId: string, modulo: string | undefined): string | null {
+  const r = useResumen(modulo === "viajes" ? areaId : null);
+  const v = r.datos?.viajes.find((x) => x.id === r.datos?.proximo);
+  return v?.salida ?? null;
+}

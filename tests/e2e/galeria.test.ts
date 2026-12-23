@@ -264,6 +264,7 @@ test("galería de pantallas con datos inventados", { skip: !CAPTURAS, timeout: 5
   await enAreas("recetario", [["recetas", "/recetario/recetas"], ["mias", "/recetario/mias"], ["crear", "/recetario/crear"]]);
   await enAreas("impuestos", []);
   await enAreas("auto", []);
+  await enAreas("mascotas", []);
   pantallas.push({ area: "documentos", nombre: "lista", ruta: "/documentos" }, { area: "yo", nombre: "portada", ruta: "/yo" }, { area: "espacios", nombre: "lista", ruta: "/espacios" }, { area: "espacios", nombre: "invitaciones", ruta: "/invitaciones" });
   for (const x of ["asistentes", "programacion", "aplicaciones", "widgets", "enlaces", "webhooks", "extensiones", "servicios", "api", "llaves"]) pantallas.push({ area: "integraciones", nombre: x, ruta: `/integraciones/${x}` });
   pantallas.push({ area: "integraciones", nombre: "portada", ruta: "/integraciones" });
@@ -287,6 +288,7 @@ test("galería de pantallas con datos inventados", { skip: !CAPTURAS, timeout: 5
   }
   if (A.recetario) await buscar("recetario", `/a/${A.recetario}/recetario/recetas`, /\/recetario\/receta\/[^/?]+$/, "ficha", 1);
   if (A.auto) await buscar("auto", `/a/${A.auto}`, new RegExp(`/auto/[^/?]+$`), "uno", 1);
+  if (A.mascotas) await buscar("mascotas", `/a/${A.mascotas}`, new RegExp(`/mascota/[^/?]+$`), "una", 3);
   await buscar("documentos", "/documentos", /^\/documentos\/[^/?]+$/, "ficha", 1);
   for (const x of ["seguridad", "datos", "operador"]) pantallas.push({ area: "yo", nombre: x, ruta: `/yo/${x}` });
   await buscar("espacios", "/espacios", /^\/espacios\/[^/?]+$/, "espacio", 1);

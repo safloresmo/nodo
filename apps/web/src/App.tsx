@@ -66,6 +66,7 @@ const Privacidad = lazy(() => import("./publico/Privacidad.tsx").then((m) => ({ 
 const PaginaDeInventario = lazy(() => import("./casa/inventario/PaginaDeInventario.tsx").then((m) => ({ default: m.PaginaDeInventario })));
 const PaginaDeViaje = lazy(() => import("./viajes/PaginaDeViaje.tsx").then((m) => ({ default: m.PaginaDeViaje })));
 const PaginaDeAuto = lazy(() => import("./auto/PaginaDeAuto.tsx").then((m) => ({ default: m.PaginaDeAuto })));
+const PaginaDeMascota = lazy(() => import("./mascotas/PaginaDeMascota.tsx").then((m) => ({ default: m.PaginaDeMascota })));
 const PaginaDeArea = lazy(() => import("./tablero/PaginaDeArea.tsx").then((m) => ({ default: m.PaginaDeArea })));
 const VisorDeSoporte = lazy(() => import("./cuenta/VisorDeSoporte.tsx").then((m) => ({ default: m.VisorDeSoporte })));
 
@@ -284,6 +285,13 @@ function Rutas() {
         {({ area, auto }) => (
           <Privada>
             <PaginaDeAuto areaId={area} autoId={auto} />
+          </Privada>
+        )}
+      </Route>
+      <Route path="/a/:area/mascota/:mascota">
+        {({ area, mascota }) => (
+          <Privada>
+            <PaginaDeMascota areaId={area} mascotaId={mascota} />
           </Privada>
         )}
       </Route>

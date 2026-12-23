@@ -319,6 +319,23 @@ export async function sembrarGaleria(page: Page, usuario: string, hoy = new Intl
     await intentar("servicio", () => accion(page, "auto.definir_servicio", { area, auto: "Norvia Alba", que: "Aceite y filtros", cada_km: 10000, ultimo_km: 28000, ultimo_fecha: d(-120), motivo }));
   });
 
+  // ---------------------------------------------------------------- Mascotas
+  await intentar("mascotas", async () => {
+    const a = await A("Mascotas", "mascotas.crear_mascotas");
+    areas.mascotas = a.area;
+    const area = a.area as string;
+    const def = (x: object) => accion(page, "mascotas.definir_mascota", { area, motivo, ...x });
+    await def({ nombre: "Luna", especie: "Perro", raza: "Labrador", nacimiento: "2023-04-12", color: "Arena", sexo: "Hembra" });
+    await def({ nombre: "Misu", especie: "Gato", edad_meses: 60, color: "Gris" });
+    await def({ nombre: "Kiwi", especie: "Ave", edad_meses: 18, color: "Naranja" });
+    for (const [m, k, dias] of [["Luna", 24.0, -120], ["Luna", 24.6, -60], ["Luna", 25.2, -5], ["Misu", 4.4, -30]] as const) await intentar("peso", () => accion(page, "mascotas.anotar_peso", { area, mascota: m, kilos: k, fecha: d(dias), motivo }));
+    await intentar("cuidado", () => accion(page, "mascotas.anotar_cuidado", { area, mascota: "Luna", que: "Vacuna", nombre: "Rabia", fecha: d(-355), siguiente: d(3), costo: "350.00", quien: "Clínica Patitas", motivo }));
+    await intentar("cuidado 2", () => accion(page, "mascotas.anotar_cuidado", { area, mascota: "Luna", que: "Baño", fecha: d(-20), cada_dias: 30, costo: "200.00", motivo }));
+    await intentar("cuidado 3", () => accion(page, "mascotas.anotar_cuidado", { area, mascota: "Misu", que: "Desparasitación", fecha: d(-100), siguiente: d(-4), motivo }));
+    await intentar("alimento", () => accion(page, "mascotas.abrir_alimento", { area, mascota: "Luna", nombre: "Croquetas", costal_kg: 15, gramos_dia: 250, abierto: d(-25), costo: "900.00", motivo }));
+    await intentar("alimento 2", () => accion(page, "mascotas.abrir_alimento", { area, mascota: "Misu", nombre: "Croquetas de gato", costal_kg: 3, gramos_dia: 60, abierto: d(-44), motivo }));
+  });
+
   // ---------------------------------------------------------------- Documentos y notas
   for (const doc of [
     { tipo: "licencia", vence: d(120), expedido: d(-1000), ultimos: "2040", detalle: "Automovilista" },

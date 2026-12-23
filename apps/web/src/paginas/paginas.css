@@ -169,17 +169,13 @@
 .sub-hoja > p.gris { margin: 0 0 10px; }
 .sub-hoja > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 1rem; }
 
-/* en escritorio nada se queda a media pantalla: «Hoy» reparte todo el ancho entre sus áreas y una última tarjeta sin pareja ocupa las dos columnas */
-@media (min-width: 1101px) {
-  .vistazos > .vistazo:last-child:nth-child(odd) { grid-column: 1 / -1; }
-}
 .hoy-dia { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--raya); font-size: 14px; }
 .hoy-dia a { color: var(--tinta); text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 44px; }
 .hoy-dia .boton.texto { color: var(--gris); font-size: 13px; min-height: 44px; }
 .pagina > .hoy-dia { margin-inline: 4px; }
 
 .vz-casita { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; font-size: 13px; }
-.vz-casita svg { width: 72px; height: auto; flex: none; }
+.vz-casita svg { width: 120px; height: auto; flex: none; }
 .vz-casita .techo { fill: var(--acento); opacity: .75; }
 .vz-casita .cuarto { fill: var(--acento); }
 .semana-area h2 a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
