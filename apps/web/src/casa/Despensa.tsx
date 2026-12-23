@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ErrorDeAccion, accion } from "../lib/api.ts";
 import { useAviso } from "../ui/Aviso.tsx";
+import { Frasco } from "./dibujos.tsx";
 import { Miniatura } from "./Miniatura.tsx";
 
 export interface Existencia {
@@ -47,11 +48,22 @@ export function Despensa({ areaId, falta, todos, escribe, pasar, ocupado, alCamb
     </li>
   );
   if (!todos.length && !falta.length) return null;
+  // el que se acaba antes va primero: lo que ya está bajo su mínimo, luego lo que menos alcanza
+  const nivel = (x: Existencia) => x.cantidad / Math.max(1, (x.minimo ?? 1) * 2);
+  const repisa = [...todos.length ? todos : falta].sort((a, b) => nivel(a) - nivel(b)).slice(0, 5);
   return (
     <div className="hoja casa-bloque casa-despensa">
       <h2>
         Despensa <span className="gris">{falta.length ? `${falta.length} por acabarse` : "nada por acabarse"}</span>
       </h2>
+      <div className="casa-repisa" aria-hidden="true">
+        {repisa.map((x, i) => (
+          <figure key={x.registro} data-primero={(i === 0 && falta.length > 0) || undefined}>
+            <Frasco nivel={nivel(x)} primero={i === 0 && falta.length > 0} />
+            <figcaption>{x.producto}</figcaption>
+          </figure>
+        ))}
+      </div>
       {falta.length > 0 && <ul className="casa-filas">{falta.map(fila)}</ul>}
       {escribe && falta.length > 0 && (
         <button type="button" className="boton pri" disabled={ocupado} onClick={pasar}>

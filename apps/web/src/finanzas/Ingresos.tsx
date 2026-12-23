@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type CSSProperties, type FormEvent, useState } from "react";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
 import { diaMes, hoyLocal } from "../lib/formato.ts";
 import type { Area } from "../marco/areas.tsx";
@@ -9,6 +9,7 @@ import { Dialogo } from "../ui/Dialogo.tsx";
 import { Cargable } from "../ui/Estados.tsx";
 import { Cancelada, useDinero } from "./dinero.tsx";
 import { Diferencia, Hoja, SinActualizar, importe, mesLegible } from "./comun.tsx";
+import { CaudalesDeIngreso, tonoDeIngreso } from "./IngresosCaudales.tsx";
 
 interface Ingreso {
   ingreso: string;
@@ -44,15 +45,32 @@ export function Ingresos({ area }: { area: Area }) {
           <SinActualizar area={area} alActualizar={lectura.recargar} />
         ) : (
           <>
+            {r.ingresos.length > 0 && (
+              <Hoja titulo="De dónde viene tu dinero">
+                <CaudalesDeIngreso fuentes={r.ingresos} />
+              </Hoja>
+            )}
             <Hoja titulo="Ingresos recurrentes">
               {r.ingresos.length === 0 ? (
-                <p className="gris">Aún no hay ingresos recurrentes. Anota tu sueldo con lo que esperas que caiga en cada pago.</p>
+                <div className="cau-vacio">
+                  <svg viewBox="0 0 120 70" aria-hidden="true" focusable="false">
+                    <path className="v1" d="M0 12C45 12 60 32 96 32V44C60 44 45 24 0 24Z" />
+                    <path className="v2" d="M0 46C45 46 60 38 96 38V50C60 50 45 58 0 58Z" />
+                    <rect className="caja" x="96" y="14" width="22" height="42" rx="5" />
+                  </svg>
+                  <p className="gris">Aún no hay ingresos recurrentes. Anota tu sueldo con lo que esperas que caiga en cada pago y verás aquí de dónde viene tu dinero.</p>
+                  {escribe && (
+                    <button type="button" className="boton pri" onClick={() => setNuevo(true)}>
+                      Nuevo ingreso
+                    </button>
+                  )}
+                </div>
               ) : (
-                <ul className="fin-lista">
-                  {r.ingresos.map((i) => (
-                    <li key={i.ingreso}>
+                <ul className="fin-lista tarjetas">
+                  {r.ingresos.map((i, k) => (
+                    <li key={i.ingreso} style={{ "--tono": tonoDeIngreso(k) } as CSSProperties}>
                       <div className="fin-renglon">
-                        <strong>{i.nombre}</strong>
+                        <span className="fin-nombre"><strong>{i.nombre}</strong></span>
                         <span className="fin-cifra">{importe(i.monto, i.moneda)}</span>
                       </div>
                       <div className="fin-datos">
@@ -77,7 +95,7 @@ export function Ingresos({ area }: { area: Area }) {
                   ))}
                 </ul>
               )}
-              {escribe && (
+              {escribe && r.ingresos.length > 0 && (
                 <div className="acciones-registro">
                   <button type="button" className="boton" onClick={() => setNuevo(true)}>
                     Nuevo ingreso

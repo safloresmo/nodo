@@ -1,5 +1,6 @@
 import { pesosToCents } from "@nodo/core";
 import { useState } from "react";
+import { Link } from "wouter";
 import { useAccion } from "../lib/api.ts";
 import { pesosEnteros } from "../lib/formato.ts";
 import type { Area } from "../marco/areas.tsx";
@@ -7,6 +8,7 @@ import { Barras } from "../bloques/Barras.tsx";
 import { Selector } from "../ui/Campo.tsx";
 import { Cargable, Vacio } from "../ui/Estados.tsx";
 import { Hoja, importe } from "./comun.tsx";
+import { PilasDeDinero } from "./PilasDeDinero.tsx";
 import "./finanzas.css";
 
 interface Mes {
@@ -45,7 +47,17 @@ export function RendimientosDelArea({ area }: { area: Area }) {
       {({ analisis: a }) =>
         a.proyeccion.cuentas.length === 0 && a.interes_por_mes.cuentas.length === 0 ? (
           <Vacio titulo="Todavía ninguna cuenta rinde.">
-            <p>Anota la tasa de una cuenta de ahorro o una cajita desde su ficha y aquí verás lo que gana.</p>
+            <svg className="pil-invita" viewBox="0 0 120 80" aria-hidden="true" focusable="false">
+              <rect className="a" x="14" y="34" width="34" height="38" rx="6" />
+              <rect className="g" x="14" y="16" width="34" height="14" rx="6" />
+              <rect className="a" x="68" y="46" width="34" height="26" rx="6" />
+              <rect className="g" x="68" y="32" width="34" height="10" rx="6" strokeDasharray="5 4" />
+              <path d="M6 74H114" />
+            </svg>
+            <p>Anota la tasa de una cuenta de ahorro o una cajita desde su ficha y aquí verás lo que pusiste y lo que gana.</p>
+            <Link className="boton pri" href={`/a/${area.area}`}>
+              Ir a mis cuentas
+            </Link>
           </Vacio>
         ) : (
           <>
@@ -85,6 +97,7 @@ function Proyeccion({ datos }: { datos: Respuesta["analisis"]["proyeccion"] }) {
   if (datos.cuentas.length === 0) return null;
   return (
     <Hoja titulo="Si no mueves nada (estimado)">
+      <PilasDeDinero etiqueta="Lo que tienes y lo que ganarías en 12 meses" capaBase="Lo que tienes hoy" capaExtra="Lo que ganarías en 12 meses" pilas={datos.cuentas.map((c) => ({ id: c.cuenta, nombre: c.nombre, base: centavos(c.saldo), extra: centavos(c.a_12.gana) }))} />
       <p className="gris pie">Lo que ganarías:</p>
       <div className="fin-tabla rend-proy">
         <table>

@@ -2,15 +2,18 @@ import { Link } from "wouter";
 import { pesosToCents } from "@nodo/core";
 import { useState } from "react";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
-import { conMenos, diaMes, pesos } from "../lib/formato.ts";
+import { conMenos, diaMes, hoyLocal, masDias, pesos } from "../lib/formato.ts";
+import { useOculto } from "../lib/useOculto.ts";
 import { Mascara } from "../lib/Mascara.tsx";
 import type { Area } from "../marco/areas.tsx";
 import { useNivel } from "../tablero/nivel.ts";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Confirmar } from "../ui/Dialogo.tsx";
 import { dinero as sinCentavos, m } from "./FormasDelPlan.tsx";
+import { diasDeTira } from "./dibujos.ts";
 import { PlanDeDinero } from "./PlanDeDinero.tsx";
 import "./finanzas.css";
+import "./portada.css";
 
 interface Renglon {
   tipo: "cargo_fijo" | "pago" | "tarjeta" | "meta";
@@ -58,6 +61,57 @@ const finDelMes = (iso: string) => {
   return `${anio}-${mes}-${String(ultimo).padStart(2, "0")}`;
 };
 const menos = (monto: string) => (centavos(monto) === 0 ? sinCentavos(monto) : conMenos(`-${sinCentavos(monto)}`));
+
+/** De hoy al último pago que se resta: una barra por día; baja cuando cae un pago y la última es la cifra de arriba. */
+function TiraDeDias({ p }: { p: Puedes }) {
+  const oculto = useOculto();
+  const hoy = hoyLocal();
+  const base = centavos(p.disponible);
+  if (base <= 0 || p.restas.length === 0) return null;
+  const dias = diasDeTira(base, p.restas.map((r) => ({ concepto: r.concepto, fecha: r.fecha, monto: centavos(r.monto) })), hoy);
+  const pagos = dias.flatMap((d) => d.pagos.map((x) => ({ ...x, fecha: d.fecha })));
+  const sinFecha = p.restas.filter((r) => !r.fecha);
+  const minimo = Math.min(...dias.map((d) => d.queda));
+  const piso = Math.min(minimo, base) - (base - Math.min(minimo, base)) * 0.6;
+  const rango = Math.max(base - piso, 1);
+  const alto = (v: number) => (oculto ? 55 : Math.max(4, Math.min(100, ((v - piso) / rango) * 100)));
+  const cobro = p.proximo_ingreso?.fecha;
+  const poca = dias.length <= 16;
+  return (
+    <div className="fin-tira" role="group" aria-label="Lo que te queda libre, día por día">
+      <div className="fin-tira-dias" style={{ gridTemplateColumns: `repeat(${dias.length}, minmax(0, ${poca ? 44 : 22}px))` }}>
+        {dias.map((d, i) => (
+          <div key={d.fecha} className={`fin-dia${d.pagos.length ? " pago" : ""}${d.queda < 0 ? " neg" : ""}${d.fecha === cobro ? " cobro" : ""}`} title={`${diaMes(d.fecha)}${d.pagos.length ? `: ${d.pagos.map((x) => x.concepto).join(", ")}` : ""}`}>
+            <span className="fin-dia-barra" style={{ height: `${alto(d.queda)}%` }} />
+            <span className="fin-dia-marca" />
+            <span className="fin-dia-n" aria-hidden="true">{i === 0 ? "hoy" : poca || d.pagos.length || d.fecha === cobro || i === dias.length - 1 ? Number(d.fecha.slice(8)) : ""}</span>
+          </div>
+        ))}
+      </div>
+      <ul className="fin-tira-pagos">
+        {pagos.map((r, i) => (
+          <li key={`${r.concepto}-${i}`}>
+            <time dateTime={r.fecha}>{diaMes(r.fecha)}</time>
+            <span>{r.concepto}</span>
+            <Mascara className="dinero" texto={conMenos(`-${m(r.monto)}`)} />
+          </li>
+        ))}
+        {sinFecha.map((r, i) => (
+          <li key={`s-${i}`}>
+            <time>desde hoy</time>
+            <span>{r.tipo === "meta" ? `Apartado para ${r.concepto}` : r.concepto}</span>
+            <Mascara className="dinero" texto={conMenos(`-${sinCentavos(r.monto)}`)} />
+          </li>
+        ))}
+      </ul>
+      <p className="pie">
+        {cobro && <>Tu próximo ingreso cae el {diaMes(cobro)}. </>}
+        Al {diaMes(dias.at(-1)!.fecha)} te quedan <Mascara texto={dinero2(dias.at(-1)!.queda)} /> libres; lo más bajo fue <Mascara texto={dinero2(minimo)} />. Las barras no empiezan en cero: así se ve cada pago.
+      </p>
+    </div>
+  );
+}
+const dinero2 = (v: number) => (v < 0 ? `−${m(-v)}` : m(v));
 
 /** Lo que conviene gastar para cumplir el plan, o lo que hay libre si todavía no hay plan. Solo lectura. */
 export function PuedesGastar({ areaId }: { areaId: string }) {
@@ -162,6 +216,7 @@ export function PuedesGastar({ areaId }: { areaId: string }) {
           Ver movimientos
         </Link>
       </div>
+      {falta === 0 && !c && <TiraDeDias p={p} />}
       {abierto && (c ? (
         <div className="fin-puedes-desglose">
           <ul className="fin-desglose">

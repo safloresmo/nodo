@@ -125,7 +125,7 @@ export function RegistrarComida({ area, alCerrar }: { area: Area; alCerrar: () =
             {recientes.map((r) => (
               <button key={r.descripcion} type="button" className="boton" onClick={() => poner(r)}>
                 {taparKilosEnTexto(r.descripcion)}
-                {r.calorias != null && ` · ${numero(r.calorias)} kcal`}
+                {r.calorias != null && ` · ${numero(Math.round(r.calorias))} kcal`}
               </button>
             ))}
           </div>

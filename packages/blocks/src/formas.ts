@@ -4,8 +4,8 @@ import type { BlockType } from "./index.ts";
 export const FORMAS = {
   linea: ["area", "linea", "barras"],
   barras: ["columnas", "filas"],
-  composicion: ["dona", "filas", "apilada"],
-  progreso: ["barra", "anillo", "medidor"],
+  composicion: ["dona", "filas", "apilada", "bloques"],
+  progreso: ["barra", "anillo", "medidor", "vasos"],
   comparacion: ["acumulada", "barras"],
 } as const satisfies Partial<Record<BlockType, readonly string[]>>;
 /** Si el eje vertical de una gráfica de línea parte de cero: barras siempre; área y línea, según «desde_cero» o, sin él, la forma (área sí, línea no). */

@@ -27,10 +27,11 @@ export function Diferencia({ monto, moneda }: { monto: string; moneda?: string |
 }
 
 export const PAGINAS = [
-  ["proyecciones", "Proyecciones"],
+  ["inversiones", "Inversiones"],
   ["deudas", "Deudas"],
   ["ingresos", "Ingresos"],
-  ["inversiones", "Inversiones"],
+  ["suscripciones", "Suscripciones"],
+  ["proyecciones", "Proyecciones"],
   ["rendimientos", "Rendimientos"],
   ["tandas", "Tandas"],
 ] as const;

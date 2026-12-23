@@ -1,4 +1,4 @@
-import { accion } from "../lib/api.ts";
+import { ErrorDeAccion, accion } from "../lib/api.ts";
 
 /** Qué acción pone al día los tableros de cada módulo; los demás usan la de la plantilla. Proyectos y Casa suman antes sus campos nuevos. */
 const PROPIA: Record<string, string> = { salud: "salud.actualizar_salud", finanzas: "finanzas.actualizar_area", trabajo: "trabajo.actualizar_trabajo", impuestos: "impuestos.actualizar_impuestos", auto: "auto.actualizar_auto" };
@@ -23,7 +23,14 @@ export async function ponerAlDiaElArea(modulo: string, area: string, { automatic
     const r = await accion<Resultado>(antes, { area, motivo: de ?? "área puesta al día desde la web", ...extra });
     algo = contar(r) > 0 || (r.creadas?.length ?? 0) > 0 || Object.keys(r.campos_anadidos ?? {}).length > 0;
   }
-  const r = await accion<Resultado>(PROPIA[modulo] ?? "nucleo.actualizar_tableros_de_plantilla", { area, motivo: de ?? "tableros puestos al día desde la web", ...extra });
+  const entrada = { area, motivo: de ?? "tableros puestos al día desde la web", ...extra };
+  // Viajes: el área del módulo se pone al día con su acción; la de la plantilla de antes (responde «invalido») sigue por la general
+  const r = await (modulo === "viajes"
+    ? accion<Resultado>("viajes.actualizar_viajes", entrada).catch((e) => {
+        if (e instanceof ErrorDeAccion && e.codigo === "invalido") return accion<Resultado>("nucleo.actualizar_tableros_de_plantilla", entrada);
+        throw e;
+      })
+    : accion<Resultado>(PROPIA[modulo] ?? "nucleo.actualizar_tableros_de_plantilla", entrada));
   const tableros = contar(r);
   return { tableros, algo: algo || tableros > 0 || (r.creadas?.length ?? 0) > 0 || Object.keys(r.campos_anadidos ?? {}).length > 0 };
 }

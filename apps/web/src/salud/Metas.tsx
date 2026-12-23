@@ -7,7 +7,8 @@ import { useNivel } from "../tablero/nivel.ts";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
 import { Dialogo } from "../ui/Dialogo.tsx";
-import { Cargable, Vacio } from "../ui/Estados.tsx";
+import { Cargable } from "../ui/Estados.tsx";
+import { Diana } from "./dibujos.tsx";
 import { type Meta, aNumero, avisarCambioDeSalud, coleccionDe, useCambiosDeSalud, useResumen } from "./datos.ts";
 
 export const TIPOS_DE_META: Record<string, { nombre: string; unidad: string }> = {
@@ -43,9 +44,23 @@ export function Metas({ area }: { area: Area }) {
           const hoy = hoyLocal();
           const registros = todos.filter((r) => !todos.some((o) => o !== r && o.datos.tipo === r.datos.tipo && (o.datos.desde ?? "") > (r.datos.desde ?? "") && (o.datos.desde ?? "") <= hoy));
           return registros.length === 0 ? (
-            <Vacio titulo="Sin metas todavía">
-              <p>Una meta le da sentido a las gráficas: tu peso objetivo, las calorías de cada día, cuántos días de fuerza por semana.</p>
-            </Vacio>
+            <div className="sal-vacio">
+              <Diana />
+              <div>
+                <h3>Sin metas todavía</h3>
+                <p>Una meta le da sentido a las gráficas: tu peso objetivo, las calorías de cada día, cuántos días de fuerza por semana.</p>
+                {escribe && (
+                  <div className="sal-metas-botones">
+                    <button type="button" className="boton pri" onClick={() => setEditando("nueva")}>
+                      Añadir una meta
+                    </button>
+                    <Link href={`/a/${area.area}/salud/meta-de-comida`} className="boton enlace-boton">
+                      Tu meta de comida
+                    </Link>
+                  </div>
+                )}
+              </div>
+            </div>
           ) : (
             <ul className="sal-metas">
               {registros.map((r) => {
@@ -69,7 +84,7 @@ export function Metas({ area }: { area: Area }) {
                         <span style={{ transform: `scaleX(${a.avance / 100})` }} />
                       </div>
                     )}
-                    {a && <small className="gris">{a.nombre}{a.fecha_estimada ? ` · a este ritmo, hacia el ${mesDe(a.fecha_estimada)}` : ""}</small>}
+                    {a && <small className="gris">{a.nombre}{a.fecha_estimada ? ` · a este ritmo, hacia ${mesDe(a.fecha_estimada)}` : ""}</small>}
                   </li>
                 );
               })}
@@ -77,7 +92,7 @@ export function Metas({ area }: { area: Area }) {
           );
         }}
       </Cargable>
-      {escribe && (
+      {escribe && (lista.datos?.registros.length ?? 0) > 0 && (
         <div className="sal-metas-botones">
           <button type="button" className="boton pri" onClick={() => setEditando("nueva")}>
             Añadir una meta

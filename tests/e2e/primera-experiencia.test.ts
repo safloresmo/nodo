@@ -22,8 +22,8 @@ test("una cuenta nueva llega a una lista que ya sirve con un clic, y abrir un á
   const ficha = page.getByRole("dialog", { name: "Empezar con una lista" });
   await ficha.getByLabel("Nombre de la lista").fill("Súper de la semana");
   await ficha.getByRole("button", { name: "Crear lista" }).click();
-  const lista = page.getByRole("region", { name: "Súper de la semana" });
-  await lista.getByText("Todavía no hay registros que mostrar aquí.").waitFor();
+  const lista = page.locator('section[aria-label="Súper de la semana"], section.sin-datos');
+  await lista.getByText("Todavía no hay registros.").waitFor();
   await lista.getByRole("button", { name: "Añadir" }).click();
   await page.getByRole("dialog").getByLabel("Nombre").fill("leche");
   await page.getByRole("dialog").getByRole("button", { name: "Añadir" }).click();

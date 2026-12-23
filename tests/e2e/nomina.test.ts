@@ -74,7 +74,7 @@ test("desde el teléfono: el tablero Nómina dice cómo empezar, se captura un r
   // el recibo queda en la lista con su desglose, y el tablero lo cuenta
   await panel(page).getByText(/1 recibo · bruto \$2,500\.00 · ISR retenido \$180\.00 · neto \$2,060\.00/).waitFor();
   await panel(page).locator("summary").first().click();
-  await panel(page).getByText("Bono de comedor").waitFor();
+  await panel(page).locator(".nomina-tabla").getByText("Bono de comedor").waitFor();
   await panel(page).getByText(/exento \$400\.00/).waitFor();
   await page.getByText("$2,060.00").first().waitFor();
 

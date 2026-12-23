@@ -2,7 +2,8 @@ import { pesosToCents } from "@nodo/core";
 import { Link } from "wouter";
 import { Atras } from "../ui/Atras.tsx";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
-import { diaMes, pesos } from "../lib/formato.ts";
+import { diaMes, hoyLocal, pesos } from "../lib/formato.ts";
+import { cuandoEs } from "../bloques/Lista.tsx";
 import { Mascara } from "../lib/Mascara.tsx";
 import { type Area } from "../marco/areas.tsx";
 import { useNivel } from "../tablero/nivel.ts";
@@ -13,6 +14,7 @@ import { Cancelada, useDinero } from "./dinero.tsx";
 import { CostoDeSuscripciones } from "./PanelFinanzas.tsx";
 import { SaldoPorDia } from "./SaldoPorDia.tsx";
 import "./finanzas.css";
+import "./vence.css";
 
 interface Vence {
   tipo: "cuota" | "recurrente" | "tanda";
@@ -77,57 +79,68 @@ export function PorVencer({ area, dias, conTarjetas }: { area: Area; dias: numbe
     }
   }
 
+  const hoy = hoyLocal();
+  type Hoja = { clave: string; fecha: string; concepto: string; monto: string | null; moneda: string | null; logo: string | null; vencido: boolean; termina?: string; v?: Vence; tarjeta?: boolean };
+  const hojas: Hoja[] = [
+    ...lista.map((v) => ({ clave: `${v.tipo}-${v.registro}`, fecha: v.fecha, concepto: v.concepto, monto: v.monto, moneda: v.moneda, logo: v.logo, vencido: v.vencido, ...(v.termina ? { termina: v.termina } : {}), v })),
+    ...(conTarjetas ? datos.datos.tarjetas.map((t) => ({ clave: `tarjeta-${t.cuenta}`, fecha: t.proximo_pago, concepto: `${t.nombre} · pago estimado`, monto: t.estado_de_cuenta.a_pagar, moneda: "MXN", logo: t.logo, vencido: false, tarjeta: true })) : []),
+  ].sort((x, y) => Number(y.vencido) - Number(x.vencido) || (x.fecha < y.fecha ? -1 : x.fecha > y.fecha ? 1 : 0));
+  const proxima = hojas.findIndex((h) => !h.vencido);
+  const hayTarjeta = hojas.some((h) => h.tarjeta);
+
   return (
     <>
-      {lista.length === 0 ? (
-        <p className="gris">No hay nada por vencer en los próximos {dias} días.</p>
+      {hojas.length === 0 ? (
+        <div className="vc-vacio">
+          <div className="vc-hoja vacia" aria-hidden="true">
+            <b>—</b>
+            <span>sin pendientes</span>
+          </div>
+          <div>
+            <p className="gris">No hay nada por vencer en los próximos {dias} días.</p>
+            <Link className="boton pri" href={`/a/${area.area}/colecciones`}>
+              Ver mis cargos fijos
+            </Link>
+          </div>
+        </div>
       ) : (
-        <ul className="vence">
-          {lista.map((v) => (
-            <li key={`${v.tipo}-${v.registro}`} className={v.vencido ? "vencido" : undefined}>
-              <time dateTime={v.fecha}>{diaMes(v.fecha)}</time>
-              <span className="concepto">
-                <LogoDeMarca clave={v.logo} nombre={v.concepto} tamano="chico" />
-                {v.concepto}
-                {v.vencido && <em> · atrasado</em>}
-                {v.termina && <em className="termina"> · Termina el {diaMes(v.termina)}</em>}
-              </span>
-              <Mascara className="dinero" texto={importe(v.monto, v.moneda)} />
-              {v.tipo === "recurrente" && escribe ? (
-                <button type="button" className="boton" onClick={() => void registrar(v)}>
-                  Registrar
-                </button>
-              ) : v.tipo === "tanda" ? (
-                <Link className="boton" href={`/a/${area.area}/finanzas/tandas`}>
-                  Ver tanda
-                </Link>
-              ) : (
-                <span />
-              )}
+        <ul className="vc">
+          {hojas.map((h, i) => (
+            <li key={h.clave} className={`vc-hoja${h.vencido ? " vencida" : ""}${i === proxima ? " proxima" : ""}`}>
+              <time dateTime={h.fecha}>
+                <span className="vc-mes">{mesCorto(h.fecha)}</span>
+                <b className="vc-dia">{Number(h.fecha.slice(8))}</b>
+                <span className="vc-semana">{h.vencido ? "atrasado" : cuandoEs(h.fecha, hoy)}</span>
+              </time>
+              <div className="vc-cuerpo">
+                <span className="vc-concepto">
+                  <LogoDeMarca clave={h.logo} nombre={h.concepto} tamano="chico" />
+                  <span>{h.concepto}</span>
+                </span>
+                {h.termina && <small className="gris">Termina el {diaMes(h.termina)}</small>}
+                <Mascara className="vc-monto" texto={importe(h.monto, h.moneda)} />
+                {h.v?.tipo === "recurrente" && escribe ? (
+                  <button type="button" className="boton" onClick={() => void registrar(h.v!)}>
+                    Registrar
+                  </button>
+                ) : h.v?.tipo === "tanda" ? (
+                  <Link className="boton" href={`/a/${area.area}/finanzas/tandas`}>
+                    Ver tanda
+                  </Link>
+                ) : null}
+              </div>
             </li>
           ))}
         </ul>
       )}
-      {conTarjetas && datos.datos.tarjetas.length > 0 && (
-        <>
-          <h2 className="subtitulo">Tarjetas</h2>
-          <ul className="vence">
-            {[...datos.datos.tarjetas].sort((a, b) => a.proximo_pago.localeCompare(b.proximo_pago)).map((t) => (
-              <li key={t.cuenta}>
-                <time dateTime={t.proximo_pago}>{diaMes(t.proximo_pago)}</time>
-                <span className="concepto"><LogoDeMarca clave={t.logo} nombre={t.nombre} tamano="chico" />{t.nombre} · pago estimado</span>
-                <Mascara className="dinero" texto={importe(t.estado_de_cuenta.a_pagar, "MXN")} />
-                <span />
-              </li>
-            ))}
-          </ul>
-          <p className="pie">El banco puede correr la fecha si cae en fin de semana y redondear distinto: es una estimación.</p>
-        </>
-      )}
+      {hayTarjeta && <p className="pie">El banco puede correr la fecha de una tarjeta si cae en fin de semana y redondear distinto: es una estimación.</p>}
       {dialogo}
     </>
   );
 }
+
+const MES = new Intl.DateTimeFormat("es-MX", { month: "short", timeZone: "UTC" });
+const mesCorto = (fecha: string) => MES.format(new Date(`${fecha}T00:00:00Z`)).replace(".", "");
 
 /** La página «Lo que vence» de un área de Finanzas. */
 export function PaginaVence({ area }: { area: Area }) {
@@ -137,7 +150,7 @@ export function PaginaVence({ area }: { area: Area }) {
       <div className="cab-pagina">
         <h1 className="titulo-pagina">Lo que vence</h1>
       </div>
-      <section className="hoja" data-area="finanzas">
+      <section className="hoja" data-area="finanzas" aria-label="Lo que vence en 30 días">
         <PorVencer area={area} dias={30} conTarjetas />
       </section>
       <SaldoPorDia area={area} />

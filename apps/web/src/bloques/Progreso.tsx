@@ -7,8 +7,11 @@ import { Lectura, SinDatos, TablaAccesible, useActivo } from "./graficas/Comunes
 import { cifraTexto } from "../lib/formato.ts";
 import { taparImportes, taparKilosEnTexto } from "../lib/oculto.ts";
 import { corto } from "./graficas/util.ts";
+import { Vaso, type EstadoDeVaso } from "../impuestos/Vaso.tsx";
+import "../impuestos/impuestos.css";
 import "./graficas.css";
 
+const estadoDeVaso = (valor: number, meta: number | null): EstadoDeVaso => (meta === null || meta <= 0 ? "sin_tope" : valor <= 0 ? "vacio" : valor >= meta ? "lleno" : "parcial");
 const R = 52;
 const C = 2 * Math.PI * R;
 
@@ -45,7 +48,13 @@ export function Progreso({ d, titulo, forma }: { d: Ok<"progreso">; titulo: stri
           {porcentual && " %"}
         </p>
       )}
-      {forma === "barra" ? (
+      {forma === "vasos" ? (
+        <div className="progreso-aro">
+          <Vaso estado={estadoDeVaso(d.valor, d.meta)} nivel={proporcion} />
+          {!porcentual && <p className="avance-texto"><span>de {corto(d.meta, d.formato, d.moneda)} · {porcentaje} %</span></p>}
+          {pasado && <p className="avance-pasado">Pasa de la meta por {corto(d.valor - d.meta, d.formato, d.moneda)}.</p>}
+        </div>
+      ) : forma === "barra" ? (
         porcentual ? <Riel valor={d.valor} meta={d.meta} etiqueta={titulo} texto={detalle} /> : <Avance valor={d.valor} meta={d.meta} formato={d.formato} moneda={d.moneda} titulo={titulo} />
       ) : (
         <div className="progreso-aro">
@@ -82,14 +91,25 @@ function Varias({ d, titulo, forma }: { d: Ok<"progreso">; titulo: string; forma
   ) : (
     cercana ? <>La más alta: <b>{nombre(cercana.etiqueta)}</b>, {pct(cercana)} %.</> : <>{filas.length} {filas.length === 1 ? "fila" : "filas"}, ninguna con meta.</>
   );
-  const aros = forma !== "barra";
+  const aros = forma !== "barra" && forma !== "vasos";
   if (filas.length === 0) return <div className="grafica"><SinDatos texto="Aún no hay metas con las que medir el avance." falta="El avance aparece cuando hay algo que lograr con su meta." /></div>;
   return (
     <div className="grafica">
-        <div ref={caja} className={aros ? "aros" : "filas-barras avances"} {...lienzo} aria-label={`${titulo}: ${filas.length} filas. Usa las flechas para recorrerlas.`}>
+        <div ref={caja} className={forma === "vasos" ? "vasos" : aros ? "aros" : "filas-barras avances"} {...lienzo} aria-label={`${titulo}: ${filas.length} filas. Usa las flechas para recorrerlas.`}>
           {filas.map((f, i) => {
             const p = pct(f);
             const pasado = f.meta !== null && f.valor > f.meta;
+            if (forma === "vasos") {
+              return (
+                <div key={f.etiqueta} className={`vaso-celda${activo === i ? " activa" : ""}`} {...sobre(i)}>
+                  <Vaso estado={estadoDeVaso(f.valor, f.meta)} nivel={f.meta ? f.valor / f.meta : 0} />
+                  <span className="vaso-nombre" title={nombre(f.etiqueta)}>{nombre(f.etiqueta)}</span>
+                  <span className="vaso-pct">{p === null ? "Sin meta" : pasado ? `${p} %, ya pasó` : `${p} %`}</span>
+                  <span className="vaso-detalle">{textoDe(f.valor, f.etiqueta)}{f.meta ? ` de ${textoDe(f.meta, f.etiqueta)}` : ""}</span>
+                  {f.nota && <span className="fila-nota">{taparImportes(f.nota)}</span>}
+                </div>
+              );
+            }
             return aros ? (
               <div key={f.etiqueta} className={`aro-celda${activo === i ? " activa" : ""}`} {...sobre(i)}>
                 {p === null ? <span className="sin-meta">Sin meta</span> : <Aro proporcion={f.valor / f.meta!} pasado={pasado} medidor={forma === "medidor"} texto={`${p} %`} etiqueta={nombre(f.etiqueta)} />}

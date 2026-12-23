@@ -151,3 +151,75 @@
   .casa-ahora { grid-column: 1 / -1; }
   .casa-cuartos, .casa-ahora .casa-cuarto:only-child .casa-urgencia { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); column-gap: 28px; }
 }
+
+/* Hoy en casa: la casa y la lista lado a lado, y las fichas en filas parejas */
+.casa-hoy { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 12px; align-items: stretch; min-width: 0; }
+.casa-hoy > * { min-width: 0; }
+.casa-mapa { display: flex; flex-direction: column; gap: 10px; }
+.casa-mapa .casa { flex: 1; }
+.casa-mapa .cuarto[data-atrasado] .rotulo { box-shadow: inset 0 0 0 2px var(--rojo); }
+.casa-mapa .cuarto[data-atrasado] .rotulo small { color: var(--rojo); font-weight: 500; }
+.casa-mapa .cuarto[aria-pressed="true"][data-atrasado] .rotulo small { color: inherit; }
+.casa-filtro { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.casa-fichas { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; align-items: stretch; min-width: 0; }
+.casa-fichas > * { grid-column: span 2; min-width: 0; }
+.casa-fichas[data-n="2"] > * { grid-column: span 3; }
+.casa-fichas[data-n="4"] > :nth-child(4) { grid-column: 1 / -1; }
+.casa-fichas[data-n="1"] > * { grid-column: 1 / -1; }
+@media (max-width: 1000px) {
+  .casa-hoy { grid-template-columns: minmax(0, 1fr); }
+  .casa-fichas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .casa-fichas > *, .casa-fichas[data-n] > * { grid-column: span 1; }
+  .casa-fichas > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) { .casa-fichas { grid-template-columns: minmax(0, 1fr); } .casa-fichas > * { grid-column: 1 / -1 !important; } }
+
+/* Dibujos de Casa */
+.casa-canasta { width: 132px; height: auto; flex: none; }
+.casa-canasta path { fill: none; stroke: var(--acento); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.casa-canasta .cc-cuerpo { fill: color-mix(in srgb, var(--acento) 22%, var(--hoja)); }
+.casa-canasta .cc-tejido { stroke: color-mix(in srgb, var(--acento) 55%, transparent); stroke-width: 2; }
+.casa-canasta .cc-cosa { fill: none; stroke: var(--borde); stroke-width: 2; stroke-dasharray: 3 4; }
+.casa-canasta .cc-cosa[data-lleno] { fill: var(--acento); stroke: var(--acento); stroke-dasharray: none; animation: casa-aparece 0.4s var(--salida) both; }
+@keyframes casa-aparece { from { opacity: 0; transform: translateY(6px); } }
+.casa-resumen { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.casa-resumen > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.casa-resumen strong { font-size: 22px; font-weight: 500; }
+.casa-repisa { display: flex; align-items: flex-end; gap: 10px; border-bottom: 5px solid var(--acento); padding: 0 6px; margin-bottom: 4px; min-width: 0; overflow: hidden; }
+.casa-repisa figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 58px; flex: none; }
+.casa-repisa figcaption { font-size: 12px; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--gris); }
+.casa-repisa figure[data-primero] figcaption { color: var(--rojo); font-weight: 600; }
+.casa-frasco { width: 44px; height: auto; }
+.casa-frasco .cf-vidrio { fill: none; stroke: var(--acento); stroke-width: 3; }
+.casa-frasco .cf-lleno { fill: color-mix(in srgb, var(--acento) 45%, transparent); }
+.casa-frasco .cf-tapa { fill: var(--acento); }
+.casa-frasco[data-primero] .cf-vidrio { stroke: var(--rojo); }
+.casa-frasco[data-primero] .cf-lleno { fill: color-mix(in srgb, var(--rojo) 45%, transparent); }
+.casa-frasco[data-primero] .cf-tapa { fill: var(--rojo); }
+.casa-balanza { width: min(100%, 260px); height: auto; display: block; }
+.casa-balanza path { fill: none; stroke: var(--acento); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.casa-balanza .cb-plato path:last-child { fill: color-mix(in srgb, var(--acento) 25%, var(--hoja)); }
+.casa-balanza .cb-eje { fill: var(--acento); }
+.casa-balanza .cb-brazo, .casa-balanza .cb-plato { transition: transform 0.6s var(--salida); }
+.casa-vacio-hoja { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.casa-vacio-hoja > div { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; flex: 1 1 280px; min-width: 0; }
+.casa-vacio-hoja h2 { margin: 0; }
+.casa-dos-platos { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.casa-dos-platos ul { list-style: none; margin: 0; padding: 0; flex: 1 1 240px; display: flex; flex-direction: column; }
+.casa-dos-platos li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--raya); }
+.casa-dos-platos li:first-child { border-top: 0; }
+@media (prefers-reduced-motion: reduce) { .casa-canasta .cc-cosa[data-lleno] { animation: none; } .casa-balanza .cb-brazo, .casa-balanza .cb-plato { transition: none; } }
+.casa-hoy .casa-ahora { grid-column: auto; }
+.casa-hoy .casa-ahora .casa-cuartos, .casa-hoy .casa-ahora .casa-cuarto:only-child .casa-urgencia { display: block; }
+.casa-resumen { margin-bottom: 12px; }
+.casa-repisa figure { flex: 0 1 72px; min-width: 44px; }
+.casa-repisa { gap: 6px; justify-content: space-around; }
+.casa-caduca { margin-bottom: var(--hueco); }
+.hoja.casa-vacio-hoja, .hoja.casa-dos-platos { width: 100%; flex-direction: row; align-items: center; justify-content: flex-start; align-self: start; min-height: 0; }
+.casa-sigue { margin: 18px 0 2px; font-size: 13px; font-weight: 600; color: var(--gris); text-transform: uppercase; letter-spacing: .04em; }
+.casa-fichas > .hoja { display: flex; flex-direction: column; }
+.casa-pila { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.casa-pila > .casa-mantenimiento { flex: 1; }
+.casa-pila > .casa-inventario { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.casa-inventario h2 { margin: 0; font-size: 16px; font-weight: 500; }
+.casa-inventario p { margin: 2px 0 0; }

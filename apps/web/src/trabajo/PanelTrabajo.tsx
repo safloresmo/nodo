@@ -7,8 +7,12 @@ import { useNivel } from "../tablero/nivel.ts";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
 import { OfertaPlegable } from "../ui/OfertaPlegable.tsx";
+import { Mascara } from "../lib/Mascara.tsx";
+import { DibujoDeReparto } from "./TocaDibujos.tsx";
 import { ActivarNomina } from "./PanelNomina.tsx";
+import { BarraDeJornada, type Jornada, TarjetaDeDia, horaTexto } from "./dibujos.tsx";
 import { type AguinaldoYVacaciones, TarjetaAguinaldo } from "./TarjetaAguinaldo.tsx";
+import "./toca.css";
 import "./trabajo.css";
 
 // Lo de todos los días con un toque desde el teléfono: fichar la entrada y la salida, registrar un turno y anotar un cobro (y,
@@ -26,6 +30,7 @@ interface Resumen {
   proximo: { fecha: string; empleo_nombre: string; hora_entrada: string; hora_salida: string; cuando: string } | null;
   turno_de_ahora: { empleo: string; hora_entrada: string; hora_salida: string } | null;
   turnos_de_hoy: DiaContado[];
+  turnos_recientes: { fecha: string; horas: number }[];
 }
 export interface DiaContado {
   empleo: string;
@@ -65,7 +70,7 @@ const mensajeDe = (e: unknown) => (e instanceof ErrorDeAccion ? e.message : "No 
 const dicho = (t: Turno) => `${t.horas} h · ${pesos(t.ganado)} estimados${t.sin_tarifa ? " (sin tarifa: define una para ver lo ganado)" : ""}`;
 
 export function PanelTrabajo({ areaId, alCambiar, alCambiarTableros }: { areaId: string; alCambiar: () => void; alCambiarTableros: () => void }) {
-  const resumen = useAccion<Resumen>("trabajo.resumen_trabajo", { area: areaId, campos: ["totales", "en_curso", "proximo", "turno_de_ahora", "empleos", "turnos_de_hoy"] });
+  const resumen = useAccion<Resumen>("trabajo.resumen_trabajo", { area: areaId, campos: ["totales", "en_curso", "proximo", "turno_de_ahora", "empleos", "turnos_de_hoy", "turnos_recientes"] });
   const nivel = useNivel(areaId);
   const avisar = useAviso();
   const areas = useAreas();
@@ -160,8 +165,29 @@ export function PanelTrabajo({ areaId, alCambiar, alCambiarTableros }: { areaId:
   const tocaHoy = datos.proximo?.fecha === datos.hoy ? datos.proximo : null;
   const hoyTrabajado = datos.turnos_de_hoy.some((t) => t.empleo === empleo.empleo && !t.supuesto);
 
+  const ahoraMin = new Date().getHours() * 60 + new Date().getMinutes();
+  const aMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+  const delDia = datos.turnos_de_hoy.find((t) => t.empleo === empleo.empleo && t.hora_salida);
+  const plan = (abierto && datos.turno_de_ahora?.empleo === empleo.empleo ? datos.turno_de_ahora : null) ?? (delDia ? { hora_entrada: delDia.hora_entrada, hora_salida: delDia.hora_salida! } : tocaHoy);
+  const jornada: Jornada | null = abierto
+    ? { entrada: horaLocal(abierto.desde), salida: plan?.hora_salida ?? horaTexto(Math.max(ahoraMin, aMin(horaLocal(abierto.desde)) + 1)), descanso: delDia?.descanso_min ?? 0, desde: aMin(horaLocal(abierto.desde)), ahora: ahoraMin }
+    : plan
+      ? { entrada: plan.hora_entrada, salida: plan.hora_salida, descanso: delDia?.descanso_min ?? 0, desde: null, ahora: ahoraMin }
+      : null;
+  const jornadaTexto = abierto
+    ? `Llevas ${Math.floor(abierto.minutos / 60)} h ${abierto.minutos % 60} min desde las ${horaLocal(abierto.desde)}${plan ? `; sales a las ${plan.hora_salida}` : ""}.`
+    : jornada
+      ? `Hoy de ${jornada.entrada} a ${jornada.salida}${jornada.descanso ? `, con ${jornada.descanso} min de descanso` : ""}.`
+      : datos.proximo
+        ? `Hoy no te toca. Sigue ${fechaCorta(datos.proximo.fecha)}, de ${datos.proximo.hora_entrada} a ${datos.proximo.hora_salida}.`
+        : "No hay un turno próximo. Registra uno o define tu horario.";
+  const sinHoras = datos.sin_horas === true;
+  const semana = semanaDe(datos.hoy, datos.turnos_recientes, datos.proximo?.fecha ?? null, abierto !== null);
+  const horasSemana = Math.round(semana.reduce((t, d) => t + d.horas, 0) * 10) / 10;
+
   return (
-    <section className="trabajo-rapido" aria-label="Lo de hoy en el trabajo">
+    <section className="trabajo-hoy" aria-label="Lo de hoy en el trabajo">
+      <div className="trabajo-portada">
       {tarjetas.map((t) => <DiaContadoTarjeta key={t.empleo} areaId={areaId} dia={t} fijo={datos.empleos.find((e) => e.empleo === t.empleo)?.sueldo_fijo === true} sinExtra={datos.sin_horas === true} alCambiar={() => { resumen.recargar(); alCambiar(); }} />)}
       {fijo ? (
         <div className="hoja trabajo-bloque trabajo-ficha">
@@ -179,10 +205,12 @@ export function PanelTrabajo({ areaId, alCambiar, alCambiarTableros }: { areaId:
           {nivel.escribe && <OtroDia areaId={areaId} empleo={empleo.empleo} hoy={datos.hoy} alCambiar={() => { resumen.recargar(); alCambiar(); }} />}
         </div>
       ) : (
-      <div className="hoja trabajo-bloque trabajo-ficha">
+      <div className="hoja trabajo-bloque trabajo-ficha trabajo-jornada">
         <h2>
           {abierto ? "En turno" : "Fichar"} <span className="gris">{abierto ? `desde las ${horaLocal(abierto.desde)}` : datos.proximo ? `sigue ${datos.proximo.hora_entrada}–${datos.proximo.hora_salida}, ${datos.proximo.cuando}` : "sin turno próximo"}</span>
         </h2>
+        <BarraDeJornada jornada={jornada} />
+        <p className="trabajo-jornada-texto">{jornadaTexto}</p>
         {datos.empleos.length > 1 && (
           <Selector etiqueta="Empleo" value={empleo.empleo} onChange={(e) => setEmpleoElegido(e.target.value)}>
             {datos.empleos.map((e) => (
@@ -198,21 +226,39 @@ export function PanelTrabajo({ areaId, alCambiar, alCambiarTableros }: { areaId:
           </button>
         )}
         <p className="gris">
-          {datos.totales.horas_periodo} h en el periodo · {pesos(datos.totales.total_periodo, datos.moneda_principal)} estimados
+          {datos.totales.horas_periodo} h en el periodo · <Mascara texto={pesos(datos.totales.total_periodo, datos.moneda_principal)} /> estimados
         </p>
       </div>
       )}
-
-      <Link href={`/a/${areaId}/trabajo/toca`} className="boton trabajo-toca-enlace">
-        Lo que te toca: aguinaldo, utilidades y si te vas
-      </Link>
-
-      {empleo.aguinaldo_y_vacaciones && (fijo || empleo.aguinaldo_y_vacaciones.falta === null) && (
-        <TarjetaAguinaldo areaId={areaId} nombre={empleo.nombre} moneda={empleo.moneda} hoy={datos.hoy} datos={empleo.aguinaldo_y_vacaciones} />
+      {!fijo && !sinHoras && (
+        <section className="hoja trabajo-bloque trabajo-semana" aria-label="Tu semana">
+          <h2>
+            Tu semana <span className="gris">{horasSemana} h</span>
+          </h2>
+          <ul className="trabajo-checadores">
+            {semana.map((d) => (
+              <TarjetaDeDia key={d.fecha} inicial={d.inicial} horas={d.horas} estado={d.estado} hoy={d.fecha === datos.hoy} />
+            ))}
+          </ul>
+          <p className="gris">{semana.filter((d) => d.horas > 0).length} de 7 días con horas, de lunes a domingo.</p>
+        </section>
       )}
+      </div>
+
+      <div className="trabajo-fila">
+      <section className="hoja trabajo-bloque trabajo-toca" aria-label="Lo que te toca">
+        <h2>Lo que te toca</h2>
+        <div className="trabajo-toca-cuerpo">
+          <DibujoDeReparto />
+          <p>Tu aguinaldo, las utilidades y lo que recibirías si te vas, con tus datos.</p>
+        </div>
+        <Link href={`/a/${areaId}/trabajo/toca`} className="boton trabajo-toca-enlace">
+          Ver lo que te toca
+        </Link>
+      </section>
 
       {nivel.escribe && !fijo && (
-        <form className="hoja trabajo-bloque" onSubmit={guardarTurno}>
+        <form className="hoja trabajo-bloque trabajo-turno" onSubmit={guardarTurno}>
           <h2>Registrar un turno</h2>
           <div className="trabajo-campos">
             <Campo etiqueta="Día" type="date" value={dia} onChange={(e) => setDia(e.target.value)} required />
@@ -231,7 +277,7 @@ export function PanelTrabajo({ areaId, alCambiar, alCambiarTableros }: { areaId:
       {nivel.escribe && !datos.partes.nomina && (
         <form className="hoja trabajo-bloque" onSubmit={registrarCobro}>
           <h2>
-            Cobro <span className="gris">te deben {pesos(datos.totales.te_deben, datos.moneda_principal)}</span>
+            Cobro <span className="gris">te deben <Mascara texto={pesos(datos.totales.te_deben, datos.moneda_principal)} /></span>
           </h2>
           <div className="trabajo-campos trabajo-cobro">
             <Campo etiqueta="Recibí" inputMode="decimal" value={cobro} onChange={(e) => setCobro(e.target.value)} placeholder="1500.00" />
@@ -257,6 +303,11 @@ export function PanelTrabajo({ areaId, alCambiar, alCambiarTableros }: { areaId:
       )}
 
       {!datos.partes.nomina && <ActivarNomina areaId={areaId} alCambiar={() => { resumen.recargar(); alCambiar(); alCambiarTableros(); }} />}
+      </div>
+
+      {empleo.aguinaldo_y_vacaciones && (fijo || empleo.aguinaldo_y_vacaciones.falta === null) && (
+        <TarjetaAguinaldo areaId={areaId} nombre={empleo.nombre} moneda={empleo.moneda} hoy={datos.hoy} datos={empleo.aguinaldo_y_vacaciones} />
+      )}
 
       {aFinanzas && <AFinanzas pago={aFinanzas} finanzas={areas.areas.filter((a) => a.modulo === "finanzas" && (a.nivel === "datos" || a.nivel === "definicion"))} alCerrar={() => setAFinanzas(null)} />}
     </section>
@@ -616,4 +667,20 @@ export function DiaContadoTarjeta({ areaId, dia, fijo = false, sinExtra = false,
       )}
     </div>
   );
+}
+
+const INICIALES = ["L", "M", "M", "J", "V", "S", "D"];
+/** Los siete días de la semana de hoy (de lunes a domingo) con las horas de cada uno que traen los turnos recientes. */
+function semanaDe(hoy: string, turnos: { fecha: string; horas: number }[], proxima: string | null, enTurno: boolean) {
+  const base = new Date(`${hoy}T12:00:00`);
+  const lunes = new Date(base);
+  lunes.setDate(base.getDate() - ((base.getDay() + 6) % 7));
+  return INICIALES.map((inicial, i) => {
+    const d = new Date(lunes);
+    d.setDate(lunes.getDate() + i);
+    const fecha = new Intl.DateTimeFormat("en-CA").format(d);
+    const horas = turnos.filter((t) => t.fecha === fecha).reduce((t, x) => t + x.horas, 0);
+    const estado = horas > 0 ? "hecho" : fecha === hoy ? "hoy" : fecha === proxima && fecha > hoy ? "toca" : "libre";
+    return { fecha, inicial, horas, estado: enTurno && fecha === hoy && horas === 0 ? "hoy" : estado } as { fecha: string; inicial: string; horas: number; estado: "hecho" | "hoy" | "toca" | "libre" };
+  });
 }

@@ -190,7 +190,7 @@ export const acciones: ActionDef[] = [
     permiso: "leer",
     entrada: z.strictObject({
       area,
-      campos: z.array(z.enum(["cuentas", "por_moneda", "total_en_pesos", "categorias", "categorias_disponibles", "tarjetas", "vence", "metas", "por_confirmar", "rendimientos", "retiro", "puedes_gastar", "saldo_por_dia", "cargos_repetidos", "costo_de_fijos", "plan"])).optional().describe("Solo estas partes: cuesta menos."),
+      campos: z.array(z.enum(["cuentas", "por_moneda", "total_en_pesos", "categorias", "categorias_disponibles", "tarjetas", "vence", "metas", "por_confirmar", "rendimientos", "retiro", "puedes_gastar", "saldo_por_dia", "cargos_repetidos", "costo_de_fijos", "suscripciones", "plan"])).optional().describe("Solo estas partes: cuesta menos."),
       hoy: fecha.optional().describe("Ver el resumen como si hoy fuera esta fecha."),
     }),
     salida: z.record(z.string(), z.unknown()),

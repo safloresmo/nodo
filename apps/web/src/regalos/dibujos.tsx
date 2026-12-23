@@ -1,12 +1,197 @@
 import type { ReactNode } from "react";
+import { claveDeDibujo } from "./claves.ts";
+
+export { claveDeDibujo };
 
 // Una familia chica de dibujos genéricos para una idea sin foto, elegida por una palabra de su nombre. Sin marcas ni fotos; los colores
 // salen de clases del CSS (tono de la persona, tinta y hoja), nunca escritos aquí. Sin coincidencia se dibuja un regalo envuelto.
 const sombra = (rx = 62) => <ellipse className="sombra" cx="120" cy="162" rx={rx} ry="6" />;
 
-const DIBUJOS: Record<string, { palabras: RegExp; dibujo: () => ReactNode }> = {
+const DIBUJOS: Record<string, { dibujo: () => ReactNode }> = {
+  teclado: {
+    dibujo: () => (
+      <>
+        {sombra(84)}
+        <rect className="d-t" x="30" y="76" width="180" height="70" rx="12" />
+        {[0, 1, 2].map((f) => [0, 1, 2, 3, 4, 5, 6].map((c) => <rect key={`${f}-${c}`} className="d-c" x={42 + c * 23} y={86 + f * 18} width="18" height="13" rx="3" />))}
+        <rect className="d-c" x="76" y="122" width="88" height="13" rx="3" />
+      </>
+    ),
+  },
+  monitor: {
+    dibujo: () => (
+      <>
+        {sombra(60)}
+        <rect className="d-o" x="30" y="24" width="180" height="106" rx="10" />
+        <rect className="d-c" x="38" y="32" width="164" height="88" rx="5" />
+        <path className="d-t" d="M104 32H202V120H150Z" opacity=".5" />
+        <rect className="d-p" x="112" y="130" width="16" height="16" />
+        <rect className="d-t" x="84" y="146" width="72" height="10" rx="5" />
+      </>
+    ),
+  },
+  computadora: {
+    dibujo: () => (
+      <>
+        {sombra(88)}
+        <rect className="d-o" x="54" y="30" width="132" height="92" rx="8" />
+        <rect className="d-c" x="62" y="38" width="116" height="76" rx="4" />
+        <path className="d-t" d="M24 126H216L204 150H36Z" />
+        <rect className="d-c" x="102" y="132" width="36" height="6" rx="3" />
+      </>
+    ),
+  },
+  telefono: {
+    dibujo: () => (
+      <>
+        {sombra(40)}
+        <rect className="d-o" x="80" y="14" width="80" height="148" rx="16" />
+        <rect className="d-c" x="87" y="28" width="66" height="112" rx="6" />
+        <rect className="d-t" x="94" y="36" width="52" height="30" rx="5" />
+        <circle className="d-c" cx="120" cy="150" r="5" />
+      </>
+    ),
+  },
+  silla: {
+    dibujo: () => (
+      <>
+        {sombra(56)}
+        <rect className="d-o" x="82" y="20" width="76" height="62" rx="14" />
+        <rect className="d-t" x="70" y="88" width="100" height="18" rx="8" />
+        <rect className="d-p" x="113" y="106" width="14" height="32" />
+        <path className="d-p" d="M120 134L72 156H84L120 144L156 156H168Z" />
+        <circle className="d-o" cx="72" cy="158" r="6" />
+        <circle className="d-o" cx="168" cy="158" r="6" />
+      </>
+    ),
+  },
+  escritorio: {
+    dibujo: () => (
+      <>
+        {sombra(90)}
+        <rect className="d-t" x="24" y="64" width="192" height="16" rx="5" />
+        <rect className="d-o" x="38" y="80" width="12" height="76" rx="3" />
+        <rect className="d-o" x="190" y="80" width="12" height="76" rx="3" />
+        <rect className="d-o" x="128" y="80" width="56" height="44" rx="5" />
+        <rect className="d-c" x="144" y="98" width="24" height="7" rx="3" />
+        <rect className="d-p" x="62" y="38" width="44" height="26" rx="3" />
+      </>
+    ),
+  },
+  lampara: {
+    dibujo: () => (
+      <>
+        {sombra(48)}
+        <path className="d-t" d="M80 34H160L178 92H62Z" />
+        <rect className="d-p" x="114" y="92" width="12" height="52" />
+        <ellipse className="d-o" cx="120" cy="148" rx="36" ry="9" />
+        <circle className="d-c" cx="120" cy="102" r="7" />
+      </>
+    ),
+  },
+  tenis: {
+    dibujo: () => (
+      <>
+        {sombra(84)}
+        <path className="d-t" d="M32 126C32 104 54 100 72 88L86 66H112C120 90 150 100 190 108C212 112 214 132 200 134H32Z" />
+        <rect className="d-c" x="28" y="130" width="176" height="14" rx="7" />
+        <path className="d-c" d="M92 78L104 88M104 70L116 80M116 66L128 76" />
+        <rect className="d-c" x="92" y="76" width="28" height="6" rx="3" transform="rotate(28 92 76)" />
+        <rect className="d-c" x="106" y="92" width="28" height="6" rx="3" transform="rotate(28 106 92)" />
+        <rect className="d-o" x="38" y="108" width="40" height="10" rx="5" />
+      </>
+    ),
+  },
+  reloj: {
+    dibujo: () => (
+      <>
+        {sombra(38)}
+        <rect className="d-o" x="100" y="10" width="40" height="150" rx="12" />
+        <circle className="d-t" cx="120" cy="86" r="48" />
+        <circle className="d-c" cx="120" cy="86" r="37" />
+        <rect className="d-o" x="117" y="60" width="6" height="30" rx="3" />
+        <rect className="d-o" x="120" y="83" width="26" height="6" rx="3" />
+        <circle className="d-t" cx="120" cy="86" r="5" />
+      </>
+    ),
+  },
+  bicicleta: {
+    dibujo: () => (
+      <>
+        {sombra(92)}
+        <circle className="d-o sl" cx="60" cy="116" r="34" strokeWidth="7" />
+        <circle className="d-o sl" cx="180" cy="116" r="34" strokeWidth="7" />
+        <path className="d-t sl" d="M60 116L98 64H152L180 116M98 64L118 116H60M118 116L152 64" strokeWidth="6" strokeLinejoin="round" strokeLinecap="round" style={{ stroke: "var(--tono)" }} />
+        <path className="d-o sl" d="M152 64L144 46H164M88 56H112" strokeWidth="7" strokeLinecap="round" />
+      </>
+    ),
+  },
+  videojuego: {
+    dibujo: () => (
+      <>
+        {sombra(84)}
+        <path className="d-t" d="M64 56H176C206 56 222 108 206 134C196 148 180 144 172 130L166 120H74L68 130C60 144 44 148 34 134C18 108 34 56 64 56Z" />
+        <rect className="d-c" x="60" y="80" width="30" height="9" rx="3" />
+        <rect className="d-c" x="70.5" y="69.5" width="9" height="30" rx="3" />
+        <circle className="d-c" cx="160" cy="76" r="7" />
+        <circle className="d-c" cx="178" cy="92" r="7" />
+        <circle className="d-o" cx="106" cy="104" r="8" />
+        <circle className="d-o" cx="134" cy="104" r="8" />
+      </>
+    ),
+  },
+  camara: {
+    dibujo: () => (
+      <>
+        {sombra(80)}
+        <rect className="d-o" x="82" y="34" width="56" height="24" rx="7" />
+        <rect className="d-t" x="28" y="52" width="184" height="102" rx="16" />
+        <circle className="d-o" cx="120" cy="104" r="38" />
+        <circle className="d-c" cx="120" cy="104" r="27" />
+        <circle className="d-o" cx="120" cy="104" r="13" />
+        <rect className="d-c" x="44" y="64" width="26" height="12" rx="4" />
+        <circle className="d-c" cx="190" cy="72" r="5" />
+      </>
+    ),
+  },
+  herramienta: {
+    dibujo: () => (
+      <>
+        {sombra(60)}
+        <g transform="rotate(-38 120 92)">
+          <rect className="d-o" x="108" y="46" width="24" height="112" rx="9" />
+          <rect className="d-t" x="70" y="26" width="100" height="36" rx="9" />
+          <rect className="d-c" x="76" y="32" width="20" height="8" rx="4" />
+        </g>
+      </>
+    ),
+  },
+  cama: {
+    dibujo: () => (
+      <>
+        {sombra(96)}
+        <rect className="d-o" x="26" y="40" width="14" height="112" rx="5" />
+        <rect className="d-t" x="26" y="98" width="188" height="38" rx="9" />
+        <rect className="d-c" x="48" y="80" width="52" height="24" rx="11" />
+        <rect className="d-o" x="106" y="90" width="108" height="46" rx="9" />
+        <rect className="d-o" x="200" y="104" width="14" height="48" rx="5" />
+      </>
+    ),
+  },
+  cocina: {
+    dibujo: () => (
+      <>
+        {sombra(78)}
+        <rect className="d-o" x="26" y="94" width="30" height="12" rx="6" />
+        <rect className="d-o" x="184" y="94" width="30" height="12" rx="6" />
+        <path className="d-t" d="M56 78H184V140C184 154 172 158 160 158H80C68 158 56 154 56 140Z" />
+        <rect className="d-o" x="48" y="66" width="144" height="16" rx="7" />
+        <circle className="d-o" cx="120" cy="58" r="9" />
+        <path className="d-c" d="M72 100H92M72 114H86" />
+      </>
+    ),
+  },
   libro: {
-    palabras: /libro|novela|cuaderno|revista|agenda|diario|manga|comic/,
     dibujo: () => (
       <>
         {sombra(60)}
@@ -22,7 +207,6 @@ const DIBUJOS: Record<string, { palabras: RegExp; dibujo: () => ReactNode }> = {
     ),
   },
   planta: {
-    palabras: /planta|maceta|flor|cactus|suculent|ramo|orquidea|helecho|bonsai/,
     dibujo: () => (
       <>
         {sombra(42)}
@@ -37,7 +221,6 @@ const DIBUJOS: Record<string, { palabras: RegExp; dibujo: () => ReactNode }> = {
     ),
   },
   tetera: {
-    palabras: /tetera|\bte\b|infusion|barro/,
     dibujo: () => (
       <>
         {sombra(66)}
@@ -50,7 +233,6 @@ const DIBUJOS: Record<string, { palabras: RegExp; dibujo: () => ReactNode }> = {
     ),
   },
   taza: {
-    palabras: /taza|cafe|vaso|termo|jarra|cafetera|chocolate caliente|mug/,
     dibujo: () => (
       <>
         {sombra(58)}
@@ -62,7 +244,6 @@ const DIBUJOS: Record<string, { palabras: RegExp; dibujo: () => ReactNode }> = {
     ),
   },
   ropa: {
-    palabras: /bufanda|camisa|playera|camiseta|sudadera|sueter|chamarra|abrigo|gorro|guante|calcet|pantal|vestido|zapat|tenis|ropa|bata|pijama|falda|chaleco|cobija/,
     dibujo: () => (
       <>
         {sombra(64)}
@@ -74,7 +255,6 @@ const DIBUJOS: Record<string, { palabras: RegExp; dibujo: () => ReactNode }> = {
     ),
   },
   audifonos: {
-    palabras: /audifon|bocina|auricular|parlante|radio|musica|vinil|disco|microfono|bluetooth/,
     dibujo: () => (
       <>
         {sombra(56)}
@@ -87,7 +267,6 @@ const DIBUJOS: Record<string, { palabras: RegExp; dibujo: () => ReactNode }> = {
     ),
   },
   juego: {
-    palabras: /juego|consola|videojuego|rompecabez|lego|carta|ajedrez|dado|domino|puzzle|control/,
     dibujo: () => (
       <>
         {sombra(56)}
@@ -108,7 +287,6 @@ const DIBUJOS: Record<string, { palabras: RegExp; dibujo: () => ReactNode }> = {
     ),
   },
   mochila: {
-    palabras: /mochila|bolsa|cartera|bolso|maleta|backpack|monedero|portafolio|lonchera|paraguas/,
     dibujo: () => (
       <>
         {sombra(56)}
@@ -121,7 +299,6 @@ const DIBUJOS: Record<string, { palabras: RegExp; dibujo: () => ReactNode }> = {
     ),
   },
   joya: {
-    palabras: /anillo|collar|pulsera|arete|joya|reloj|cadena|dije|diamante|broche/,
     dibujo: () => (
       <>
         {sombra(50)}
@@ -133,7 +310,6 @@ const DIBUJOS: Record<string, { palabras: RegExp; dibujo: () => ReactNode }> = {
     ),
   },
   comida: {
-    palabras: /vino|cerveza|pastel|galleta|dulce|comida|botella|licor|queso|mermelada|miel|tequila|whisky|canasta|chocolate|cena|pan\b/,
     dibujo: () => (
       <>
         {sombra(40)}
@@ -146,7 +322,6 @@ const DIBUJOS: Record<string, { palabras: RegExp; dibujo: () => ReactNode }> = {
     ),
   },
   boleto: {
-    palabras: /boleto|entrada|concierto|viaje|cine|teatro|experiencia|spa|curso|vuelo|pase|masaje|clase|suscripcion|membresia/,
     dibujo: () => (
       <>
         {sombra(66)}
@@ -161,7 +336,6 @@ const DIBUJOS: Record<string, { palabras: RegExp; dibujo: () => ReactNode }> = {
     ),
   },
   caja: {
-    palabras: /$^/,
     dibujo: () => (
       <>
         {sombra(64)}
@@ -175,13 +349,6 @@ const DIBUJOS: Record<string, { palabras: RegExp; dibujo: () => ReactNode }> = {
   },
 };
 
-const sinAcentos = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-
-/** La clave del dibujo de una idea: la primera familia cuya palabra aparece en el nombre; «caja» si ninguna. */
-export function claveDeDibujo(nombre: string): string {
-  const n = sinAcentos(nombre);
-  return Object.entries(DIBUJOS).find(([k, d]) => k !== "caja" && d.palabras.test(n))?.[0] ?? "caja";
-}
 export const CLAVES_DE_DIBUJO = Object.keys(DIBUJOS);
 
 export function DibujoDeIdea({ nombre, tono }: { nombre: string; tono: string }) {

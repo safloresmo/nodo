@@ -532,10 +532,22 @@ function Cierre({ datos, recargar }: { datos: Lectura; recargar: () => void }) {
         </section>
       </div>
       <div className="cierre-columna">
+        {(pendientes.length > 0 || cuentan.length > 0) && (
         <section className="hoja" aria-labelledby="quedo-titulo">
           <h2 id="quedo-titulo">Lo que quedó</h2>
           {pendientes.length === 0 ? (
-            <p className="chica">{cuentan.length === 0 ? "No planeaste cosas para hoy." : "Todo lo de tu plan quedó hecho."}</p>
+            <div className="quedo-vacio">
+              <svg viewBox="0 0 120 92" aria-hidden="true" focusable="false">
+                {Array.from({ length: Math.min(cuentan.length, 4) }, (_, i) => (
+                  <g key={i}>
+                    <rect x="8" y={4 + i * 22} width="104" height="18" rx="9" className="fila" />
+                    <circle cx="19" cy={13 + i * 22} r="7" className="hecha" />
+                    <path d={`M15.5 ${13 + i * 22} l2.5 2.5 l5 -5`} className="visto" />
+                  </g>
+                ))}
+              </svg>
+              <p className="chica">Todo lo de tu plan quedó hecho.</p>
+            </div>
           ) : (
             <ul className="renglones">
               {pendientes.map((c) => {
@@ -565,8 +577,10 @@ function Cierre({ datos, recargar }: { datos: Lectura; recargar: () => void }) {
             </ul>
           )}
         </section>
+        )}
         <section className="hoja nota" aria-labelledby="linea-titulo">
           <h2 id="linea-titulo">Una línea de hoy</h2>
+          {pendientes.length === 0 && cuentan.length === 0 && <p className="chica">No planeaste cosas para hoy, así que no quedó nada pendiente.</p>}
           <textarea aria-label="Una línea de hoy" placeholder="Escribe una línea, si quieres" maxLength={280} readOnly={cerrado} value={textoLinea} onChange={(e) => setLinea(e.target.value)} />
           <p className="chica">{cerrado ? "Se guardó con tu plan de hoy." : "Se guarda con tu plan de hoy. Es opcional."}</p>
         </section>

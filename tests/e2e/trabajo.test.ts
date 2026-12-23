@@ -66,6 +66,12 @@ test("desde el teléfono: primer empleo con su tarifa, fichar entrada y salida, 
   await page.locator(".aviso.ver").getByText("Turno guardado: 7.5 h · $750.00 estimados").waitFor();
   const turnos = (await accion<any>(page, "trabajo.resumen_trabajo", { area, campos: ["turnos_recientes"] })).turnos_recientes;
   assert.equal(turnos.length, 2);
+  // la semana dibujada: siete tarjetas, y la de ayer (si cae en esta semana) trae sus 7.5 h; nada se sale a 390 px
+  await page.reload();
+  await panel(page).getByRole("region", { name: "Tu semana" }).waitFor();
+  assert.equal(await page.locator(".trabajo-checador").count(), 7);
+  assert.ok((await page.locator(".trabajo-checador.hecho").count()) >= 1 || new Date().getDay() === 1);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
   // un cobro, y la oferta de registrarlo en Finanzas: solo si se elige y se confirma
   const f = await accion<{ area: string; colecciones: Record<string, string> }>(page, "finanzas.crear_finanzas", { espacio, motivo: "mis cuentas" });

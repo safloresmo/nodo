@@ -169,6 +169,7 @@ export function FichaProyecto({ areaId, p, hoy, escribe, alCerrar, alCambiar }: 
       )}
 
       <h3>Hitos</h3>
+      {d && d.hitos.length > 0 && <CaminoDeHitos hitos={d.hitos} />}
       {d && d.hitos.length === 0 && <p className="gris">Sin hitos todavía.</p>}
       <ul className="proy-filas">
         {d?.hitos.map((h) => (
@@ -248,5 +249,25 @@ export function FichaProyecto({ areaId, p, hoy, escribe, alCerrar, alCambiar }: 
         </button>
       </div>
     </Dialogo>
+  );
+}
+
+/** El camino de los hitos de la fecha más cercana a la más lejana: lo cumplido relleno y, en el primero que falta, «vas aquí». */
+function CaminoDeHitos({ hitos }: { hitos: Ficha["hitos"] }) {
+  const orden = [...hitos].sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const siguiente = orden.findIndex((h) => !h.cumplido);
+  return (
+    <ol className="proy-camino" aria-label="El camino de tus hitos">
+      {orden.map((h, i) => (
+        <li key={h.hito} className={h.cumplido ? "hecho" : i === siguiente ? "aqui" : undefined}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="9" />
+            {h.cumplido && <path d="M7.5 12.5 L10.5 15.5 L16.5 9" />}
+          </svg>
+          <b>{h.que}</b>
+          <small>{i === siguiente ? "Vas aquí · " : ""}{fechaCorta(h.fecha)}</small>
+        </li>
+      ))}
+    </ol>
   );
 }

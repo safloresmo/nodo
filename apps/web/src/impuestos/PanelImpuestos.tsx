@@ -5,6 +5,7 @@ import { useAreas } from "../marco/areas.tsx";
 import { useNivel } from "../tablero/nivel.ts";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
+import { Balanza } from "./Balanza.tsx";
 import { useEjercicio } from "./comun.tsx";
 import "./impuestos.css";
 
@@ -41,6 +42,7 @@ const AVISO_ERROR = "No se pudo. Inténtalo otra vez.";
 const SENTIDO = { a_cargo: "Saldo a cargo (estimado)", a_favor: "Saldo a favor (estimado)", sin_saldo: "Sin saldo (estimado)" };
 const peso = (v: string) => montoTexto(v);
 const conSigno = (v: string) => conMenos(peso(v));
+const mayuscula = (t: string) => t.charAt(0).toLocaleUpperCase("es-MX") + t.slice(1);
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 // «3 recibo(s)» -> «3 recibos»; los textos del cálculo traen el plural entre paréntesis
 const sinParentesis = (t: string) => t.replace(/(\d+) (\p{L}+)\(s\)/gu, (_, n: string, w: string) => `${n} ${w}${n === "1" ? "" : "s"}`);
@@ -134,6 +136,7 @@ export function PanelImpuestos({ areaId, alCambiar }: { areaId: string; alCambia
           </div>
         )}
         {datos.saldo ? (
+          <div className="imp-estimado">
           <div className={`imp-saldo ${datos.saldo.sentido}`}>
             <p className="imp-etiqueta">{SENTIDO[datos.saldo.sentido]}</p>
             <p className="imp-grande">{peso(String(Math.abs(Number(datos.saldo.neto))))}</p>
@@ -141,6 +144,8 @@ export function PanelImpuestos({ areaId, alCambiar }: { areaId: string; alCambia
               Impuesto {peso(datos.saldo.impuesto)} · te retuvieron {peso(datos.saldo.retenido)}
               {Number(datos.saldo.pagos) > 0 && ` · pagaste ${peso(datos.saldo.pagos)}`}
             </p>
+          </div>
+          <Balanza quitaron={Number(datos.saldo.retenido) + Number(datos.saldo.pagos)} toca={Number(datos.saldo.impuesto)} />
           </div>
         ) : (
           <div className="imp-saldo">
@@ -168,7 +173,7 @@ export function PanelImpuestos({ areaId, alCambiar }: { areaId: string; alCambia
         )}
         {datos.avisos.map((a) => (
           <p className="imp-aviso" key={a}>
-            {sinParentesis(a)}
+            {mayuscula(sinParentesis(a))}
           </p>
         ))}
         {umaVieja && nivel.escribe && <FormaUma areaId={areaId} ejercicio={ejercicio} alGuardar={() => { estimado.recargar(); resumen.recargar(); alCambiar(); }} />}

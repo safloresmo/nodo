@@ -1,6 +1,6 @@
 import { DomainError } from "@nodo/core";
 import type { Tx } from "@nodo/db";
-import { type ActionDef, type AvisosPersonales, avisosPersonalesRegistrados, avisosRegistrados, defineAction, servicioDePush, tiposDeAviso, ventanasDeSemana } from "@nodo/plugin-sdk";
+import { type ActionDef, type AvisosPersonales, avisosPersonalesRegistrados, avisosRegistrados, defineAction, limitesDeAnio, servicioDePush, tiposDeAviso, ventanasDeSemana } from "@nodo/plugin-sdk";
 import { z } from "zod";
 import { id } from "./comun.ts";
 import { enOrden } from "./registros.ts";
@@ -48,6 +48,33 @@ const renglonDeSemana = z.object({
   enlace: z.string().describe("Dónde se ve, dentro de la web."),
 });
 const POR_AREA_SEMANA = 4;
+
+const dibujoDeAnio = z.discriminatedUnion("tipo", [
+  z.object({ tipo: z.literal("tiras"), meses: z.array(z.number()), extra: z.array(z.number()).optional(), dinero: z.boolean() }),
+  z.object({ tipo: z.literal("tejido"), dias: z.string() }),
+  z.object({ tipo: z.literal("banderas"), items: z.array(z.object({ nombre: z.string(), mes: z.number().int() })) }),
+  z.object({ tipo: z.literal("casita"), cuartos: z.array(z.object({ nombre: z.string(), n: z.number().int() })) }),
+  z.object({ tipo: z.literal("camino"), meses: z.array(z.number()) }),
+  z.object({ tipo: z.literal("checador"), meses: z.array(z.number()) }),
+  z.object({ tipo: z.literal("bolsas"), meses: z.array(z.number()) }),
+]);
+const laminaDeAnio = z.object({
+  area: id,
+  nombre: z.string(),
+  modulo: z.string(),
+  titulo: z.string(),
+  registros: z.number().int().describe("Cuántos registros tuyos respaldan esta lámina."),
+  frase: z.string().describe("Una frase sin importes."),
+  dinero: z.number().int().optional().describe("La cifra grande si es dinero, en centavos."),
+  valor: z.string().optional().describe("La cifra grande si no es dinero."),
+  nota: z.string().optional(),
+  dibujo: dibujoDeAnio,
+  meses: z.array(z.number().int()).optional().describe("Registros tuyos de cada mes, enero primero."),
+  desde: z.number().int().optional().describe("El primer mes (0 a 11) con algo anotado: los anteriores son «aún no anotabas», no ceros."),
+  enlace: z.string(),
+});
+/** Cuántas áreas se leen como máximo: el repaso de un año cuesta unas consultas por área. */
+const AREAS_DE_ANIO = 40;
 
 type Renglon = z.infer<typeof renglon>;
 /** Lo de hoy de todas las áreas. `escribe` (solo para quien lo usa por dentro) dice si la persona puede cambiar datos de esa área. */
@@ -153,6 +180,61 @@ export const avisos: ActionDef[] = [
         }
       }
       return { desde: ventanasDeSemana(hoy).desde, hasta: hoy, areas };
+    },
+  }),
+  defineAction({
+    id: "nucleo.anio",
+    descripcion:
+      "Tu año: un repaso de un año calendario por láminas, una por área con algo que contar (una frase y los datos de su dibujo). Sin «anio», el actual (en enero, el que acaba de terminar). Solo cuenta lo que tú anotaste en áreas a las que tienes acceso; nunca lo que anotó otra persona. Con menos de 20 registros, «pocas» es true. Solo lee.",
+    permiso: "leer",
+    entrada: z.strictObject({ anio: z.number().int().min(2000).max(2100).optional().describe("El año; sin él, el actual (en enero, el anterior).") }),
+    salida: z.object({
+      anio: z.number().int(),
+      registros: z.number().int().describe("Cuántos registros tuyos respaldan el repaso."),
+      pocas: z.boolean().describe("true con menos de 20 registros: el repaso es una sola hoja."),
+      anterior: z.boolean().describe("true si hay algo tuyo anotado en el año anterior al actual."),
+      laminas: z.array(laminaDeAnio),
+    }),
+    ejemplo: () => ({}),
+    async ejecutar({ tx, userId, ahora }, e) {
+      const zona = (await tx.query("select timezone from profiles where user_id = app.user_id()")).rows[0]?.timezone ?? "UTC";
+      const reloj = ahora ?? new Date();
+      const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: zona }).format(reloj);
+      const actual = Number(hoy.slice(0, 4));
+      const anio = e.anio ?? (hoy.slice(5, 7) === "01" ? actual - 1 : actual);
+      const porModulo = new Map(avisosRegistrados());
+      const laminas: z.infer<typeof laminaDeAnio>[] = [];
+      let registros = 0;
+      let leidas = 0;
+      for (const a of await enOrden(tx)) {
+        const modulo = porModulo.get(a.modulo);
+        if (!modulo?.anio || leidas >= AREAS_DE_ANIO) continue;
+        leidas++;
+        // un área que falla no calla a las demás
+        await tx.query("savepoint anio_area");
+        try {
+          const r = await modulo.anio({ tx, userId, area: a.area, anio, hoy });
+          registros += r.registros;
+          if (r.lamina) laminas.push({ area: a.area, nombre: a.nombre, modulo: a.modulo, registros: r.registros, ...r.lamina, enlace: r.lamina.enlace ?? `/a/${a.area}` });
+          await tx.query("release savepoint anio_area");
+        } catch {
+          await tx.query("rollback to savepoint anio_area");
+        }
+      }
+      const { desde: ini, hasta: fin } = limitesDeAnio(actual - 1);
+      const { rows: hay } = await tx.query(
+        `select exists (select 1 from records r join collections c on c.id = r.collection_id
+          where r.created_by = $1 and not r.archived and not c.archived and (
+            (c.owner_module = 'finanzas' and c.key = 'movimientos' and r.data->>'clase' <> 'saldo_inicial' and r.data->>'fecha' between $2 and $3)
+            or (c.owner_module = 'salud' and c.key = 'entrenos' and r.data->>'fecha' between $2 and $3)
+            or (c.owner_module = 'casa' and c.key = 'hechos' and r.data->>'fecha' between $2 and $3)
+            or (c.owner_module = 'trabajo' and c.key = 'turnos' and r.data->>'fecha' between $2 and $3)
+            or (c.owner_module = 'deseados' and c.key = 'deseados' and r.data->>'comprado_el' between $2 and $3)
+            or (c.owner_module = 'auto' and c.key in ('cargas', 'gastos') and r.data->>'fecha' between $2 and $3)
+            or (c.owner_module = 'proyectos' and c.key = 'proyectos' and r.data->>'etapa_desde' between $2 and $3))) as hay`,
+        [userId, ini, fin],
+      );
+      return { anio, registros, pocas: registros < 20, anterior: hay[0].hay as boolean, laminas };
     },
   }),
   defineAction({

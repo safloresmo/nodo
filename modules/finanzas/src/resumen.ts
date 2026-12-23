@@ -5,6 +5,7 @@ import { cuentaPorNombreDeTarjeta, tarjetaDeNota } from "./aviso-telefono.ts";
 import type { Datos } from "./leer.ts";
 import { type CargosRepetidos, cargosRepetidos } from "./cargos-repetidos.ts";
 import { type CostoDeFijos, costoDeFijos } from "./costo-de-fijos.ts";
+import { type Suscripcion, suscripciones } from "./suscripciones.ts";
 import { apartadoMensual } from "./planeacion.ts";
 import { type LecturaDePlan, lecturaDePlan } from "./plan-de-gasto.ts";
 import { type PuedesGastar, puedesGastar } from "./puedes-gastar.ts";
@@ -56,6 +57,8 @@ export interface Resumen {
   cargos_repetidos: CargosRepetidos;
   /** Lo que cuestan al mes y al año los cargos fijos activos, una cifra por moneda. */
   costo_de_fijos: CostoDeFijos;
+  /** Los cargos fijos vigentes con su equivalente al mes y al año y sus próximos doce meses. */
+  suscripciones: Suscripcion[];
   /** El plan para tu dinero que se eligió (o ninguno) y su lectura del mes, en pesos. */
   plan: LecturaDePlan;
 }
@@ -169,6 +172,7 @@ export function calcularResumen(datos: Datos, hoy: string): Resumen {
   };
   const por_confirmar = datos.por_confirmar.map((p) => ({ pago: p.id, version: p.version, concepto: p.d.concepto, fecha: p.d.fecha, monto: p.d.monto, moneda: p.d.moneda, terminacion: p.d.terminacion, cuenta_sugerida: sugerida(p.d.terminacion, p.d.nota) }));
 
+  const repetidos = cargosRepetidos(datos, hoy);
   return {
     hoy, mes, cuentas, por_moneda, total_en_pesos, categorias,
     categorias_disponibles: datos.categorias.filter((c) => !c.d.oculta).map((c) => ({ categoria: c.id, nombre: c.d.nombre, tipo: c.d.tipo })),
@@ -176,14 +180,15 @@ export function calcularResumen(datos: Datos, hoy: string): Resumen {
     rendimientos: rendimientosDelArea(datos, hoy),
     retiro: lecturaDeRetiro(datos, hoy),
     puedes_gastar: puedesGastar(datos, hoy),
-    cargos_repetidos: cargosRepetidos(datos, hoy),
+    cargos_repetidos: repetidos,
     costo_de_fijos: costoDeFijos(datos, hoy),
+    suscripciones: suscripciones(datos, hoy, repetidos.subieron),
     plan: lecturaDePlan(datos, hoy),
   };
 }
 
 /** Los centavos de un resumen pasan a pesos exactos, como los reciben y devuelven las acciones. */
-const DINERO = new Set(["saldo", "valor", "disponible", "inversiones", "tienes", "deuda", "a_favor", "neto", "gasto_mes", "ingreso_mes", "apoyo_mes", "tope_mensual", "restante", "monto", "objetivo", "guardado", "a_pagar", "cuotas", "cargos", "pagos", "limite", "bruto", "retencion", "queda", "aportado", "tope", "tope_aportacion", "exento_hasta", "hasta", "diferencia", "saldo_que_rinde", "todo", "propio", "terceros", "obligatoria", "patronal", "gobierno", "rendimiento", "base", "importe", "uma", "anterior", "despues_del_corte", "ahorro", "inicial", "puedes", "por_dia", "faltarian", "total_mes", "al_mes", "al_anio", "antes", "ahora", "meta", "llevas", "recibido", "esperado", "traspasos", "sin_categoria", "compras_con_credito", "bajo", "apartar", "aparta_al_mes", "apartado", "falta", "importe", "ahorro_previsto", "topes", "por_asignar", "mes_pasado", "gasto", "sin_sobre", "pago_minimo", "extra", "pago", "pago_extra", "intereses", "intereses_ahorrados"]);
+const DINERO = new Set(["saldo", "valor", "disponible", "inversiones", "tienes", "deuda", "a_favor", "neto", "gasto_mes", "ingreso_mes", "apoyo_mes", "tope_mensual", "restante", "monto", "objetivo", "guardado", "a_pagar", "cuotas", "cargos", "pagos", "limite", "bruto", "retencion", "queda", "aportado", "tope", "tope_aportacion", "exento_hasta", "hasta", "diferencia", "saldo_que_rinde", "todo", "propio", "terceros", "obligatoria", "patronal", "gobierno", "rendimiento", "base", "importe", "uma", "anterior", "despues_del_corte", "ahorro", "inicial", "puedes", "por_dia", "faltarian", "total_mes", "al_mes", "al_anio", "en_12_meses", "antes", "ahora", "meta", "llevas", "recibido", "esperado", "traspasos", "sin_categoria", "compras_con_credito", "bajo", "apartar", "aparta_al_mes", "apartado", "falta", "importe", "ahorro_previsto", "topes", "por_asignar", "mes_pasado", "gasto", "sin_sobre", "pago_minimo", "extra", "pago", "pago_extra", "intereses", "intereses_ahorrados"]);
 export function enPesos(valor: unknown, clave = "", dinero: ReadonlySet<string> = DINERO): unknown {
   if (Array.isArray(valor)) return valor.map((v) => enPesos(v, clave, dinero));
   if (valor && typeof valor === "object") return Object.fromEntries(Object.entries(valor).map(([k, v]) => [k, enPesos(v, k, dinero)]));

@@ -32,10 +32,10 @@ test("Tus cuentas dice la clase con su nombre y no la clave interna", async () =
   assert.match(texto, /Tarjeta/);
 });
 
-test("Lo que vence ordena las tarjetas por fecha", async () => {
+test("Lo que vence ordena todo por fecha, con los pagos de tarjeta en su lugar", async () => {
   await page.goto(`/a/${sembrado.areas.finanzas}/vence`);
-  await page.getByRole("heading", { name: "Tarjetas" }).waitFor();
-  const fechas = await page.locator("h2:has-text('Tarjetas') + ul time").evaluateAll((ts) => ts.map((t) => (t as HTMLTimeElement).dateTime));
+  await page.locator(".vc-hoja").filter({ hasText: "pago estimado" }).first().waitFor();
+  const fechas = await page.locator(".vc-hoja time").evaluateAll((ts) => ts.map((t) => (t as HTMLTimeElement).dateTime));
   assert.ok(fechas.length >= 2);
   assert.deepEqual(fechas, [...fechas].sort());
 });

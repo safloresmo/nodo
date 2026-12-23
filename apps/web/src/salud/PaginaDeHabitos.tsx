@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useState, useSyncExternalStore } from "react";
 import { ErrorDeAccion, accion } from "../lib/api.ts";
 import { type Area } from "../marco/areas.tsx";
 import { useNivel } from "../tablero/nivel.ts";
@@ -7,9 +7,17 @@ import { Campo, Selector } from "../ui/Campo.tsx";
 import { Dialogo } from "../ui/Dialogo.tsx";
 import { Cargable, Vacio } from "../ui/Estados.tsx";
 import { Anillo, Seccion } from "./comun.tsx";
-import { type Habito, type TipoDeCaptura, avisarCambioDeSalud, coleccionDe, useResumen } from "./datos.ts";
+import { Tira } from "./dibujos.tsx";
+import { type Habito, type TipoDeCaptura, avisarCambioDeSalud, coleccionDe, useRegistros, useResumen } from "./datos.ts";
+import { masDias } from "../lib/formato.ts";
 import { rachaDe } from "./Habitos.tsx";
 import { TableroDeSalud } from "./TableroDeSalud.tsx";
+
+const suscribirAncho = (f: () => void) => {
+  const m = window.matchMedia("(max-width: 700px)");
+  m.addEventListener("change", f);
+  return () => m.removeEventListener("change", f);
+};
 
 // Las casillas que trae el módulo: su etiqueta se queda como está; los hábitos que añade la persona se pueden renombrar y retirar.
 const PROPIOS = ["agua", "sueno", "movimiento", "comida"];
@@ -58,10 +66,19 @@ export function Habitos({ area, abrir }: { area: Area; abrir: (t: TipoDeCaptura)
   const lectura = useResumen<{ hoy: string; habitos: Habito[] }>(area.area, ["habitos"]);
   const { escribe, define } = useNivel(area.area);
   const [editando, setEditando] = useState<Habito | "nuevo" | null>(null);
+  const registros = useRegistros<Record<string, unknown>>(area, "habitos", 60);
+  const dias = useSyncExternalStore(suscribirAncho, () => (window.matchMedia("(max-width: 700px)").matches ? 14 : 30), () => 30);
+  const tira = (h: Habito, hoy: string) => {
+    const porDia = new Map((registros ?? []).map((x) => [String(x.dia), x]));
+    return Array.from({ length: dias }, (_, i) => {
+      const x = porDia.get(masDias(hoy, i - (dias - 1)));
+      return !x || x[h.clave] == null ? ("nada" as const) : x[h.clave] === true ? ("si" as const) : ("no" as const);
+    });
+  };
   return (
     <>
       <Cargable lectura={lectura} que="tus hábitos">
-        {({ habitos }) => (
+        {({ habitos, hoy }) => (
           <>
             <Seccion
               titulo="Tus hábitos"
@@ -88,6 +105,7 @@ export function Habitos({ area, abrir }: { area: Area; abrir: (t: TipoDeCaptura)
                       )}
                       <span className="sal-habito-texto">
                         <strong>{h.etiqueta}</strong>
+                        <Tira dias={tira(h, hoy)} racha={h.meta_semanal ? 0 : h.racha} />
                         <small>
                           {h.meta_semanal ? `${h.hechos_semana} de ${h.meta_semanal} esta semana` : `${h.hechos_7} de 7 días`} · {rachaDe(h) ?? "sin racha"}
                           {h.en_riesgo ? " · marca hoy para seguirla" : ""}

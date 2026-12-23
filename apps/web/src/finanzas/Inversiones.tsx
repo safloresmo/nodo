@@ -12,6 +12,7 @@ import { LogoDeMarca } from "../ui/LogoDeMarca.tsx";
 import { Cancelada, useDinero } from "./dinero.tsx";
 import { Diferencia, Hoja, SinActualizar, importe } from "./comun.tsx";
 import { LoQueTienes, PatrimonioPorMes, type Reparto } from "./Panorama.tsx";
+import { PilasDeDinero } from "./PilasDeDinero.tsx";
 import { AnotarValor, AportarARetiro, FALTA_OBLIGATORIO, QueCopiar } from "./Retiro.tsx";
 
 interface Posicion {
@@ -55,24 +56,31 @@ export function Inversiones({ area }: { area: Area }) {
             <LoQueTienes reparto={r.distribucion} />
             <PatrimonioPorMes puntos={r.patrimonio} />
             {Object.entries(r.por_moneda).length > 0 && (
-              <Hoja titulo="En total">
-                {Object.entries(r.por_moneda).map(([moneda, t]) => (
-                  <div key={moneda} className="fin-datos">
-                    <span>Aportado {importe(t.aportado, moneda)}</span>
-                    <span>Valor {importe(t.valor, moneda)}</span>
-                    {t.rendimiento_pct !== null && (
-                      <span>
-                        Rendimiento <Diferencia monto={t.rendimiento} moneda={moneda} /> ({t.rendimiento_pct} %)
-                      </span>
-                    )}
-                    {t.sin_valor > 0 && <span>{t.sin_valor} sin valor anotado</span>}
+              <Hoja titulo="Lo que pusiste y lo que ganó">
+                <div className="pil-hoja">
+                  <PilasDeDinero
+                    etiqueta="Lo aportado y lo ganado por cuenta"
+                    capaBase="Lo que pusiste"
+                    capaExtra="Lo que ganó"
+                    pilas={r.posiciones.filter((p) => p.moneda === "MXN").map((p) => ({ id: p.cuenta, nombre: p.nombre, base: Math.round(Number(p.aportado) * 100), extra: p.rendimiento === null ? null : Math.round(Number(p.rendimiento) * 100) }))}
+                  />
+                  <div>
+                    {Object.entries(r.por_moneda).map(([moneda, t]) => (
+                      <dl key={moneda} className="pil-resumen">
+                        <div><dt>Aportado</dt><dd>{importe(t.aportado, moneda)}</dd></div>
+                        <div><dt>Vale hoy</dt><dd>{importe(t.valor, moneda)}{t.sin_valor > 0 && <small>{t.sin_valor} sin valor anotado</small>}</dd></div>
+                        {t.rendimiento_pct !== null && (
+                          <div><dt>Rendimiento</dt><dd className={Number(t.rendimiento) < 0 ? "neg" : undefined}><Diferencia monto={t.rendimiento} moneda={moneda} /><small>{t.rendimiento_pct} %</small></dd></div>
+                        )}
+                      </dl>
+                    ))}
                   </div>
-                ))}
+                </div>
               </Hoja>
             )}
             <Hoja titulo="Semanas cotizadas">
               <p className="gris">Cuántas semanas llevas en el IMSS, tus lagunas y cuántas te faltan, con lo que anotas a mano.</p>
-              <Link className="boton" href={`/a/${area.area}/finanzas/semanas`}>
+              <Link className="boton fin-enlace" href={`/a/${area.area}/finanzas/semanas`}>
                 Ver mis semanas
               </Link>
             </Hoja>

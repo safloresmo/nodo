@@ -1,0 +1,39 @@
+/* Suscripciones: los cargos fijos como un año de recibos apilados. Solo variables de @nodo/ui. */
+.sus-arriba { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px 40px; align-items: center; }
+.sus-pregunta { margin: 0 0 4px; }
+.sus-cifra { margin: 0; font-size: 64px; line-height: 1; font-weight: 500; letter-spacing: -.04em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.sus-dicho { margin: 10px 0 0; font-size: 18px; text-wrap: balance; }
+.sus-dicho b { font-weight: 600; }
+.sus-grafica { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.sus-dibujo { display: block; width: 100%; max-height: 190px; }
+.sus-base { stroke: var(--raya); stroke-width: 2; stroke-linecap: round; }
+.sus-letra { fill: var(--gris); font-size: 11px; font-family: inherit; }
+.sus-letra.hoy { fill: var(--tinta); font-weight: 700; }
+.sus-oculta { fill: var(--suave); stroke: var(--gris); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.sus-leyenda { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--gris); }
+.sus-leyenda li { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.sus-leyenda i { width: 12px; height: 12px; border-radius: 4px; flex: none; }
+.sus-pie { margin: 14px 0 0; font-size: 14px; max-width: 80ch; }
+.sus-pie summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--gris); }
+.sus-pie p { margin: 0 0 8px; font-size: 13px; }
+.sus-cuadro { width: 12px; height: 12px; border-radius: 4px; background: var(--tono); }
+.sus-lista { list-style: none; margin: 0; padding: 0; }
+.sus-fila { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px 12px; padding: 12px 0; border-top: 1px solid var(--raya); }
+.sus-fila:first-child { border-top: 0; }
+.sus-nombre { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sus-nombre b { overflow-wrap: anywhere; }
+.sus-subio { color: var(--rojo); }
+.sus-monto { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-variant-numeric: tabular-nums; }
+.sus-botones { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.sus-fila .boton, .sus-nuevo, .sus-vacio .boton { min-height: 44px; }
+.sus-nuevo { margin-top: 12px; display: inline-flex; align-items: center; align-self: flex-start; width: auto; }
+.sus-vacio { display: grid; grid-template-columns: minmax(180px, 360px) minmax(0, 1fr); gap: 20px 32px; align-items: center; }
+.sus-vacio > div { display: grid; gap: 10px; justify-items: start; }
+.sus-vacio p { margin: 0; max-width: 52ch; }
+@media (max-width: 760px) {
+  .sus-arriba, .sus-vacio { grid-template-columns: minmax(0, 1fr); }
+  .sus-cifra { font-size: 48px; }
+  .sus-fila { grid-template-columns: auto auto minmax(0, 1fr) auto; }
+  .sus-botones { grid-column: 1 / -1; flex-wrap: nowrap; justify-content: stretch; }
+  .sus-botones .boton { flex: 1 1 0; padding-inline: 8px; font-size: 14px; }
+}

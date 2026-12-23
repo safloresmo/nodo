@@ -20,28 +20,12 @@ import { Mapa } from "./Mapa.tsx";
 import { Progreso } from "./Progreso.tsx";
 import { Tira } from "./Tira.tsx";
 import { medidasDe } from "./medidas.ts";
+import { SIN_DATOS } from "./vacios.ts";
 import type { BloqueDef } from "./tipos.ts";
 import "./bloques.css";
 
 const ROTULO: Record<string, string> = { cifra: "Cifra", tira: "", lista: "Lista", fichas: "Fichas", galeria: "Galería", linea: "Línea", barras: "Barras", progreso: "Progreso", calendario: "Calendario", composicion: "", comparacion: "", mapa: "" };
 
-/** Lo que dice una gráfica de un resumen cuando aún no tiene con qué dibujarse: por qué y cómo empezar. */
-const SIN_DATOS: Record<string, { texto: string; falta: string }> = {
-  rendimientos_cuentas: { texto: "Ninguna cuenta tiene condiciones de rendimiento.", falta: "Abre una cuenta de ahorro o inversión en «Tus cuentas», más abajo, y anota su tasa para ver cuánto rinde cada mes." },
-  faltan: { texto: "No falta nada para el estimado.", falta: "" },
-  sin_asignar: { texto: "Todos los ingresos de Finanzas de este ejercicio están asignados.", falta: "" },
-  fuentes: { texto: "Todavía no hay fuentes de ingreso asignadas a un régimen.", falta: "" },
-  deduccion_tope: { texto: "Aún no hay deducciones con las que medir un tope.", falta: "Regístralas en el formulario de esta página; el tope sale de las reglas del ejercicio." },
-  quehaceres: { texto: "Aún no hay quehaceres en casa.", falta: "Define el primero con su frecuencia y las dos personas que se turnan." },
-  turnos: { texto: "Esta semana no hay turnos anotados.", falta: "Define un quehacer y quiénes se turnan para ver aquí el calendario." },
-  super: { texto: "La lista del súper está vacía.", falta: "Añade el primer producto que haga falta; cualquiera de las dos personas puede hacerlo." },
-  gastos: { texto: "Aún no hay gastos compartidos.", falta: "Anota una compra pagada por alguien y el reparto entre quienes viven aquí." },
-  pagos: { texto: "No hay pagos pendientes entre ustedes.", falta: "Al registrar gastos compartidos aparecerá aquí quién le paga a quién." },
-  despensa_falta: { texto: "Aún no hay productos por reponer.", falta: "Añade un producto a la despensa y fija su mínimo para que aparezca cuando falte." },
-  caduca: { texto: "No hay productos por caducar.", falta: "Anota la fecha de caducidad al añadir algo a la despensa." },
-  vence: { texto: "No hay vencimientos próximos.", falta: "Añade un servicio, garantía o pago fijo con su fecha y aviso." },
-  gastos_recientes: { texto: "Aún no hay gastos de la casa.", falta: "Registra el primer gasto compartido para empezar a calcular saldos." },
-};
 
 /** El resto del tablero, para lo que una hoja dice con datos de otra (la frase de la hoja principal). */
 export interface Tablero {
@@ -89,7 +73,10 @@ export function Bloque({ def, datos: crudos, indice, ordenMovil, tablero, select
   const coleccion: string = o.coleccion ?? "";
   let contenido: ReactNode = null;
   let encabezado: ReactNode;
-  const [forma, cambiarForma] = useForma(def.id, def.tipo, o.forma);
+  // «Gasto por categoría» y «Metas» de Finanzas, si nadie eligió otra forma, se dibujan como bloques y como vasos
+  const clave = (o.resumen as { clave?: string } | undefined)?.clave;
+  const porOmision = def.tipo === "composicion" && clave === "categorias" ? "bloques" : def.tipo === "progreso" && clave === "metas" ? "vasos" : undefined;
+  const [forma, cambiarForma] = useForma(def.id, def.tipo, o.forma, porOmision);
   const [periodo, setPeriodo] = useState(() => localStorage.getItem(`nodo.periodo.${def.id}`));
   const conForma = tieneForma(def.tipo) && modoSelector !== "ninguno";
   const selector = conForma ? modoSelector === "visible" ? <SelectorDeForma formas={FORMAS[def.tipo as keyof typeof FORMAS]} valor={forma} onChange={cambiarForma} /> : <ControlDeForma formas={FORMAS[def.tipo as keyof typeof FORMAS]} valor={forma} onChange={cambiarForma} /> : null;

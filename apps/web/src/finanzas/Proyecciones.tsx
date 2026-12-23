@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { useAccion } from "../lib/api.ts";
-import { diaMes } from "../lib/formato.ts";
+import { diaMes, pesos } from "../lib/formato.ts";
+import { pesosToCents } from "@nodo/core";
+import { Mascara } from "../lib/Mascara.tsx";
 import type { Area } from "../marco/areas.tsx";
 import { Selector } from "../ui/Campo.tsx";
 import { Cargable } from "../ui/Estados.tsx";
 import { Diferencia, Hoja, importe, mesLegible } from "./comun.tsx";
+import { CaminoDelSaldo } from "./ProyeccionCamino.tsx";
 
 interface Proyeccion {
   desde: string;
@@ -26,15 +29,6 @@ export function Proyecciones({ area }: { area: Area }) {
   const lectura = useAccion<Proyeccion>("finanzas.proyecciones", { area: area.area, meses });
   return (
     <>
-      <div className="fin-select-meses">
-        <Selector etiqueta="Meses a ver" value={meses} onChange={(e) => setMeses(Number(e.target.value))}>
-          {[3, 6, 12, 24].map((n) => (
-            <option key={n} value={n}>
-              {n} meses
-            </option>
-          ))}
-        </Selector>
-      </div>
       <Cargable lectura={lectura} que="las proyecciones">
         {(p) => (
           <>
@@ -52,6 +46,7 @@ export function Proyecciones({ area }: { area: Area }) {
                 {p.sin_cuenta === 1 ? "Un pago cuenta" : `${p.sin_cuenta} pagos cuentan`} en el flujo pero no sale de ninguna cuenta: asigna «Se paga desde» a la tarjeta o al préstamo.
               </p>
             )}
+            <CaminoDelSaldo meses={p.meses} cuentas={p.cuentas} flujo={p.flujo.MXN ?? []} encabezado={<Encabezado p={p} meses={meses} alCambiar={setMeses} />} />
             {Object.entries(p.flujo).map(([moneda, filas]) => (
               <Hoja key={moneda} titulo={`Flujo por mes${Object.keys(p.flujo).length > 1 ? ` (${moneda})` : ""}`}>
                 <div className="fin-tabla">
@@ -149,6 +144,30 @@ export function Proyecciones({ area }: { area: Area }) {
           </>
         )}
       </Cargable>
+    </>
+  );
+}
+
+/** Lo que dice el camino: con cuánto llegas al final del tramo y el selector de cuántos meses ver. */
+function Encabezado({ p, meses, alCambiar }: { p: Proyeccion; meses: number; alCambiar: (n: number) => void }) {
+  const liquidas = p.cuentas.filter((x) => ["efectivo", "corriente", "ahorro"].includes(x.clase) && x.moneda === "MXN");
+  const fin = liquidas.reduce((a, x) => a + (pesosToCents(x.meses.at(-1)?.saldo ?? "0") ?? 0), 0);
+  return (
+    <>
+      <div>
+        <p className="cam-titulo">Tu dinero a mano al final de {mesLegible(p.meses.at(-1) ?? p.hasta.slice(0, 7))}</p>
+        <p className={fin < 0 ? "cam-cifra neg" : "cam-cifra"}>
+          <Mascara texto={fin < 0 ? `−${pesos(-fin)}` : pesos(fin)} />
+        </p>
+        <p className="cam-frase">Efectivo, cuentas y ahorro, según lo que ya está anotado. No adivina compras nuevas.</p>
+      </div>
+      <Selector etiqueta="Meses a ver" value={meses} onChange={(e) => alCambiar(Number(e.target.value))}>
+        {[3, 6, 12, 24].map((n) => (
+          <option key={n} value={n}>
+            {n} meses
+          </option>
+        ))}
+      </Selector>
     </>
   );
 }

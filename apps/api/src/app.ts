@@ -3,6 +3,7 @@ import { type Actor, type Pool, findKeyByToken, findOAuthKey, looksLikeKey } fro
 import { requireMcpAuth } from "@better-auth/mcp";
 import { conActor, crearServidorMcp } from "@nodo/mcp";
 import { guiaAuto } from "@nodo/auto";
+import { guiaViajes } from "@nodo/viajes";
 import { guiaCasa } from "@nodo/casa";
 import { guiaDeseados } from "@nodo/deseados";
 import { guiaRecetario } from "@nodo/recetario";
@@ -172,7 +173,7 @@ export function createApp(config: AppConfig): Hono {
     return { userId: found.userId, keyId: found.keyId };
   };
   const ipDe = (c: { req: { header: (n: string) => string | undefined } }) => (config.ipHeader ? c.req.header(config.ipHeader) : undefined);
-  const mcp = crearServidorMcp({ pool: config.pool, registry: config.registry, instrucciones, temas: { ...temas, finanzas: guiaFinanzas, salud: guiaSalud, casa: guiaCasa, trabajo: guiaTrabajo, proyectos: guiaProyectos, deseados: guiaDeseados, recetario: guiaRecetario, impuestos: guiaImpuestos, auto: guiaAuto }, limitar });
+  const mcp = crearServidorMcp({ pool: config.pool, registry: config.registry, instrucciones, temas: { ...temas, finanzas: guiaFinanzas, salud: guiaSalud, casa: guiaCasa, trabajo: guiaTrabajo, proyectos: guiaProyectos, deseados: guiaDeseados, recetario: guiaRecetario, impuestos: guiaImpuestos, auto: guiaAuto, viajes: guiaViajes }, limitar });
 
   if (config.registro) {
     app.use(async (c, next) => {

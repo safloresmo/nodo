@@ -78,8 +78,7 @@ for (const [pantalla, opciones] of [["390", MOVIL], ["1440", ESCRITORIO]] as con
       await page.getByText("Gastaste $3,800.00 y recibiste $4,000.00: te quedaron $200.00.").waitFor();
       await page.getByText(new RegExp(`Gastaste \\$1,800\\.00 más que ${SOLO(antepasado)}`)).waitFor();
       await page.getByRole("region", { name: "Los gastos más grandes" }).getByText("Renta").first().waitFor();
-      await page.getByRole("region", { name: "Patrimonio" }).waitFor();
-      assert.match(await texto(page), /Cerró en \$[\d,]+\.00, \$[\d,]+\.00 (más|menos) que al cierre de/);
+      assert.match(await texto(page), /Patrimonio al cierre \$[\d,]+\.00 Contra .* \$[\d,]+\.00 (más|menos)/);
       if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/mes-pasado-${pantalla}-${esquema}.png`, fullPage: true });
 
       // una categoría abre sus movimientos de ese mes
@@ -111,7 +110,7 @@ for (const [pantalla, opciones] of [["390", MOVIL], ["1440", ESCRITORIO]] as con
       await page.getByRole("heading", { name: `Va ${SOLO(actual)}`, level: 2 }).waitFor();
       await page.getByText("Gastaste $4,500.00 y recibiste $10,000.00: te quedaron $5,500.00.").waitFor();
       assert.match(await texto(page), new RegExp(`Gastaste \\$[\\d,]+\\.00 (más|menos) que el mes pasado al día ${Number((await accion<{ hoy: string }>(page, "finanzas.resumen", { area: f.area })).hoy.slice(8))}`));
-      await page.getByRole("region", { name: "Lo que apartaste" }).or(page.getByRole("region", { name: "Lo apartado y las deudas" })).getByText(/Apartaste \$1,000\.00/).waitFor();
+      assert.match(await texto(page), /Apartaste en ahorro, inversión o retiro \$1,000\.00/);
       assert.equal(await page.getByRole("link", { name: /^Mes siguiente/ }).count(), 0, "no hay mes después del actual");
       const cats = await page.getByRole("region", { name: "En qué se fue" }).locator(".mes-fila").allInnerTexts();
       assert.deepEqual(cats.map((c) => c.split("\n")[0]), ["Salud", "Comida"]);
@@ -164,11 +163,11 @@ for (const [pantalla, opciones] of [["390", MOVIL], ["1280", { viewport: { width
     await page.getByText(/^Del 1 de enero al /).waitFor();
     await page.getByText(`Gastaste ${dinero(gasto)} y recibiste ${dinero(ingreso)}`).waitFor();
     assert.match(await texto(page), new RegExp(`Gastaste \\$[\\d,]+\\.00 (más|menos) que en ${anterior} al ${Number(hoy.slice(8))} de `));
-    assert.equal(await page.getByRole("region", { name: "Gasto por mes" }).locator("table tbody tr").count(), Number(actual.slice(5)));
+    assert.equal(await page.locator(".tira-papel").count(), 12);
     assert.equal(await page.getByRole("region", { name: "Mes por mes" }).getByRole("link").count(), meses.length);
-    await page.getByRole("region", { name: "Datos del año" }).getByText(`El mes de más gasto: ${SOLO(actual)}`).waitFor();
-    const promedio = page.getByRole("region", { name: "Datos del año" }).getByText(/en promedio/);
-    if (completos.length) assert.match(await promedio.innerText(), new RegExp(`${dinero(Math.round(completos.reduce((a, x) => a + x.gasto, 0) / completos.length)).replace("$", "\\$")} al mes, contando ${completos.length} mes`));
+    await page.getByText(`El mes de más gasto: ${SOLO(actual)}`).waitFor();
+    const promedio = page.getByText(/Gastas al mes, en promedio/);
+    if (completos.length) assert.match(await texto(page), new RegExp(`Gastas al mes, en promedio \\(${completos.length} mes[^)]*\\) ${dinero(Math.round(completos.reduce((a, x) => a + x.gasto, 0) / completos.length)).replace("$", "\\$")}`));
     else assert.equal(await promedio.count(), 0, "sin meses completos no hay promedio");
     if (antepasado.startsWith(anio)) {
       const cats = await page.getByRole("region", { name: "En qué se fue" }).locator(".mes-fila").allInnerTexts();
@@ -194,7 +193,7 @@ for (const [pantalla, opciones] of [["390", MOVIL], ["1280", { viewport: { width
     }
 
     // un mes abre su cierre; un año sin movimientos lo dice; «Mes» vuelve a la vista del mes
-    await page.getByRole("region", { name: "Mes por mes" }).getByRole("link", { name: new RegExp(`^${mayuscula(SOLO(actual))}`) }).click();
+    await page.getByRole("region", { name: "Mes por mes" }).getByRole("link", { name: new RegExp(`^${mayuscula(SOLO(actual)).slice(0, 3)}`) }).click();
     await page.waitForURL(`**/mes?mes=${actual}`);
     await page.getByRole("heading", { name: `Va ${SOLO(actual)}`, level: 2 }).waitFor();
     await page.goto(`/a/${f.area}/mes?anio=${Number(anio) - 5}`);

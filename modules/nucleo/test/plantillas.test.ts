@@ -90,12 +90,12 @@ test("En blanco es un área libre, sin colecciones ni tableros", async () => {
 });
 
 test("deja sus renglones en el libro y los ejemplos se deshacen juntos; el área se archiva", async () => {
-  const r = await crear("viajes", { nombre: "Viajes del libro", ejemplos: true });
+  const r = await crear("deseados", { nombre: "Deseados del libro", ejemplos: true });
   const { renglones } = await correr(ana, "nucleo.ver_libro", { area: r.area, limite: 100 });
   const tipos = (t: string) => renglones.filter((x: any) => x.tipo === t).length;
   assert.equal(tipos("area"), 1);
-  assert.equal(tipos("collection"), 4);
-  assert.equal(tipos("dashboard"), 3);
+  assert.equal(tipos("collection"), 1);
+  assert.equal(tipos("dashboard"), 1);
   const conLote = renglones.filter((x: any) => x.lote === r.lote);
   assert.equal(conLote.length, r.ejemplos);
   assert.ok(conLote.every((x: any) => x.tipo === "record"));
@@ -104,7 +104,7 @@ test("deja sus renglones en el libro y los ejemplos se deshacen juntos; el área
   assert.match(nota.areas[0].notas[0].texto, new RegExp(r.lote));
 
   assert.equal((await correr(ana, "nucleo.deshacer_carga", { lote: r.lote, motivo: "ya no los quiero" })).deshechos, r.ejemplos);
-  assert.deepEqual((await correr(ana, "nucleo.leer_registros", { coleccion: r.colecciones.viajes })).registros, []);
+  assert.deepEqual((await correr(ana, "nucleo.leer_registros", { coleccion: r.colecciones.deseados })).registros, []);
 
   await correr(ana, "nucleo.archivar_area", { area: r.area, version: r.version, motivo: "deshago la plantilla" });
   assert.ok(!(await correr(ana, "nucleo.listar_areas", {})).areas.some((a: any) => a.area === r.area));

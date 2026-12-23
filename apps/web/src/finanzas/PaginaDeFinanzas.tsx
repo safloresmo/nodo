@@ -5,6 +5,7 @@ import { PAGINAS, Pestanas } from "./comun.tsx";
 import { Deudas } from "./Deudas.tsx";
 import { Historial } from "./Historial.tsx";
 import { Ingresos } from "./Ingresos.tsx";
+import { Suscripciones } from "./Suscripciones.tsx";
 import { Inversiones } from "./Inversiones.tsx";
 import { Proyecciones } from "./Proyecciones.tsx";
 import { PagosDelTelefono } from "./PagosDelTelefono.tsx";
@@ -56,6 +57,7 @@ export function PaginaDeFinanzas({ areaId, pagina }: { areaId: string; pagina: s
       {pagina === "proyecciones" && <Proyecciones area={area} />}
       {pagina === "deudas" && <Deudas area={area} />}
       {pagina === "ingresos" && <Ingresos area={area} />}
+      {pagina === "suscripciones" && <Suscripciones area={area} />}
       {pagina === "inversiones" && <Inversiones area={area} />}
       {pagina === "rendimientos" && <RendimientosDelArea area={area} />}
       {pagina === "historial" && <Historial area={area} />}

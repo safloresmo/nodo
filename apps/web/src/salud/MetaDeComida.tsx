@@ -12,6 +12,7 @@ import { Campo, Selector } from "../ui/Campo.tsx";
 import { Dialogo } from "../ui/Dialogo.tsx";
 import { Cargable } from "../ui/Estados.tsx";
 import { avisarCambioDeSalud, aNumero, esSalud, medidaTexto, useCambiosDeSalud } from "./datos.ts";
+import { Plato } from "./dibujos.tsx";
 import { BotonDeMeta } from "./Metas.tsx";
 import "./salud.css";
 import "./meta-de-comida.css";
@@ -125,10 +126,13 @@ function CuerpoDeLaPropuesta({ area, r, escribe, elegirRitmo }: { area: Area; r:
   if (r.estado === "sin_meta") {
     return (
       <>
-        <p className="porque">Para proponerte un cambio hace falta tu meta de calorías al día. Con ella y lo que anotas de comida y de peso, cada semana puedo hacer la cuenta.</p>
-        <div className="al-fondo">
-          <div className="botones">
-            <BotonDeMeta area={area} tipo="calorias" texto="Poner mi meta de calorías" />
+        <div className="sal-vacio">
+          <Plato fraccion={null} meta={false} />
+          <div>
+            <p className="porque">Para proponerte un cambio hace falta tu meta de calorías al día. Con ella y lo que anotas de comida y de peso, cada semana se puede hacer la cuenta.</p>
+            <div className="botones">
+              <BotonDeMeta area={area} tipo="calorias" texto="Poner mi meta de calorías" />
+            </div>
           </div>
         </div>
       </>

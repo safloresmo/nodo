@@ -1,3 +1,4 @@
+import { Frasco } from "./Frasco.tsx";
 import { resolverMarca } from "@nodo/core";
 import { type FormEvent, useState } from "react";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
@@ -221,6 +222,11 @@ export function PanelDeseados({ areaId, alCambiar }: { areaId: string; alCambiar
           Por comprar <span className="gris">{lista.length === 0 ? "nada pendiente" : `${lista.length} ${lista.length === 1 ? "cosa" : "cosas"}`}</span>
         </h2>
         {lista.length > 0 && (
+          <div className="des-cabecera">
+          <div className="des-frasco-caja">
+            <Frasco parte={total && Number(total.total) > 0 && falta !== undefined ? (Number(total.total) - Number(falta)) / Number(total.total) : 0} />
+            <p className="gris">{falta !== undefined && total && falta !== total.total ? `Apartado ${taparImportes(dinero(String(Math.max(0, Number(total.total) - Number(falta)).toFixed(2)), m))} de ${taparImportes(dinero(total.total, m))}` : "Nada apartado todavía"}</p>
+          </div>
           <dl className="des-resumen" aria-label="Resumen">
             <div>
               <dt>Suman</dt>
@@ -242,6 +248,7 @@ export function PanelDeseados({ areaId, alCambiar }: { areaId: string; alCambiar
               <dd>{primero?.prioridad ? primero.cosa : "Ponles prioridad"}</dd>
             </div>
           </dl>
+          </div>
         )}
         {nivel.escribe && (
           <form className="des-anadir" onSubmit={(ev) => void desear(ev)}>

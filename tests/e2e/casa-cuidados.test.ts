@@ -128,9 +128,9 @@ for (const esquema of ["light", "dark"] as const) {
     await gar.getByText("1 anotada", { exact: true }).waitFor();
     for (const repetido of ["Hoy te toca", "Lista del súper", "Por vencer", "Lo tuyo hoy", "Falta en la despensa"]) assert.equal(await page.getByRole("heading", { name: repetido }).count(), 0, repetido);
 
-    // 5. el orden: lo de hoy, los pagos, el súper, la despensa, el mantenimiento, las garantías y al final quién vive aquí
+    // 5. el orden: lo de hoy, las fichas (pagos, despensa, mantenimiento, garantías), el súper y al final quién vive aquí
     const y = async (titulo: RegExp) => (await panel(page).getByRole("heading", { name: titulo }).first().boundingBox())!.y;
-    const ys = [await y(/Hacer ahora/), await y(/Pagos de la casa/), await y(/^Súper/), await y(/^Despensa/), await y(/^Mantenimiento/), await y(/Garantías y aparatos/), await y(/Quién vive aquí/)];
+    const ys = [await y(/Hacer ahora/), await y(/Pagos de la casa/), await y(/^Despensa/), await y(/^Mantenimiento/), await y(/Garantías y aparatos/), await y(/^Súper/), await y(/Quién vive aquí/)];
     assert.deepEqual([...ys].sort((a, b) => a - b), ys, "el panel va en el orden de uso");
 
     const m = await medidas(page);

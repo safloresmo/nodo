@@ -1,6 +1,8 @@
 import { type ChangeEvent, type FormEvent, useState } from "react";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
 import { montoTexto } from "../lib/formato.ts";
+import { Mascara } from "../lib/Mascara.tsx";
+import { PALABRA } from "../lib/oculto.ts";
 import { useAreas } from "../marco/areas.tsx";
 import { useNivel } from "../tablero/nivel.ts";
 import { useAviso } from "../ui/Aviso.tsx";
@@ -104,7 +106,8 @@ export function PanelNomina({ areaId, alCambiar }: { areaId: string; alCambiar: 
   }
 
   return (
-    <section className="trabajo-rapido nomina" aria-label="Recibos de nómina">
+    <section className="nomina-pagina" aria-label="Recibos de nómina">
+      <div className="nomina-lista-col">
       {nomina.datos.empleos.map((e) => (
         <div className="hoja trabajo-bloque" key={e.empleo}>
           <h2>
@@ -160,7 +163,10 @@ export function PanelNomina({ areaId, alCambiar }: { areaId: string; alCambiar: 
           <p className="gris nomina-aviso">{AVISO}</p>
         </div>
       ))}
+      </div>
 
+      <div className="nomina-lado">
+      {nomina.datos.empleos.map((e) => (e.por_periodo[0] ? <ReciboDePapel key={e.empleo} recibo={e.por_periodo[0]} /> : null))}
       {nivel.escribe && (
         <div className="hoja trabajo-bloque">
           <h2>Añadir un recibo</h2>
@@ -194,6 +200,7 @@ export function PanelNomina({ areaId, alCambiar }: { areaId: string; alCambiar: 
           )}
         </div>
       )}
+      </div>
     </section>
   );
 }
@@ -353,5 +360,64 @@ export function ActivarNomina({ areaId, alCambiar }: { areaId: string; alCambiar
         Activar la nómina
       </button>
     </div>
+  );
+}
+
+/** El último recibo como papel: lo que se gana, lo que se descuenta y lo que llega, y una barra que parte el bruto. */
+function ReciboDePapel({ recibo: r }: { recibo: Recibo }) {
+  const oculto = pesos("1", r.moneda) === PALABRA;
+  const bruto = numero(r.bruto);
+  const neto = numero(r.neto);
+  const isr = numero(r.isr_retenido);
+  const otros = Math.max(0, numero(r.descuentos) - isr);
+  const extra = numero(r.otros_pagos);
+  const total = Math.max(1, neto + isr + otros);
+  const tramos = [
+    { clave: "neto", texto: "Te llega", valor: neto },
+    { clave: "isr", texto: "ISR", valor: isr },
+    { clave: "otros", texto: "Otros descuentos", valor: otros },
+  ].filter((t) => t.valor > 0);
+  const m = (v: string | number) => <Mascara texto={pesos(String(v), r.moneda)} />;
+  const gana = (r.conceptos ?? []).filter((c) => c.clase === "percepcion");
+  const resta = (r.conceptos ?? []).filter((c) => c.clase === "deduccion");
+  let x = 0;
+  return (
+    <section className="hoja trabajo-bloque nomina-papel" aria-label="Tu último recibo">
+      <h2>
+        Tu último recibo <span className="gris">{fechaCorta(r.periodo_desde)} al {fechaCorta(r.periodo_hasta)}</span>
+      </h2>
+      <svg className="nomina-barra" viewBox="0 0 300 28" aria-hidden="true" focusable="false">
+        {tramos.map((t) => {
+          const w = oculto ? 300 / tramos.length : Math.max(6, (t.valor / total) * 300);
+          const el = <rect key={t.clave} x={x} y="2" width={Math.max(0, w - 3)} height="24" rx="8" className={`t-${t.clave}`} />;
+          x += w;
+          return el;
+        })}
+      </svg>
+      <ul className="nomina-leyenda">
+        {tramos.map((t) => (
+          <li key={t.clave}>
+            <i className={`t-${t.clave}`} aria-hidden="true" /> {t.texto} <b>{m(t.valor)}</b>
+          </li>
+        ))}
+      </ul>
+      <div className="nomina-renglones">
+        <h3>Lo que ganas</h3>
+        <ul>
+          {(gana.length ? gana : [{ concepto: "Bruto", importe: r.bruto }]).map((c, i) => (
+            <li key={i}><span>{c.concepto}</span><span>{m(c.importe)}</span></li>
+          ))}
+          {extra > 0 && <li><span>Otros pagos</span><span>{m(r.otros_pagos)}</span></li>}
+        </ul>
+        <h3>Lo que te descuentan</h3>
+        <ul>
+          {(resta.length ? resta : [{ concepto: "Descuentos", importe: r.descuentos }]).map((c, i) => (
+            <li key={i}><span>{c.concepto}</span><span className="nomina-resta">−{m(c.importe)}</span></li>
+          ))}
+        </ul>
+        <p className="nomina-llega"><span>Lo que llega</span><b>{m(r.neto)}</b></p>
+      </div>
+      <p className="gris nomina-aviso">Bruto {m(bruto)}.</p>
+    </section>
   );
 }

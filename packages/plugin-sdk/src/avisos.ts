@@ -64,6 +64,113 @@ export interface RenglonDeSemana {
   enlace?: string;
 }
 
+/** El dibujo de una lámina de «Tu año»: solo datos, la web lo pinta. El dinero va en centavos para que pueda taparlo. */
+export type DibujoDeAnio =
+  /** Doce columnas, una por mes (enero primero). `extra` es una segunda serie (lo que salió junto a lo que entró). */
+  | { tipo: "tiras"; meses: number[]; extra?: number[]; dinero: boolean }
+  /** Un cuadrito por día del año: "1" si hubo algo, "0" si no (365 o 366 caracteres). */
+  | { tipo: "tejido"; dias: string }
+  /** Una bandera por cosa lograda, con el mes en que ocurrió (1 a 12). */
+  | { tipo: "banderas"; items: { nombre: string; mes: number }[] }
+  /** La casa con sus cuartos: cuánto se hizo en cada uno. */
+  | { tipo: "casita"; cuartos: { nombre: string; n: number }[] }
+  /** Un camino que crece mes a mes: lo recorrido en cada mes. */
+  | { tipo: "camino"; meses: number[] }
+  /** Doce tarjetas de checador, una por mes, con las horas de cada uno. */
+  | { tipo: "checador"; meses: number[] }
+  /** Doce columnas de bolsas: una por cada compra del mes. */
+  | { tipo: "bolsas"; meses: number[] };
+
+/** Una lámina de «Tu año»: una frase grande y un dibujo hecho con los datos. Lo dicho en `frase` nunca lleva importes. */
+export interface LaminaDeAnio {
+  titulo: string;
+  frase: string;
+  /** La cifra grande: dinero en centavos (se puede tapar) o un valor ya dicho. */
+  dinero?: number;
+  valor?: string;
+  nota?: string;
+  dibujo: DibujoDeAnio;
+  enlace?: string;
+  /** Cuántos registros tuyos hubo en cada mes (enero primero): con ellos la portada junta el año de todas las áreas. */
+  meses?: number[];
+  /** El primer mes (0 a 11) con algo anotado en esta área: los anteriores no son ceros, es que aún no anotabas. */
+  desde?: number;
+}
+
+/** Lo que un módulo cuenta de un año: cuántos registros propios suyos lo respaldan y, si hay algo que decir, su lámina. */
+export interface AnioDeModulo {
+  registros: number;
+  lamina: LaminaDeAnio | null;
+}
+
+/** El año calendario como fechas AAAA-MM-DD. */
+export const limitesDeAnio = (anio: number): { desde: string; hasta: string; dias: number } => ({
+  desde: `${anio}-01-01`,
+  hasta: `${anio}-12-31`,
+  dias: (Date.UTC(anio + 1, 0, 1) - Date.UTC(anio, 0, 1)) / 86_400_000,
+});
+
+const CAMPO = /^[a-z_]+$/;
+
+/**
+ * Agrega en SQL una colección de un área, solo lo que creó `userId`, de un año entero. Devuelve por mes (índice 0 a 11) cuántos
+ * registros hay y la suma de `suma` (una expresión sobre `r.data`, escrita por el módulo, nunca por la persona), y cuántos fueron en total.
+ * Corre como la persona: la seguridad por filas ya recorta lo que no ve.
+ */
+export async function agregarPorMes(
+  tx: Tx,
+  o: { area: string; modulo: string; coleccion: string; fecha: string; anio: number; userId: string; suma?: string; donde?: string },
+): Promise<{ n: number[]; suma: number[]; total: number }> {
+  if (!CAMPO.test(o.fecha) || !CAMPO.test(o.coleccion)) throw new Error("campo inválido");
+  const { desde, hasta } = limitesDeAnio(o.anio);
+  const { rows } = await tx.query(
+    `select substr(r.data->>'${o.fecha}', 6, 2)::int as mes, count(*)::int as n, coalesce(sum(${o.suma ?? "0"}), 0)::float8 as suma
+       from records r join collections c on c.id = r.collection_id
+      where r.area_id = $1 and c.area_id = $1 and c.owner_module = $2 and c.key = $3 and not r.archived and not c.archived
+        and r.created_by = $4 and r.data->>'${o.fecha}' ~ '^\\d{4}-\\d{2}-\\d{2}$' and r.data->>'${o.fecha}' between $5 and $6 ${o.donde ? `and (${o.donde})` : ""}
+      group by 1`,
+    [o.area, o.modulo, o.coleccion, o.userId, desde, hasta],
+  );
+  const n = Array<number>(12).fill(0);
+  const suma = Array<number>(12).fill(0);
+  for (const r of rows) {
+    n[r.mes - 1] = r.n;
+    suma[r.mes - 1] = Number(r.suma);
+  }
+  return { n, suma, total: n.reduce((a, x) => a + x, 0) };
+}
+
+/** El primer mes del año (0 a 11) desde el que hay algo anotado: 0 si ya había registros de años anteriores; null si no hay nada de ese año. */
+export async function primerMes(tx: Tx, o: { area: string; modulo: string; coleccion: string; fecha: string; anio: number; userId: string; donde?: string }): Promise<number | null> {
+  if (!CAMPO.test(o.fecha) || !CAMPO.test(o.coleccion)) throw new Error("campo inválido");
+  const { rows } = await tx.query(
+    `select min(r.data->>'${o.fecha}') as primero
+       from records r join collections c on c.id = r.collection_id
+      where r.area_id = $1 and c.area_id = $1 and c.owner_module = $2 and c.key = $3 and not r.archived and not c.archived
+        and r.created_by = $4 and r.data->>'${o.fecha}' ~ '^\\d{4}-\\d{2}-\\d{2}$' and r.data->>'${o.fecha}' <= $5 ${o.donde ? `and (${o.donde})` : ""}`,
+    [o.area, o.modulo, o.coleccion, o.userId, `${o.anio}-12-31`],
+  );
+  const primero: string | null = rows[0]?.primero ?? null;
+  if (!primero || primero.slice(0, 4) > String(o.anio)) return null;
+  return primero.slice(0, 4) < String(o.anio) ? 0 : Number(primero.slice(5, 7)) - 1;
+}
+
+/** Los días del año con al menos un registro propio, como el texto de ceros y unos de un «tejido». */
+export async function diasConRegistro(tx: Tx, o: { area: string; modulo: string; coleccion: string; fecha: string; anio: number; userId: string; donde?: string }): Promise<{ dias: string; con: number }> {
+  if (!CAMPO.test(o.fecha) || !CAMPO.test(o.coleccion)) throw new Error("campo inválido");
+  const { desde, hasta, dias } = limitesDeAnio(o.anio);
+  const { rows } = await tx.query(
+    `select distinct r.data->>'${o.fecha}' as dia
+       from records r join collections c on c.id = r.collection_id
+      where r.area_id = $1 and c.area_id = $1 and c.owner_module = $2 and c.key = $3 and not r.archived and not c.archived
+        and r.created_by = $4 and r.data->>'${o.fecha}' ~ '^\\d{4}-\\d{2}-\\d{2}$' and r.data->>'${o.fecha}' between $5 and $6 ${o.donde ? `and (${o.donde})` : ""}`,
+    [o.area, o.modulo, o.coleccion, o.userId, desde, hasta],
+  );
+  const marca = Array<string>(dias).fill("0");
+  for (const r of rows) marca[Math.round((Date.parse(`${r.dia}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / 86_400_000)] = "1";
+  return { dias: marca.join(""), con: rows.length };
+}
+
 /** Los últimos 7 días (hoy incluido) y los 7 anteriores, como fechas AAAA-MM-DD. */
 export function ventanasDeSemana(hoy: string): { desde: string; hasta: string; antesDesde: string; antesHasta: string } {
   const mover = (n: number) => new Date(Date.parse(`${hoy}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
@@ -107,6 +214,8 @@ export interface AvisosDeModulo {
   agregados?(ctx: { tx: Tx; userId: string; area: string; desde: Date; hasta: Date }): Promise<Agregados | null>;
   /** Hasta 4 renglones de los últimos 7 días (hoy incluido) de un área de este módulo, con los 7 anteriores para comparar. Sin dato, sin renglón. Solo lee. */
   semana?(ctx: ContextoAvisos): Promise<RenglonDeSemana[]>;
+  /** Su lámina de «Tu año» para un año calendario: solo registros que creó la persona, agregados en SQL. Sin dato, sin lámina. Solo lee. */
+  anio?(ctx: { tx: Tx; userId: string; area: string; anio: number; hoy: string }): Promise<AnioDeModulo>;
 }
 
 /** Los servicios de push de los navegadores: el servidor visitará la dirección de la suscripción, así que no puede ser cualquiera. */
@@ -169,3 +278,8 @@ export const avisosPersonalesRegistrados = (): [id: string, avisos: AvisosPerson
 
 /** Los tipos que la persona puede apagar: el resumen y los de cada módulo y de lo personal. */
 export const tiposDeAviso = (): TipoDeAviso[] => [TIPO_RESUMEN, ...[...registrados.values()].flatMap((a) => a.tipos), ...[...personales.values()].flatMap((a) => a.tipos)];
+
+export const MESES_DEL_ANIO = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"] as const;
+
+/** El índice (0 a 11) del mayor valor, o -1 si todos son cero. */
+export const mesMayor = (v: number[]): number => (Math.max(...v) > 0 ? v.indexOf(Math.max(...v)) : -1);

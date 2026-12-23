@@ -61,7 +61,7 @@ export function TablaAccesible({ titulo, columnas, filas }: { titulo: string; co
   );
 }
 
-const ROTULO: Record<string, string> = { area: "Área", linea: "Línea", barras: "Barras", columnas: "Columnas", filas: "Filas", dona: "Dona", apilada: "Apilada", barra: "Barra", anillo: "Anillo", anillos: "Anillos", plan_y_real: "Plan y real", medidor: "Medidor", acumulada: "Acumulado" };
+const ROTULO: Record<string, string> = { area: "Área", linea: "Línea", barras: "Barras", columnas: "Columnas", filas: "Filas", dona: "Dona", apilada: "Apilada", barra: "Barra", anillo: "Anillo", anillos: "Anillos", plan_y_real: "Plan y real", medidor: "Medidor", acumulada: "Acumulado", bloques: "Bloques", vasos: "Vasos" };
 
 /** El control discreto para cambiar la forma de una gráfica. */
 export function SelectorDeForma({ formas, valor, onChange }: { formas: readonly string[]; valor: string; onChange: (f: string) => void }) {

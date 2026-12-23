@@ -1,0 +1,33 @@
+/* Lo que vence: hojas de calendario, el día en grande; lo atrasado en rojo y primero. Solo variables de @nodo/ui. */
+.vc { list-style: none; margin: 0 0 14px; padding: 0 0 6px; display: flex; flex-wrap: wrap; gap: 18px 16px; }
+.vc-hoja { position: relative; display: grid; grid-template-rows: auto 1fr; border-radius: 12px; background: var(--hoja); border: 1px solid var(--borde); box-shadow: 0 5px 0 -2px var(--suave), 0 6px 0 -2px var(--borde); min-width: 0; flex: 1 1 190px; }
+.vc-hoja time { position: relative; display: grid; justify-items: center; gap: 0; padding: 8px 8px 12px; border-radius: 11px 11px 0 0; background: var(--acento); color: var(--sobre-acento); text-align: center; }
+.vc-hoja time::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; border-bottom: 2px dashed var(--hoja); }
+.vc-mes { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.vc-dia { font-size: 52px; line-height: 1; font-weight: 600; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.vc-semana { font-size: 13px; }
+.vc-hoja.vencida time { background: var(--rojo); color: var(--blanco); }
+.vc-hoja.vencida { border-color: var(--rojo); }
+.vc-cuerpo { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px 14px; min-width: 0; }
+.vc-concepto { display: flex; align-items: flex-start; gap: 8px; font-weight: 500; overflow-wrap: anywhere; }
+.vc-concepto .logo-marca { flex: none; margin-top: 2px; }
+.vc-monto { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.vc-cuerpo .boton { margin-top: auto; min-height: 44px; background: var(--suave); color: var(--acento); justify-content: center; text-align: center; display: inline-flex; align-items: center; text-decoration: none; }
+.vc-hoja.proxima { flex: 2 1 400px; grid-template-rows: none; grid-template-columns: minmax(130px, 40%) minmax(0, 1fr); }
+.vc-hoja.proxima time { border-radius: 11px 0 0 11px; align-content: center; padding: 14px; }
+.vc-hoja.proxima time::after { left: auto; right: -1px; top: 10px; bottom: 10px; border-bottom: 0; border-right: 2px dashed var(--hoja); }
+.vc-hoja.proxima .vc-dia { font-size: 96px; }
+.vc-hoja.proxima .vc-cuerpo { justify-content: center; }
+.vc-hoja.proxima .vc-concepto { font-size: 19px; }
+.vc-hoja.proxima .vc-monto { font-size: 28px; }
+.vc-vacio { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.vc-vacio p { margin: 0 0 12px; }
+.vc-hoja.vacia { width: 130px; justify-items: center; align-content: center; padding: 18px 10px; border: 2px dashed var(--borde); box-shadow: none; background: none; color: var(--gris); text-align: center; display: grid; gap: 4px; }
+.vc-hoja.vacia b { font-size: 48px; font-weight: 500; }
+@media (max-width: 520px) {
+  .vc { gap: 16px 12px; }
+  .vc-hoja { flex-basis: 150px; }
+  .vc-hoja.proxima { flex-basis: 100%; }
+  .vc-dia { font-size: 44px; }
+  .vc-hoja.proxima .vc-dia { font-size: 72px; }
+}

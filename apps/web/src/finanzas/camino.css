@@ -1,0 +1,27 @@
+/* Proyecciones: el camino del dinero a mano, mes a mes, con banderas. Solo variables de @nodo/ui. */
+.cam-cab { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; margin-bottom: 14px; }
+.cam-cab .campo { min-width: 140px; margin: 0; }
+.cam-titulo { margin: 0; font-size: 17px; }
+.cam-cifra { margin: 0; font-size: clamp(36px, 5vw, 56px); font-weight: 500; letter-spacing: -.04em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.cam-cifra.neg { color: var(--rojo); }
+.cam-frase { margin: 4px 0 0; font-size: 17px; }
+.cam-dibujo { position: relative; height: 230px; border-bottom: 2px solid var(--tinta); }
+.cam-dibujo svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cam-dibujo .camino { fill: none; stroke: var(--acento); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.cam-dibujo .cero { stroke: var(--rojo); stroke-width: 1.5; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+.cam-dibujo .punto { position: absolute; width: 12px; height: 12px; margin: 0 0 -6px -6px; border-radius: 50%; background: var(--hoja); border: 3px solid var(--acento); box-sizing: border-box; }
+.cam-dibujo .punto.neg { border-color: var(--rojo); }
+.cam-dibujo .punto.bajo { width: 18px; height: 18px; margin: 0 0 -9px -9px; background: var(--acento); border-color: var(--hoja); box-shadow: 0 0 0 3px var(--acento); }
+.cam-dibujo .rotulo-bajo { position: absolute; transform: translateX(-50%); font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--tinta); }
+.bandera { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; border-radius: 4px 11px 11px 4px; font-size: 13px; font-weight: 600; color: var(--sobre-acento); background: var(--cat-3); }
+.bandera.deuda, .cam-lista li.deuda .bandera { background: var(--cat-2); }
+.cam-dibujo .bandera { position: absolute; top: 0; transform: translateX(-50%); }
+.cam-lista li.bajo .bandera { background: var(--acento); border-radius: 50%; }
+.cam-meses { display: grid; font-size: 13px; color: var(--gris); text-align: center; padding-top: 6px; }
+.cam-meses .bajo { color: var(--tinta); font-weight: 600; }
+.cam-lista { list-style: none; margin: 14px 0 0; padding: 0; }
+.cam-lista li { display: grid; grid-template-columns: 26px 64px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 40px; border-top: 1px solid var(--raya); font-size: 15px; }
+.cam-lista li span:nth-child(2) { color: var(--gris); font-size: 14px; }
+@media (max-width: 520px) { .cam-dibujo { height: 190px; } .cam-meses { font-size: 11px; } .cam-lista li { grid-template-columns: 26px 54px minmax(0, 1fr); } }
+.cam-dibujo .bandera { margin-left: calc(var(--k, 0) * 28px); }
+.cam-titulo { margin-bottom: 4px; }

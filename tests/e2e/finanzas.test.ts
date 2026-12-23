@@ -95,9 +95,9 @@ test("en un teléfono: un gasto desde el ＋, un cargo fijo desde «Lo que vence
   const patrimonio = page.getByRole("region", { name: "Patrimonio neto" });
   await patrimonio.getByText("$8,500.00").first().waitFor();
   await patrimonio.getByText(/Tienes \$10,500\.00.* y debes \$2,000\.00/).waitFor();
-  const desglose = page.locator(".tira").first();
+  const desglose = page.locator(".pat-listas");
   await desglose.getByText("$10,500.00").first().waitFor();
-  await desglose.getByText("$2,000.00").waitFor();
+  await desglose.getByText("$2,000.00").first().waitFor();
 });
 
 test("en escritorio: acomodar un aviso del teléfono desde su hoja y deshacer su operación", async () => {

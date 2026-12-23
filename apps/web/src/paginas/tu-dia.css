@@ -16,8 +16,8 @@
 .tu-dia-pagina .renglones .der { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* elegir */
-.tu-dia-pagina .dos-grupos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; align-content: start; }
-.tu-dia-pagina .grupo-dia { min-width: 0; }
+.tu-dia-pagina .dos-grupos { column-count: 2; column-gap: 14px; }
+.tu-dia-pagina .grupo-dia { min-width: 0; break-inside: avoid; margin-bottom: 16px; }
 .tu-dia-pagina .grupo-dia h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--acento); }
 .tu-dia-pagina .cosa { width: 100%; display: flex; align-items: center; gap: 14px; min-height: 63px; padding: 8px 14px; border: 0; border-radius: 12px; background: var(--mesa); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background-color .15s ease; }
 .tu-dia-pagina .cosa + .cosa, .tu-dia-pagina .cosa + .boton, .tu-dia-pagina .cosa + .escribir { margin-top: 6px; }
@@ -83,7 +83,7 @@
 @media (max-width: 700px) {
   .tu-dia-pagina .doce { grid-template-columns: minmax(0, 1fr); }
   .tu-dia-pagina .doce > * { grid-column: auto; }
-  .tu-dia-pagina .dos-grupos { grid-template-columns: minmax(0, 1fr); }
+  .tu-dia-pagina .dos-grupos { column-count: 1; }
   .tu-dia-pagina .hechos { grid-template-columns: minmax(0, 1fr); }
   .tu-dia-pagina .resumen-dia { font-size: 26px; }
   .tu-dia-pagina .cierre-columna { display: contents; }
@@ -99,3 +99,10 @@
   .tu-dia-pagina .barra-plan .boton { flex: 1; max-width: 220px; }
   body:has(.barra-plan) .aviso { bottom: calc(140px + env(safe-area-inset-bottom)); }
 }
+
+.tu-dia-pagina .quedo-vacio { flex: 1; display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; min-height: 160px; }
+.tu-dia-pagina .quedo-vacio svg { width: 120px; height: auto; }
+.tu-dia-pagina .quedo-vacio .fila { fill: var(--suave); }
+.tu-dia-pagina .quedo-vacio .hecha { fill: var(--acento); }
+.tu-dia-pagina .quedo-vacio .visto { fill: none; stroke: var(--sobre-acento); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.tu-dia-pagina .nota h2 + .chica { margin: 0 0 10px; }

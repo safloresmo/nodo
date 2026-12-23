@@ -42,9 +42,13 @@ input.monto-gasto { font-size: 28px; font-weight: 500; font-variant-numeric: tab
 }
 
 /* Las páginas de Finanzas: proyecciones, deudas, ingresos, inversiones e historial */
-.fin-pestanas { display: flex; gap: 4px 18px; flex-wrap: wrap; }
-.fin-pestanas a { color: var(--gris); text-decoration: none; padding: 6px 0; min-height: 36px; display: inline-flex; align-items: center; border-bottom: 2px solid transparent; }
-.fin-pestanas a[aria-current="page"] { color: var(--tinta); font-weight: 600; border-bottom-color: var(--tinta); }
+.fin-pestanas { display: flex; gap: 20px; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; white-space: nowrap; scrollbar-width: none; padding-bottom: 8px; }
+.fin-pestanas::-webkit-scrollbar { display: none; }
+.fin-pestanas a { position: relative; color: var(--gris); text-decoration: none; padding: 6px 0; min-height: 36px; display: inline-flex; align-items: center; transition: color .15s ease; }
+.fin-pestanas a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--tinta); transform: scaleX(0); transition: transform .2s var(--salida); }
+.fin-pestanas a[aria-current="page"] { color: var(--tinta); font-weight: 600; }
+.fin-pestanas a[aria-current="page"]::after { transform: none; }
+@media (hover: hover) and (pointer: fine) { .fin-pestanas a:hover { color: var(--tinta); } }
 .fin-tabla { overflow-x: auto; max-width: 100%; margin: 0 0 8px; }
 .fin-tabla table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .fin-tabla th, .fin-tabla td { padding: 8px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--raya); }
@@ -71,9 +75,6 @@ input.monto-gasto { font-size: 28px; font-weight: 500; font-variant-numeric: tab
 details.fin-eventos summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; }
 
 @media (max-width: 700px) {
-  /* una sola fila que se desliza: en varias filas el menú tapaba media pantalla */
-  .fin-pestanas { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; white-space: nowrap; scrollbar-width: none; }
-  .fin-pestanas::-webkit-scrollbar { display: none; }
   .fin-filtros { grid-template-columns: minmax(0, 1fr); }
   .fin-tabla th, .fin-tabla td { padding: 8px 8px; }
 }
@@ -220,6 +221,7 @@ details.fin-eventos summary { cursor: pointer; min-height: 36px; display: flex; 
   .fin-puedes { grid-template-columns: minmax(280px, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 48px; align-content: start; }
   .fin-puedes > .fin-puedes-titulo, .fin-puedes > .fin-puedes-cifra, .fin-puedes-botones { grid-column: 1; }
   .fin-puedes > .fin-puedes-lado { grid-column: 2; grid-row: 1 / span 3; }
+  .fin-puedes > .fin-tira { grid-column: 1 / -1; }
   .fin-puedes > .fin-puedes-desglose { grid-column: 1 / -1; }
   .fin-plan:has(> .acciones-registro) { grid-template-columns: minmax(0, 1fr) auto; column-gap: 48px; align-items: center; }
   .fin-plan:has(> .acciones-registro) > .acciones-registro { grid-column: 2; grid-row: 1 / span 2; }
@@ -312,3 +314,100 @@ a.mes-fila:hover .mes-nombre { text-decoration: underline; }
 .telefono-video { margin: 12px 0; }
 .telefono-video .boton { min-height: 44px; }
 .telefono-video video { display: block; width: 100%; max-width: 360px; height: auto; margin-top: 12px; border-radius: var(--radio-control); }
+
+/* Cierre de mes y de año: el ticket, y el periodo a la derecha del título */
+.mes-cab { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
+.mes-controles { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; }
+.mes-controles .mes-vista { margin-bottom: 0; }
+.mes-controles .mes-selector { display: flex; align-items: center; gap: 8px; max-width: none; }
+.mes-controles .mes-flecha { background: var(--hoja); color: var(--acento); }
+.mes-controles .mes-flecha[data-quieta] { display: none; }
+.mes-controles .campo { margin: 0; min-width: 210px; }
+.mes-controles .campo > span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); white-space: nowrap; }
+.mes-pagina { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr) minmax(0, 1fr); gap: var(--hueco); align-items: stretch; }
+.mes-pagina > * { margin: 0; min-width: 0; }
+.mes-pagina > .mes-ticket { grid-row: span 1; }
+.mes-pagina.anio { grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); }
+.mes-pagina.anio > .mes-tiras { grid-row: span 2; }
+.mes-pagina .mes-bloque { display: flex; flex-direction: column; }
+.mes-pagina .mes-lista { flex: 1; display: flex; flex-direction: column; }
+.mes-pagina .mes-lista > li { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; }
+.mes-pagina .mes-lista > li > .mes-fila { flex: 1; }
+
+.mes-ticket { --diente: 14px; position: relative; display: flex; flex-direction: column; gap: 14px; padding: 30px 24px; background: var(--hoja); color: var(--tinta);
+  -webkit-mask: conic-gradient(from -45deg at bottom, transparent, black 1deg 89deg, transparent 90deg) bottom / var(--diente) 51% repeat-x, conic-gradient(from 135deg at top, transparent, black 1deg 89deg, transparent 90deg) top / var(--diente) 51% repeat-x;
+  mask: conic-gradient(from -45deg at bottom, transparent, black 1deg 89deg, transparent 90deg) bottom / var(--diente) 51% repeat-x, conic-gradient(from 135deg at top, transparent, black 1deg 89deg, transparent 90deg) top / var(--diente) 51% repeat-x; }
+.mes-ticket header { text-align: center; }
+.mes-ticket h2 { margin: 0; font-size: 24px; font-weight: 500; letter-spacing: -.02em; }
+.mes-ticket header p { margin: 2px 0 0; font-size: 14px; }
+.mes-ticket dl { margin: 0; }
+.mes-ticket dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 8px 0; font-variant-numeric: tabular-nums; }
+.mes-ticket dt { color: var(--gris); font-size: 16px; min-width: 0; }
+.mes-ticket dd { margin: 0; font-weight: 500; font-size: 20px; white-space: nowrap; }
+.tk-solo { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+.tk-cuentas { border-bottom: 2px dashed var(--borde); padding-bottom: 6px; }
+.tk-total { border-top: 2px dashed var(--borde); margin-top: 6px; padding-top: 14px !important; }
+.tk-total dt { color: var(--tinta); font-weight: 600; }
+.tk-total dd { font-size: 38px; font-weight: 600; letter-spacing: -.03em; }
+.tk-total.malo dd, .tk-aparte .malo dd { color: var(--rojo); }
+.tk-barra { height: 10px; border-radius: 5px; background: var(--suave); overflow: hidden; }
+.tk-barra i { display: block; height: 100%; background: var(--acento); border-radius: 5px; }
+.tk-barra.pasado i { background: var(--rojo); }
+.tk-pie { margin: 0; font-size: 15px; color: var(--gris); text-wrap: pretty; }
+.tk-aparte { border-top: 2px dashed var(--borde); padding-top: 6px; margin-top: auto !important; }
+.tk-aparte dt { font-size: 15px; }
+.tk-aparte dd { font-size: 17px; }
+.mes-ticket.vacio { align-items: stretch; }
+.mes-ticket.vacio .tk-total dd, .mes-ticket.vacio dd { color: var(--gris); }
+.mes-ticket.vacio .boton { align-self: center; min-height: 44px; }
+
+/* el año: una tira de papel por mes; su largo es lo gastado y la raya es lo que entró */
+.mes-tiras .mes-lista > li { justify-content: stretch; }
+.mes-fila.tira { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(96px, auto); gap: 14px; align-items: center; min-height: 48px; }
+.tira-mes { color: var(--gris); font-size: 14px; }
+.tira-papel { position: relative; height: 22px; display: block; border-radius: 3px; background: var(--suave); }
+.tira-papel.vacia { background: none; border-bottom: 2px dashed var(--borde); border-radius: 0; height: 22px; }
+.tira-papel i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--acento); border-radius: 3px 0 0 3px; clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 12.5%, calc(100% - 7px) 25%, 100% 37.5%, calc(100% - 7px) 50%, 100% 62.5%, calc(100% - 7px) 75%, 100% 87.5%, calc(100% - 7px) 100%, 0 100%); min-width: 8px; }
+.tira-papel.pasado i { background: var(--rojo); }
+.tira-papel b { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1px; background: var(--tinta); border-radius: 2px; }
+.tira-cifra { display: flex; flex-direction: column; align-items: flex-end; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tira-cifra small { font-weight: 400; font-size: 12px; }
+
+@media (max-width: 1100px) {
+  .mes-pagina { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .mes-pagina > .mes-ticket { grid-column: 1 / -1; max-width: 520px; width: 100%; justify-self: center; }
+  .mes-pagina.anio { grid-template-columns: minmax(0, 1fr); }
+  .mes-pagina.anio > .mes-tiras { grid-row: auto; }
+}
+@media (max-width: 700px) {
+  .mes-pagina { grid-template-columns: minmax(0, 1fr); }
+  .mes-ticket { padding: 28px 18px; }
+  .mes-controles .campo { min-width: 0; flex: 1; }
+  .mes-controles, .mes-controles .mes-selector { width: 100%; }
+}
+
+/* Deudas: la escalera junto a lo que debes, y cada deuda en su tarjeta con su tono */
+.esc-texto { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.esc-titulo { margin: 0; font-size: 17px; }
+.esc-cifra { margin: 0; font-size: clamp(36px, 5vw, 60px); font-weight: 500; letter-spacing: -.04em; line-height: 1.05; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.esc-frase { margin: 0; font-size: 20px; text-wrap: balance; }
+.esc-frase b { font-weight: 600; }
+.esc-aviso { margin: 0; font-size: 15px; }
+.fin-lista.deudas, .fin-lista.tarjetas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hueco); }
+.fin-lista.deudas > li:last-child:nth-child(odd), .fin-lista.tarjetas > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (max-width: 800px) { .fin-lista.deudas, .fin-lista.tarjetas { grid-template-columns: minmax(0, 1fr); } }
+.fin-lista.deudas > li, .fin-lista.tarjetas > li { border: 1px solid var(--raya); border-radius: var(--radio-control); padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.fin-lista.deudas > li > .acciones-registro, .fin-lista.tarjetas > li > .acciones-registro { margin-top: auto; padding-top: 4px; }
+.fin-lista.deudas > li:last-child, .fin-lista.tarjetas > li:last-child { border-bottom: 1px solid var(--raya); }
+
+/* los avisos de una página de Finanzas son hojas, no renglones sueltos */
+.fin-aviso { background: var(--hoja); border-radius: var(--radio-hoja); padding: 14px 20px; margin: 0 0 var(--hueco); }
+.fin-aviso p { margin: 0; }
+.fin-aviso p + p { margin-top: 6px; }
+.fin-aviso[role="alert"] { border-left: 6px solid var(--rojo); }
+.fin-enlace { display: inline-flex; align-items: center; justify-content: center; width: fit-content; min-height: 44px; text-decoration: none; }
+.fin-lista.deudas > li > .fin-renglon .fin-nombre::before, .fin-lista.tarjetas > li > .fin-renglon .fin-nombre::before { content: ""; width: 12px; height: 12px; border-radius: 3px; background: var(--tono); flex: none; }
+.fin-lista.deudas > li:last-child:nth-child(odd) > p, .fin-lista.deudas > li:last-child:nth-child(odd) > .fin-datos { max-width: 72ch; }
+.fin-lista + .pie, .fin-lista.deudas ~ .pie { margin-top: 18px; }
+/* el menú se desliza dentro de su caja: su ancho no empuja al de la página */
+.pestanas-caja:has(> .fin-pestanas) { contain: inline-size; width: 100%; }

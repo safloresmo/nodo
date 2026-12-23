@@ -139,3 +139,11 @@ export const kg = (n: number): string => conMenos(new Intl.NumberFormat("es-MX",
 export const pesoTexto = (n: number): string => (estaOculto() ? PALABRA : kg(n));
 export const medidaTexto = (n: number): string => (estaOculto() ? PALABRA : conMenos(new Intl.NumberFormat("es-MX", { maximumFractionDigits: 2 }).format(n)));
 export const cambioDePeso = (n: number): string => (estaOculto() ? PALABRA : `${n > 0 ? "+" : n < 0 ? "−" : ""}${kg(Math.abs(n))}`);
+
+/** Los últimos registros de una colección del área (los datos tal cual), para dibujos que necesitan día por día. */
+export function useRegistros<T = Record<string, unknown>>(area: Area, clave: string, limite = 60): T[] | null {
+  const coleccion = coleccionDe(area, clave);
+  const l = useAccion<{ registros: { datos: T }[] }>(coleccion ? "nucleo.leer_registros" : null, { coleccion, limite });
+  useCambiosDeSalud(l.recargar);
+  return l.datos ? l.datos.registros.map((x) => x.datos) : null;
+}

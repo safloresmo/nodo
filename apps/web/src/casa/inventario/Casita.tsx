@@ -4,7 +4,14 @@ import { type FilaDeCuarto, cosasTexto, dinero0, pisos } from "./datos.ts";
 import { cuartoSvg, muroDe } from "./dibujos.ts";
 
 /** La casa dibujada: un techo y los cuartos que la persona usa, repartidos en pisos de hasta tres. Cada cuarto es un botón. */
-export function Casita({ cuartos, elegido, alElegir }: { cuartos: FilaDeCuarto[]; elegido: string | null; alElegir?: ((cuarto: string) => void) | undefined }) {
+export interface NotaDeCuarto {
+  texto: string;
+  etiqueta: string;
+  atrasado: boolean;
+}
+
+/** `notas` cambia lo que dice cada cuarto (por ejemplo, los quehaceres que le tocan) y marca los atrasados. */
+export function Casita({ cuartos, elegido, alElegir, notas }: { cuartos: FilaDeCuarto[]; elegido: string | null; alElegir?: ((cuarto: string) => void) | undefined; notas?: Record<string, NotaDeCuarto> | undefined }) {
   const filas = pisos(cuartos.length);
   const span: number[] = filas.flatMap((n) => Array.from({ length: n }, () => 6 / n));
   return (
@@ -16,23 +23,24 @@ export function Casita({ cuartos, elegido, alElegir }: { cuartos: FilaDeCuarto[]
       </svg>
       <div className="cuartos" role="group" aria-label="Los cuartos de tu casa">
         {cuartos.map((c, i) => {
-          const etiqueta = `${c.cuarto}, ${cosasTexto(c.cosas)}${c.cosas ? `, ${dinero0(c.total)}` : ""}`;
+          const nota = notas?.[c.cuarto];
+          const etiqueta = nota ? `${c.cuarto}, ${nota.etiqueta}` : `${c.cuarto}, ${cosasTexto(c.cosas)}${c.cosas ? `, ${dinero0(c.total)}` : ""}`;
           const contenido = (
             <>
               <span className="dibujo" aria-hidden="true" dangerouslySetInnerHTML={{ __html: cuartoSvg(c.cuarto) }} />
               <span className="rotulo">
                 <b>{c.cuarto}</b>
-                <small>{c.cosas === 0 ? "Sin cosas" : <Mascara texto={dinero0(c.total)} />}</small>
+                <small>{nota ? nota.texto : c.cosas === 0 ? "Sin cosas" : <Mascara texto={dinero0(c.total)} />}</small>
               </span>
             </>
           );
           const estilo = { "--muro": muroDe(c.cuarto), "--span": span[i] } as CSSProperties;
           return alElegir ? (
-            <button key={c.cuarto} type="button" className="cuarto" style={estilo} aria-pressed={elegido === c.cuarto} aria-label={etiqueta} onClick={() => alElegir(c.cuarto)}>
+            <button key={c.cuarto} type="button" className="cuarto" data-atrasado={nota?.atrasado || undefined} style={estilo} aria-pressed={elegido === c.cuarto} aria-label={etiqueta} onClick={() => alElegir(c.cuarto)}>
               {contenido}
             </button>
           ) : (
-            <div key={c.cuarto} className="cuarto" style={estilo} role="img" aria-label={etiqueta}>
+            <div key={c.cuarto} className="cuarto" data-atrasado={nota?.atrasado || undefined} style={estilo} role="img" aria-label={etiqueta}>
               {contenido}
             </div>
           );

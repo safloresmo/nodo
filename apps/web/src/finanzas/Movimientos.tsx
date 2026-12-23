@@ -15,6 +15,7 @@ import { Campo, Selector } from "../ui/Campo.tsx";
 import { Cargando, ErrorCarga, Vacio } from "../ui/Estados.tsx";
 import { LogoDeMarca } from "../ui/LogoDeMarca.tsx";
 import { importe } from "./comun.tsx";
+import { CalendarioDeGasto, FraseDeGasto, useGastoPorDia } from "./MovCalendario.tsx";
 import "./finanzas.css";
 
 interface Mov {
@@ -167,8 +168,18 @@ function Cuerpo({ area }: { area: Area }) {
   const [ruta, irA] = useLocation();
   const filtros = leerFiltros(busqueda);
   const hoy = hoyLocal();
-  const entrada = entradaDe(area.area, filtros, hoy);
+  const entradaBase = entradaDe(area.area, filtros, hoy);
+  // un día tocado en el calendario acota la lista; el calendario sigue mostrando todo el periodo
+  const [dia, setDia] = useState<string | null>(null);
+  const claveBase = JSON.stringify(entradaBase);
+  const [baseVista, setBaseVista] = useState(claveBase);
+  if (baseVista !== claveBase) {
+    setBaseVista(claveBase);
+    setDia(null);
+  }
+  const entrada = dia ? { ...entradaBase, desde: dia, hasta: dia } : entradaBase;
   const clave = JSON.stringify(entrada);
+  const gasto = useGastoPorDia(entradaBase);
 
   const [cursores, setCursores] = useState<string[]>([]);
   const [paginas, setPaginas] = useState<Record<string, Mov[]>>({});
@@ -319,7 +330,9 @@ function Cuerpo({ area }: { area: Area }) {
         </details>
       </section>
 
-      <section className="mov-resultado" aria-label="Resultado">
+      <div className="mov-cuerpo">
+      <Calendario filtros={filtros} hoy={hoy} gasto={gasto} dia={dia} alElegir={setDia} />
+      <section className="hoja mov-resultado mov-hoja-lista" data-area="finanzas" aria-label="Resultado">
         {lectura.error && !cabecera ? (
           <ErrorCarga que="los movimientos" error={lectura.error} reintentar={lectura.recargar} />
         ) : !cabecera ? (
@@ -357,7 +370,33 @@ function Cuerpo({ area }: { area: Area }) {
           </>
         )}
       </section>
+      </div>
     </Registros>
+  );
+}
+
+function Calendario({ filtros, hoy, gasto, dia, alElegir }: { filtros: Filtros; hoy: string; gasto: ReturnType<typeof useGastoPorDia>; dia: string | null; alElegir: (d: string | null) => void }) {
+  const rango = rangoDe(filtros, hoy);
+  const fechas = gasto.porDia ? [...gasto.porDia.keys()].sort() : [];
+  const desde = rango.desde ?? fechas[0] ?? hoy;
+  const hasta = rango.hasta ?? (fechas.at(-1) && fechas.at(-1)! > hoy ? fechas.at(-1)! : hoy);
+  return (
+    <section className="hoja movcal-hoja" data-area="finanzas" aria-label="El periodo, día por día">
+      {gasto.porDia ? <FraseDeGasto desde={desde} hasta={hasta} hoy={hoy} porDia={gasto.porDia} /> : <p className="movcal-frase gris">Sumando los días…</p>}
+      <CalendarioDeGasto desde={desde} hasta={hasta} porDia={gasto.porDia} completo={gasto.completo} elegido={dia} alElegir={alElegir} />
+      <div className="movcal-leyenda" aria-hidden="true">
+        menos
+        {[0, 1, 2, 3, 4].map((n) => <i key={n} className={`movcal-dia n${n}`} />)}
+        más
+      </div>
+      {dia && (
+        <p className="movcal-elegido">
+          <span>Solo el {diaLegible(dia, hoy)}</span>
+          <button type="button" className="boton" onClick={() => alElegir(null)}>Ver todo el periodo</button>
+        </p>
+      )}
+      {gasto.porDia && !gasto.completo && <p className="movcal-aviso" id="movcal-aviso">Son muchos movimientos: el calendario cuenta los primeros 2,000.</p>}
+    </section>
   );
 }
 

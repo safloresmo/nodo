@@ -1,5 +1,7 @@
 import { resolverMarca } from "@nodo/core";
 import { type FormEvent, useState } from "react";
+import "../regalos/regalos.css";
+import { DibujoDeIdea } from "../regalos/dibujos.tsx";
 import { Campo } from "../ui/Campo.tsx";
 import { FotoDeRegistro } from "../ui/FotoDeRegistro.tsx";
 import { LogoDeMarca } from "../ui/LogoDeMarca.tsx";
@@ -77,11 +79,11 @@ export function FilaDeseado({ d, bajo, escribe, ocupado, editando, alPrioridad, 
         {foto ? (
           <span className="des-foto">{abrir ? <a href={abrir} target="_blank" rel="noopener noreferrer" aria-label={`Abrir ${d.cosa} en la tienda`}>{foto}</a> : foto}</span>
         ) : escribe ? (
-          <button type="button" className="des-foto des-sin-foto" onClick={() => setPidiendoFoto((v) => !v)} aria-expanded={pidiendoFoto} aria-label={`Poner foto: ${d.cosa}`}>
-            Poner foto
+          <button type="button" className="des-foto des-sin-foto dibujo" onClick={() => setPidiendoFoto((v) => !v)} aria-expanded={pidiendoFoto} aria-label={`Poner foto: ${d.cosa}`} title="Poner foto">
+            <DibujoDeIdea nombre={d.cosa} tono="t5" />
           </button>
         ) : (
-          <span className="des-foto des-sin-foto">Sin foto</span>
+          <span className="des-foto des-sin-foto dibujo" role="img" aria-label="Sin foto"><DibujoDeIdea nombre={d.cosa} tono="t5" /></span>
         )}
         <div className="des-texto">
           <strong className="des-nombre">{d.cosa}</strong>

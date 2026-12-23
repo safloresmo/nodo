@@ -47,12 +47,32 @@
 .imp-registrar > summary { min-height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: 600; border-radius: var(--radio-control); background: var(--suave); color: var(--acento); list-style: none; }
 .imp-registrar > summary::-webkit-details-marker { display: none; }
 .imp-registrar[open] > summary { margin-bottom: 12px; }
-/* en escritorio, el estimado y el perfil llenan la fila; registrar una deducción baja a su propio renglón */
+/* en escritorio, el estimado ocupa la izquierda; el perfil y registrar una deducción se apilan a su derecha y llenan su alto */
 @media (min-width: 900px) {
-  .imp-rapido { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .imp-registrar, .imp-rapido > .imp-bloque:only-child, .imp-rapido > .imp-bloque:first-child:has(+ .imp-registrar) { grid-column: 1 / -1; }
-  .imp-registrar > summary { width: fit-content; padding-inline: 16px; }
+  .imp-rapido { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: 1fr auto; }
+  .imp-rapido > .imp-bloque:first-child { grid-row: 1 / span 2; }
+  .imp-rapido > .imp-bloque:only-child { grid-column: 1 / -1; grid-row: auto; }
+  .imp-rapido > .imp-bloque:nth-child(2) { grid-row: 1; grid-column: 2; }
+  .imp-rapido > .imp-registrar { grid-row: 2; grid-column: 2; }
+  .imp-rapido > .imp-bloque:nth-child(2) > .boton { margin-top: auto; }
 }
+.imp-estimado { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 230px); gap: 12px 24px; align-items: center; }
+.imp-balanza { margin: 0; display: grid; gap: 4px; }
+.imp-balanza svg { width: 100%; height: auto; display: block; }
+.imp-balanza figcaption { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--gris); text-align: center; }
+.imp-balanza figcaption span { flex: 1; }
+.b-base, .b-brazo, .b-cuerda { fill: none; stroke: var(--tinta); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.b-cuerda { stroke-width: 1.6; }
+.b-plato { stroke: var(--tinta); stroke-width: 2.6; stroke-linejoin: round; }
+.b-pivote { fill: var(--tinta); }
+.quitaron .b-plato { fill: var(--acento); }
+.toca .b-plato { fill: var(--cat-3); }
+.imp-saldo.a_favor ~ .imp-balanza .toca .b-plato { fill: var(--verde); }
+@media (prefers-reduced-motion: no-preference) { .b-brazo, .quitaron, .toca { transition: all .5s var(--salida); } }
+@media (max-width: 520px) { .imp-estimado { grid-template-columns: minmax(0, 1fr); } .imp-balanza { max-width: 240px; } }
+.imp-faltan { list-style: none; padding-left: 0; counter-reset: paso; }
+.imp-faltan > li { counter-increment: paso; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: start; }
+.imp-faltan > li::before { content: counter(paso); display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--acento); color: var(--acento); font-size: 13px; font-weight: 600; }
 
 /* ---------- Fechas y topes ---------- */
 .imp-pagina { display: flex; flex-direction: column; gap: var(--hueco); min-width: 0; }

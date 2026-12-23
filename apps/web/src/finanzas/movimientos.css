@@ -1,0 +1,36 @@
+/* Movimientos: el periodo como calendario de cuadros, uno por día, y la lista junto a él. Solo variables de @nodo/ui. */
+.mov-cuerpo { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: var(--hueco); align-items: start; margin-top: var(--hueco); }
+.mov-cuerpo > * { min-width: 0; }
+.mov-cuerpo .mov-resultado { margin-top: 0; }
+.mov-cuerpo > .movcal-hoja { position: sticky; top: 12px; align-self: start; display: flex; flex-direction: column; gap: 10px; }
+.movcal-cifra { margin: 0; font-size: 44px; font-weight: 500; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.movcal-frase { margin: 0; font-size: 17px; text-wrap: balance; }
+.movcal-fuerte { margin: 0; font-size: 15px; color: var(--gris); }
+.movcal-frase b, .movcal-fuerte b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.movcal { display: grid; gap: 4px; margin-top: 6px; }
+.movcal.mes { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.movcal.tira { grid-template-rows: repeat(7, 1fr); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; }
+.movcal-letra { text-align: center; font-size: 12px; color: var(--gris); }
+.movcal-dia { position: relative; display: flex; align-items: center; justify-content: center; border: 0; padding: 0; border-radius: 7px; font: inherit; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--tinta); background: var(--suave); aspect-ratio: 1; min-width: 0; }
+.movcal.tira .movcal-dia { border-radius: 4px; }
+button.movcal-dia { cursor: pointer; }
+.movcal.mes .movcal-dia { min-height: 44px; }
+.movcal-dia.n1 { background: color-mix(in srgb, var(--acento) 25%, var(--suave)); }
+.movcal-dia.n2 { background: color-mix(in srgb, var(--acento) 50%, var(--suave)); }
+.movcal-dia.n3 { background: color-mix(in srgb, var(--acento) 82%, var(--suave)); color: var(--sobre-acento); }
+.movcal-dia.n4 { background: var(--acento); color: var(--sobre-acento); }
+.movcal-dia.elegido { outline: 3px solid var(--tinta); outline-offset: 1px; }
+.movcal-dia:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.movcal-cargando { height: 180px; border-radius: 12px; background: var(--suave); opacity: .5; }
+.movcal-leyenda { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: 12px; color: var(--gris); }
+.movcal-leyenda i { width: 14px; height: 14px; border-radius: 4px; display: block; }
+.movcal-elegido { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font-size: 15px; }
+.movcal-elegido .boton { min-height: 44px; background: var(--suave); color: var(--acento); }
+.movcal-aviso { margin: 0; font-size: 13px; color: var(--gris); }
+.mov-hoja-lista { padding-top: 6px; }
+.mov-hoja-lista .mov-cabecera { margin: 8px 0 0; }
+@media (max-width: 900px) {
+  .mov-cuerpo { grid-template-columns: minmax(0, 1fr); }
+  .movcal-hoja { position: static; }
+}
+@media (prefers-reduced-motion: no-preference) { .movcal-dia { transition: background-color .2s var(--salida), outline-color .2s; } }

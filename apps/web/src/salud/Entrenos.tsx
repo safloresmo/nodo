@@ -1,13 +1,15 @@
 import { Suspense, useState } from "react";
-import { numero } from "../lib/formato.ts";
+import { lunesDe, masDias, numero } from "../lib/formato.ts";
 import { PALABRA, estaOculto } from "../lib/oculto.ts";
 import { perezoso } from "../lib/perezoso.ts";
 import { type Area } from "../marco/areas.tsx";
 import { useNivel } from "../tablero/nivel.ts";
 import { Cargable } from "../ui/Estados.tsx";
-import { Anillo, Cifra, Seccion } from "./comun.tsx";
+import { Cifra, Seccion } from "./comun.tsx";
+import { Barra } from "./dibujos.tsx";
+import { useOculto } from "../lib/useOculto.ts";
 import { pesoTexto } from "./datos.ts";
-import { type ResumenSalud, type TipoDeCaptura, useResumen } from "./datos.ts";
+import { type ResumenSalud, type TipoDeCaptura, useRegistros, useResumen } from "./datos.ts";
 import { Historial } from "./Historial.tsx";
 import { TableroDeSalud } from "./TableroDeSalud.tsx";
 
@@ -31,29 +33,77 @@ function Contenido({ area, r, abrir, escribe }: { area: Area; r: ResumenSalud; a
   const vacio = e.ultimo === null;
   // sesiones del reloj, sin series: nada de «0 series» ni kilos movidos
   const sinSeries = e.semanas.every((x) => x.series === 0 && x.volumen === 0);
+  const oculto = useOculto();
+  const dias = useRegistros<{ fecha?: string }>(area, "entrenos", 60);
+  const lunes = lunesDe(r.hoy);
+  const semana = Array.from({ length: 7 }, (_, i) => masDias(lunes, i));
+  const marca = e.records.find((x) => x.mejor_peso) ?? e.records.find((x) => x.rm);
+  const kgMarca = marca ? (marca.mejor_peso ?? marca.rm)!.kg : null;
   return (
     <>
-      <section className="sal-hoy" aria-label="Tu semana">
-        <div className="sal-tarjeta sal-grande">
-          <div className="sal-con-anillo">
-            <Anillo valor={e.racha?.esta_semana ?? s.dias} total={e.racha?.meta_por_semana ?? 3} etiqueta={`${e.racha?.esta_semana ?? s.dias} de ${e.racha?.meta_por_semana ?? 3} días de fuerza esta semana`} />
-            <Cifra etiqueta="Esta semana" valor={s.sesiones} unidad={s.sesiones === 1 ? "sesión" : "sesiones"} nota={vacio ? "Aún no registras entrenos" : e.racha ? (e.racha.estado === "cumplida" ? "Meta de fuerza cumplida" : `Te ${e.racha.faltan === 1 ? "falta 1 día" : `faltan ${e.racha.faltan} días`} de fuerza`) : `${numero(s.minutos)} min`} />
-          </div>
+      <section className="sal-escena sal-escena-barra" aria-label="Tu semana">
+        <div className="sal-escena-texto">
+          <Cifra etiqueta="Esta semana" valor={s.sesiones} unidad={s.sesiones === 1 ? "sesión" : "sesiones"} nota={vacio ? "Aún no registras entrenos" : e.racha ? (e.racha.estado === "cumplida" ? "Meta de fuerza cumplida" : `Te ${e.racha.faltan === 1 ? "falta 1 día" : `faltan ${e.racha.faltan} días`} de fuerza`) : `${numero(s.minutos)} min`} />
+          <ul className="sal-fichas">
+            <li>
+              <span>Minutos</span>
+              <b>{numero(s.minutos)}</b>
+              <small>esta semana</small>
+            </li>
+            <li>
+              {sinSeries ? (
+                <>
+                  <span>Días activos</span>
+                  <b>{e.dias_activos_7} de 7</b>
+                  <small>con algún entreno</small>
+                </>
+              ) : (
+                <>
+                  <span>Kilos movidos</span>
+                  <b>{numero(s.volumen)}</b>
+                  <small>{s.volumen ? "series de trabajo" : "Sin series con peso"}</small>
+                </>
+              )}
+            </li>
+            <li>
+              <span>Semanas seguidas</span>
+              <b>{e.racha?.seguidas ?? 0}</b>
+              <small>{e.racha ? "con tu meta de fuerza" : "Pon una meta de fuerza para contarlas"}</small>
+            </li>
+          </ul>
           {escribe && (
             <button type="button" className="boton pri" onClick={() => abrir("entreno")}>
               Registrar entreno
             </button>
           )}
         </div>
-        <div className="sal-tarjeta">
-          <Cifra etiqueta="Minutos" valor={numero(s.minutos)} nota="esta semana" />
-        </div>
-        <div className="sal-tarjeta">
-          {sinSeries ? <Cifra etiqueta="Días activos" valor={e.dias_activos_7} unidad="de 7" nota="con algún entreno" /> : <Cifra etiqueta="Kilos movidos" valor={numero(s.volumen)} nota={s.volumen ? "series de trabajo" : "Sin series con peso"} />}
-        </div>
-        <div className="sal-tarjeta">
-          <Cifra etiqueta="Semanas seguidas" valor={e.racha?.seguidas ?? 0} nota={e.racha ? "con tu meta de fuerza" : "Pon una meta de fuerza para contarlas"} />
-        </div>
+        <figure className="sal-bascula-caja sal-barra-caja">
+          <Barra kg={oculto ? null : kgMarca} />
+          <figcaption>
+            {oculto ? (
+              <span className="sal-arco-pie">Los discos se ocultan con tus importes</span>
+            ) : marca && kgMarca !== null ? (
+              <>
+                <strong className="sal-barra-total">{pesoTexto(kgMarca)} kg</strong>
+                <span className="sal-arco-pie">Tu mejor marca en {marca.ejercicio}, el último ejercicio con peso que hiciste. El dibujo supone una barra de 20 kg: serían {pesoTexto(Math.max(0, kgMarca - 20) / 2)} kg por lado.</span>
+              </>
+            ) : (
+              <span className="sal-arco-pie">Tu primera serie con peso pone los discos</span>
+            )}
+          </figcaption>
+        </figure>
+        <ol className="sal-semana" aria-label="Los días de esta semana con entreno">
+          {semana.map((f, i) => {
+            const hecho = !!dias?.some((x) => x.fecha === f);
+            return (
+              <li key={f} data-hecho={hecho || undefined} data-hoy={f === r.hoy || undefined}>
+                <span>{"LMXJVSD"[i]}</span>
+                <b />
+                <span className="oculto-a-la-vista">{hecho ? "con entreno" : "sin entreno"}</span>
+              </li>
+            );
+          })}
+        </ol>
       </section>
       {vacio ? (
         <p className="sal-honesto" role="status">

@@ -27,7 +27,7 @@ test("una cuenta nueva elige una plantilla, ve lo que trae, la crea con ejemplos
   await previa.getByText("Hoy en casa").waitFor();
   // otra plantilla cambia la vista previa
   await ficha.getByRole("radio", { name: "Viajes" }).check();
-  await ficha.getByRole("region", { name: "Lo que trae Viajes" }).getByText("Presupuesto", { exact: true }).first().waitFor();
+  await ficha.getByRole("region", { name: "Lo que trae Viajes" }).getByText("Itinerario", { exact: true }).first().waitFor();
   await ficha.getByRole("radio", { name: "Casa" }).check();
 
   await ficha.getByLabel("Añadir datos de ejemplo").check();

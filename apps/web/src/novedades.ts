@@ -6,6 +6,13 @@ export const NOVEDADES: Novedad[] = [
   {
     fecha: "2026-12-23",
     puntos: [
+      "Nuevo «Tu año»: el cierre de tu 2026, con una portada y una lámina por cada área donde anotaste algo. Solo cuenta lo tuyo, y los meses antes de tu primer registro se marcan «aún no anotabas». Está en «Tu semana» y, en diciembre y enero, en Inicio.",
+      "Nuevo «Suscripciones» en Finanzas: cuánto se te va al mes y cuánto pagarás en los próximos doce, con el próximo cobro de cada una, si subió de precio y cuántas horas de trabajo son. La luz, la renta y los préstamos van aparte.",
+      "Nueva área «Viajes»: tu próximo viaje como un pase de abordar, el camino día por día, una maleta que se llena al empacar y el presupuesto que se va gastando. Si guardas tu pasaporte en Documentos, te avisa cuando no alcanza para el regreso. Créala desde Inicio, en «Nueva área».",
+      "Todas las áreas tienen dibujos hechos con tus datos. En Finanzas, tu patrimonio son dos columnas, el mes es un ticket, las deudas una escalera que baja a cero, los ingresos caudales que llegan a una caja y lo que vence, hojas de calendario; el gasto se ve en bloques y las metas en vasos (puedes volver a la dona o a las barras).",
+      "En Salud, tu día es un arco de la mañana a la noche con tus tomas y citas, tu peso una báscula que va hacia tu meta, y hay plato, barra con discos y tiras de hábitos. En Casa, la casita dice qué toca en cada cuarto, la despensa es una repisa que marca lo que caduca y el súper, una canasta que se llena.",
+      "En Trabajo, tu turno es una jornada con su semana al lado, el pago un sobre y la nómina un recibo; en Proyectos, cada uno es una obra que crece con sus etapas; en Deseados, un frasco con lo apartado y un dibujo para cada cosa sin foto.",
+      "Lo que todavía no tiene datos ya no ocupa tarjetas enteras: se junta en una sola hoja al final, «Todavía sin datos», con su botón para añadir.",
       "Impuestos ya no te saca de Finanzas: arriba siguen su título y su menú, y las secciones de Impuestos van en una segunda fila. Puedes pasar a Deudas, Ingresos o cualquier otra sin regresar antes.",
       "El modo oscuro tiene colores nuevos: las tarjetas se separan mejor del fondo, cada área tiene la misma intensidad y las gráficas se distinguen con claridad.",
     ],

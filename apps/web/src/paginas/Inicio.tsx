@@ -74,6 +74,11 @@ export function Inicio() {
         <Link href="/semana" className="boton texto">
           Tu semana
         </Link>
+        {[11, 0].includes(new Date().getMonth()) && (
+          <Link href="/anio" className="boton">
+            Tu año {new Date().getFullYear() - (new Date().getMonth() === 0 ? 1 : 0)}
+          </Link>
+        )}
       </p>
       <div className="vistazos">
         {enBarra.map((a) => (

@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type CSSProperties, type FormEvent, useState } from "react";
 import { ErrorDeAccion, useAccion } from "../lib/api.ts";
 import { diaMes, hoyLocal } from "../lib/formato.ts";
 import type { Area } from "../marco/areas.tsx";
@@ -10,7 +10,10 @@ import { Cargable } from "../ui/Estados.tsx";
 import { LogoDeMarca } from "../ui/LogoDeMarca.tsx";
 import { Cancelada, useDinero } from "./dinero.tsx";
 import { Hoja, importe } from "./comun.tsx";
+import { EscaleraDeDeudas, tonoDeDeuda } from "./DeudasEscalera.tsx";
+import { fechaDeCero } from "./dibujos.ts";
 import { EstrategiaDeDeudas } from "./EstrategiaDeudas.tsx";
+import "./escalera.css";
 
 interface Deuda {
   cuenta: string;
@@ -57,10 +60,14 @@ export function Deudas({ area }: { area: Area }) {
               <p className="gris">No hay tarjetas ni préstamos en esta área. Créalos como cuentas de clase «crédito» o «préstamo».</p>
             </Hoja>
           ) : (
-            <Hoja titulo={`Debes ${Object.entries(r.por_moneda).map(([m, t]) => importe(t.debe, m)).join(" y ")}`}>
-              <ul className="fin-lista">
-                {r.deudas.map((d) => (
-                  <li key={d.cuenta}>
+            <>
+            <section className="hoja" data-area="finanzas" aria-label={`Debes ${Object.entries(r.por_moneda).map(([m, t]) => importe(t.debe, m)).join(" y ")}`}>
+              <EscaleraDeDeudas areaId={area.area} deudas={r.deudas} encabezado={<Cero deudas={r.deudas} porMoneda={r.por_moneda} />} />
+            </section>
+            <Hoja titulo="Cada deuda">
+              <ul className="fin-lista deudas">
+                {r.deudas.map((d, i) => (
+                  <li key={d.cuenta} style={{ "--tono": tonoDeDeuda(i) } as CSSProperties}>
                     <div className="fin-renglon">
                       <span className="fin-nombre">
                         <LogoDeMarca clave={d.logo} nombre={d.nombre} />
@@ -113,13 +120,35 @@ export function Deudas({ area }: { area: Area }) {
                   </li>
                 ))}
               </ul>
-              <p className="pie">La tabla usa el interés mensual (la tasa anual entre 12) sobre el saldo que genera interés: en una tarjeta, lo que debes menos las cuotas de compras a meses por venir. Es una estimación: el banco puede contar los días de otro modo.</p>
+              <p className="pie">La tabla usa el interés mensual (la tasa anual entre 12) sobre el saldo que genera interés: en una tarjeta, lo que debes menos las cuotas de compras a meses por venir. Es una estimación: el banco puede contar los días de otro modo. Una tarjeta que pagas completa baja en partes iguales hasta su última fecha.</p>
             </Hoja>
+            </>
           )}
           {pagando && <Pagar area={area} deuda={pagando} alCerrar={() => setPagando(null)} alPagar={() => (setPagando(null), lectura.recargar())} />}
         </>
       )}
     </Cargable>
+  );
+}
+
+const MESES_LARGOS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+/** Lo que debes hoy y cuándo llegas a cero: la pregunta que contesta la escalera. */
+function Cero({ deudas, porMoneda }: { deudas: Deuda[]; porMoneda: Record<string, { debe: string }> }) {
+  const { fecha, sinFin } = fechaDeCero(deudas);
+  const meses = fecha ? (Number(fecha.slice(0, 4)) - Number(hoyLocal().slice(0, 4))) * 12 + Number(fecha.slice(5, 7)) - Number(hoyLocal().slice(5, 7)) : 0;
+  return (
+    <>
+      <p className="esc-titulo">Debes</p>
+      <p className="esc-cifra">{Object.entries(porMoneda).map(([m, t]) => importe(t.debe, m)).join(" y ")}</p>
+      {fecha ? (
+        <p className="esc-frase">
+          Llegas a cero en <b>{MESES_LARGOS[Number(fecha.slice(5, 7)) - 1]} de {fecha.slice(0, 4)}</b>{meses > 0 ? `, dentro de ${meses === 1 ? "1 mes" : `${meses} meses`}` : ""}.
+        </p>
+      ) : (
+        <p className="esc-frase">Todavía no sé cuándo llegas a cero: falta el pago mensual o la tasa de alguna deuda.</p>
+      )}
+      {sinFin && <p className="esc-aviso neg">Con su pago de hoy, una deuda no baja ni del interés del mes.</p>}
+    </>
   );
 }
 

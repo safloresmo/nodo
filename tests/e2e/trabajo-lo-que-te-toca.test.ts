@@ -43,7 +43,7 @@ for (const [pantalla, opciones] of [["390", MOVIL], ["1280", ESCRITORIO]] as con
 
       // la entrada está en Trabajo y abre la pestaña de siempre
       await page.goto(`/a/${area}`);
-      await page.getByRole("link", { name: /Lo que te toca/ }).click();
+      await page.getByRole("link", { name: /lo que te toca/i }).click();
       await page.waitForURL(`**/a/${area}/trabajo/toca`);
       await page.getByRole("heading", { name: "Lo que te toca", level: 1 }).waitFor();
       await page.getByRole("region", { name: /^Aguinaldo y vacaciones/ }).waitFor();

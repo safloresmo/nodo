@@ -9,6 +9,7 @@ import { OfertaPlegable } from "../ui/OfertaPlegable.tsx";
 import { FichaProyecto } from "./FichaProyecto.tsx";
 import { RevisionSemana } from "./RevisionSemana.tsx";
 import { hacerTarea } from "./hecha.ts";
+import { NIVEL } from "./Obra.tsx";
 import { Portada } from "./Portada.tsx";
 import { type FilaProyecto, type TareaDeRevision, agrupar, nombreLegible, sinTrabajo } from "./logica.ts";
 import "./proyectos.css";
@@ -26,7 +27,7 @@ const AVISO_ERROR = "No se pudo. Inténtalo otra vez.";
 const VISIBLES = 8;
 
 /** Los proyectos como tarjetas con portada, por etapa, con buscador; un toque abre su ficha. Lo que sigue por hacer, solo si hay tareas. */
-export function PanelProyectos({ areaId, alCambiar, alSaber }: { areaId: string; alCambiar: () => void; alSaber?: (sinTrabajo: boolean) => void }) {
+export function PanelProyectos({ areaId, alCambiar, alSaber, alFaltar }: { areaId: string; alCambiar: () => void; /** Avisa si el panel no se puede pintar (área de plantilla o lectura fallida): entonces los bloques del tablero no se esconden. */ alFaltar?: (falta: boolean) => void; alSaber?: (sinTrabajo: boolean) => void }) {
   const resumen = useAccion<Resumen>("proyectos.resumen_proyectos", { area: areaId, campos: ["proyectos", "proximas", "atrasado", "registros"] });
   const nivel = useNivel(areaId);
   const avisar = useAviso();
@@ -43,6 +44,9 @@ export function PanelProyectos({ areaId, alCambiar, alSaber }: { areaId: string;
   useEffect(() => {
     if (datos) alSaber?.(sinTrabajo(datos.registros));
   }, [datos, alSaber]);
+
+  const falla = !!resumen.error;
+  useEffect(() => alFaltar?.(falla), [falla, alFaltar]);
 
   // un área de Proyectos de la plantilla genérica todavía no es del módulo: quien la administra la activa
   if (resumen.error) return nivel.define && resumen.error.codigo === "invalido" ? <Activar areaId={areaId} alCambiar={() => { resumen.recargar(); alCambiar(); }} /> : null;
@@ -137,6 +141,9 @@ export function PanelProyectos({ areaId, alCambiar, alSaber }: { areaId: string;
                           <button type="button" className="proy-tarjeta" onClick={() => setFicha(p.proyecto)}>
                             <Portada p={p} escribe={nivel.escribe} />
                             <span className="proy-nombre">{nombreLegible(p.nombre)}</span>
+                            <span className="proy-pasos" aria-hidden="true">
+                              {[0, 1, 2, 3, 4].map((i) => <i key={i} className={i <= (NIVEL[p.etapa] ?? 0) ? "hecho" : undefined} />)}
+                            </span>
                             <span className="proy-meta">{[p.etapa, p.dormido && p.actividad_real ? "Dormido" : null, p.tareas_abiertas ? `${p.tareas_abiertas} por hacer` : null].filter(Boolean).join(" · ")}</span>
                           </button>
                         </li>

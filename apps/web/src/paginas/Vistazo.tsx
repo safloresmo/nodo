@@ -7,7 +7,7 @@ import { type Lectura, useAccion } from "../lib/api.ts";
 import { centsToPesos, pesosToCents } from "@nodo/core";
 import { conMenos, fechaCorta, montoTexto } from "../lib/formato.ts";
 import { Mascara } from "../lib/Mascara.tsx";
-import { taparKilosEnTexto } from "../lib/oculto.ts";
+import { estaOculto, taparKilosEnTexto } from "../lib/oculto.ts";
 import { useOculto } from "../lib/useOculto.ts";
 import { type Area, acentoDe, useAreas } from "../marco/areas.tsx";
 import { impuestosDe } from "../marco/dentro-de-finanzas.ts";
@@ -19,6 +19,7 @@ import { cambioDePeso, esSalud, hace, pesoTexto } from "../salud/datos.ts";
 import { FotoDeRegistro } from "../ui/FotoDeRegistro.tsx";
 import "../recetario/recetario.css";
 import type { FilaDeAuto, PorHacer } from "../auto/datos.ts";
+import type { FilaDeViaje } from "../viajes/datos.ts";
 
 // Cómo va un área de un vistazo: una cosa principal, a lo más dos más y, si ayuda, algo pequeño que ver.
 // Cada módulo pide a su acción de resumen solo los campos que usa; lo que se calcula (y todo el dinero) viene ya hecho del servidor.
@@ -37,6 +38,7 @@ const PRIMER_PASO: Record<string, string> = {
   proyectos: "Crea un proyecto y anota el siguiente paso.",
   deseados: "Agrega algo que quieras y cuándo te gustaría tenerlo.",
   auto: "Agrega tu auto y anota la primera carga.",
+  viajes: "Añade un viaje: a dónde vas y, si ya lo sabes, cuándo.",
 };
 const PASO_GENERICO = "Agrega el primer dato que quieras consultar aquí.";
 
@@ -172,6 +174,11 @@ function DeTrabajo({ area }: { area: Area }) {
               </>
             ) : (
               <p className="vz-principal gris">Sin turnos próximos</p>
+            )}
+            {proyectado && (
+              <div className="vz-barra" role="img" aria-label={estaOculto() ? "Lo ganado del periodo, oculto" : `Llevas ${Math.round((Number(r.totales.total_periodo) / Number(r.totales.proyectado_periodo)) * 100)} % de lo proyectado del periodo`}>
+                <span style={{ width: `${estaOculto() ? 50 : Math.min(100, (Number(r.totales.total_periodo) / Number(r.totales.proyectado_periodo)) * 100)}%` }} />
+              </div>
             )}
             <Filas
               filas={[
@@ -444,7 +451,7 @@ function DeImpuestos({ area }: { area: Area }) {
 interface ResCasa {
   yo: { persona: string };
   para_empezar: string[];
-  te_toca: { tarea: string }[];
+  te_toca: { tarea: string; cuarto?: string | null }[];
   super: { pendientes: unknown[] };
   vence: { concepto: string; dias: number }[];
   saldos: { moneda_principal: string; por_moneda: Record<string, { pagos: { de: string; a: string; de_nombre: string; a_nombre: string; monto: string }[] }> };
@@ -459,8 +466,21 @@ function DeCasa({ area }: { area: Area }) {
         const sigue = r.vence[0];
         const toca = r.te_toca[0];
         const pendientes = r.super.pendientes.length;
+        const cuartosPendientes = [...new Set(r.te_toca.map((t) => t.cuarto).filter((c): c is string => Boolean(c)))];
         if (!toca && !pendientes && !sigue && !pago) return <PrimerPaso area={area} texto={r.para_empezar[0] ?? PRIMER_PASO.casa!} />;
         return (
+          <>
+          {cuartosPendientes.length > 0 && (
+            <div className="vz-casita">
+              <svg viewBox="0 0 120 60" aria-hidden="true" focusable="false">
+                <path d="M6 24 L60 4 L114 24 Z" className="techo" />
+                {cuartosPendientes.slice(0, 4).map((_, i, todos) => (
+                  <rect key={i} x={10 + i * (100 / todos.length)} y="26" width={100 / todos.length - 4} height="28" rx="3" className="cuarto" />
+                ))}
+              </svg>
+              <span className="gris">Pendiente en {cuartosPendientes.join(", ")}</span>
+            </div>
+          )}
           <Filas
             filas={[
               toca ? ["Te toca", `${toca.tarea}${r.te_toca.length > 1 ? ` y ${r.te_toca.length - 1} más` : ""}`] : null,
@@ -469,6 +489,7 @@ function DeCasa({ area }: { area: Area }) {
               pago ? ["Cuentas", <>{pago.de === r.yo.persona ? `Le debes a ${pago.a_nombre}` : `${pago.de_nombre} te debe`} {dinero(pago.monto, r.saldos.moneda_principal)}</>] : null,
             ]}
           />
+          </>
         );
       }}
     </Lee>
@@ -508,6 +529,37 @@ function DeAuto({ area }: { area: Area }) {
               </div>
             </div>
             <Filas filas={[total ? ["Este mes", dinero(total.costo, total.moneda)] : null, sigue ? ["Sigue", `${sigue.texto}${r.autos.length > 1 ? `, ${sigue.auto_nombre}` : ""}: ${cuando}`] : null]} />
+          </>
+        );
+      }}
+    </Lee>
+  );
+}
+
+// Viajes ----------------------------------------------------------------------------------------------------------------------
+
+const MiniPase = lazy(() => import("../viajes/MiniPase.tsx"));
+interface ResViajes {
+  hoy: string;
+  proximo: string | null;
+  viajes: FilaDeViaje[];
+}
+
+/** El viaje que sigue como pase en pequeño y lo primero que falta; un área de la plantilla de antes (responde «invalido») sigue con la genérica. */
+function DeViajes({ area }: { area: Area }) {
+  const lectura = useAccion<ResViajes>("viajes.resumen_viajes", { area: area.area });
+  return (
+    <Lee lectura={lectura} area={area}>
+      {(r) => {
+        const v = r.viajes.find((x) => x.id === r.proximo);
+        if (r.viajes.length === 0) return <PrimerPaso area={area} texto={PRIMER_PASO.viajes!} boton="Añadir viaje" />;
+        if (!v) return <p className="vz-principal vz-largo">{r.viajes.length === 1 ? "Tu viaje no tiene fechas por delante." : `Tus ${r.viajes.length} viajes no tienen fechas por delante.`}</p>;
+        return (
+          <>
+            <Suspense fallback={<div className="vj-vz-hueco" />}>
+              <MiniPase v={v} hoy={r.hoy} areaId={area.area} />
+            </Suspense>
+            <p className="vj-vz-falta"><span>Falta</span>{v.falta[0] ? v.falta[0].texto : "Nada de lo que Nodo sabe de este viaje."}</p>
           </>
         );
       }}
@@ -628,6 +680,7 @@ const PIEZAS: Record<string, (p: { area: Area }) => ReactNode> = {
   impuestos: DeImpuestos,
   casa: DeCasa,
   auto: DeAuto,
+  viajes: DeViajes,
 };
 
 /** La tarjeta de un área en el Inicio: el título la lleva al área y cada módulo pone lo suyo debajo. */

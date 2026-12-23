@@ -33,6 +33,9 @@ test("Tu semana: sin nada lo dice, con datos junta las áreas, compara con la se
   const finanzas = page.locator("section.semana-area").filter({ hasText: "Finanzas" });
   await finanzas.getByText("$1,200.00", { exact: true }).waitFor();
   await finanzas.getByText("$300.00 menos que la semana anterior", { exact: true }).waitFor();
+  // la tira de siete días y las barras de esta semana contra la anterior
+  assert.equal(await page.locator(".semana-tira li").count(), 7);
+  assert.ok((await finanzas.locator(".semana-barras").count()) >= 1);
   await page.locator("section.semana-area").filter({ hasText: "Salud" }).getByText("Entrenos").waitFor();
   assert.equal(await page.getByText("Aún no hay nada de esta semana.").count(), 0);
   if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/semana-1440.png` });

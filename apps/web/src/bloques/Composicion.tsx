@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { Link } from "wouter";
 import type { Ok } from "./tipos.ts";
 import { animar, useAlEntrar } from "./animar.ts";
+import { Mosaico } from "./Mosaico.tsx";
 import { Lectura, SinDatos, TablaAccesible, useActivo } from "./graficas/Comunes.tsx";
 import { compacto, corto, porciento } from "./graficas/util.ts";
 import "./graficas.css";
@@ -145,6 +146,11 @@ function Reparto({ d, titulo, forma }: { d: Ok<"composicion">; titulo: string; f
               ))}
             </div>
             {leyenda}
+          </>
+        )}
+        {forma === "bloques" && (
+          <>
+            <Mosaico d={d} activo={activo} sobre={sobre} />
           </>
         )}
         {forma === "filas" && (

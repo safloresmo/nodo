@@ -1,0 +1,103 @@
+/* Tu año: una portada, una lámina por área y tu año en cifras. Solo variables de color; claro y oscuro salen de ellas. */
+.anio .cab-pagina { align-items: center; }
+.anio-anios { display: flex; gap: 8px; }
+.anio-anios .boton { min-height: 44px; min-width: 64px; }
+.anio-laminas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hueco); align-items: stretch; }
+.anio-lamina { display: flex; flex-direction: column; gap: 10px; min-width: 0; background: var(--suave); border-radius: var(--radio-hoja); padding: 22px 24px; }
+.anio-lamina.anio-portada, .anio-lamina.anio-cifras, .anio-lamina.ancha { grid-column: 1 / -1; }
+.anio-lamina header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.anio-lamina h2 { margin: 0; font-size: 20px; font-weight: 500; letter-spacing: -.02em; color: var(--acento); }
+.anio-lamina header .gris { font-size: 13px; font-variant-numeric: tabular-nums; }
+.anio-frase { margin: 0; font-size: 28px; line-height: 1.18; font-weight: 500; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere; }
+.anio-cifra { margin: 0; font-size: 52px; line-height: 1; font-weight: 500; letter-spacing: -.04em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; }
+.anio-cifra small { font-size: 16px; font-weight: 400; letter-spacing: 0; color: var(--gris); }
+.anio-cifra.neg { color: var(--rojo); }
+.anio-nota { margin: 0; font-size: 14px; }
+/* el dibujo ocupa la mitad de la lámina o más y llena el resto */
+.anio-dibujo-caja { flex: 1 1 56%; min-height: 260px; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; }
+.anio-dibujo { display: block; width: 100%; flex: 1 1 auto; min-height: 0; max-height: 360px; }
+.anio-a { fill: var(--acento); }
+.anio-b { fill: var(--cat-4); }
+.anio-mayor { stroke: var(--tinta); stroke-width: 2; }
+.anio-oculta { fill: var(--hoja); stroke: var(--gris); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.anio-vacia { fill: color-mix(in srgb, var(--acento) 16%, var(--hoja)); }
+.anio-aun { fill: none; stroke: var(--gris); stroke-opacity: .45; stroke-width: 1.2; stroke-dasharray: 2 3; }
+.anio-aun-celda { fill: var(--gris); fill-opacity: .14; }
+.anio-base { stroke: var(--raya); stroke-width: 2; stroke-linecap: round; }
+.anio-letra { fill: var(--gris); font-size: 11px; font-family: inherit; }
+.anio-letra.apagada { fill-opacity: .45; }
+.anio-letra.fuerte { fill: var(--tinta); font-weight: 700; }
+.anio-asa { fill: none; stroke: var(--hoja); stroke-width: 2; stroke-linecap: round; }
+.anio-relleno { fill: var(--hoja); }
+.anio-asfalto { fill: none; stroke: var(--raya); stroke-width: 12; stroke-linecap: round; stroke-linejoin: round; }
+.anio-rayas { fill: none; stroke: var(--acento); stroke-width: 2.5; stroke-dasharray: 6 6; stroke-linecap: round; stroke-linejoin: round; }
+.anio-aun-texto { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--gris); font-size: 13px; }
+.anio-aun-texto i { width: 14px; height: 10px; border-radius: 3px; border: 1.2px dashed var(--gris); opacity: .6; }
+.anio-leyenda-mini { margin: 0; display: flex; align-items: center; gap: 6px; color: var(--gris); font-size: 13px; }
+.anio-leyenda-mini i { width: 10px; height: 10px; border-radius: 3px; background: var(--acento); }
+.anio-leyenda-mini i.anio-b { margin-left: 8px; background: var(--cat-4); }
+.anio-detalle { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--gris); font-size: 14px; }
+.anio-detalle b { color: var(--tinta); font-weight: 600; font-variant-numeric: tabular-nums; margin-left: 2px; }
+.anio-ir { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; background: var(--hoja); }
+/* la obra terminada de cada proyecto lanzado */
+.anio-obras { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-end; justify-content: center; flex: 1; align-content: center; }
+.anio-obras li { display: grid; justify-items: center; gap: 2px; width: 150px; text-align: center; color: var(--acento); }
+.anio-obra { display: block; width: 150px; height: 100px; }
+.anio-obras li:only-child { width: 260px; }
+.anio-obras li:only-child .anio-obra { width: 260px; height: 170px; }
+.anio-obras b { color: var(--tinta); font-weight: 600; overflow-wrap: anywhere; font-size: 15px; }
+.anio-obras small { color: var(--gris); font-size: 13px; }
+/* tarjetas de checador, una por mes */
+.anio-checadores { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; flex: 1; align-content: center; margin: 0; }
+.anio-checadores li { background: var(--hoja); }
+.anio-checador-aun { display: grid; justify-items: center; gap: 2px; padding: 10px 0; border: 1.5px dashed color-mix(in srgb, var(--gris) 45%, transparent); border-radius: 12px; color: var(--gris); text-align: center; min-height: 96px; align-content: center; }
+.anio-checador-aun b { font-size: 14px; font-weight: 600; opacity: .55; }
+.anio-checador-aun span { font-size: 12px; opacity: .6; }
+.anio-casita { flex: 1; display: flex; }
+.anio-casita .casa { flex: 1; }
+.anio-casita .cuartos { grid-auto-rows: minmax(110px, 1fr); }
+.anio-barra { display: flex; gap: 3px; height: 34px; }
+.anio-barra i { display: block; min-width: 6px; border-radius: 6px; background: var(--acento); }
+.anio-leyenda li { display: inline-flex; align-items: center; gap: 6px; }
+.anio-leyenda i { width: 12px; height: 12px; border-radius: 4px; background: var(--acento); }
+/* la portada junta el año entero: título grande y doce columnas con el color de cada área */
+.anio-portada { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px 40px; align-items: center; background: var(--hoja); }
+.anio-portada > div { display: flex; flex-direction: column; gap: 14px; }
+.anio-sobre { margin: 0; color: var(--gris); font-size: 14px; }
+.anio-portada h2 { font-size: 88px; line-height: .95; letter-spacing: -.05em; font-weight: 500; color: var(--tinta); }
+.anio-portada .anio-dibujo { max-height: 300px; }
+.anio-puntos { display: none; }
+.anio-pocas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(160px, 260px); gap: 24px; align-items: center; }
+.anio-pocas > div { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.anio-pocas h2 { margin: 0; font-size: 22px; font-weight: 500; letter-spacing: -.02em; }
+.anio-pocas .boton { min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
+.anio-veinte { max-height: none; margin: 0; }
+.anio-carga { min-height: 280px; display: grid; place-items: center; }
+@keyframes anio-entra { from { opacity: 0; transform: translateY(8px); } }
+.anio-lamina { animation: anio-entra .28s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .anio-lamina { animation: none; } }
+/* una lámina de ancho completo: el texto a un lado y el dibujo al otro */
+@media (min-width: 701px) {
+  .anio-lamina.ancha { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-auto-rows: min-content; column-gap: 40px; align-content: start; }
+  .anio-lamina.ancha > .anio-dibujo-caja { grid-column: 2; grid-row: 1 / span 6; }
+  .anio-lamina.ancha > header, .anio-lamina.ancha > p { grid-column: 1; }
+  .anio-lamina.ancha > .anio-ir { grid-column: 1; justify-self: start; }
+}
+/* en teléfono, una lámina llena la pantalla visible y se desliza de lado, con el deslizamiento nativo y sin quitarle el gesto vertical a la página */
+@media (max-width: 700px) {
+  .anio-laminas { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; gap: 12px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .anio-laminas::-webkit-scrollbar { display: none; }
+  .anio-lamina, .anio-lamina.ancha, .anio-lamina.anio-cifras, .anio-lamina.anio-portada { flex: 0 0 calc(100% - 28px); scroll-snap-align: center; height: calc(100svh - 250px); min-height: 460px; display: flex; padding: 18px; overflow: hidden; }
+  .anio-frase { font-size: 22px; }
+  .anio-cifra { font-size: 40px; }
+  .anio-portada h2 { font-size: 64px; }
+  .anio-dibujo-caja { min-height: 0; flex: 1 1 52%; }
+  .anio-checadores { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .anio-obras li, .anio-obra { width: 110px; }
+  .anio-obra { height: 74px; }
+  .anio-pocas { grid-template-columns: minmax(0, 1fr); }
+  .anio-puntos { display: flex; justify-content: center; gap: 8px; margin-top: -4px; }
+  .anio-puntos i { width: 8px; height: 8px; border-radius: 50%; background: var(--gris); opacity: .45; transition: background .2s, width .2s; }
+  .anio-puntos i.activo { width: 22px; border-radius: 4px; background: var(--tinta); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .anio-puntos i { transition: none; } }

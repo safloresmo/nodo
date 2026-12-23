@@ -16,6 +16,7 @@ const GUARDADAS = new Set([
   "nucleo.leer_dia",
   "nucleo.estado_del_dia",
   "nucleo.semana",
+  "nucleo.anio",
   "nucleo.listar_espacios",
   "nucleo.listar_tableros",
   "nucleo.ver_tablero",

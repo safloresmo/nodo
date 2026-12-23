@@ -26,6 +26,7 @@
     "@nodo/recetario": "*",
     "@nodo/salud": "*",
     "@nodo/trabajo": "*",
+    "@nodo/viajes": "*",
     "@nodo/worker": "*",
     "better-auth": "1.7.30",
     "hono": "^5.0.0",

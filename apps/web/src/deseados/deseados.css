@@ -87,3 +87,22 @@ span.des-sin-foto { color: var(--gris); cursor: default; }
 @media (max-width: 700px) { .ficha-horas .deseo-grande { grid-template-columns: 116px minmax(0, 1fr); gap: 14px; } .ficha-horas .cifra { font-size: 26px; } }
 @media (prefers-reduced-motion: reduce) { .ficha-horas .interruptor > i, .ficha-horas .interruptor > i::after { transition: none; } }
 .ficha-horas .deseo-grande.sin-foto { grid-template-columns: minmax(0, 1fr); }
+
+/* el frasco de lo apartado y el dibujo de las cosas sin foto */
+.des-cabecera { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; margin-bottom: 12px; }
+.des-cabecera .des-resumen { flex: 1 1 320px; margin: 0; }
+.des-frasco-caja { flex: none; display: grid; justify-items: center; align-content: center; gap: 4px; width: 140px; text-align: center; }
+.des-frasco-caja p { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+.des-frasco { width: 64px; height: auto; }
+.des-frasco .vidrio { fill: none; stroke: var(--borde); stroke-width: 3; stroke-linejoin: round; }
+.des-frasco .liquido { fill: var(--acento); }
+.des-frasco .tapa { fill: var(--borde); }
+.des-frasco .marca { stroke: var(--borde); stroke-width: 2; stroke-linecap: round; }
+.des-sin-foto.dibujo { border: 0; background: color-mix(in srgb, var(--acento) 13%, var(--hoja)); padding: 4px; overflow: hidden; cursor: pointer; }
+span.des-sin-foto.dibujo { cursor: default; }
+.des-sin-foto.dibujo .cosa-dibujo { width: 100%; height: auto; }
+.des-anadir > .campo { display: contents; }
+.des-anadir > .campo > span { grid-column: 1; grid-row: 1; }
+.des-anadir > .campo > input { grid-column: 1; grid-row: 2; }
+.des-anadir > .campo > small { grid-column: 1; grid-row: 3; }
+.des-anadir > .boton { grid-column: 2; grid-row: 2; align-self: stretch; }

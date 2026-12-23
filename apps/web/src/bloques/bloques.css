@@ -48,6 +48,8 @@
 .lista-filas { flex: 1; display: flex; flex-direction: column; }
 /* en una hoja más alta que su lista, los renglones se reparten el alto (hasta un tope) en vez de dejar un hueco al pie */
 .hoja:not(.nota) .lista-filas:not(.lista-urgencia) > .fila-lista { flex: 1 1 auto; max-height: 84px; }
+/* con tres renglones o menos, en una hoja alta, cada uno crece más para no dejar un hueco al final */
+.hoja:not(.nota) .lista-filas:not(.lista-urgencia):not(:has(> :nth-child(4))) > .fila-lista { max-height: 132px; }
 .fila-lista { position: relative; min-height: 44px; padding: 8px 0; transition: background-color 0.15s ease; }
 .abrir-fila { background: none; border: 0; padding: 0; font: inherit; line-height: 28px; color: inherit; text-align: left; cursor: pointer; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 28px; }
 .fila-lista .crece { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -110,8 +112,8 @@
 .hoja.foco .cifra-valor { font-size: clamp(40px, 14cqi, 64px); }
 .hoja.foco .tendencia { margin-top: auto; }
 .cifra-accion { margin-top: auto; padding-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-/* una cifra sola en una hoja que no es la principal (estirada por su vecina) queda abajo, no a media altura */
-.hoja:not(.foco) .cifra-caja:not(.progreso, :has(.tendencia, .avance)) { justify-content: flex-end; }
+/* una cifra sola en una hoja que no es la principal (estirada por su vecina) queda a media altura, no pegada abajo con el vacío arriba */
+.hoja:not(.foco) .cifra-caja:not(.progreso, :has(.tendencia, .avance)) { justify-content: center; }
 
 /* la hoja principal toma el tono suave del área, con la cifra y la línea en el acento (en los dos temas: una losa negra o blanca desentona) */
 .hoja.foco { --foco: var(--suave); --foco-texto: var(--tinta); }
@@ -213,3 +215,4 @@
 @media (pointer: coarse) {
   .abrir-fila { min-height: 44px; }
 }
+@media (pointer: coarse), (max-width: 700px) { .hoja.nota .abrir-fila { min-height: 44px; } }

@@ -10,6 +10,7 @@ import { Dialogo } from "../ui/Dialogo.tsx";
 import { Cargable, Vacio } from "../ui/Estados.tsx";
 import { cuando } from "./Agenda.tsx";
 import { Seccion } from "./comun.tsx";
+import { HojaDeCalendario } from "./dibujos.tsx";
 import { type TipoDeCaptura, aNumero, avisarCambioDeSalud, coleccionDe, useResumen, type ResumenSalud } from "./datos.ts";
 import { TableroDeSalud } from "./TableroDeSalud.tsx";
 
@@ -48,8 +49,25 @@ export function PaginaDeAgenda({ area, abrir }: { area: Area; abrir: (t: TipoDeC
               </Vacio>
             ) : (
               <>
-                <ul className="sal-agenda">
-                  {r.agenda.map((i) => (
+                <div className="sal-proxima" data-vencido={r.agenda[0]!.vencido || undefined}>
+                  <HojaDeCalendario iso={r.agenda[0]!.fecha} vencido={r.agenda[0]!.vencido} />
+                  <div>
+                    <span className="sal-etiqueta">{r.agenda[0]!.vencido ? "Lo que se te pasó" : "La próxima"}</span>
+                    <strong>{r.agenda[0]!.que}</strong>
+                    <small>
+                      {cuando(r.agenda[0]!, r.hoy)}
+                      {r.agenda[0]!.tipo ? ` · ${r.agenda[0]!.tipo}` : ""}
+                      {r.agenda[0]!.detalle ? ` · ${r.agenda[0]!.detalle}` : ""}
+                    </small>
+                    {escribe && (
+                      <button type="button" className="boton" onClick={() => abrir("agenda")}>
+                        Marcar como hecho
+                      </button>
+                    )}
+                  </div>
+                </div>
+                {r.agenda.length > 1 && <ul className="sal-agenda">
+                  {r.agenda.slice(1).map((i) => (
                     <li key={i.registro} data-vencido={i.vencido || undefined}>
                       <span className="sal-agenda-texto">
                         <strong>{i.que}</strong>
@@ -61,12 +79,7 @@ export function PaginaDeAgenda({ area, abrir }: { area: Area; abrir: (t: TipoDeC
                       </span>
                     </li>
                   ))}
-                </ul>
-                {escribe && (
-                  <button type="button" className="boton pri" onClick={() => abrir("agenda")}>
-                    Marcar como hecho
-                  </button>
-                )}
+                </ul>}
               </>
             )}
           </Seccion>

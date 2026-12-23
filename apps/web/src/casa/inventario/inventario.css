@@ -182,3 +182,4 @@ div.cuarto { cursor: default; }
   .inventario-pagina .medicina { transition: box-shadow 0.15s var(--salida); }
 }
 .inv-ficha input[type="date"]:focus-within { outline: 2px solid var(--tinta); outline-offset: 2px; }
+.inventario-pagina .renglones .crece > a { display: flex; align-items: center; min-height: 44px; }

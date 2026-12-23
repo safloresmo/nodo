@@ -184,11 +184,19 @@ export async function sembrarTodo(page: Page, hoy = new Intl.DateTimeFormat("en-
   await crear(estC.apuntes!, [["Límites y continuidad", 0], ["La Reforma", 3], ["Funciones en Python", 5], ["Present perfect", 8]].map(([titulo, n], i) => ({ titulo, materia: mat[i % mat.length], fecha: d(-(n as number)), resumen: "Resumen corto de la clase" })));
   await crear(estC.sesiones!, Array.from({ length: 44 }, (_, i) => ({ fecha: d(-95 + Math.floor(i * 2.2)), materia: mat[i % mat.length], minutos: entre(25, 120), tema: "Repaso" })).filter((e) => e.fecha <= hoy));
 
-  const viajesC = await desde("viajes", "Viajes");
-  const vv = await crear(viajesC.viajes!, [["Oaxaca", 20, 25, "Planeando"], ["Playa del Carmen", 70, 76, "Soñado"], ["Guadalajara", -40, -37, "Hecho"]].map(([destino, a, b, estado]) => ({ destino, salida: d(a as number), regreso: d(b as number), estado })));
-  await crear(viajesC.itinerario!, [["Llegada y cena", 20, "20:00"], ["Hierve el Agua", 21, "09:00"], ["Mercado 20 de Noviembre", 22, "11:00"], ["Monte Albán", 23, "10:00"], ["Mezcalería", 23, "19:00"], ["Regreso", 25, "17:00"]].map(([actividad, n, hora]) => ({ actividad, viaje: vv[0], fecha: d(n as number), hora, lugar: "Centro" })));
-  await crear(viajesC.presupuesto!, [["Vuelo redondo", "Transporte", 4200, 3950], ["Hotel, 5 noches", "Hospedaje", 6000, 0], ["Tour Hierve el Agua", "Actividades", 1200, 1200], ["Comidas", "Comida", 3000, 450], ["Taxis", "Transporte", 800, 0], ["Souvenirs", "Otro", 900, 0]].map(([concepto, categoria, estimado, gastado]) => ({ concepto, viaje: vv[0], categoria, estimado, gastado })));
-  await crear(viajesC.equipaje!, [["Pasaporte o identificación", "Documentos", false], ["Cargador del teléfono", "Electrónica", true], ["Protector solar", "Aseo", false], ["Playeras", "Ropa", false], ["Medicinas", "Salud", true], ["Audífonos", "Electrónica", true], ["Cepillo de dientes", "Aseo", false]].map(([cosa, categoria, empacado]) => ({ cosa, viaje: vv[0], categoria, empacado })));
+  // Viajes es un módulo: su propia acción crea el área y sus dos tableros
+  const viajesNueva = await accion(page, "viajes.crear_viajes", { espacio, nombre: "Viajes", motivo: "datos de muestra" });
+  areas.viajes = viajesNueva.area;
+  tableros.viajes = (await accion<{ tableros: { tablero: string; nombre: string }[] }>(page, "nucleo.listar_tableros", { area: viajesNueva.area })).tableros;
+  const motivoViajes = "datos de muestra";
+  for (const [destino, a, b, estado, tipo_destino] of [["Oaxaca", 20, 25, "Planeando", "Pueblo"], ["Playa del Carmen", 70, 76, "Soñado", "Playa"], ["Guadalajara", -40, -37, "Hecho", "Ciudad"]] as const)
+    await accion(page, "viajes.definir_viaje", { area: viajesNueva.area, destino, salida: d(a), regreso: d(b), estado, tipo_destino, moneda: "MXN", presupuesto: "12000.00", motivo: motivoViajes });
+  for (const [que, n, hora] of [["Llegada y cena", 20, "20:00"], ["Hierve el Agua", 21, "09:00"], ["Mercado 20 de Noviembre", 22, "11:00"], ["Monte Albán", 23, "10:00"], ["Mezcalería", 23, "19:00"], ["Regreso", 25, "17:00"]] as const)
+    await accion(page, "viajes.anotar_itinerario", { area: viajesNueva.area, viaje: "Oaxaca", dia: d(n), hora, que, lugar: "Centro", motivo: motivoViajes });
+  await accion(page, "viajes.anadir_equipaje", { area: viajesNueva.area, viaje: "Oaxaca", sugerida: true, motivo: motivoViajes });
+  await accion(page, "viajes.marcar_equipaje", { area: viajesNueva.area, viaje: "Oaxaca", cosas: ["Cargador del teléfono", "Medicinas personales"], motivo: motivoViajes });
+  for (const [concepto, categoria, monto] of [["Vuelo redondo", "Transporte", "3950.00"], ["Tour Hierve el Agua", "Actividades", "1200.00"], ["Comidas", "Comida", "450.00"]] as const)
+    await accion(page, "viajes.anotar_gasto", { area: viajesNueva.area, viaje: "Oaxaca", concepto, categoria, monto, fecha: d(-1), motivo: motivoViajes });
 
   const desC = await desde("deseados", "Deseados");
   await crear(desC.deseados!, [["Audífonos con cancelación", 2899, 3499, "Tienda en línea", "Alta", false], ["Mochila de viaje", 1299, 0, "Tienda local", "Media", false], ["Libro de cocina", 450, 0, "Librería", "Baja", true], ["Teclado mecánico", 1890, 2400, "Tienda en línea", "Alta", false], ["Silla de oficina", 4200, 0, "Mueblería", "Media", false], ["Lámpara de lectura", 680, 0, "Tienda local", "Baja", false], ["Monitor 27 pulgadas", 5400, 6200, "Tienda en línea", "Alta", false]].map(([cosa, precio, normal, tienda, prioridad, comprado]) => ({ cosa, precio, ...(normal ? { normal } : {}), tienda, prioridad, comprado, revisado: d(-3) })));

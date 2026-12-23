@@ -66,98 +66,72 @@ function PaginaDelMes({ area, pedido }: { area: Area; pedido: string | null }) {
   return (
     <div className="pagina">
       <Atras a={`/a/${area.area}`} nombre={area.nombre} />
-      <div className="cab-pagina">
+      <div className="cab-pagina mes-cab">
         <h1 className="titulo-pagina">Cierre de mes</h1>
+        {c && <Controles area={area} c={c} ir={(otro) => irA(`${ruta}?mes=${otro}`, { replace: true })} />}
       </div>
       {lectura.error && !c ? (
         <ErrorCarga que="el cierre del mes" error={lectura.error} reintentar={lectura.recargar} />
       ) : !c ? (
         <Cargando que="el cierre del mes" />
       ) : (
-        <Cuerpo area={area} c={c} ir={(otro) => irA(`${ruta}?mes=${otro}`, { replace: true })} />
+        <Cuerpo area={area} c={c} />
       )}
     </div>
   );
 }
 
-function Cuerpo({ area, c, ir }: { area: Area; c: Cierre; ir: (mes: string) => void }) {
+function Controles({ area, c, ir }: { area: Area; c: Cierre; ir: (mes: string) => void }) {
   const meses = c.meses.includes(c.mes) ? c.meses : [...c.meses, c.mes].sort();
-  const antes = [...meses].reverse().find((x) => x < c.mes);
-  const despues = meses.find((x) => x > c.mes);
-  const base = `/a/${area.area}/mes`;
+  const opcion = (x: string | undefined) => (x ? { valor: x, texto: mayuscula(nombreDe(x)) } : undefined);
+  return (
+    <Periodo area={area} actual="mes" anio={c.mes.slice(0, 4)} etiqueta="Mes" valor={c.mes} opciones={[...meses].reverse().map((x) => opcion(x)!)} antes={opcion([...meses].reverse().find((x) => x < c.mes))} despues={opcion(meses.find((x) => x > c.mes))} href={(x) => `/a/${area.area}/mes?mes=${x}`} alElegir={ir} />
+  );
+}
+
+function Cuerpo({ area, c }: { area: Area; c: Cierre }) {
   const d = c.detalle;
   const otras = Object.entries(c.monedas).filter(([moneda]) => moneda !== "MXN");
-  return (
-    <>
-      <Vista area={area} actual="mes" anio={c.mes.slice(0, 4)} />
-      <section className="hoja mes-selector" data-area="finanzas" aria-label="Elegir mes">
-        {antes ? (
-          <Link replace className="boton mes-flecha" href={`${base}?mes=${antes}`} aria-label={`Mes anterior: ${nombreDe(antes)}`}>
-            <span aria-hidden="true">‹</span>
-          </Link>
-        ) : (
-          <span className="boton mes-flecha" aria-hidden="true" data-quieta />
-        )}
-        <Selector etiqueta="Mes" value={c.mes} onChange={(e) => ir(e.target.value)}>
-          {[...meses].reverse().map((x) => (
-            <option key={x} value={x}>
-              {mayuscula(nombreDe(x))}
-            </option>
-          ))}
-        </Selector>
-        {despues ? (
-          <Link replace className="boton mes-flecha" href={`${base}?mes=${despues}`} aria-label={`Mes siguiente: ${nombreDe(despues)}`}>
-            <span aria-hidden="true">›</span>
-          </Link>
-        ) : (
-          <span className="boton mes-flecha" aria-hidden="true" data-quieta />
-        )}
+  return !d && otras.length === 0 ? (
+    <div className="mes-pagina">
+      <section className="mes-ticket vacio" data-area="finanzas" aria-label={`Sin movimientos en ${nombreDe(c.mes)}`}>
+        <header>
+          <h2>{c.en_curso ? `Va ${mesSolo(c.mes)}` : mayuscula(nombreDe(c.mes))}</h2>
+        </header>
+        <dl className="tk-cuentas">
+          <div><dt>Entró</dt><dd>—</dd></div>
+          <div><dt>Salió</dt><dd>—</dd></div>
+          <div className="tk-total"><dt>Quedó</dt><dd>—</dd></div>
+        </dl>
+        <p className="tk-pie">Sin movimientos en {nombreDe(c.mes)}. Elige otro mes con las flechas o el selector, o registra tu primer movimiento.</p>
+        <Link className="boton pri" href={`/a/${area.area}/movimientos`}>Ir a movimientos</Link>
       </section>
-
-      <h2 className="mes-titulo">{c.en_curso ? `Va ${mesSolo(c.mes)}` : mayuscula(nombreDe(c.mes))}</h2>
-
-      {!d && otras.length === 0 ? (
-        <Vacio titulo={`Sin movimientos en ${nombreDe(c.mes)}`}>
-          <p className="gris">Elige otro mes con las flechas o el selector.</p>
-        </Vacio>
-      ) : (
-        <div className="mes-rejilla">
-          {d && <Principal c={c} d={d} />}
-          {d && d.categorias.length > 0 && <Categorias area={area} c={c} d={d} />}
-          {d && d.mayores.length > 0 && <Mayores area={area} d={d} />}
-          {d && <Apartado d={d} />}
-          {d?.patrimonio && (
-            <section className="hoja mes-bloque" data-area="finanzas" aria-label="Patrimonio">
-              <h3>Patrimonio</h3>
-              <p>
-                {c.en_curso ? "Va en" : "Cerró en"} <b><Mascara texto={importe(d.patrimonio.cierre)} /></b>, {masMenos(d.patrimonio.diferencia)} que al cierre de {nombreDe(c.mes_anterior)}. Cuenta solo tus cuentas en pesos.
-              </p>
-            </section>
-          )}
-          {d?.sin_categoria && (
-            <section className="hoja mes-bloque" data-area="finanzas" aria-label="Sin categoría">
-              <h3>Sin categoría</h3>
-              <Link className="mes-fila" href={enlaceDe(area, `${c.mes}-01`, finDeMes(c.mes), "sin categoría")}>
-                <span>{d.sin_categoria.cantidad === 1 ? "1 gasto" : `${d.sin_categoria.cantidad} gastos`} sin categoría</span>
-                <b>{m(d.sin_categoria.monto)}</b>
-              </Link>
-            </section>
-          )}
-          {otras.length > 0 && (
-            <section className="hoja mes-bloque" data-area="finanzas" aria-label="Otras monedas">
-              <h3>Otras monedas</h3>
-              <ul className="mes-lista">
-                {otras.map(([moneda, x]) => (
-                  <li key={moneda}>
-                    {frase(x.gasto, x.ingreso, x.quedo, moneda)}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </div>
+    </div>
+  ) : (
+    <div className="mes-pagina">
+      {d && <Principal c={c} d={d} />}
+      {d && d.categorias.length > 0 && <Categorias area={area} c={c} d={d} />}
+      {d && d.mayores.length > 0 && <Mayores area={area} d={d} />}
+      {d?.sin_categoria && (
+        <section className="hoja mes-bloque" data-area="finanzas" aria-label="Sin categoría">
+          <h3>Sin categoría</h3>
+          <Link className="mes-fila" href={enlaceDe(area, `${c.mes}-01`, finDeMes(c.mes), "sin categoría")}>
+            <span>{d.sin_categoria.cantidad === 1 ? "1 gasto" : `${d.sin_categoria.cantidad} gastos`} sin categoría</span>
+            <b>{m(d.sin_categoria.monto)}</b>
+          </Link>
+        </section>
       )}
-    </>
+      {otras.length > 0 && (
+        <section className="hoja mes-bloque" data-area="finanzas" aria-label="Otras monedas">
+          <h3>Otras monedas</h3>
+          <ul className="mes-lista">
+            {otras.map(([moneda, x]) => (
+              <li key={moneda}>{frase(x.gasto, x.ingreso, x.quedo, moneda)}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
   );
 }
 
@@ -177,16 +151,27 @@ export function frase(gasto: string, ingreso: string, quedo: string, moneda?: st
 function Principal({ c, d }: { c: Cierre; d: NonNullable<Cierre["detalle"]> }) {
   const k = d.contra_anterior;
   const cuando = c.en_curso ? `el mes pasado al día ${k?.hasta_el_dia}` : nombreDe(c.mes_anterior);
+  const ahorro = centavos(d.apartado.traspasos);
+  const deuda = centavos(d.apartado.deuda_bajada);
+  const aparte: Renglon[] = [
+    ...(ahorro > 0 ? [{ nombre: "Apartaste en ahorro, inversión o retiro", valor: m(d.apartado.traspasos) }] : ahorro < 0 ? [{ nombre: "Sacaste de ahorro, inversión o retiro", valor: m(d.apartado.traspasos) }] : []),
+    ...(deuda > 0 ? [{ nombre: "Bajaste de tus deudas", valor: m(d.apartado.deuda_bajada) }] : []),
+  ];
+  const pat = d.patrimonio;
   return (
-    <section className="hoja mes-bloque mes-principal" data-area="finanzas" aria-label="Resumen del mes">
-      <p className="mes-frase">{frase(d.gasto, d.ingreso, d.quedo)}</p>
-      {k && (
-        <p className="gris">
-          {centavos(k.diferencia) === 0 ? "Gastaste igual que " : <>Gastaste {masMenos(k.diferencia)} que </>}
-          {cuando} ({m(k.gasto)}).
-        </p>
-      )}
-    </section>
+    <Ticket
+      titulo={c.en_curso ? `Va ${mesSolo(c.mes)}` : mayuscula(nombreDe(c.mes))}
+      subtitulo={c.en_curso ? `Del 1 al ${c.dia} de ${mesSolo(c.mes)}` : undefined}
+      dicho={frase(d.gasto, d.ingreso, d.quedo)}
+      entro={d.ingreso}
+      salio={d.gasto}
+      quedo={d.quedo}
+      pie={k && <>{centavos(k.diferencia) === 0 ? "Gastaste igual que " : <>Gastaste {masMenos(k.diferencia)} que </>}{cuando} ({m(k.gasto)}).</>}
+      aparte={[
+        ...aparte,
+        ...(pat ? [{ nombre: `Patrimonio ${c.en_curso ? "hoy" : "al cierre"}`, valor: <Mascara texto={importe(pat.cierre)} /> }, { nombre: `Contra ${nombreDe(c.mes_anterior)}`, valor: masMenos(pat.diferencia) }] : []),
+      ]}
+    />
   );
 }
 
@@ -239,17 +224,71 @@ function Mayores({ area, d }: { area: Area; d: NonNullable<Cierre["detalle"]> })
   );
 }
 
-function Apartado({ d }: { d: NonNullable<Cierre["detalle"]> }) {
-  const ahorro = centavos(d.apartado.traspasos);
-  const deuda = centavos(d.apartado.deuda_bajada);
-  if (ahorro === 0 && deuda === 0) return null;
+/** «Mes | Año» con las flechas y el selector del periodo, en una sola fila a la derecha del título. */
+export function Periodo({ area, actual, anio, etiqueta, valor, opciones, antes, despues, href, alElegir }: { area: Area; actual: "mes" | "anio"; anio: string; etiqueta: string; valor: string; opciones: { valor: string; texto: string }[]; antes: { valor: string; texto: string } | undefined; despues: { valor: string; texto: string } | undefined; href: (valor: string) => string; alElegir: (valor: string) => void }) {
+  const flecha = (x: { valor: string; texto: string } | undefined, signo: string, nombre: string) =>
+    x ? (
+      <Link replace className="boton mes-flecha" href={href(x.valor)} aria-label={`${nombre}: ${x.texto}`}>
+        <span aria-hidden="true">{signo}</span>
+      </Link>
+    ) : (
+      <span className="boton mes-flecha" aria-hidden="true" data-quieta />
+    );
   return (
-    <section className="hoja mes-bloque" data-area="finanzas" aria-label="Lo apartado y las deudas">
-      <h3>Lo que apartaste</h3>
-      <ul className="mes-lista">
-        {ahorro !== 0 && <li className="mes-texto">{ahorro > 0 ? <>Apartaste <b>{m(d.apartado.traspasos)}</b> en ahorro, inversión o retiro.</> : <>Sacaste <b>{m(d.apartado.traspasos)}</b> de tu ahorro, inversión o retiro.</>}</li>}
-        {deuda > 0 && <li className="mes-texto">Bajaste <b>{m(d.apartado.deuda_bajada)}</b> de tus deudas.</li>}
-      </ul>
+    <div className="mes-controles">
+      <Vista area={area} actual={actual} anio={anio} />
+      <div className="mes-selector" role="group" aria-label={`Elegir ${etiqueta.toLowerCase()}`}>
+        {flecha(antes, "‹", actual === "mes" ? "Mes anterior" : "Año anterior")}
+        <Selector etiqueta={etiqueta} value={valor} onChange={(e) => alElegir(e.target.value)}>
+          {opciones.map((x) => (
+            <option key={x.valor} value={x.valor}>
+              {x.texto}
+            </option>
+          ))}
+        </Selector>
+        {flecha(despues, "›", actual === "mes" ? "Mes siguiente" : "Año siguiente")}
+      </div>
+    </div>
+  );
+}
+
+export interface Renglon {
+  nombre: string;
+  /** El monto sin signo, ya con su máscara. */
+  valor: ReactNode;
+  /** «salió»: lleva el signo menos; «malo»: va en rojo. */
+  resta?: boolean;
+  malo?: boolean;
+}
+/** El resumen de un periodo como un ticket de papel de borde dentado: lo que entró, lo que salió, lo que quedó y lo demás en renglones. */
+export function Ticket({ titulo, subtitulo, entro, salio, quedo, aparte = [], pie, dicho }: { titulo: string; subtitulo?: string | undefined; entro: string; salio: string; quedo: string; aparte?: Renglon[]; pie?: ReactNode; dicho?: ReactNode }) {
+  const oculto = useOculto();
+  const ent = centavos(entro);
+  const sal = centavos(salio);
+  const sobra = centavos(quedo);
+  // la barra es lo que salió de lo que entró; con importes ocultos no dice cuánto
+  const parte = oculto ? 60 : ent > 0 ? Math.min(100, (sal / ent) * 100) : sal > 0 ? 100 : 0;
+  return (
+    <section className="mes-ticket" data-area="finanzas" aria-label="Resumen">
+      <header>
+        <h2>{titulo}</h2>
+        {subtitulo && <p className="gris">{subtitulo}</p>}
+      </header>
+      {dicho && <p className="tk-solo">{dicho}</p>}
+      <dl className="tk-cuentas">
+        <div><dt>Entró</dt><dd>{m(entro)}</dd></div>
+        <div><dt>Salió</dt><dd>{sal === 0 ? m(salio) : <>−{m(salio)}</>}</dd></div>
+        <div className={`tk-total${sobra < 0 ? " malo" : ""}`}><dt>{sobra < 0 ? "Faltó" : "Quedó"}</dt><dd>{m(quedo)}</dd></div>
+      </dl>
+      <div className={`tk-barra${sal > ent ? " pasado" : ""}`} aria-hidden="true"><i style={{ width: `${parte}%` }} /></div>
+      {pie && <p className="tk-pie">{pie}</p>}
+      {aparte.length > 0 && (
+        <dl className="tk-aparte">
+          {aparte.map((r) => (
+            <div key={r.nombre} className={r.malo ? "malo" : undefined}><dt>{r.nombre}</dt><dd>{r.resta && "−"}{r.valor}</dd></div>
+          ))}
+        </dl>
+      )}
     </section>
   );
 }

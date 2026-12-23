@@ -53,8 +53,8 @@ test("una cuenta nueva arma área, colección, tablero y bloques solo desde la p
   // el camino corto: un tablero con una lista
   await page.getByRole("button", { name: "Crear un tablero con una lista de esta colección" }).click();
   await page.waitForURL(/\/a\/[^/]+\/[^/]+$/);
-  const lista = page.getByRole("region", { name: "Gastos" });
-  await lista.getByText("Todavía no hay registros que mostrar aquí.").waitFor();
+  const lista = page.locator('section[aria-label="Gastos"], section.sin-datos');
+  await lista.getByText("Todavía no hay registros.").waitFor();
 
   // tres registros por la ficha
   const gastos: [string, string, string][] = [

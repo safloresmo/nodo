@@ -54,9 +54,8 @@ const ESPERADO: [string, string, number, number][] = [
   ["proyectos", "Bitácora e ideas", 2, 2],
   ["estudio", "Semestre", 1, 1],
   ["estudio", "Estudio y apuntes", 3, 1],
-  ["viajes", "Viajes", 1, 1],
-  ["viajes", "Presupuesto", 1, 1],
-  ["viajes", "Equipaje", 1, 1],
+  ["viajes", "Viajes", 0, 2],
+  ["viajes", "Maleta y gastos", 0, 2],
   ["deseados", "Deseados", 1, 1],
 ];
 
@@ -72,7 +71,8 @@ for (const [nombre, disp] of [["teléfono", TELEFONO], ["computadora", COMPUTADO
       await page.locator(".rejilla .hoja").first().waitFor();
       await page.waitForTimeout(150);
       const medidas = await page.evaluate(() => ({
-        graficas: document.querySelectorAll(".hoja .grafica, .hoja .progreso, .hoja .mini").length,
+        // una gráfica que aún no tiene con qué dibujarse sale como renglón de «Todavía sin datos»
+        graficas: document.querySelectorAll(".hoja .grafica, .hoja .progreso, .hoja .mini, .sin-datos li").length,
         listas: document.querySelectorAll(".hoja .lista-filas").length,
         fallas: document.querySelectorAll(".rejilla .estado[role=alert]").length,
         pagina: document.documentElement.scrollWidth - innerWidth,
@@ -252,10 +252,10 @@ test("el inicio muestra cada área de un vistazo y cabe en teléfono y en comput
     await page.locator(".vistazo").first().waitFor();
     await page.locator(".vistazo-hojas").nth(7).waitFor();
     await page.locator(".vistazo-hojas .hoja .cifra-valor, .vistazo-hojas .hoja .grafica, .vistazo-hojas .hoja .progreso").nth(7).waitFor({ state: "attached" });
-    await page.waitForFunction(() => [...document.querySelectorAll(".vistazo")].filter((v) => v.querySelector(".hoja .grafica, .hoja .cifra-valor, .hoja .progreso")).length >= 7);
+    await page.waitForFunction(() => [...document.querySelectorAll(".vistazo")].filter((v) => v.querySelector(".hoja .grafica, .hoja .cifra-valor, .hoja .progreso, .vj-pase")).length >= 7);
     const m = await page.evaluate(() => ({
       areas: document.querySelectorAll(".vistazo").length,
-      conHoja: [...document.querySelectorAll(".vistazo")].filter((v) => v.querySelector(".hoja .grafica, .hoja .cifra-valor, .hoja .progreso")).length,
+      conHoja: [...document.querySelectorAll(".vistazo")].filter((v) => v.querySelector(".hoja .grafica, .hoja .cifra-valor, .hoja .progreso, .vj-pase")).length,
       ancho: document.documentElement.scrollWidth - innerWidth,
     }));
     assert.equal(m.areas, 8);
@@ -310,6 +310,9 @@ test("una gráfica cambia de forma, la recuerda en el tablero y, si no se puede 
   const tablero = sembrado.tableros.finanzas![0]!.tablero;
   await page.goto(`/a/${area}/${tablero}`);
   const hoja = page.getByRole("region", { name: "Gasto por categoría" });
+  // sin otra elección, «Gasto por categoría» se dibuja como bloques; la dona sigue a un toque
+  await hoja.locator(".reparto-bloques").waitFor();
+  await forma(hoja, "Dona");
   await hoja.locator(".reparto-dona").waitFor();
   const guardado = page.waitForResponse((r) => r.url().includes("cambiar_tablero") && r.ok());
   await forma(hoja, "Filas");
@@ -390,9 +393,11 @@ test("las gráficas explican qué falta cuando no hay datos o hay pocos", async 
   const { tableros } = await accion(page, "nucleo.listar_tableros", { area: vacia.area });
   await page.goto(`/a/${vacia.area}/${tableros.find((t: any) => t.nombre === "Hoy").tablero}`);
   await page.getByRole("region", { name: "Días que entrené" }).waitFor();
-  await page.getByRole("region", { name: "Tu peso y su tendencia" }).getByText(/Aún no hay registros con fecha y valor/).waitFor();
+  // las que no tienen nada van juntas al final, cada una con lo que le falta
+  const sinDatos = page.getByRole("region", { name: "Todavía sin datos" }).getByRole("listitem");
+  await sinDatos.filter({ hasText: "Tu peso y su tendencia" }).getByText(/Aún no hay registros con fecha y valor/).waitFor();
   await page.getByRole("region", { name: "Días que entrené" }).getByText(/No hay registros en las últimas 16 semanas/).waitFor();
-  await page.getByRole("region", { name: "Minutos entrenados esta semana" }).getByText(/Sin registros esta semana ni la anterior/).waitFor();
+  await sinDatos.filter({ hasText: "Minutos entrenados esta semana" }).getByText(/Sin registros esta semana ni la anterior/).waitFor();
   await page.getByRole("region", { name: "Calorías por día" }).getByText(/Aún no hay registros con fecha y valor/).waitFor();
   await contexto.close();
 });

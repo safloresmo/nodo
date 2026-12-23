@@ -47,6 +47,7 @@ const Notas = lazy(() => import("./notas/Notas.tsx").then((m) => ({ default: m.N
 const Espacio = lazy(() => import("./paginas/Espacio.tsx").then((m) => ({ default: m.Espacio })));
 const Espacios = lazy(() => import("./paginas/Espacios.tsx").then((m) => ({ default: m.Espacios })));
 const Recibir = lazy(() => import("./recibir/Recibir.tsx").then((m) => ({ default: m.Recibir })));
+const TuAnio = lazy(() => import("./paginas/TuAnio.tsx").then((m) => ({ default: m.TuAnio })));
 const Semana = lazy(() => import("./paginas/Semana.tsx").then((m) => ({ default: m.Semana })));
 const TuDia = lazy(() => import("./paginas/TuDia.tsx").then((m) => ({ default: m.TuDia })));
 const PaginaDeDocumentos = lazy(() => import("./documentos/Documentos.tsx").then((m) => ({ default: m.PaginaDeDocumentos })));
@@ -63,6 +64,7 @@ const EnlacePublico = lazy(() => import("./publico/EnlacePublico.tsx").then((m) 
 const CuentaPublica = lazy(() => import("./publico/CuentaPublica.tsx").then((m) => ({ default: m.CuentaPublica })));
 const Privacidad = lazy(() => import("./publico/Privacidad.tsx").then((m) => ({ default: m.Privacidad })));
 const PaginaDeInventario = lazy(() => import("./casa/inventario/PaginaDeInventario.tsx").then((m) => ({ default: m.PaginaDeInventario })));
+const PaginaDeViaje = lazy(() => import("./viajes/PaginaDeViaje.tsx").then((m) => ({ default: m.PaginaDeViaje })));
 const PaginaDeAuto = lazy(() => import("./auto/PaginaDeAuto.tsx").then((m) => ({ default: m.PaginaDeAuto })));
 const PaginaDeArea = lazy(() => import("./tablero/PaginaDeArea.tsx").then((m) => ({ default: m.PaginaDeArea })));
 const VisorDeSoporte = lazy(() => import("./cuenta/VisorDeSoporte.tsx").then((m) => ({ default: m.VisorDeSoporte })));
@@ -271,6 +273,13 @@ function Rutas() {
           </Privada>
         )}
       </Route>
+      <Route path="/a/:area/viajes/:viaje">
+        {({ area, viaje }) => (
+          <Privada>
+            <PaginaDeViaje areaId={area} viajeId={viaje} />
+          </Privada>
+        )}
+      </Route>
       <Route path="/a/:area/auto/:auto">
         {({ area, auto }) => (
           <Privada>
@@ -446,6 +455,11 @@ function Rutas() {
       <Route path="/tu-dia/cierre">
         <Privada>
           <TuDia cierre />
+        </Privada>
+      </Route>
+      <Route path="/anio">
+        <Privada>
+          <TuAnio />
         </Privada>
       </Route>
       <Route path="/semana">

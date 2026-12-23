@@ -193,3 +193,140 @@ dialog.captura-salud input.sal-gigante { font-size: 32px; font-weight: 500; font
 .sal-meta-comida { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; }
 .sal-metas-botones { display: flex; flex-wrap: wrap; gap: 8px; }
 .sal-meta-comida .boton, .sal-metas-botones .boton { min-height: 44px; }
+
+/* Hoy: la escena del día y seis hojas parejas */
+.sal-escena { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; align-items: center; background: var(--suave); border-radius: var(--sal-radio); padding: 22px; min-width: 0; }
+.sal-escena-texto { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sal-escena h2 { font-size: clamp(24px, 3.4vw, 34px); font-weight: 500; letter-spacing: -0.02em; line-height: 1.12; overflow-wrap: anywhere; }
+.sal-escena figure { margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.sal-fichas { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.sal-fichas li { background: var(--hoja); border-radius: 14px; padding: 8px 12px; display: flex; flex-direction: column; min-width: 0; }
+.sal-fichas span { font-size: 12px; font-weight: 500; color: var(--acento); }
+.sal-fichas b { font-size: 18px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.sal-fichas small { font-size: 12px; color: var(--gris); }
+.sal-arco { width: 100%; height: auto; display: block; overflow: visible; }
+.sal-arco .sa-trazo { fill: none; stroke: color-mix(in srgb, var(--acento) 28%, transparent); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 2 8; }
+.sal-arco .sa-hecho { fill: none; stroke: var(--acento); stroke-width: 3; stroke-linecap: round; }
+.sal-arco .sa-suelo { stroke: var(--borde); stroke-width: 2; stroke-linecap: round; }
+.sal-arco .sa-hora { font-size: 12px; fill: var(--gris); font-variant-numeric: tabular-nums; }
+.sal-arco .sa-toma circle { fill: var(--hoja); stroke: var(--acento); stroke-width: 2.5; }
+.sal-arco .sa-toma text { font-size: 12px; font-weight: 600; fill: var(--acento); }
+.sal-arco .sa-toma[data-hecho] circle { fill: var(--acento); }
+.sal-arco .sa-toma path { fill: none; stroke: var(--sobre-acento); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.sal-arco .sa-cita rect { fill: var(--hoja); stroke: var(--tinta); stroke-width: 2.5; }
+.sal-arco .sa-cita path { fill: none; stroke: var(--tinta); stroke-width: 2.5; stroke-linecap: round; }
+.sal-arco .sa-sol circle { fill: var(--acento); }
+.sal-arco .sa-sol path { fill: none; stroke: var(--acento); stroke-width: 2.5; stroke-linecap: round; }
+.sal-arco-pie { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: var(--gris); justify-content: center; }
+.sa-m { display: inline-block; width: 12px; height: 12px; border: 2.5px solid var(--acento); vertical-align: -1px; }
+.sa-m.toma { border-radius: 50%; }
+.sa-m.cita { border-radius: 4px; border-color: var(--tinta); }
+@keyframes sal-arco-entra { from { opacity: 0; transform: translateY(6px); } }
+.sal-arco { animation: sal-arco-entra 0.5s var(--salida) both; }
+
+.sal-hojas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hueco); }
+.sal-hoja { background: var(--hoja); border-radius: var(--sal-radio); padding: 16px 16px 14px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 12px; min-width: 0; min-height: 168px; color: var(--tinta); text-decoration: none; }
+.sal-hoja-cuerpo { display: flex; flex-direction: column; gap: 4px; min-width: 0; align-self: stretch; }
+.sal-hoja-cuerpo.sal-con-anillo { flex-direction: row; align-items: center; gap: 14px; }
+.sal-hoja .boton { min-height: 44px; background: var(--suave); }
+.sal-ir { font-size: 14px; font-weight: 500; color: var(--acento); min-height: 44px; display: inline-flex; align-items: center; }
+.sal-enlace:hover .sal-ir { text-decoration: underline; }
+.sal-dib { width: 64px; height: 64px; flex: none; }
+.sal-sol { display: grid; place-items: center; color: var(--gris); }
+.sal-sol svg { width: 100%; height: 100%; }
+@media (max-width: 900px) {
+  .sal-escena { grid-template-columns: minmax(0, 1fr); padding: 18px; }
+  .sal-hojas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .sal-hojas { grid-template-columns: minmax(0, 1fr); }
+  .sal-hoja { min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .sal-arco { animation: none; } }
+
+/* Peso: la báscula de aguja */
+.sal-escena-peso, .sal-escena-plato { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.sal-escena-peso .sal-escena-texto, .sal-escena-plato .sal-escena-texto { gap: 10px; align-items: flex-start; }
+.sal-meta-frase { margin: 0; max-width: 60ch; }
+.sal-bascula-caja { margin: 0; display: flex; flex-direction: column; gap: 6px; align-items: center; min-width: 0; }
+.sal-bascula { width: min(100%, 340px); height: auto; display: block; }
+.sal-bascula path { fill: none; stroke-linecap: round; }
+.sal-bascula .sb-fondo { stroke: color-mix(in srgb, var(--acento) 22%, transparent); stroke-width: 16; }
+.sal-bascula .sb-avance { stroke: var(--acento); stroke-width: 16; animation: sal-dial 0.9s var(--salida) both; }
+.sal-bascula .sb-marca { stroke: var(--borde); stroke-width: 2; }
+.sal-bascula .sb-aguja { stroke: var(--tinta); stroke-width: 4; transform-origin: 120px 118px; animation: sal-aguja 0.9s var(--salida) both; }
+.sal-bascula .sb-eje { fill: var(--tinta); }
+.sal-bascula .sb-valor { font-size: 15px; font-weight: 500; fill: var(--tinta); font-variant-numeric: tabular-nums; }
+@keyframes sal-dial { from { stroke-dasharray: 0 101; } }
+@keyframes sal-aguja { from { transform: rotate(-90deg); } }
+@media (max-width: 900px) { .sal-escena-peso, .sal-escena-plato { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .sal-bascula .sb-avance, .sal-bascula .sb-aguja { animation: none; } }
+
+/* Entrenos, Alimentación, Hábitos y Agenda: sus dibujos */
+.sal-barra-dib { width: min(100%, 360px); height: auto; display: block; }
+.sal-barra-dib .sbr-barra { stroke: var(--borde); stroke-width: 6; stroke-linecap: round; }
+.sal-barra-dib .sbr-tope { fill: var(--gris); }
+.sal-barra-dib .sbr-disco { fill: color-mix(in srgb, var(--acento) 55%, var(--hoja)); stroke: var(--acento); stroke-width: 2.5; transform-box: fill-box; transform-origin: center; animation: sal-aparece 0.5s var(--salida) both; }
+.sal-barra-dib .sbr-disco[data-grande] { fill: var(--acento); }
+.sal-plato { width: min(100%, 220px); height: auto; display: block; }
+.sal-plato .sp-plato { fill: var(--hoja); stroke: var(--borde); stroke-width: 3; }
+.sal-plato .sp-hondo { fill: var(--suave); }
+.sal-plato .sp-meta { fill: none; stroke: var(--tinta); stroke-width: 2.5; stroke-dasharray: 3 6; stroke-linecap: round; }
+.sal-plato .sp-comida { fill: var(--acento); transform-origin: 80px 80px; animation: sal-aparece 0.6s var(--salida) both; }
+.sal-plato .sp-comida[data-pasado] { fill: var(--rojo); }
+.sal-tira { display: grid; grid-template-columns: repeat(var(--n, 14), minmax(0, 1fr)); gap: 4px; width: 100%; margin: 4px 0; }
+.sal-tira i { height: 30px; border-radius: 6px; background: var(--suave); border: 2px solid transparent; }
+.sal-tira i[data-d="si"] { background: var(--acento); }
+.sal-tira i[data-d="nada"] { background: none; border: 2px dashed var(--raya); }
+.sal-tira i[data-hoy] { outline: 2px solid var(--tinta); outline-offset: 1px; }
+.sal-calendario { width: 112px; height: auto; flex: none; }
+.sal-calendario .sc-hoja { fill: var(--hoja); stroke: var(--acento); stroke-width: 3; }
+.sal-calendario .sc-cab { fill: var(--acento); }
+.sal-calendario .sc-anilla { stroke: var(--tinta); stroke-width: 5; stroke-linecap: round; }
+.sal-calendario .sc-mes { fill: var(--sobre-acento); font-size: 20px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+.sal-calendario .sc-dia { fill: var(--tinta); font-size: 52px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.sal-calendario[data-vencido] .sc-hoja { stroke: var(--rojo); }
+.sal-calendario[data-vencido] .sc-cab { fill: var(--rojo); }
+.sal-semana { list-style: none; padding: 0; margin: 6px 0 0; display: flex; gap: 6px; }
+.sal-semana li { flex: 1 1 0; max-width: 56px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; border-radius: 12px; background: var(--hoja); font-size: 12px; color: var(--gris); }
+.sal-semana li b { width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid var(--borde); }
+.sal-semana li[data-hecho] { background: var(--acento); color: var(--sobre-acento); }
+.sal-semana li[data-hecho] b { background: var(--sobre-acento); border-color: var(--sobre-acento); }
+.sal-semana li[data-hoy] { outline: 2px solid var(--tinta); outline-offset: 1px; }
+.sal-habito-fila { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px 14px; align-items: center; }
+.sal-habito-fila .sal-tira { grid-column: 1; }
+
+@media (prefers-reduced-motion: reduce) { .sal-barra-dib .sbr-disco, .sal-plato .sp-comida { animation: none; } }
+.sal-tira i[data-racha][data-d="si"] { box-shadow: 0 6px 0 -2px var(--tinta); margin-bottom: 4px; }
+.sal-proxima { display: flex; align-items: center; gap: 18px; background: var(--suave); border-radius: 18px; padding: 16px; min-width: 0; }
+.sal-proxima > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; align-items: flex-start; }
+.sal-proxima strong { font-size: 22px; font-weight: 500; overflow-wrap: anywhere; }
+.sal-proxima small { color: var(--gris); }
+.sal-proxima[data-vencido] small { color: var(--rojo); }
+.sal-proxima .boton { margin-top: 8px; background: var(--hoja); }
+@media (max-width: 480px) { .sal-proxima { flex-direction: column; align-items: flex-start; } }
+.sal-vacio { display: flex; align-items: center; gap: 20px; min-width: 0; }
+.sal-vacio > div { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; min-width: 0; }
+.sal-vacio h3 { font-size: 17px; font-weight: 500; }
+.sal-vacio p { max-width: 56ch; }
+.sal-diana { width: 96px; height: 96px; flex: none; }
+.sal-diana circle { stroke: var(--acento); stroke-width: 3; }
+.sal-diana .sd-a { fill: color-mix(in srgb, var(--acento) 14%, var(--hoja)); }
+.sal-diana .sd-b { fill: color-mix(in srgb, var(--acento) 30%, var(--hoja)); }
+.sal-diana .sd-c { fill: var(--acento); }
+.sal-diana .sd-flecha { fill: none; stroke: var(--tinta); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 480px) { .sal-vacio { flex-direction: column; align-items: flex-start; } }
+.sal-escena-texto .boton { align-self: flex-start; }
+
+/* Entrenos: la barra grande a media hoja y la semana a lo ancho */
+.sal-escena-barra { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.sal-escena-barra .sal-barra-caja { gap: 8px; }
+.sal-escena-barra .sal-barra-dib { width: 100%; max-width: none; }
+.sal-barra-caja figcaption { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.sal-barra-total { font-size: 30px; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.sal-barra-dib .sbr-peso { font-size: 14px; font-weight: 500; fill: var(--tinta); font-variant-numeric: tabular-nums; }
+.sal-escena-barra .sal-semana { grid-column: 1 / -1; width: 100%; }
+.sal-escena-barra .sal-semana li { max-width: none; padding: 12px 0; font-size: 14px; }
+.sal-escena-barra .sal-semana li b { width: 18px; height: 18px; }
+@media (max-width: 900px) { .sal-escena-barra { grid-template-columns: minmax(0, 1fr); } }
+.sal-pastilla { background: var(--suave); border-radius: 50%; padding: 6px; box-sizing: border-box; }

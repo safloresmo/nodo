@@ -7,6 +7,7 @@ import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
 import { montoInicial } from "./fechas.ts";
 import { Miniatura } from "./Miniatura.tsx";
+import { Canasta } from "./dibujos.tsx";
 import { LUGARES, agruparPorLugar, analizarLista, siguienteLugar } from "./lista.ts";
 
 export interface FilaSuper {
@@ -192,12 +193,19 @@ export function Super({ areaId, datos, escribe, conGente, alCambiar }: { areaId:
       <h2>
         Súper <span className="gris">{pendientes === 0 ? "nada pendiente" : `${pendientes} por comprar`}</span>
       </h2>
-      {conPrecio && datos.total_estimado && Number(datos.total_estimado) > 0 && (
-        <p className="super-total">
-          <strong>Total estimado {montoTexto(datos.total_estimado)}</strong>
-          {!!datos.sin_precio && <span className="gris"> · sin contar {datos.sin_precio} sin precio</span>}
-        </p>
-      )}
+      <div className="casa-resumen">
+        <Canasta marcadas={datos.comprados.length} total={datos.comprados.length + pendientes} />
+        <div>
+          <strong>{datos.comprados.length + pendientes === 0 ? "La lista está vacía" : `${datos.comprados.length} de ${datos.comprados.length + pendientes} en la canasta`}</strong>
+          <span className="gris">{pendientes === 0 ? "No falta nada por comprar." : `Faltan ${pendientes}.`}</span>
+          {conPrecio && datos.total_estimado && Number(datos.total_estimado) > 0 && (
+            <p className="super-total">
+              <strong>Total estimado {montoTexto(datos.total_estimado)}</strong>
+              {!!datos.sin_precio && <span className="gris"> · sin contar {datos.sin_precio} sin precio</span>}
+            </p>
+          )}
+        </div>
+      </div>
       {escribe && (
         <form className="casa-anadir" onSubmit={anadir}>
           <Campo etiqueta="Añadir al súper" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="2 leches, pan" maxLength={400} />

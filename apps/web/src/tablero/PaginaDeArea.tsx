@@ -3,15 +3,22 @@ import { Atras } from "../ui/Atras.tsx";
 import { type CSSProperties, type ReactNode, Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation } from "wouter";
 import { Bloque } from "../bloques/Bloque.tsx";
-import type { BloqueDef } from "../bloques/tipos.ts";
+import { BotonAnadir } from "../bloques/Hoja.tsx";
+import { vacioDe } from "../bloques/vacios.ts";
+import type { BloqueDef, Ok } from "../bloques/tipos.ts";
 import { ProveedorDeCalendarios } from "../bloques/calendarios.tsx";
 import { BotonCompartir } from "../compartir/Compartir.tsx";
 import { PanelCasa } from "../casa/PanelCasa.tsx";
+import { DineroDeCasa } from "../casa/DineroDeCasa.tsx";
+import { RepisaDeCaducidad } from "../casa/RepisaDeCaducidad.tsx";
 import { PanelNomina } from "../trabajo/PanelNomina.tsx";
+import { PanelPagos } from "../trabajo/PanelPagos.tsx";
+import { PanelEtapas } from "../proyectos/PanelEtapas.tsx";
 import { PanelTrabajo } from "../trabajo/PanelTrabajo.tsx";
 import { PanelDeseados } from "../deseados/PanelDeseados.tsx";
 import { PestanasDeDeseados } from "../regalos/Pestanas.tsx";
 import { PanelFinanzas } from "../finanzas/PanelFinanzas.tsx";
+import { PortadaDelDinero, sePuedeJuntar } from "../finanzas/PortadaDelDinero.tsx";
 import { Declaracion } from "../impuestos/Declaracion.tsx";
 import { Cotejo } from "../impuestos/Cotejo.tsx";
 import { enOrdenDeImpuestos } from "../impuestos/cotejoOrden.ts";
@@ -35,11 +42,14 @@ import { CrearTablero } from "./CrearTablero.tsx";
 import { EmpezarConLista } from "./EmpezarConLista.tsx";
 import { SinInversiones } from "../finanzas/SinInversiones.tsx";
 import { type Seccion, esTableroUnido, seccionesDeInversiones } from "../finanzas/secciones.tsx";
+import { useViajesPropio } from "../viajes/propio.ts";
 import { useNivel } from "./nivel.ts";
 
 // Auto se baja solo al abrir un área de Auto: el resto de las áreas no lo carga
 const PanelAuto = lazy(() => import("../auto/Portada.tsx").then((m) => ({ default: m.PanelAuto })));
 const BotonesDeAuto = lazy(() => import("../auto/Portada.tsx").then((m) => ({ default: m.BotonesDeAuto })));
+const PanelViajes = lazy(() => import("../viajes/Portada.tsx").then((m) => ({ default: m.PanelViajes })));
+const BotonesDeViajes = lazy(() => import("../viajes/Portada.tsx").then((m) => ({ default: m.BotonesDeViajes })));
 import "./tablero.css";
 
 void Ficha.precargar().catch(() => {});
@@ -71,6 +81,10 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
   const [sinPermiso, setSinPermiso] = useState(false);
   // un área de Proyectos con solo proyectos (nada de tareas, hitos ni notas) no tiene qué contar en su primer tablero
   const [proySinTrabajo, setProySinTrabajo] = useState(false);
+  // el panel propio del área no se pudo pintar: los bloques que él repetiría se quedan a la vista
+  const [sinPanel, setSinPanel] = useState(false);
+  const [dineroVacio, setDineroVacio] = useState(false);
+  const [conRepisa, setConRepisa] = useState(false);
   const cerrarAviso = useCerrarAviso();
   const areas = useAreas();
   const area = areas.areas.find((a) => a.area === areaId);
@@ -98,6 +112,9 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
     () => true,
   );
   const conBotonesDeAuto = area?.modulo === "auto" && actual === lista?.[0]?.tablero;
+  // las áreas de Viajes de la plantilla de antes siguen con sus tableros; las del módulo abren con su portada
+  const viajesPropio = useViajesPropio(areaId, area?.modulo);
+  const conPanelDeViajes = viajesPropio === true && actual === lista?.[0]?.tablero;
   const nombreActual = lista?.find((t) => t.tablero === actual)?.nombre ?? "";
   const nivel = useNivel(areaId);
   const puedeDefinir = nivel.define && !sinPermiso;
@@ -134,6 +151,11 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
             {conBotonesDeAuto && ancha && (
               <Suspense fallback={null}>
                 <BotonesDeAuto areaId={areaId} />
+              </Suspense>
+            )}
+            {conPanelDeViajes && ancha && (
+              <Suspense fallback={null}>
+                <BotonesDeViajes areaId={areaId} />
               </Suspense>
             )}
             <BotonCompartir areaId={areaId} />
@@ -244,10 +266,14 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
         </Registros>
       ) : (
         <Registros recargar={vista.recargar} escribe={nivel.escribe}>
-          {area?.modulo === "casa" && actual === lista?.[0]?.tablero && <PanelCasa areaId={areaId} alCambiar={vista.recargar} />}
+          {area?.modulo === "casa" && actual === lista?.[0]?.tablero && <PanelCasa areaId={areaId} alCambiar={vista.recargar} alFaltar={setSinPanel} />}
+          {area?.modulo === "casa" && nombreActual === "Vencimientos y despensa" && <RepisaDeCaducidad areaId={areaId} alSaber={setConRepisa} />}
+          {area?.modulo === "casa" && nombreActual === "Dinero de la casa" && <DineroDeCasa areaId={areaId} alSaber={setDineroVacio} />}
           {area?.modulo === "trabajo" && actual === lista?.[0]?.tablero && <PanelTrabajo areaId={areaId} alCambiar={() => { vista.recargar(); sinHoras.recargar(); }} alCambiarTableros={tableros.recargar} />}
+          {area?.modulo === "trabajo" && nombreActual === "Horas y pago" && <PanelPagos areaId={areaId} />}
           {area?.modulo === "trabajo" && nombreActual === "Nómina" && <PanelNomina areaId={areaId} alCambiar={vista.recargar} />}
-          {area?.modulo === "proyectos" && actual === lista?.[0]?.tablero && <PanelProyectos areaId={areaId} alCambiar={vista.recargar} alSaber={setProySinTrabajo} />}
+          {area?.modulo === "proyectos" && nombreActual === "Por etapas" && <PanelEtapas areaId={areaId} alCambiar={vista.recargar} alFaltar={setSinPanel} />}
+          {area?.modulo === "proyectos" && actual === lista?.[0]?.tablero && <PanelProyectos areaId={areaId} alCambiar={vista.recargar} alSaber={setProySinTrabajo} alFaltar={setSinPanel} />}
           {area?.modulo === "deseados" && actual === lista?.[0]?.tablero && <PanelDeseados areaId={areaId} alCambiar={vista.recargar} />}
           {conBotonesDeAuto && !ancha && (
             <div className="auto-botones-fila">
@@ -255,6 +281,18 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
                 <BotonesDeAuto areaId={areaId} />
               </Suspense>
             </div>
+          )}
+          {conPanelDeViajes && !ancha && (
+            <div className="vj-botones-fila">
+              <Suspense fallback={null}>
+                <BotonesDeViajes areaId={areaId} />
+              </Suspense>
+            </div>
+          )}
+          {conPanelDeViajes && (
+            <Suspense fallback={<Cargando que="tus viajes" />}>
+              <PanelViajes areaId={areaId} />
+            </Suspense>
           )}
           {conBotonesDeAuto && (
             <Suspense fallback={<Cargando que="tus autos" />}>
@@ -269,9 +307,9 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
           <ProveedorDeFormas tablero={vista.datos.tablero} version={vista.datos.version} puedeDefinir={puedeDefinir} recargar={vista.recargar}>
             {area?.modulo === "finanzas" && sinInversiones(vista.datos) ? (
               <SinInversiones areaId={areaId} />
-            ) : (area?.modulo === "proyectos" && actual === lista?.[0]?.tablero && proySinTrabajo) || (area?.modulo === "impuestos" && nombreActual === "Cotejo") || (area?.modulo === "auto" && actual === lista?.[0]?.tablero && sinAutoRestante(vista.datos)) ? null : (
+            ) : (area?.modulo === "proyectos" && actual === lista?.[0]?.tablero && proySinTrabajo) || (area?.modulo === "casa" && nombreActual === "Dinero de la casa" && dineroVacio) || (area?.modulo === "impuestos" && nombreActual === "Cotejo") || (conPanelDeViajes && sinLoDelPanelDeViajes(vista.datos).definicion.bloques.length === 0) || (area?.modulo === "auto" && actual === lista?.[0]?.tablero && sinAutoRestante(vista.datos)) ? null : (
               <ProveedorDeCalendarios accion={accionDeVista} tablero={vista.datos.tablero}>
-                <Rejilla key={vista.datos.tablero} vista={area?.modulo === "auto" && actual === lista?.[0]?.tablero ? sinLoDelPanel(vista.datos) : vista.datos} alAnadir={!puedeDefinir ? undefined : () => setEditando("anadir")} secciones={area?.modulo === "finanzas" && esTableroUnido(vista.datos.definicion) ? seccionesDeInversiones(areaId) : undefined} trasPatrimonio={conPatrimonio ? panelFinanzas : undefined} />
+                <Rejilla key={vista.datos.tablero} vista={conPanelDeViajes ? sinLoDelPanelDeViajes(vista.datos) : area?.modulo === "auto" && actual === lista?.[0]?.tablero ? sinLoDelPanel(vista.datos) : area?.modulo === "casa" && actual === lista?.[0]?.tablero && !sinPanel ? sinLoDelPanelDeCasa(vista.datos) : area?.modulo === "casa" && nombreActual === "Vencimientos y despensa" && conRepisa ? sinLoDelPanelDeCasa(vista.datos, { "caduca-pronto": "Por caducar" }) : area?.modulo === "proyectos" && nombreActual === "Por etapas" && !sinPanel ? sinLoDelPanel(vista.datos, DEL_PANEL_DE_ETAPAS) : vista.datos} alAnadir={!puedeDefinir ? undefined : () => setEditando("anadir")} secciones={area?.modulo === "finanzas" && esTableroUnido(vista.datos.definicion) ? seccionesDeInversiones(areaId) : undefined} trasPatrimonio={conPatrimonio ? panelFinanzas : undefined} ocultos={area?.modulo === "proyectos" && actual === lista?.[0]?.tablero && !sinPanel ? DEL_PANEL_DE_PROYECTOS : undefined} />
               </ProveedorDeCalendarios>
             )}
           </ProveedorDeFormas>
@@ -305,7 +343,20 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
 
 /** Lo que ya dice la portada de Auto: sus bloques no se repiten debajo. Lo demás del primer tablero sigue como lo dejó la persona. */
 const DEL_PANEL_DE_AUTO = ["este-mes", "por-km", "km", "conceptos", "sigue", "cargas"];
-const sinLoDelPanel = (v: Vista): Vista => ({ ...v, definicion: { ...v.definicion, bloques: v.definicion.bloques.filter((b) => !DEL_PANEL_DE_AUTO.includes(b.id)) } });
+const DEL_PANEL_DE_PROYECTOS = ["proximas", "atrasadas"];
+const DEL_PANEL_DE_ETAPAS = ["etapas", "fichas"];
+const sinLoDelPanel = (v: Vista, ids: string[] = DEL_PANEL_DE_AUTO): Vista => ({ ...v, definicion: { ...v.definicion, bloques: v.definicion.bloques.filter((b) => !ids.includes(b.id)) } });
+/** Lo que ya dice el panel de Casa: sus bloques de fábrica (mismo título que traen) no se repiten debajo; si la persona los cambió, se quedan. */
+const DEL_PANEL_DE_CASA: Record<string, string> = { toca: "Hoy te toca", quehaceres: "Quehaceres por urgencia", super: "Lista del súper", "te-toca": "Lo tuyo hoy", falta: "Falta en la despensa" };
+const sinLoDelPanelDeCasa = (v: Vista, de: Record<string, string> = DEL_PANEL_DE_CASA): Vista => {
+  const fuera = (b: { id: string; opciones?: unknown }) => (b.opciones as { titulo?: string } | undefined)?.titulo === de[b.id];
+  const bloques = v.definicion.bloques.filter((b) => !fuera(b));
+  const quitados = v.definicion.bloques.filter(fuera).map((b) => b.id);
+  return { ...v, definicion: { ...v.definicion, bloques, orden_movil: (v.definicion.orden_movil ?? []).filter((x) => !quitados.includes(x)) } };
+};
+/** Lo que ya dice la portada de Viajes (sus viajes y lo que sigue): solo queda debajo el calendario del itinerario y lo que la persona añadió. */
+const DEL_PANEL_DE_VIAJES = ["viajes", "sigue"];
+const sinLoDelPanelDeViajes = (v: Vista): Vista => ({ ...v, definicion: { ...v.definicion, bloques: v.definicion.bloques.filter((b) => !DEL_PANEL_DE_VIAJES.includes(b.id)), orden_movil: (v.definicion.orden_movil ?? []).filter((x) => !DEL_PANEL_DE_VIAJES.includes(x)) } });
 const sinAutoRestante = (v: Vista) => sinLoDelPanel(v).definicion.bloques.length === 0;
 
 /** El tablero «Inversiones» de antes de juntarlo con rendimientos y retiro (uno editado que se quedó así), sin una sola posición. */
@@ -376,7 +427,8 @@ function llevarA(caja: HTMLElement | null, titulo: string) {
   return parar;
 }
 
-export function Rejilla({ vista, alAnadir, secciones = [], trasPatrimonio }: { vista: Vista; alAnadir?: () => void; secciones?: Seccion[]; trasPatrimonio?: ReactNode }) {
+/** `ocultos`: bloques que el panel de la página ya dice; siguen en el tablero (otros bloques leen sus datos) pero no se pintan. */
+export function Rejilla({ vista, alAnadir, secciones = [], trasPatrimonio, ocultos = [] }: { vista: Vista; alAnadir?: () => void; secciones?: Seccion[]; trasPatrimonio?: ReactNode; ocultos?: string[] }) {
   const { bloques, orden_movil: orden = [] } = vista.definicion;
   const [abierto, setAbierto] = useState(false);
   const escritorio = useEscritorio();
@@ -398,13 +450,20 @@ export function Rejilla({ vista, alAnadir, secciones = [], trasPatrimonio }: { v
     );
   }
   const hayPlegados = bloques.some((b) => b.plegado);
+  const juntaPatrimonio = sePuedeJuntar(vista.datos.patrimonio as Ok<"cifra"> | undefined, vista.datos.desglose as Ok<"tira"> | undefined, vista.datos.partes as Ok<"lista"> | undefined) && ["patrimonio", "desglose", "partes"].every((id) => bloques.some((b) => b.id === id));
   // las piezas de la rejilla, en el orden de una lista de ids: cada sección pone su título y, si está vacía, su frase en lugar de sus bloques
   const piezas = (idsEnOrden: string[]) => {
     const vistas = new Set<string>();
-    const salida: { clave: string; bloque?: BloqueDef; seccion?: Seccion; que?: "titulo" | "vacio" | "panel" }[] = [];
+    const salida: { clave: string; bloque?: BloqueDef; seccion?: Seccion; que?: "titulo" | "vacio" | "panel" | "portada" }[] = [];
     for (const id of idsEnOrden) {
       const bloque = bloques.find((b) => b.id === id);
-      if (!bloque) continue;
+      if (!bloque || ocultos.includes(id)) continue;
+      // patrimonio, su desglose y «De qué se compone» se dibujan juntos; si alguno cambió de forma, cada uno sale como siempre
+      if (juntaPatrimonio && (id === "desglose" || id === "partes")) continue;
+      if (juntaPatrimonio && id === "patrimonio") {
+        salida.push({ clave: id, que: "portada" });
+        continue;
+      }
       // un bloque de barras que sale de un resumen y no tiene ni una barra no tiene qué decir: no se dibuja
       const d = vista.datos[id];
       if (d?.estado === "ok" && d.tipo === "barras" && d.barras.length === 0 && (bloque.opciones as { resumen?: unknown }).resumen) continue;
@@ -428,7 +487,14 @@ export function Rejilla({ vista, alAnadir, secciones = [], trasPatrimonio }: { v
     }
     return salida;
   };
-  const enPantalla = piezas(bloques.map((b) => b.id));
+  const todas = piezas(bloques.map((b) => b.id));
+  // lo que ya cargó y no tiene nada que mostrar se junta al final en una sola hoja, no ocupa un lugar de la rejilla
+  const vacios = todas.flatMap((p) => {
+    const v = p.bloque && !p.bloque.plegado ? vacioDe(p.bloque, vista.datos[p.bloque.id]) : null;
+    return v ? [{ clave: p.clave, ...v }] : [];
+  });
+  const sinDatos = new Set(vacios.map((v) => v.clave));
+  const enPantalla = todas.filter((p) => !sinDatos.has(p.clave));
   const lugarMovil = new Map(piezas([...orden, ...bloques.map((b) => b.id).filter((id) => !orden.includes(id))]).map((p, i) => [p.clave, i]));
   const anchos = escritorio ? llenarFilas(enPantalla.map((p) => (p.que ? 12 : p.bloque!.ancho))) : [];
   return (
@@ -436,12 +502,28 @@ export function Rejilla({ vista, alAnadir, secciones = [], trasPatrimonio }: { v
       {enPantalla.map((p, i) => {
         const ordenMovil = lugarMovil.get(p.clave) ?? i;
         if (p.que === "panel") return <div key={p.clave} className="panel-en-rejilla" style={{ "--ancho": 12, "--orden-movil": ordenMovil } as CSSProperties}>{trasPatrimonio}</div>;
+        if (p.que === "portada") return <PortadaDelDinero key={p.clave} patrimonio={vista.datos.patrimonio as Ok<"cifra">} desglose={vista.datos.desglose as Ok<"tira">} partes={vista.datos.partes as Ok<"lista">} estilo={{ "--ancho": 12, "--orden-movil": ordenMovil } as CSSProperties} />;
         if (p.que === "titulo") return <h2 key={p.clave} className="titulo-seccion" style={{ "--ancho": 12, "--orden-movil": ordenMovil } as CSSProperties}>{p.seccion!.titulo}</h2>;
         if (p.que === "vacio") return <div key={p.clave} style={{ "--ancho": 12, "--orden-movil": ordenMovil } as CSSProperties}>{p.seccion!.vacio}</div>;
         const b = escritorio ? { ...p.bloque!, ancho: anchos[i]! } : p.bloque!;
         const datos = vista.datos[b.id] ?? { estado: "error" as const, mensaje: "El servidor no devolvió datos para este bloque." };
         return <Bloque key={`${vista.tablero}-${b.id}`} def={b} datos={datos} indice={i} ordenMovil={ordenMovil} tablero={{ defs: bloques, datos: vista.datos }} />;
       })}
+      {vacios.length > 0 && (
+        <section className="hoja sin-datos" style={{ "--ancho": 12, "--orden-movil": 999 } as CSSProperties} aria-label="Todavía sin datos">
+          <h2>Todavía sin datos</h2>
+          {enPantalla.length === 0 && <p className="gris">Aquí aparecerá lo que vayas anotando. Empieza por cualquiera de estas.</p>}
+          <ul>
+            {vacios.map((v) => (
+              <li key={v.clave}>
+                <b>{v.titulo}</b>
+                <span className="gris">{v.texto}</span>
+                {v.coleccion && <BotonAnadir coleccion={v.coleccion} />}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {hayPlegados && (
         <div className="mas-bloques">
           <button type="button" className="boton" aria-expanded={abierto} onClick={() => setAbierto((a) => !a)}>

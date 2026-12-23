@@ -39,7 +39,7 @@
 .grafica > .filas-barras, .reparto-filas { flex: 1 1 auto; }
 .reparto-filas { display: flex; flex-direction: column; }
 .reparto-filas > .filas-barras { flex: 1 1 auto; }
-.filas-barras > .fila-barra { flex: 1 1 auto; max-height: 64px; }
+.filas-barras > .fila-barra { flex: 1 1 auto; max-height: 112px; }
 .filas-barras > .avance-fila { max-height: 128px; align-content: center; }
 .fila-barra { display: grid; grid-template-columns: minmax(64px, 30%) minmax(0, 1fr) auto auto; gap: 2px 10px; align-items: center; min-height: 34px; padding: 0 4px; margin: 0 -4px; border-radius: 6px; transition: background-color 0.15s ease; }
 .fila-barra.activa { background: color-mix(in srgb, var(--suave) 70%, transparent); }
@@ -184,8 +184,36 @@
 
 /* una barra apilada en una hoja muy ancha: la leyenda va en dos columnas, no en renglones de punta a punta */
 .reparto-apilada { container-type: inline-size; }
+.reparto-apilada .leyenda { flex: 0 0 auto; }
 @container (min-width: 900px) {
-  .reparto-apilada .leyenda { columns: 2; column-gap: 56px; }
+  .reparto-apilada .leyenda { columns: 2; column-gap: 56px; flex: 0 0 auto; }
   .reparto-apilada .leyenda li { break-inside: avoid; }
 }
 .periodos button { padding-inline: 7px; white-space: nowrap; }
+
+/* bloques: cada parte pesa lo que su área */
+.mosaico { position: relative; width: 100%; aspect-ratio: 5 / 3; min-height: 190px; border-radius: 10px; overflow: hidden; }
+.mosaico-caja { position: absolute; box-sizing: border-box; border: 2px solid var(--hoja); border-radius: 8px; overflow: hidden; padding: 8px 10px; display: flex; align-items: flex-start; transition: opacity .15s ease; }
+.mosaico-caja.apagada { opacity: .45; }
+.mosaico-texto { display: flex; flex-direction: column; gap: 1px; min-width: 0; max-width: 100%; font-size: 14px; line-height: 1.15; padding: 4px 8px; border-radius: 6px; background: var(--hoja); color: var(--tinta); }
+.mosaico-texto b { font-weight: 600; overflow-wrap: anywhere; }
+.mosaico-texto small { font-size: 13px; color: var(--gris); }
+.cat-fondo-1 { background: var(--cat-1); } .cat-fondo-2 { background: var(--cat-2); } .cat-fondo-3 { background: var(--cat-3); } .cat-fondo-4 { background: var(--cat-4); } .cat-fondo-5 { background: var(--cat-5); } .cat-fondo-6 { background: var(--cat-6); }
+@media (prefers-reduced-motion: reduce) { .mosaico-caja { transition: none; } }
+
+/* vasos: cada meta es un vaso que se llena según lo avanzado */
+.vasos { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 16px 12px; align-items: start; }
+.vaso-celda { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; min-width: 0; padding: 6px; border-radius: 8px; }
+.vaso-celda.activa { background: color-mix(in srgb, var(--suave) 70%, transparent); }
+.vaso-celda .imp-vaso { width: 86px; }
+.vaso-celda .fila-nota { color: var(--gris); font-size: 13px; }
+.vaso-pct { font-weight: 600; font-variant-numeric: tabular-nums; }
+.vaso-nombre { font-weight: 500; overflow-wrap: anywhere; }
+.vaso-detalle { color: var(--gris); font-size: 13px; }
+.mosaico-resto { margin: 6px 0 0; font-size: 13px; color: var(--gris); }
+.reparto-bloques .mosaico-resto { flex: 1 0 100%; }
+
+/* un bloque corto junto a uno alto reparte sus filas en el alto que tiene */
+.filas-barras > .fila-barra:not(.avance-fila) .fila-pista { height: 16px; }
+.leyenda-lista { display: flex; flex-direction: column; flex: 1 1 auto; }
+.leyenda-lista > li { flex: 1 1 auto; max-height: 120px; }

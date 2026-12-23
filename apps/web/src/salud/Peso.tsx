@@ -1,11 +1,14 @@
+import { useAccion } from "../lib/api.ts";
 import { mesDe } from "../lib/formato.ts";
+import { useOculto } from "../lib/useOculto.ts";
 import { Mascara } from "../lib/Mascara.tsx";
 import { taparKilosEnTexto } from "../lib/oculto.ts";
 import { type Area } from "../marco/areas.tsx";
 import { useNivel } from "../tablero/nivel.ts";
 import { Cargable } from "../ui/Estados.tsx";
 import { Cifra, Seccion } from "./comun.tsx";
-import { type ResumenSalud, type TipoDeCaptura, cambioDePeso, hace, medidaTexto, pesoTexto, useResumen } from "./datos.ts";
+import { Bascula } from "./dibujos.tsx";
+import { type ResumenSalud, type TipoDeCaptura, cambioDePeso, coleccionDe, hace, kg, medidaTexto, pesoTexto, useResumen } from "./datos.ts";
 import { Historial } from "./Historial.tsx";
 import { TableroDeSalud } from "./TableroDeSalud.tsx";
 
@@ -26,14 +29,52 @@ function Contenido({ area, r, abrir, escribe }: { area: Area; r: ResumenSalud; a
   const p = r.peso;
   const ok = p.estado === "ok";
   const pesajes = p.puntos.length;
+  const oculto = useOculto();
+  const cuerpo = useAccion<{ registros: { datos: Record<string, unknown> }[] }>(coleccionDe(area, "pesajes") ? "nucleo.leer_registros" : null, { coleccion: coleccionDe(area, "pesajes"), limite: 30 });
+  const hayComposicion = !!cuerpo.datos?.registros.some((x) => x.datos.musculo != null && (x.datos.grasa_kg != null || x.datos.grasa != null));
+  const actual = ok ? p.tendencia_kg! : (p.ultimo?.kg ?? null);
+  const m = p.meta;
+  // el inicio de la meta: el extremo que queda a lo avanzado de donde estás ahora
+  const inicio = m && m.total !== null && m.avanzado !== null && m.actual !== null ? [m.objetivo + m.total, m.objetivo - m.total].sort((x, y) => Math.abs(Math.abs(x - m.actual!) - m.avanzado!) - Math.abs(Math.abs(y - m.actual!) - m.avanzado!))[0]! : null;
+  const kilos = p.puntos.map((x) => x.kg);
+  const lo = kilos.length ? Math.min(...kilos) : null;
+  const hi = kilos.length ? Math.max(...kilos) : null;
+  const dial: { f: number | null; izq?: string; der?: string } =
+    oculto || actual === null ? { f: null } : m && inicio !== null && m.avance !== null ? { f: m.avance / 100, izq: kg(inicio), der: kg(m.objetivo) } : lo !== null && hi !== null && hi > lo ? { f: (actual - lo) / (hi - lo), izq: kg(lo), der: kg(hi) } : { f: 0.5 };
   return (
     <>
-      <section className="sal-hoy sal-peso-cab" aria-label="Tu peso">
-        <div className="sal-tarjeta sal-grande">
+      <section className="sal-escena sal-escena-peso" aria-label="Tu peso">
+        <figure className="sal-bascula-caja">
+          <Bascula fraccion={dial.f} izquierda={dial.izq} derecha={dial.der} />
+          <figcaption className="sal-arco-pie">{oculto ? "El dial se oculta con tus importes" : m ? "Del peso con el que empezaste a tu meta" : actual === null ? "Tu primer pesaje pone la aguja" : "De tu peso más bajo al más alto; con una meta, del inicio a ella"}</figcaption>
+        </figure>
+        <div className="sal-escena-texto">
           {ok ? (
             <Cifra etiqueta="Tu peso, en tendencia" valor={<Mascara texto={pesoTexto(p.tendencia_kg!)} />} unidad="kg" nota={p.cambio_semanal_kg !== null ? `${cambioDePeso(p.cambio_semanal_kg)} kg por semana` : p.nota} />
           ) : (
             <Cifra etiqueta={p.ultimo ? "Tu último peso" : "Tu peso"} valor={p.ultimo ? <Mascara texto={pesoTexto(p.ultimo.kg)} /> : "—"} unidad={p.ultimo ? "kg" : undefined} nota={p.ultimo ? `Pesaje ${hace(p.dias_desde_ultimo)}` : "Todavía no hay pesajes"} />
+          )}
+          {m && (
+            <p className="sal-meta-frase">
+              {taparKilosEnTexto(m.nombre)}
+              {m.avance !== null ? `: llevas ${m.avance} %` : ""}. <span className="gris">{m.fecha_estimada ? `A tu ritmo, llegarías hacia ${mesDe(m.fecha_estimada)} (estimado).` : m.estimado ? "Con tu ritmo de ahora no se puede estimar cuándo llegarás." : "La fecha estimada aparece cuando hay tendencia."}</span>
+            </p>
+          )}
+          {ok && (
+            <ul className="sal-fichas">
+              <li>
+                <span>En 30 días</span>
+                <b>{p.cambio_mensual_kg !== null ? <Mascara texto={`${cambioDePeso(p.cambio_mensual_kg)} kg`} /> : "—"}</b>
+                {p.cambio_mensual_kg === null && <small>Con 4 pesajes en 28 días se calcula</small>}
+              </li>
+              {p.confianza && (
+                <li>
+                  <span>Qué tan firme es</span>
+                  <b>{p.confianza === "alta" ? "Alta" : p.confianza === "media" ? "Media" : "Baja"}</b>
+                  <small>{p.pesajes_28_dias} pesajes en 28 días</small>
+                </li>
+              )}
+            </ul>
           )}
           {escribe && (
             <button type="button" className="boton pri" onClick={() => abrir("pesarme")}>
@@ -41,16 +82,6 @@ function Contenido({ area, r, abrir, escribe }: { area: Area; r: ResumenSalud; a
             </button>
           )}
         </div>
-        {ok && (
-          <div className="sal-tarjeta">
-            <Cifra etiqueta="En 30 días" valor={p.cambio_mensual_kg !== null ? <Mascara texto={cambioDePeso(p.cambio_mensual_kg)} /> : "—"} unidad={p.cambio_mensual_kg !== null ? "kg" : undefined} nota={p.cambio_mensual_kg === null ? "Con 4 pesajes en 28 días se calcula" : undefined} />
-          </div>
-        )}
-        {ok && p.confianza && (
-          <div className="sal-tarjeta">
-            <Cifra etiqueta="Qué tan firme es" valor={p.confianza === "alta" ? "Alta" : p.confianza === "media" ? "Media" : "Baja"} nota={`${p.pesajes_28_dias} pesajes en 28 días`} />
-          </div>
-        )}
       </section>
 
       {!ok && (
@@ -74,22 +105,7 @@ function Contenido({ area, r, abrir, escribe }: { area: Area; r: ResumenSalud; a
         </p>
       )}
 
-      {p.meta && (
-        <Seccion titulo="Tu meta de peso">
-          <p>
-            {taparKilosEnTexto(p.meta.nombre)}
-            {p.meta.avance !== null ? `: llevas ${p.meta.avance} %` : ""}.
-          </p>
-          {p.meta.avance !== null && (
-            <div className="sal-barra" role="img" aria-label={`${p.meta.avance} por ciento de tu meta`}>
-              <span style={{ transform: `scaleX(${p.meta.avance / 100})` }} />
-            </div>
-          )}
-          <small className="gris">{p.meta.fecha_estimada ? `A tu ritmo de ahora, llegarías hacia el ${mesDe(p.meta.fecha_estimada)} (estimado).` : p.meta.estimado ? "Con tu ritmo de ahora no se puede estimar cuándo llegarás." : "La fecha estimada aparece cuando hay tendencia."}</small>
-        </Seccion>
-      )}
-
-      <TableroDeSalud areaId={area.area} nombre="Cuerpo" sin={ok ? ["cu-peso", "cu-ultimo", "cu-tira", "cu-metas"] : ["cu-peso", "cu-ultimo", "cu-tira", "cu-linea", "cu-metas"]} />
+      <TableroDeSalud areaId={area.area} nombre="Cuerpo" sin={[...(ok ? ["cu-peso", "cu-ultimo", "cu-tira", "cu-metas"] : ["cu-peso", "cu-ultimo", "cu-tira", "cu-linea", "cu-metas"]), ...(hayComposicion ? [] : ["cu-comp"])]} />
 
       <Seccion titulo="Tus pesajes">
         <Historial

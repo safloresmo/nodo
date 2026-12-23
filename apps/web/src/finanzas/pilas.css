@@ -1,0 +1,30 @@
+/* Pilas de dinero: lo que pusiste y lo que ganó, dos capas de una misma pila. Solo variables de @nodo/ui. */
+.pil { display: grid; gap: 12px; }
+.pil-columnas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(76px, 160px)); gap: 18px; justify-content: start; }
+.pil-columnas li { display: grid; grid-template-rows: 170px auto auto auto; gap: 2px; min-width: 0; }
+.pil-tubo { display: flex; flex-direction: column-reverse; justify-content: flex-start; gap: 3px; border-bottom: 2px solid var(--tinta); }
+.pil-tubo i, .pil-leyenda i { display: block; border-radius: 6px 6px 2px 2px; }
+.pil-tubo i.base, .pil-leyenda i.base { background: var(--cat-1); }
+.pil-tubo i.gana, .pil-leyenda i.gana { background: var(--cat-5); }
+.pil-tubo i.pierde, .pil-leyenda i.pierde { background: var(--rojo); background-image: repeating-linear-gradient(135deg, transparent 0 4px, var(--hoja) 4px 6px); border-radius: 2px 2px 2px 2px; }
+.pil-nombre { margin-top: 8px; font-weight: 500; overflow-wrap: anywhere; }
+.pil-columnas small { color: var(--gris); font-size: 13px; font-variant-numeric: tabular-nums; }
+.pil-columnas small.neg { color: var(--rojo); }
+.pil-leyenda { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; font-size: 13px; color: var(--gris); }
+.pil-leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.pil-leyenda i { width: 14px; height: 14px; border-radius: 4px; }
+@media (max-width: 520px) { .pil-columnas { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); } .pil-columnas li { grid-template-rows: 140px auto auto auto; } }
+.pil-invita { width: 160px; max-width: 100%; display: block; margin-bottom: 8px; }
+.pil-invita .a { fill: var(--cat-1); }
+.pil-invita .g { fill: var(--cat-5); stroke: var(--cat-5); stroke-width: 2; }
+.pil-invita path { stroke: var(--tinta); stroke-width: 3; stroke-linecap: round; fill: none; }
+.pil-hoja { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 40px; align-items: start; }
+.pil-resumen { margin: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
+.pil-resumen > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 0; border-top: 1px solid var(--raya); }
+.pil-resumen > div:first-child { border-top: 0; }
+.pil-resumen dt { color: var(--gris); }
+.pil-resumen dd { margin: 0; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.pil-resumen dd.neg { color: var(--rojo); }
+.pil-resumen small { display: block; font-size: 13px; font-weight: 400; color: var(--gris); }
+.pil-leyenda { margin-top: 6px; }
+@media (max-width: 800px) { .pil-hoja { grid-template-columns: minmax(0, 1fr); } }

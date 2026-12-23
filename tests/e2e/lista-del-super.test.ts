@@ -37,9 +37,9 @@ test("«créame una lista del súper»: se ve, se le añaden cosas, se marca una
   });
   await page.reload();
 
-  const lista = page.getByRole("region", { name: "Súper" });
+  const lista = page.locator('section[aria-label="Súper"], section.sin-datos');
   const aviso = page.locator(".aviso.ver");
-  await lista.getByText("Todavía no hay registros que mostrar aquí.").waitFor();
+  await lista.getByText("Todavía no hay registros.").waitFor();
 
   const anadir = async (cosa: string) => {
     await lista.getByRole("button", { name: "Añadir" }).click();
@@ -54,7 +54,7 @@ test("«créame una lista del súper»: se ve, se le añaden cosas, se marca una
   await lista.getByRole("button", { name: "leche" }).waitFor();
   await aviso.getByRole("button", { name: "Deshacer" }).click();
   await aviso.getByText("Cambio deshecho").waitFor();
-  await lista.getByText("Todavía no hay registros que mostrar aquí.").waitFor();
+  await lista.getByText("Todavía no hay registros.").waitFor();
 
   await anadir("leche");
   await anadir("huevos");
@@ -104,7 +104,7 @@ test("el aviso se esconde solo a los 5 segundos y no deja nada enfocable", async
   const { coleccion } = await accion(page, "nucleo.crear_coleccion", { area, clave: "super", nombre: "súper", campos: { cosa: { tipo: "texto", requerido: true } }, motivo: "prueba" });
   await accion(page, "nucleo.crear_tablero", { area, nombre: "Casa", definicion: { bloques: [{ id: "super", tipo: "lista", opciones: { titulo: "Súper", coleccion, campos: ["cosa"] } }] }, motivo: "prueba" });
   await page.reload();
-  await page.getByRole("region", { name: "Súper" }).getByRole("button", { name: "Añadir" }).click();
+  await page.locator('section[aria-label="Súper"], section.sin-datos').getByRole("button", { name: "Añadir" }).click();
   await page.getByRole("dialog").getByLabel("Cosa").fill("pan");
   await page.getByRole("dialog").getByRole("button", { name: "Añadir" }).click();
   await page.locator(".aviso.ver").waitFor();

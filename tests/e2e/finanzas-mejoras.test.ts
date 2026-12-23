@@ -53,7 +53,7 @@ for (const esquema of ["light", "dark"] as const) {
     await hoja.getByRole("button", { name: "¿De dónde sale?" }).click();
     const filas = hoja.locator(".fin-desglose > li");
     assert.deepEqual(await filas.locator("span:first-child").allInnerTexts().then((t) => t.map((x) => x.replace(/\s+/g, " ").trim())), ["Tienes en efectivo y cuentas", `Renta · ${new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(dia(2))).replace(/\./g, "").replace(" de ", " ")}`, "Tienes libre"]);
-    await hoja.getByText("−$3,000").waitFor();
+    await hoja.getByRole("group", { name: /Lo que te queda libre/ }).getByText("−$3,000").waitFor();
     await page.waitForTimeout(1000);
     if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/puedes-${esquema}.png`, fullPage: true });
     assert.deepEqual(await chicos(page, ".fin-puedes .boton"), []);

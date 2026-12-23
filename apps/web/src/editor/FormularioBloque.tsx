@@ -161,7 +161,7 @@ const OPERACIONES: [string, string][] = [
   ["promedio", "Promedio"],
   ["ultimo", "Último valor"],
 ];
-const ROTULO_FORMA: Record<string, string> = { area: "Área", linea: "Línea", barras: "Barras", columnas: "Columnas", filas: "Filas", dona: "Dona", apilada: "Barra apilada", barra: "Barra", anillo: "Anillo", medidor: "Medidor", acumulada: "Acumulado día a día" };
+const ROTULO_FORMA: Record<string, string> = { area: "Área", linea: "Línea", barras: "Barras", columnas: "Columnas", filas: "Filas", dona: "Dona", apilada: "Barra apilada", barra: "Barra", anillo: "Anillo", medidor: "Medidor", acumulada: "Acumulado día a día", bloques: "Bloques", vasos: "Vasos" };
 const PERIODOS: [string, string][] = [
   ["dia", "Día"],
   ["semana", "Semana"],

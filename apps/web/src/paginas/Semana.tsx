@@ -35,6 +35,39 @@ export function comparacionTexto(dinero: number, antes?: number): string | null 
   return dif === 0 ? "Igual que la semana anterior" : `${pesos(Math.abs(dif))} ${dif > 0 ? "más" : "menos"} que la semana anterior`;
 }
 
+/** Los siete días del repaso como una tira de fechas. */
+function TiraDeDias({ desde }: { desde: string }) {
+  const hoy = new Intl.DateTimeFormat("en-CA").format(new Date());
+  return (
+    <ol className="semana-tira" aria-hidden="true">
+      {Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(`${desde}T12:00:00Z`);
+        d.setUTCDate(d.getUTCDate() + i);
+        const iso = d.toISOString().slice(0, 10);
+        return (
+          <li key={iso} className={iso === hoy ? "hoy" : iso > hoy ? "falta" : undefined}>
+            <span>{new Intl.DateTimeFormat("es-MX", { weekday: "short", timeZone: "UTC" }).format(d).replace(".", "")}</span>
+            <b>{d.getUTCDate()}</b>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Esta semana contra la anterior, a la misma escala: con los importes ocultos las barras son iguales. */
+function BarrasContra({ dinero, antes }: { dinero: number; antes: number }) {
+  const m = Math.max(dinero, antes, 1);
+  const oculto = estaOculto();
+  const w = (v: number) => (oculto ? 50 : Math.max(3, (v / m) * 100));
+  return (
+    <svg className="semana-barras" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <rect x="0" y="0" width={w(dinero)} height="6" rx="3" className="ahora" />
+      <rect x="0" y="8" width={w(antes)} height="6" rx="3" className="antes" />
+    </svg>
+  );
+}
+
 /** Un repaso de los últimos 7 días de todas las áreas, en una sola página. */
 export function Semana() {
   const lectura = useAccion<Lectura>("nucleo.semana", {});
@@ -56,6 +89,7 @@ export function Semana() {
       ) : (
         <>
           <p className="gris semana-rango">{rangoTexto(datos.desde, datos.hasta)}</p>
+          <TiraDeDias desde={datos.desde} />
           {datos.areas.length === 0 ? (
             <p className="gris">Aún no hay nada de esta semana.</p>
           ) : (
@@ -75,6 +109,7 @@ export function Semana() {
                             {r.valor !== undefined && r.dinero !== undefined && " · "}
                             {r.dinero !== undefined && <Mascara texto={estaOculto() ? PALABRA : pesos(r.dinero)} />}
                           </strong>
+                          {r.dinero !== undefined && r.antes !== undefined && <BarrasContra dinero={r.dinero} antes={r.antes} />}
                           {r.dinero !== undefined && comparacionTexto(r.dinero, r.antes) && <small>{comparacionTexto(r.dinero, r.antes)}</small>}
                           {r.nota && <small>{taparKilosEnTexto(r.nota)}</small>}
                         </Link>
@@ -85,6 +120,11 @@ export function Semana() {
               ))}
             </div>
           )}
+          <p className="semana-ir">
+            <Link href="/anio" className="boton texto">
+              Tu año
+            </Link>
+          </p>
         </>
       )}
     </div>

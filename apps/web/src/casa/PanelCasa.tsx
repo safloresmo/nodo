@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { Link } from "wouter";
 import { agruparPorCuarto, hayVariosCuartos } from "@nodo/casa/cuartos";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
@@ -18,6 +18,8 @@ import { fechaCorta, hoyLocal } from "./fechas.ts";
 import { Despensa, type Existencia } from "./Despensa.tsx";
 import { MenuSemana } from "./Menu.tsx";
 import { type DatosSuper, Super } from "./Super.tsx";
+import { Casita, type NotaDeCuarto } from "./inventario/Casita.tsx";
+import "./inventario/inventario.css";
 import "./casa.css";
 
 interface Resumen {
@@ -45,7 +47,7 @@ const MOTIVO = "desde Casa";
 const pesos = (monto: string) => montoTexto(monto);
 
 /** Lo que se hace con un toque desde el teléfono: añadir al súper, marcar lo comprado y hacer lo que te toca. El resto usa los tableros. */
-export function PanelCasa({ areaId, alCambiar }: { areaId: string; alCambiar: () => void }) {
+export function PanelCasa({ areaId, alCambiar, alFaltar }: { areaId: string; alCambiar: () => void; /** Avisa si el panel no se puede pintar (área de plantilla o lectura fallida): entonces los bloques del tablero no se esconden. */ alFaltar?: (falta: boolean) => void }) {
   const resumen = useAccion<Resumen>("casa.resumen_casa", { area: areaId, campos: ["personas", "anotaciones_sin_cuenta", "te_toca", "quehaceres", "super", "despensa", "saldos", "para_empezar", "armar", "cuidados"] });
   const nivel = useNivel(areaId);
   const administras = useAreas().areas.find((a) => a.area === areaId)?.administras === true;
@@ -55,7 +57,11 @@ export function PanelCasa({ areaId, alCambiar }: { areaId: string; alCambiar: ()
   const [monto, setMonto] = useState("");
   const [porConfirmar, setPorConfirmar] = useState<PorConfirmar | null>(null);
   const [invitar, setInvitar] = useState(false);
+  const [cuarto, setCuarto] = useState<string | null>(null);
   const comparte = useComparte();
+
+  const falla = !!resumen.error;
+  useEffect(() => alFaltar?.(falla), [falla, alFaltar]);
 
   // un área de Casa de la plantilla genérica todavía no es del módulo: quien la administra la activa
   if (resumen.error) return comparte && nivel.define && resumen.error.codigo === "invalido" ? <Activar areaId={areaId} alCambiar={() => { resumen.recargar(); alCambiar(); }} /> : null;
@@ -110,15 +116,18 @@ export function PanelCasa({ areaId, alCambiar }: { areaId: string; alCambiar: ()
   };
   // en una casa de una persona, «quién lo pidió» siempre es ella
   const conGente = datos.personas.length > 1;
+  const fichas = [datos.cuidados?.con_pagos, datos.despensa.todos?.length || datos.despensa.falta.length, true, datos.cuidados && (datos.cuidados.garantias.length || (nivel.escribe && datos.cuidados.con_garantias))].filter(Boolean).length;
   const pagos = (datos.saldos.por_moneda[datos.saldos.moneda_principal]?.pagos ?? []).filter((p) => p.de === datos.yo.persona || p.a === datos.yo.persona);
 
   return (
     <section className="casa-rapida" aria-label="Lo de hoy en casa">
       {datos.armar ? <ArmarCasa areaId={areaId} armado={datos.armar} personas={datos.personas} define={nivel.define} alCambiar={() => { resumen.recargar(); alCambiar(); }} /> : datos.para_empezar.length > 0 && <div className="hoja casa-bloque casa-empezar"><h2>Para empezar entre dos</h2><ul>{datos.para_empezar.map((paso) => <li key={paso}>{paso}</li>)}</ul></div>}
-      <HacerAhora quehaceres={datos.quehaceres} teToca={datos.te_toca} escribe={nivel.escribe} ocupado={ocupado !== null} hecho={(q) => void hecho(q)} />
+      <div className="casa-hoy">
+        <MapaDeQuehaceres quehaceres={datos.quehaceres} teToca={datos.te_toca} elegido={cuarto} alElegir={(c) => setCuarto((x) => (x === c ? null : c))} />
+        <HacerAhora quehaceres={datos.quehaceres} teToca={datos.te_toca} escribe={nivel.escribe} ocupado={ocupado !== null} hecho={(q) => void hecho(q)} cuarto={cuarto} alQuitarCuarto={() => setCuarto(null)} />
+      </div>
+      <div className="casa-fichas" data-n={fichas}>
       {datos.cuidados && <PagosCasa areaId={areaId} cuidados={datos.cuidados} hoy={hoyLocal()} escribe={nivel.escribe} conGente={conGente} alCambiar={() => { resumen.recargar(); alCambiar(); }} />}
-      <MenuSemana areaId={areaId} escribe={nivel.escribe} define={nivel.define} alCambiar={() => { resumen.recargar(); alCambiar(); }} />
-      <Super areaId={areaId} datos={datos.super} escribe={nivel.escribe} conGente={conGente} alCambiar={() => { resumen.recargar(); alCambiar(); }} />
       <Despensa
         areaId={areaId}
         falta={datos.despensa.falta}
@@ -131,15 +140,20 @@ export function PanelCasa({ areaId, alCambiar }: { areaId: string; alCambiar: ()
           return r.anadidos.length ? `${r.anadidos.length} ${r.anadidos.length === 1 ? "cosa pasó" : "cosas pasaron"} al súper` : "Ya estaba todo en la lista";
         })}
       />
-      {datos.cuidados && <MantenimientoCasa areaId={areaId} filas={datos.cuidados.mantenimiento} hoy={hoyLocal()} escribe={nivel.escribe} alCambiar={() => { resumen.recargar(); alCambiar(); }} />}
-      <div className="hoja casa-bloque casa-inventario">
-        <h2>Inventario</h2>
-        <p className="gris">Lo que hay en tu casa, por cuarto, con lo que costó, su garantía y sus papeles.</p>
-        <div className="casa-acciones">
+      <div className="casa-pila">
+  {datos.cuidados && <MantenimientoCasa areaId={areaId} filas={datos.cuidados.mantenimiento} hoy={hoyLocal()} escribe={nivel.escribe} alCambiar={() => { resumen.recargar(); alCambiar(); }} />}
+        <div className="hoja casa-bloque casa-inventario">
+          <div>
+            <h2>Inventario</h2>
+            <p className="gris">Lo que hay en tu casa, por cuarto, con su garantía y sus papeles.</p>
+          </div>
           <Link className="boton" href={`/a/${areaId}/casa/inventario`}>Abrir el inventario</Link>
         </div>
       </div>
       {datos.cuidados && <GarantiasCasa areaId={areaId} filas={datos.cuidados.garantias} hoy={hoyLocal()} puedeAnadir={datos.cuidados.con_garantias === true} escribe={nivel.escribe} alCambiar={() => { resumen.recargar(); alCambiar(); }} />}
+      </div>
+      <MenuSemana areaId={areaId} escribe={nivel.escribe} define={nivel.define} alCambiar={() => { resumen.recargar(); alCambiar(); }} />
+      <Super areaId={areaId} datos={datos.super} escribe={nivel.escribe} conGente={conGente} alCambiar={() => { resumen.recargar(); alCambiar(); }} />
       {(conGente || pagos.length > 0) && (
       <div className="hoja casa-bloque">
         <h2>
@@ -237,14 +251,16 @@ const leerCuarto = () => {
 };
 
 /** Lo que te toca hoy, primero lo que más urge según su periodo; con dos o más cuartos, también agrupado por cuarto. */
-function HacerAhora({ quehaceres, teToca, escribe, ocupado, hecho }: { quehaceres: Quehacer[]; teToca: Resumen["te_toca"]; escribe: boolean; ocupado: boolean; hecho: (q: Resumen["te_toca"][number]) => void }) {
+function HacerAhora({ quehaceres, teToca, escribe, ocupado, hecho, cuarto, alQuitarCuarto }: { quehaceres: Quehacer[]; teToca: Resumen["te_toca"]; escribe: boolean; ocupado: boolean; hecho: (q: Resumen["te_toca"][number]) => void; cuarto: string | null; alQuitarCuarto: () => void }) {
   const hoy = hoyLocal();
   const [porCuarto, setPorCuarto] = useState(leerCuarto);
   const porId = new Map(quehaceres.map((q) => [q.quehacer, q]));
   const ahora = [...teToca].sort((a, b) => (porId.get(b.quehacer)?.urgencia ?? -1) - (porId.get(a.quehacer)?.urgencia ?? -1));
-  if (ahora.length === 0) return null;
-  const filas = ahora.map((q) => ({ q, cuarto: porId.get(q.quehacer)?.cuarto ?? null, urgencia: porId.get(q.quehacer)?.urgencia ?? null }));
-  const conCuartos = hayVariosCuartos(filas);
+  if (ahora.length === 0) return <div className="hoja casa-bloque casa-ahora"><h2>Hacer ahora</h2><p className="gris">Nada te toca por ahora. La casa va al corriente.</p></div>;
+  const todas = ahora.map((q) => ({ q, cuarto: porId.get(q.quehacer)?.cuarto ?? null, urgencia: porId.get(q.quehacer)?.urgencia ?? null }));
+  const conCuartos = hayVariosCuartos(todas);
+  const filas = cuarto ? todas.filter((x) => x.cuarto === cuarto) : todas;
+  const proximos = quehaceres.filter((q) => !teToca.some((t) => t.quehacer === q.quehacer) && (!cuarto || q.cuarto === cuarto)).sort((a, b) => (a.proxima ?? "9999").localeCompare(b.proxima ?? "9999")).slice(0, 4);
   const elegir = (nuevo: boolean) => {
     setPorCuarto(nuevo);
     try {
@@ -274,8 +290,16 @@ function HacerAhora({ quehaceres, teToca, escribe, ocupado, hecho }: { quehacere
   };
   return (
     <div className="hoja casa-bloque casa-ahora">
-      <h2>Hacer ahora</h2>
-      {conCuartos && (
+      <h2>Hacer ahora{cuarto ? <span className="gris"> · {cuarto}</span> : null}</h2>
+      {cuarto && (
+        <div className="casa-filtro">
+          <span className="gris">{filas.length ? `Solo lo de ${cuarto}.` : `Nada pendiente en ${cuarto}.`}</span>
+          <button type="button" className="boton" onClick={alQuitarCuarto}>
+            Ver todos
+          </button>
+        </div>
+      )}
+      {conCuartos && !cuarto && (
         <div className="super-vista casa-vista-par">
           <button type="button" className={porCuarto ? "boton" : "boton pri"} aria-pressed={!porCuarto} onClick={() => elegir(false)}>
             Por urgencia
@@ -293,6 +317,24 @@ function HacerAhora({ quehaceres, teToca, escribe, ocupado, hecho }: { quehacere
           </div>
         ))}
       </div>
+      {proximos.length > 0 && (
+        <>
+          <h3 className="casa-sigue">Lo que sigue</h3>
+          <ul className="casa-filas casa-proximos">
+            {proximos.map((q) => (
+              <li key={q.quehacer}>
+                <span className="casa-texto">
+                  {q.tarea}
+                  <small>
+                    {q.proxima ? `Toca el ${fechaCorta(q.proxima, hoy)}` : `Toca cada ${q.cada_dias} días`}
+                    {q.cuarto ? ` · ${q.cuarto}` : ""}
+                  </small>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 }
@@ -323,5 +365,28 @@ function Activar({ areaId, alCambiar }: { areaId: string; alCambiar: () => void 
         </button>
       </div>
     </section>
+  );
+}
+
+/** La casa dibujada con los quehaceres de cada cuarto: lo que toca ahora y una marca en el que va atrasado. Sin cuartos, la casa entera. */
+function MapaDeQuehaceres({ quehaceres, teToca, elegido, alElegir }: { quehaceres: Quehacer[]; teToca: Resumen["te_toca"]; elegido: string | null; alElegir: (c: string) => void }) {
+  const porId = new Map(quehaceres.map((q) => [q.quehacer, q]));
+  const nombres = [...new Set(quehaceres.map((q) => q.cuarto).filter((c): c is string => !!c))];
+  const atrasado = (q: Resumen["te_toca"][number]) => (q.dias !== null && q.dias < 0) || (porId.get(q.quehacer)?.urgencia ?? 0) >= 1;
+  const conCuartos = nombres.length > 0;
+  const cuartos = (conCuartos ? nombres : ["Toda la casa"]).map((cuarto) => ({ cuarto, cosas: 0, total: "0", sin_precio: 0 }));
+  const notas: Record<string, NotaDeCuarto> = {};
+  for (const c of cuartos) {
+    const mios = teToca.filter((q) => (conCuartos ? porId.get(q.quehacer)?.cuarto === c.cuarto : true));
+    const tarde = mios.filter(atrasado).length;
+    const texto = mios.length === 0 ? "Al corriente" : `${mios.length} por hacer${tarde ? `, ${tarde} atrasado${tarde === 1 ? "" : "s"}` : ""}`;
+    notas[c.cuarto] = { texto, etiqueta: texto, atrasado: tarde > 0 };
+  }
+  return (
+    <div className="hoja casa-bloque inventario-pagina casa-mapa">
+      <h2>La casa hoy</h2>
+      <Casita cuartos={cuartos} elegido={elegido} alElegir={conCuartos ? alElegir : undefined} notas={notas} />
+      <p className="gris">{conCuartos ? "Toca un cuarto para ver solo lo suyo." : "Cuando un quehacer tenga cuarto, cada cuarto dirá lo que le toca."}</p>
+    </div>
   );
 }

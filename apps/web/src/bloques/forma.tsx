@@ -56,12 +56,12 @@ export function ProveedorDeFormas({ tablero, version, puedeDefinir, recargar, ch
 }
 
 /** La forma con que se dibuja una gráfica: la que eligió este dispositivo, si no la fijada en el tablero, si no la de siempre. */
-export function useForma(bloque: string, tipo: string, deLaDefinicion: unknown): [string, (f: string) => void] {
+export function useForma(bloque: string, tipo: string, deLaDefinicion: unknown, porOmision?: string): [string, (f: string) => void] {
   const { tablero, fijar } = useContext(Ctx);
   const formas: readonly string[] = tieneForma(tipo) ? FORMAS[tipo] : [""];
   const [local, setLocal] = useState<string | null>(() => guardada(tablero, bloque));
   const ok = (f: unknown): f is string => typeof f === "string" && formas.includes(f);
-  const forma = ok(local) ? local : ok(deLaDefinicion) ? deLaDefinicion : formas[0]!;
+  const forma = ok(local) ? local : ok(deLaDefinicion) ? deLaDefinicion : ok(porOmision) ? porOmision : formas[0]!;
   const cambiar = (f: string) => {
     setLocal(f);
     if (fijar) fijar(bloque, f).then(() => recordar(tablero, bloque, null), () => recordar(tablero, bloque, f));

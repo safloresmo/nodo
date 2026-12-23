@@ -4,6 +4,7 @@ import { type Area } from "../marco/areas.tsx";
 import { useNivel } from "../tablero/nivel.ts";
 import { Cargable } from "../ui/Estados.tsx";
 import { Cifra, Seccion } from "./comun.tsx";
+import { Plato } from "./dibujos.tsx";
 import { type ResumenSalud, type TipoDeCaptura, useResumen } from "./datos.ts";
 import { Historial } from "./Historial.tsx";
 import { BotonDeMeta } from "./Metas.tsx";
@@ -27,34 +28,39 @@ function Contenido({ area, r, abrir, escribe }: { area: Area; r: ResumenSalud; a
   const sinComidas = !hoy || hoy.consumido.calorias == null;
   return (
     <>
-      <section className="sal-hoy" aria-label="Lo comido hoy">
-        <div className="sal-tarjeta sal-grande">
-          <Cifra etiqueta="Calorías de hoy" valor={sinComidas ? "—" : numero(hoy.consumido.calorias!)} unidad={sinComidas ? undefined : "kcal"} nota={sinComidas ? "Aún sin comidas hoy" : hoy.restante_calorias != null ? (hoy.restante_calorias >= 0 ? `Te quedan ${numero(hoy.restante_calorias)} kcal` : `Te pasaste ${numero(-hoy.restante_calorias)} kcal`) : "Sin objetivo de calorías"} />
-          {escribe && (
-            <button type="button" className="boton pri" onClick={() => abrir("comidas")}>
-              Registrar comida
-            </button>
-          )}
-        </div>
-        <div className="sal-tarjeta">
-          <Cifra etiqueta="Proteína hoy" valor={hoy?.consumido.proteina != null ? numero(hoy.consumido.proteina) : "—"} unidad={hoy?.consumido.proteina != null ? "g" : undefined} nota={hoy?.objetivo.proteina != null ? `de ${numero(hoy.objetivo.proteina)} g` : undefined} />
-        </div>
-        <div className="sal-tarjeta">
-          <Cifra etiqueta="Promedio de 7 días" valor={al.promedio_7 ? numero(al.promedio_7.calorias ?? 0) : "—"} unidad={al.promedio_7 ? "kcal" : undefined} nota={al.promedio_7 ? `${al.promedio_7.dias} días con datos` : "Con 3 días de datos aparece"} />
+      <section className="sal-escena sal-escena-plato" aria-label="Lo comido hoy">
+        <figure className="sal-bascula-caja">
+          <Plato fraccion={sinComidas ? null : sinObjetivo ? 1 : hoy.consumido.calorias! / hoy.objetivo.calorias!} meta={!sinObjetivo} />
+        </figure>
+        <div className="sal-escena-texto">
+          <Cifra etiqueta="Calorías de hoy" valor={sinComidas ? "—" : numero(Math.round(hoy.consumido.calorias!))} unidad={sinComidas ? undefined : "kcal"} nota={sinComidas ? "Aún sin comidas hoy" : hoy.restante_calorias != null ? (hoy.restante_calorias >= 0 ? `Te quedan ${numero(Math.round(hoy.restante_calorias))} kcal` : `Te pasaste ${numero(Math.round(-hoy.restante_calorias))} kcal`) : "Sin objetivo de calorías"} />
+          <ul className="sal-fichas">
+            <li>
+              <span>Proteína hoy</span>
+              <b>{hoy?.consumido.proteina != null ? `${numero(Math.round(hoy.consumido.proteina))} g` : "—"}</b>
+              {hoy?.objetivo.proteina != null && <small>de {numero(Math.round(hoy.objetivo.proteina))} g</small>}
+            </li>
+            <li>
+              <span>Promedio de 7 días</span>
+              <b>{al.promedio_7 ? `${numero(Math.round(al.promedio_7.calorias ?? 0))} kcal` : "—"}</b>
+              <small>{al.promedio_7 ? `${al.promedio_7.dias} días con datos` : "Con 3 días de datos aparece"}</small>
+            </li>
+          </ul>
+          {sinObjetivo && <p className="gris">Sin un objetivo de calorías no se puede decir cuánto te queda ni marcar el borde de tu meta.</p>}
+          <div className="sal-fila-botones">
+            {escribe && (
+              <button type="button" className={`boton${sinObjetivo ? "" : " pri"}`} onClick={() => abrir("comidas")}>
+                Registrar comida
+              </button>
+            )}
+            {sinObjetivo && <BotonDeMeta area={area} tipo="calorias" texto="Poner mi meta de calorías" />}
+            <Link href={`/a/${area.area}/salud/meta-de-comida`} className="boton enlace-boton">
+              Tu meta de comida
+            </Link>
+          </div>
+          <small className="gris">{sinObjetivo ? "Con tu meta, cada semana te propondremos un ajuste con lo que anotas." : "Cada semana, una propuesta con lo que anotas."}</small>
         </div>
       </section>
-      <p className="sal-meta-comida">
-        <Link href={`/a/${area.area}/salud/meta-de-comida`} className="boton enlace-boton">
-          Tu meta de comida
-        </Link>
-        <small className="gris">Cada semana, una propuesta con lo que anotas.</small>
-        </p>
-      {sinObjetivo && (
-        <section className="sal-honesto" aria-label="Sin objetivo">
-          <p>Sin un objetivo de calorías no se puede decir cuánto te queda ni pintar la línea de referencia.</p>
-          <BotonDeMeta area={area} tipo="calorias" texto="Poner mi meta de calorías" />
-        </section>
-      )}
       {sinComidas && al.promedio_7 === null ? null : <TableroDeSalud areaId={area.area} nombre="Alimentación" sin={["al-hoy", "al-resta", "al-tira", "al-lista"]} />}
       <Seccion titulo="Tus comidas">
         <Historial
