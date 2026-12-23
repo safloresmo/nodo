@@ -416,3 +416,29 @@ test("actualizar_auto: un área al día no cambia, y una con el tablero viejo si
   const r = await correr(ana, "actualizar_auto", { motivo });
   assert.deepEqual(r.reemplazados, ["Auto"]);
 });
+
+test("actualizar_auto automática: dos puestas seguidas reemplazan sin copia; lo editado y lo archivado se respetan; sin «automatico» es como siempre", async () => {
+  const viejo = (t: string) => sql("update dashboards set definition = jsonb_set(definition, '{bloques,0,opciones,titulo}', $2::jsonb) where id = $1", [tableros[0], JSON.stringify(t)]);
+  await correr(ana, "actualizar_auto", { motivo });
+  await viejo("Uno");
+  assert.deepEqual((await correr(ana, "actualizar_auto", { motivo, automatico: true })).reemplazados, ["Auto"]);
+  await viejo("Dos");
+  assert.deepEqual((await correr(ana, "actualizar_auto", { motivo, automatico: true })).reemplazados, ["Auto"]);
+  assert.equal((await sql("select count(*)::int as n from dashboards where area_id = $1", [area]))[0].n, 2);
+
+  // editado (la versión pasa la de fábrica): se respeta, sin «(nuevo)»; sin «automatico» sí se añade
+  await sql("update dashboards set definition = jsonb_set(definition, '{bloques,0,opciones,titulo}', '\"Mío\"'), version = version + 1 where id = $1", [tableros[0]]);
+  const e = await correr(ana, "actualizar_auto", { motivo, automatico: true });
+  assert.deepEqual([e.reemplazados, e.anadidos, e.conservados], [[], [], ["Auto"]]);
+  assert.deepEqual((await correr(ana, "actualizar_auto", { motivo })).anadidos, ["Auto (nuevo)"]);
+  await sql("delete from dashboards where name = 'Auto (nuevo)' and area_id = $1", [area]);
+
+  // archivado: no vuelve con la automática, aunque se le haya cambiado el nombre (lo reconoce su bloque)
+  await sql("update dashboards set visible = false, name = 'Mi auto', version = version + 1 where id = $1", [tableros[0]]);
+  const n = (await sql("select count(*)::int as n from dashboards where area_id = $1", [area]))[0].n;
+  assert.deepEqual((await correr(ana, "actualizar_auto", { motivo, automatico: true })).anadidos, []);
+  assert.equal((await sql("select count(*)::int as n from dashboards where area_id = $1", [area]))[0].n, n);
+
+  // quien solo lee o escribe datos no puede
+  for (const actor of [lector, escritor]) await assert.rejects(correr(actor, "actualizar_auto", { motivo, automatico: true }), falla("sin_permiso"));
+});

@@ -59,6 +59,15 @@
   .pestanas-caja[data-izq]::before, .pestanas-caja[data-der]::after { opacity: 1; }
 }
 .pestanas-caja { position: relative; min-width: 0; }
+/* las secciones de lo que vive dentro de otra área (Impuestos en Finanzas): una segunda fila, distinta de las pestañas de arriba */
+.pestanas-dentro { display: flex; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; white-space: nowrap; scrollbar-width: none; }
+.pestanas-dentro::-webkit-scrollbar { display: none; }
+.pestanas-dentro a { color: var(--gris); text-decoration: none; padding: 6px 14px; min-height: 36px; display: inline-flex; align-items: center; border-radius: var(--radio-control); }
+.pestanas-dentro a[aria-current="page"] { background: var(--hoja); color: var(--tinta); font-weight: 600; }
+.pagina-area > .pestanas-caja:has(> .pestanas-dentro) { margin: 0 0 12px; }
+@media (max-width: 700px) {
+  .pestanas-dentro a { min-height: 44px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .pestanas a, .pestanas a::after { transition: none; }

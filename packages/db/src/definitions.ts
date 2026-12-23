@@ -82,7 +82,7 @@ async function ledger(tx: Tx, target: DefinitionTarget, id: string, where: { wor
 }
 
 /** Cambia las columnas dadas de una fila de definición, si sigue en la versión que se leyó. */
-async function update<T>(tx: Tx, target: DefinitionTarget, id: string, version: number, reasonIn: string, set: Record<string, unknown>, label: string, links: LedgerLinks = {}): Promise<Defined<T>> {
+async function update<T>(tx: Tx, target: DefinitionTarget, id: string, version: number, reasonIn: string, set: Record<string, unknown>, label: string, links: LedgerLinks = {}, deFabrica = false): Promise<Defined<T>> {
   const reason = requireReason(reasonIn);
   const { table, cols } = TABLES[target];
   return translating(async () => {
@@ -98,7 +98,7 @@ async function update<T>(tx: Tx, target: DefinitionTarget, id: string, version: 
 
     const keys = Object.keys(set);
     const saved = await tx.query(
-      `update ${table} set ${keys.map((k, i) => `${k} = $${i + 3}`).join(", ")}, version = version + 1 where id = $1 and version = $2 returning workspace_id, ${cols}`,
+      `update ${table} set ${keys.map((k, i) => `${k} = $${i + 3}`).join(", ")}, version = version + 1${deFabrica ? ", factory_version = version + 1" : ""} where id = $1 and version = $2 returning workspace_id, ${cols}`,
       [id, version, ...keys.map((k) => (set[k] !== null && typeof set[k] === "object" ? JSON.stringify(set[k]) : set[k]))],
     );
     if (saved.rowCount !== 1) throw new DomainError("conflicto", `${label} cambió mientras se guardaba: vuelve a leerla`);
@@ -167,8 +167,8 @@ export function createDashboard(tx: Tx, input: { areaId: string; name: string; d
 }
 
 /** `visible: false` archiva el tablero (nada se borra); `true` lo restaura. */
-export const updateDashboard = (tx: Tx, input: { dashboardId: string; version: number; reason: string; name?: string; definition?: unknown; visible?: boolean; batch?: string }) =>
-  update<DashboardSnapshot>(tx, "dashboard", input.dashboardId, input.version, input.reason, { ...(input.name !== undefined && { name: input.name }), ...(input.definition !== undefined && { definition: input.definition }), ...(input.visible !== undefined && { visible: input.visible }) }, "el tablero", { batch: input.batch });
+export const updateDashboard = (tx: Tx, input: { dashboardId: string; version: number; reason: string; name?: string; definition?: unknown; visible?: boolean; batch?: string; /** El cambio es de la puesta al día del módulo: el tablero sigue contando como sin editar. */ deFabrica?: boolean }) =>
+  update<DashboardSnapshot>(tx, "dashboard", input.dashboardId, input.version, input.reason, { ...(input.name !== undefined && { name: input.name }), ...(input.definition !== undefined && { definition: input.definition }), ...(input.visible !== undefined && { visible: input.visible }) }, "el tablero", { batch: input.batch }, input.deFabrica === true);
 
 const NOMBRES: Record<DefinitionTarget, string> = { area: "el área", collection: "la colección", dashboard: "el tablero" };
 

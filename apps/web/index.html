@@ -31,7 +31,7 @@
       }
       // la barra del sistema sigue al tema, también cuando se cambia a mano (la mesa de cada tema)
       var color = function () {
-        document.querySelector('meta[name="theme-color"]').content = raiz.dataset.tema === "oscuro" ? "#0E1012" : "#E3E6EA";
+        document.querySelector('meta[name="theme-color"]').content = raiz.dataset.tema === "oscuro" ? "#0E1114" : "#E3E6EA";
       };
       color();
       new MutationObserver(color).observe(raiz, { attributes: true, attributeFilter: ["data-tema"] });

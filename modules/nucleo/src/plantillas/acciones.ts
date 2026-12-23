@@ -1,5 +1,5 @@
 import { DomainError, orderedFields, todayIn } from "@nodo/core";
-import { type ActionDef, defineAction, ensayo, listarPlantillas, plantillaPorId } from "@nodo/plugin-sdk";
+import { type ActionDef, automatico, defineAction, ensayo, listarPlantillas, plantillaPorId } from "@nodo/plugin-sdk";
 import { z } from "zod";
 import { id, motivo } from "../comun.ts";
 import { actualizarTablerosDePlantilla } from "./actualizar.ts";
@@ -84,7 +84,7 @@ export const plantillas: ActionDef[] = [
     descripcion: "Pone al día los tableros de un área con los de su plantilla: los que nadie editó se reemplazan, los editados se conservan y el nuevo se añade aparte como «(nuevo)», y los que faltan se crean. No toca datos. Repetirla no cambia nada.",
     permiso: "definicion",
     agentes: false,
-    entrada: z.strictObject({ area: id, motivo }),
+    entrada: z.strictObject({ area: id, motivo, automatico }),
     salida: z.object({
       reemplazados: z.array(z.string()),
       anadidos: z.array(z.string()),
@@ -94,6 +94,6 @@ export const plantillas: ActionDef[] = [
     // un área que no se ve no existe: sin esta consulta una cuenta ajena recibiría «sin_permiso»
     area: async ({ tx }, e) => (await tx.query("select id from areas where id = $1", [e.area])).rows[0]?.id ?? null,
     ejemplo: (e) => ({ area: e.area, motivo: "ejemplo" }),
-    ejecutar: ({ tx }, e) => actualizarTablerosDePlantilla(tx, e.area, e.motivo),
+    ejecutar: ({ tx }, e) => actualizarTablerosDePlantilla(tx, e.area, e.motivo, e.automatico),
   }),
 ];

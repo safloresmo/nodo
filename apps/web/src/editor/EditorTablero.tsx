@@ -3,6 +3,7 @@ import { type CSSProperties, type FormEvent, useRef, useState } from "react";
 import { Bloque } from "../bloques/Bloque.tsx";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
 import { useAviso } from "../ui/Aviso.tsx";
+import { useMarcarEdicion } from "./enEdicion.ts";
 import { Campo } from "../ui/Campo.tsx";
 import { Confirmar, Dialogo } from "../ui/Dialogo.tsx";
 import { Cargable } from "../ui/Estados.tsx";
@@ -70,6 +71,7 @@ function useCambios(tablero: string, version: number, recargar: () => void, alSi
 type Dlg = null | { modo: "nuevo" } | { modo: "editar"; id: string } | { modo: "nombre" } | { modo: "movil" };
 
 export function EditorTablero({ areaId, vista, colecciones, recargar, alSalir, alSinPermiso, abrirAnadir }: { areaId: string; vista: VistaTablero; colecciones: ColeccionDelArea[]; recargar: () => void; alSalir: () => void; alSinPermiso: () => void; abrirAnadir?: boolean }) {
+  useMarcarEdicion();
   const { cambiar, ocupado } = useCambios(vista.tablero, vista.version, recargar, alSinPermiso);
   const [dlg, setDlg] = useState<Dlg>(abrirAnadir ? { modo: "nuevo" } : null);
   const [quitando, setQuitando] = useState<Def | null>(null);

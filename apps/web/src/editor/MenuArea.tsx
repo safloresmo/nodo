@@ -10,6 +10,8 @@ import { Confirmar, Dialogo } from "../ui/Dialogo.tsx";
 import { ArchivadosDelArea } from "../extensiones/Archivados.tsx";
 import { GuardarPlantilla } from "../extensiones/GuardarPlantilla.tsx";
 import { Renglones } from "../integraciones/Actividad.tsx";
+import { EVENTO_AREA_AL_DIA } from "./alActualizarse.ts";
+import { ponerAlDiaElArea } from "./ponerAlDia.ts";
 import "./editor.css";
 
 /** El menú de tres puntos de la cabecera de un área: lo de administrar (notas, tablero, colecciones, compartir, renombrar, archivar) fuera de la vista. `antes` son los renglones que pone la página. */
@@ -33,6 +35,15 @@ export function MenuArea({ areaId, nombre, version, modulo, define, antes, organ
     m.addEventListener("change", cambia);
     return () => m.removeEventListener("change", cambia);
   }, []);
+
+  // la puesta al día automática cambió algo de esta área: se vuelve a leer
+  const alCambiarRef = useRef(alCambiar);
+  alCambiarRef.current = alCambiar;
+  useEffect(() => {
+    const oye = (e: Event) => (e as CustomEvent<string>).detail === areaId && alCambiarRef.current();
+    window.addEventListener(EVENTO_AREA_AL_DIA, oye);
+    return () => window.removeEventListener(EVENTO_AREA_AL_DIA, oye);
+  }, [areaId]);
 
   // el menú nativo no se cierra solo al pulsar fuera
   useEffect(() => {
@@ -80,15 +91,7 @@ export function MenuArea({ areaId, nombre, version, modulo, define, antes, organ
   async function ponerAlDia() {
     cerrarMenu();
     try {
-      // proyectos suma sus campos nuevos y luego sigue con los tableros de la plantilla
-      if (modulo === "proyectos") await accion("proyectos.actualizar_proyectos", { area: areaId, motivo: "área puesta al día desde la web" });
-      // casa suma sus campos nuevos (el precio del súper) y luego sigue con los tableros de la plantilla
-      if (modulo === "casa") await accion("casa.actualizar_casa", { area: areaId, motivo: "área puesta al día desde la web" });
-      const propia = ({ salud: "salud.actualizar_salud", finanzas: "finanzas.actualizar_area", trabajo: "trabajo.actualizar_trabajo", impuestos: "impuestos.actualizar_impuestos", auto: "auto.actualizar_auto" } as Record<string, string>)[modulo];
-      const r = propia
-        ? await accion<{ tableros_cambiados?: string[]; reemplazados?: string[]; anadidos?: string[] }>(propia, { area: areaId, motivo: "tableros puestos al día desde la web" })
-        : await accion<{ tableros_cambiados?: string[]; reemplazados?: string[]; anadidos?: string[] }>("nucleo.actualizar_tableros_de_plantilla", { area: areaId, motivo: "tableros puestos al día desde la web" });
-      const cambios = r.reemplazados || r.anadidos ? (r.reemplazados?.length ?? 0) + (r.anadidos?.length ?? 0) : (r.tableros_cambiados ?? []).length;
+      const { tableros: cambios } = await ponerAlDiaElArea(modulo, areaId);
       alCambiar();
       avisar(cambios ? `Se pusieron al día ${cambios} ${cambios === 1 ? "tablero" : "tableros"}. Los que habías editado quedan como están y el nuevo se añade aparte.` : "Los tableros ya estaban al día.");
     } catch (e) {

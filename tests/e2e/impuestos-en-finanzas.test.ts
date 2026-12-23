@@ -79,13 +79,20 @@ for (const [dispositivo, ajustes, movil] of [["390", TELEFONO, true], ["1280", C
       await captura(page, `inicio-saldo-${dispositivo}-${tema}`);
       await page.unroute("**/acciones/impuestos.resumen_impuestos");
 
-      // la página: su título y solo sus pestañas, con el acento de Finanzas
+      // la página: sigue en Finanzas, con su título y su menú («Impuestos» marcado), y las secciones de Impuestos en su propia fila
       await carta(page, "Finanzas").getByRole("link", { name: /Saldo a favor|Todavía sin estimado/ }).click();
       await page.waitForURL(`**/a/${impuestos.area}`);
-      await page.getByRole("heading", { level: 1, name: "Impuestos" }).waitFor();
-      const pestanas = page.getByRole("navigation", { name: "Tableros" });
-      await pestanas.locator('[aria-current="page"]').waitFor();
-      assert.equal(await page.getByRole("navigation", { name: "Finanzas" }).count(), 0);
+      await page.getByRole("heading", { level: 1, name: "Finanzas" }).waitFor();
+      const deFinanzas = page.getByRole("navigation", { name: "Tableros" });
+      await deFinanzas.getByRole("link", { name: "Inversiones" }).waitFor();
+      assert.equal(await deFinanzas.locator('[aria-current="page"]').innerText(), "Impuestos");
+      const pestanas = page.getByRole("navigation", { name: "Impuestos" });
+      assert.equal(await pestanas.locator('[aria-current="page"]').innerText(), "Este año");
+      await pestanas.getByRole("link", { name: "Documentos" }).click();
+      await page.waitForURL(`**/a/${impuestos.area}/*`);
+      await page.getByRole("heading", { level: 1, name: "Finanzas" }).waitFor();
+      assert.equal(await pestanas.locator('[aria-current="page"]').innerText(), "Documentos");
+      await pestanas.getByRole("link", { name: "Este año" }).click();
       assert.equal(await page.locator(".marco").getAttribute("data-area"), "finanzas");
       await page.getByRole("region", { name: "Estimado de impuestos" }).waitFor();
       await page.getByRole("navigation", { name: "Tableros" }).waitFor();
@@ -98,6 +105,9 @@ for (const [dispositivo, ajustes, movil] of [["390", TELEFONO, true], ["1280", C
         const cortos = await pestanas.locator("a").evaluateAll((as) => as.map((a) => Math.round(a.getBoundingClientRect().height)).filter((h) => h < 44));
         assert.deepEqual(cortos, [], "pestañas de menos de 44 px");
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "la página se sale de la pantalla");
+        const [arriba, abajo] = [(await deFinanzas.boundingBox())!, (await pestanas.boundingBox())!];
+        assert.ok(abajo.y + abajo.height < 844 / 3, "los dos menús ocupan más de un tercio de la pantalla");
+        assert.ok(arriba.height < 60 && abajo.height < 60, "cada menú cabe en una fila");
       } else {
         assert.equal(await page.getByRole("navigation", { name: "Áreas" }).getByRole("link", { name: "Finanzas" }).getAttribute("aria-current"), "page");
         assert.equal(await page.getByRole("navigation", { name: "Áreas" }).getByRole("link", { name: "Impuestos" }).count(), 0);
@@ -116,8 +126,9 @@ for (const [dispositivo, ajustes, movil] of [["390", TELEFONO, true], ["1280", C
       await captura(page, `menu-${dispositivo}-${tema}`);
       await menu.getByRole("link", { name: "Impuestos" }).click();
       await page.waitForURL(`**/a/${impuestos.area}`);
-      await page.locator(`a.atras[href$="/a/${finanzas!.area}"]:visible, a[href$="/a/${finanzas!.area}"][aria-label^="Volver"]:visible`).first().click();
-      await page.waitForURL(`**/a/${finanzas!.area}`);
+      // de Impuestos se sigue a cualquier otra pestaña de Finanzas, sin regresar antes
+      await page.getByRole("navigation", { name: "Tableros" }).getByRole("link", { name: "Deudas" }).click();
+      await page.waitForURL(`**/a/${finanzas!.area}/*`);
 
       // el buscador sigue encontrando «Impuestos»
       await page.keyboard.press("Control+k");

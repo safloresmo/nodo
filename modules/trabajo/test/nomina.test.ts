@@ -4,6 +4,7 @@ import { after, before, test } from "node:test";
 import { type Actor, undoBatch, withActor } from "@nodo/db";
 import { runAction } from "@nodo/plugin-sdk";
 import { aInstante } from "../src/calculos.ts";
+import { tableroDeNomina } from "../src/tableros.ts";
 import { type Mundo, Z, d, falla, ingresoDeFinanzas, preparar, registro } from "./ayuda.ts";
 import { UUID_DE_MENTIRA, xmlDeEjemplo } from "./recibo-ejemplo.ts";
 
@@ -369,4 +370,32 @@ test("un recibo que cruza el año cuenta en el año de su FECHA DE PAGO, no en e
   // un recibo con el periodo y el pago en diciembre sí cuenta en ese año
   await m.correr(m.ana, "registrar_recibo", semanal("2045-12-18", { periodo_hasta: "2045-12-24", fecha_pago: "2045-12-29" }));
   assert.deepEqual((await lee(2045)).acumulado.recibos, 1);
+});
+
+test("actualizar_trabajo automática: reemplaza dos veces sin copia «con recibos», respeta lo editado y lo archivado, y no la hace quien solo escribe datos", async () => {
+  const hecha = (await runAction(m.pool, registro, m.ana, "trabajo.crear_trabajo", { espacio: m.espacio, nombre: "Automática", partes: ["turnos", "nomina"], motivo: MOTIVO })) as any;
+  const auto = (actor: Actor = m.ana) => runAction(m.pool, registro, actor, "trabajo.actualizar_trabajo", { area: hecha.area, motivo: MOTIVO, automatico: true }) as Promise<any>;
+  const tablero = async () => (await m.sql("select id, version, factory_version, visible, name from dashboards where area_id = $1 and name in ('Nómina', 'Mío')", [hecha.area]))[0];
+  const cuantos = async () => (await m.sql("select count(*)::int as n from dashboards where area_id = $1", [hecha.area]))[0].n as number;
+  const total = await cuantos();
+  const viejo = JSON.stringify(tableroDeNomina(false));
+  // el de antes del fondo, sin editar: se reemplaza y queda de fábrica; otra puesta al día lo vuelve a reemplazar
+  await m.sql("update dashboards set definition = $2 where id = $1", [(await tablero()).id, viejo]);
+  assert.deepEqual((await auto()).tableros_cambiados, ["Nómina"]);
+  const t = await tablero();
+  assert.equal(t.factory_version, t.version);
+  await m.sql("update dashboards set definition = jsonb_set(definition, '{bloques}', (definition -> 'bloques') - 8) where id = $1", [t.id]);
+  assert.deepEqual((await auto()).tableros_cambiados, ["Nómina"]);
+  assert.equal(await cuantos(), total);
+  // editado: se respeta sin copia
+  await m.sql("update dashboards set definition = jsonb_set(definition, '{bloques}', (definition -> 'bloques') - 8), version = version + 1 where id = $1", [t.id]);
+  assert.deepEqual(await auto(), { creadas: [], campos_anadidos: {}, tableros_cambiados: [], tableros_editados: ["Nómina"] });
+  assert.equal(await cuantos(), total);
+  // archivado y renombrado: no vuelve
+  await m.sql("update dashboards set definition = '{\"bloques\":[]}', visible = false, name = 'Mío', version = version + 1 where id = $1", [t.id]);
+  assert.deepEqual((await auto()).tableros_cambiados, []);
+  assert.equal(await cuantos(), total);
+  // sin «automatico» vuelve a crearse
+  assert.deepEqual(((await runAction(m.pool, registro, m.ana, "trabajo.actualizar_trabajo", { area: hecha.area, motivo: MOTIVO })) as any).tableros_cambiados, ["Nómina"]);
+  await assert.rejects(runAction(m.pool, registro, agente, "trabajo.actualizar_trabajo", { area: m.area, motivo: MOTIVO, automatico: true }), falla("sin_permiso"));
 });

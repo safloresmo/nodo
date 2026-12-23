@@ -67,14 +67,14 @@ test("cada icono del paquete es de una marca del catálogo, con color, y sale sa
 });
 
 test("el color del icono se lee sobre la hoja de cada tema: el de la marca si contrasta 3 a 1 y, si no, la tinta", () => {
-  assert.equal(rellenoDeIcono("000000", "oscuro"), "#F1F3F5");
+  assert.equal(rellenoDeIcono("000000", "oscuro"), "#F2F4F6");
   assert.equal(rellenoDeIcono("000000", "claro"), "#000000");
   assert.equal(rellenoDeIcono("FFFC00", "claro"), "#161616");
   assert.equal(rellenoDeIcono("FFFC00", "oscuro"), "#FFFC00");
   assert.equal(rellenoDeIcono(undefined, "claro"), "#161616");
   for (const m of MARCAS.filter((m) => m.color)) {
     assert.ok(contraste(rellenoDeIcono(m.color, "claro").slice(1), "FFFFFF") >= 3, `${m.id} claro`);
-    assert.ok(contraste(rellenoDeIcono(m.color, "oscuro").slice(1), "1A1D21") >= 3, `${m.id} oscuro`);
+    assert.ok(contraste(rellenoDeIcono(m.color, "oscuro").slice(1), "1E2228") >= 3, `${m.id} oscuro`);
   }
 });
 
@@ -95,7 +95,7 @@ test("un icono del paquete se sirve sin sesión, sin cookies, sin poder ejecutar
 
 test("el tema cambia el color de un icono negro y se pide con ?t=oscuro", async () => {
   assert.match(await (await pedir("/api/logo/github")).text(), /fill="#181717"/);
-  assert.match(await (await pedir("/api/logo/github?t=oscuro")).text(), /fill="#F1F3F5"/);
+  assert.match(await (await pedir("/api/logo/github?t=oscuro")).text(), /fill="#F2F4F6"/);
   assert.match(await (await pedir("/api/logo/github?t=otro")).text(), /fill="#181717"/);
 });
 

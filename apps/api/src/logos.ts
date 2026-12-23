@@ -17,8 +17,8 @@ import type { Hono } from "hono";
 
 const CLAVE = /^[a-z0-9][a-z0-9.-]{1,80}$/;
 const DIR = join(import.meta.dirname, "..", "logos", "iconos");
-const SUPERFICIE = { claro: "FFFFFF", oscuro: "1A1D21" } as const;
-const TINTA = { claro: "161616", oscuro: "F1F3F5" } as const;
+const SUPERFICIE = { claro: "FFFFFF", oscuro: "1E2228" } as const;
+const TINTA = { claro: "161616", oscuro: "F2F4F6" } as const;
 const UN_MES = 2_592_000;
 
 export type Tema = "claro" | "oscuro";

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { validateDashboard } from "@nodo/blocks";
 import { DomainError, normalizeConcept } from "@nodo/core";
 import { createArea, createCollection, createDashboard, updateCollection } from "@nodo/db";
-import { type ActionContext, type ActionDef, camposDeDinero, defineAction } from "@nodo/plugin-sdk";
+import { type ActionContext, type ActionDef, automatico, camposDeDinero, defineAction } from "@nodo/plugin-sdk";
 import { z } from "zod";
 import { accionesDeConversion } from "./convertir-acciones.ts";
 import { alta, archiva, area, bloquear, cambia, delArea, fecha, huella, id, motivo, texto } from "./comun.ts";
@@ -214,7 +214,7 @@ export const acciones: ActionDef[] = [
     descripcion: "Pone al día un área de Proyectos hecha con una versión anterior: añade los campos que faltan (a «proyectos»: descripción, portada, fijado; a «tareas»: se repite) y crea las colecciones que falten. Solo suma: no borra ni cambia datos ni tableros. Solo quien administra el área; repetirla no hace nada.",
     permiso: "definicion",
     agentes: false,
-    entrada: z.strictObject({ area, motivo }),
+    entrada: z.strictObject({ area, motivo, automatico }),
     salida: z.object({ creadas: z.array(z.string()), campos_anadidos: z.record(z.string(), z.array(z.string())) }),
     area: delArea,
     ejemplo: (e) => ({ area: e.area, motivo: "ejemplo" }),

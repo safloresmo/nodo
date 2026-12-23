@@ -335,3 +335,6 @@ export async function topPermission(pool: Pool, actor: Actor): Promise<Permissio
   return rows[0]?.top ? NAME[rows[0].top as string]! : null;
 }
 export * from "./conectores.ts";
+
+/** La entrada de las puestas al día de tableros: la app las hace sola al actualizarse y entonces lo editado se respeta, sin copias «(nuevo)», y lo que la persona archivó no vuelve. */
+export const automatico = z.boolean().default(false).describe("Solo la app lo manda al actualizarse: lo editado o archivado por la persona se respeta, sin tableros «(nuevo)» aparte. Por omisión es la puesta al día de siempre.");

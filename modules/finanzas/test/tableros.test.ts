@@ -138,7 +138,7 @@ test("el tablero de Finanzas de antes del patrimonio, intacto, se reemplaza sin 
     const admin = createPool(base.adminUrl, 1);
     try {
       await admin.query("delete from dashboards where area_id = $1 and id <> $2", [area, tablero]);
-      await admin.query("update dashboards set definition = $2 where id = $1", [tablero, JSON.stringify(definicion)]);
+      await admin.query("update dashboards set definition = $2, version = version + 1 where id = $1", [tablero, JSON.stringify(definicion)]);
     } finally {
       await admin.end();
     }
@@ -189,7 +189,7 @@ test("el tablero de Ingresos de antes (por concepto), intacto, pasa a agrupar po
   const poner = async (definicion: unknown) => {
     const admin = createPool(base.adminUrl, 1);
     try {
-      await admin.query("update dashboards set definition = $2 where id = $1", [ingresos.tablero, JSON.stringify(definicion)]);
+      await admin.query("update dashboards set definition = $2, version = version + 1 where id = $1", [ingresos.tablero, JSON.stringify(definicion)]);
     } finally {
       await admin.end();
     }
@@ -350,4 +350,41 @@ test("«Proyecciones» de antes, sin editar, pasa a mostrar tu dinero día por d
     assert.deepEqual(r.tableros_cambiados, ["Proyecciones"]);
     assert.deepEqual((await ver(pro.tablero)).definicion.bloques.slice(0, 3).map((b: any) => b.opciones.titulo), ["Libre después de deudas", "Tu dinero, día por día", "Lo que te quedaría cada mes"]);
   }
+});
+
+test("actualizar_area automática: reemplaza dos veces sin copia, respeta lo editado y lo archivado, y no la hace quien solo lee", async () => {
+  const { area, colecciones } = await crearArea();
+  const automatica = (actor: Actor = ana) => runAction(pool, registro, actor, "finanzas.actualizar_area", { area, motivo: "al actualizarse", automatico: true }) as Promise<any>;
+  const cuantos = async () => (await tableros(area)).length;
+  const total = await cuantos();
+  const finanzas = async () => (await withActor(pool, ana, (tx) => tx.query("select id, version, factory_version from dashboards where area_id = $1 and name = 'Finanzas'", [area]))).rows[0];
+  const tocar = (id: string, set: string, args: unknown[] = []) => withActor(pool, ana, (tx) => tx.query(`update dashboards set ${set} where id = $1`, [id, ...args]));
+
+  // el de antes del patrimonio, intacto, se reemplaza y queda de fábrica; una segunda con otra definición lo reemplaza otra vez
+  const { id } = await finanzas();
+  await tocar(id, "definition = $2, version = version + 1", [JSON.stringify(finanzasAnterior(colecciones))]);
+  assert.deepEqual((await automatica()).tableros_cambiados, ["Finanzas"]);
+  assert.equal((await finanzas()).factory_version, (await finanzas()).version);
+  await tocar(id, "definition = jsonb_set(definition, '{bloques}', '[]')");
+  assert.deepEqual((await automatica()).tableros_cambiados, ["Finanzas"]);
+  assert.equal(await cuantos(), total);
+  assert.deepEqual((await automatica()).tableros_cambiados, []);
+
+  // editado: se respeta, sin «con patrimonio»; sin «automatico» sí se añade aparte
+  await tocar(id, "definition = jsonb_set(definition, '{bloques}', '[]'), version = version + 1");
+  assert.deepEqual((await automatica()).tableros_cambiados, []);
+  assert.equal(await cuantos(), total);
+
+  // archivado y con otro nombre: no vuelve
+  await tocar(id, "visible = false, name = 'Mío', version = version + 1");
+  assert.deepEqual((await automatica()).tableros_cambiados, []);
+  assert.equal(await cuantos(), total);
+  assert.deepEqual((await correr("finanzas.actualizar_area", { area, motivo: "a mano" })).tableros_cambiados, ["Finanzas"]);
+
+  const lector = await withActor(pool, ana, async (tx) => {
+    const k = (await tx.query("insert into agent_keys (user_id, name, kind, token_hash, prefix) values ($1, 'lee', 'llave', $2, 'nodo_xxxxx') returning id", [ana.userId, randomUUID()])).rows[0].id;
+    await tx.query("insert into key_grants (key_id, area_id, workspace_id, level) values ($1, $2, $3, 'read')", [k, area, espacio]);
+    return { userId: ana.userId, keyId: k as string };
+  });
+  await assert.rejects(automatica(lector), (e: any) => e.code === "sin_permiso");
 });

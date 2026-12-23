@@ -83,6 +83,7 @@ export async function withActor<T>(pool: pg.Pool, actor: Actor | null, fn: (tx: 
 export * from "./changes.ts";
 export * from "./errors.ts";
 export * from "./definitions.ts";
+export * from "./tableros-de-fabrica.ts";
 export * from "./keys.ts";
 export * from "./secretos.ts";
 export * from "./conexiones.ts";

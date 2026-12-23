@@ -159,9 +159,9 @@ test("dentro de Scriptable pide el enlace y el tamaño, y muestra la muestra", a
 test("los colores del guion son los de packages/ui y el archivo no lleva ninguno a mano", () => {
   const c = coloresDeTokens(TOKENS);
   assert.equal(c.claro.hoja, "#FFFFFF");
-  assert.equal(c.oscuro.hoja, "#1A1D21");
-  assert.equal(c.oscuro.rojo, "#F27456");
-  assert.deepEqual(c.areas.finanzas, { claro: { ...pick(c.claro), acento: "#0E6E7C", suave: "#D8EBEE" }, oscuro: { ...pick(c.oscuro), acento: "#56BAC8", suave: "#15353B" } });
+  assert.equal(c.oscuro.hoja, "#1E2228");
+  assert.equal(c.oscuro.rojo, "#FE927D");
+  assert.deepEqual(c.areas.finanzas, { claro: { ...pick(c.claro), acento: "#0E6E7C", suave: "#D8EBEE" }, oscuro: { ...pick(c.oscuro), acento: "#67C7D4", suave: "#123D43" } });
   assert.deepEqual(Object.keys(c.areas).sort(), ["auto", "casa", "deseados", "documentos", "estudio", "finanzas", "proyectos", "recetario", "salud", "trabajo", "viajes"]);
   const plantilla = readFileSync(join(import.meta.dirname, "..", "src", "scriptable", "widget.js"), "utf8");
   assert.doesNotMatch(plantilla, /#[0-9a-f]{3,8}\b/i);

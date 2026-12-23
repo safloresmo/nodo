@@ -112,10 +112,20 @@ test("actualizar_impuestos: un área con el tablero viejo sin editar lo recibe n
   assert.deepEqual(r, { reemplazados: ["Este año"], anadidos: [], conservados: [] });
   const def = (await sql("select definition, version from dashboards where id = $1", [tableros[0]]))[0];
   assert.deepEqual(def.definition.bloques.map((b: any) => b.id), ["fuentes", "tope", "libres"]);
-  // ya editado (versión 2): se conserva y el nuevo va aparte
+  // lo que dejó esta puesta al día sigue sin editar: una segunda con otra definición lo reemplaza sin copia
   await sql("update dashboards set definition = $2 where id = $1", [tableros[0], JSON.stringify(viejo)]);
+  assert.deepEqual(await correr(ana, "actualizar_impuestos", { motivo, automatico: true }), { reemplazados: ["Este año"], anadidos: [], conservados: [] });
+  // ya editado (versión por encima de la de fábrica): se conserva y el nuevo va aparte
+  await sql("update dashboards set definition = $2, version = version + 1 where id = $1", [tableros[0], JSON.stringify(viejo)]);
   const e = await correr(ana, "actualizar_impuestos", { motivo });
   assert.deepEqual(e, { reemplazados: [], anadidos: ["Este año (nuevo)"], conservados: ["Este año"] });
+  // automática: lo editado se respeta, sin copia nueva, y lo archivado no vuelve
+  await sql("update dashboards set visible = false where area_id = $1 and name = 'Este año (nuevo)'", [area]);
+  assert.deepEqual(await correr(ana, "actualizar_impuestos", { motivo, automatico: true }), { reemplazados: [], anadidos: [], conservados: ["Este año"] });
+  assert.equal((await sql("select count(*)::int as n from dashboards where area_id = $1 and name = 'Este año (nuevo)'", [area]))[0].n, 1);
+  await sql("update dashboards set visible = false where id = $1", [tableros[0]]);
+  assert.deepEqual((await correr(ana, "actualizar_impuestos", { motivo, automatico: true })).anadidos, []);
+  await sql("update dashboards set visible = true where id = $1", [tableros[0]]);
   await sql("update dashboards set definition = $2 where id = $1", [tableros[0], JSON.stringify(def.definition)]);
   await sql("update dashboards set visible = false where area_id = $1 and name = 'Este año (nuevo)'", [area]);
 });

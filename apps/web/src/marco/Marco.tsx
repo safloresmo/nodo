@@ -15,6 +15,7 @@ import { BotonTema } from "./BotonTema.tsx";
 import { PaletaProvider } from "../paleta/Paleta.tsx";
 import { atajoDePaleta, usePaleta } from "../paleta/contexto.ts";
 import { Logo } from "./Logo.tsx";
+import { AlActualizarse } from "./AlActualizarse.tsx";
 import { OfertaRecetario } from "./OfertaRecetario.tsx";
 import { FranjaSinConexion } from "../sinconexion/Franja.tsx";
 import { SinConexion } from "../sinconexion/PorEnviar.tsx";
@@ -461,6 +462,7 @@ function Estructura({ children }: { children: ReactNode }) {
 export function Marco({ children }: { children: ReactNode }) {
   return (
     <AreasProvider marco={(c) => <MarcoPublico>{c}</MarcoPublico>}>
+      <AlActualizarse />
       <Estructura>{children}</Estructura>
     </AreasProvider>
   );

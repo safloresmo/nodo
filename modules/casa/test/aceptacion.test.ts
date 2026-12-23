@@ -869,3 +869,25 @@ test("menú de la semana: poner, quitar, permisos, conflicto, rango, zona horari
   assert.equal((await menuDe()).menu_disponible, true);
   await poner(ana, { fecha: d(2), nombre: "Ya sí" });
 });
+
+test("actualizar_casa automática: «Hoy en casa» de fábrica se reemplaza dos veces; el editado se respeta; quien solo escribe datos no puede", async () => {
+  const nueva = (await runAction(pool, registro, ana, "casa.crear_casa", { espacio: personal, nombre: "Casa auto", motivo: "prueba" })) as any;
+  const auto = (actor: Actor, entrada: object = {}) => runAction(pool, registro, actor, "casa.actualizar_casa", { area: nueva.area, motivo: "al actualizarse", automatico: true, ...entrada }) as Promise<any>;
+  const fila = async () => (await sql("select id, version, factory_version from dashboards where area_id = $1 and name = 'Hoy en casa'", [nueva.area]))[0];
+  const colecciones = Object.fromEntries((await sql("select key, id from collections where area_id = $1", [nueva.area])).map((c) => [c.key, c.id]));
+  const anterior = JSON.stringify(hoyEnCasaAnterior(colecciones as never, SIN_QUEHACERES[0]));
+  await sql("update dashboards set definition = $2 where id = $1", [(await fila()).id, anterior]);
+  assert.deepEqual((await auto(ana)).tableros_cambiados, ["Hoy en casa"]);
+  const f = await fila();
+  assert.equal(f.factory_version, f.version);
+  // la plantilla cambia otra vez: lo que dejó la puesta al día sigue sin editar
+  await sql("update dashboards set definition = jsonb_set(definition, '{bloques}', (definition -> 'bloques') - 0) where id = $1", [f.id]);
+  assert.deepEqual((await auto(ana)).tableros_cambiados, ["Hoy en casa"]);
+  assert.deepEqual((await auto(ana)).tableros_cambiados, []);
+  // editado: se respeta
+  await sql("update dashboards set definition = jsonb_set(definition, '{bloques}', (definition -> 'bloques') - 0), version = version + 1 where id = $1", [f.id]);
+  const e = await auto(ana);
+  assert.deepEqual([e.tableros_cambiados, e.tableros_editados], [[], ["Hoy en casa"]]);
+  assert.equal((await sql("select count(*)::int as n from dashboards where area_id = $1 and name like 'Hoy en casa%'", [nueva.area]))[0].n, 1);
+  await assert.rejects(auto(beto), (err) => falla("sin_permiso")(err) || falla("no_existe")(err));
+});

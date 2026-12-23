@@ -60,25 +60,25 @@
   --paisaje-agua: #3B2F42;
   --paisaje-cerro: #5B4560;
   --paisaje-cerro-lejos: #46354B;
-  --mesa: #0E1012;
-  --hoja: #1A1D21;
-  --tinta: #F1F3F5;
-  --gris: #A3A9B1;
-  --raya: #2A2F35;
-  --borde: #6A717A;
-  --foco: #F1F3F5;
-  --foco-texto: #111315;
-  --rojo: #F27456;
-  --verde: #5FD68A;
+  --mesa: #0E1114;
+  --hoja: #1E2228;
+  --tinta: #F2F4F6;
+  --gris: #ABB2BA;
+  --raya: #343A41;
+  --borde: #7A818A;
+  --foco: #F2F4F6;
+  --foco-texto: #0E1114;
+  --rojo: #FE927D;
+  --verde: #69D98D;
   --sobre-acento: #071417;
-  --acento: #B8C0CA;
-  --suave: #2A2F35;
-  --cat-1: #1F7E90;
-  --cat-2: #F4C3DC;
-  --cat-3: #B35B0E;
-  --cat-4: #C3D1FA;
-  --cat-5: #2C8341;
-  --cat-6: #E4C7F9;
+  --acento: #AEB7C2;
+  --suave: #313740;
+  --cat-1: #107888;
+  --cat-2: #FFB2CF;
+  --cat-3: #A75724;
+  --cat-4: #A7CAFE;
+  --cat-5: #347A4B;
+  --cat-6: #D7BBFF;
 }
 
 [data-area="finanzas"] { --acento: #0E6E7C; --suave: #D8EBEE; }
@@ -95,14 +95,14 @@
 /* Documentos (en Yo, sin área): azul acero */
 [data-area="documentos"] { --acento: #345C74; --suave: #D9E7EF; }
 
-[data-tema="oscuro"] [data-area="finanzas"] { --acento: #56BAC8; --suave: #15353B; }
-[data-tema="oscuro"] [data-area="salud"] { --acento: #E589B4; --suave: #3B1A2A; }
-[data-tema="oscuro"] [data-area="trabajo"] { --acento: #8FB2EE; --suave: #1B2B47; }
-[data-tema="oscuro"] [data-area="casa"] { --acento: #6FC492; --suave: #17341F; --casa-teja: #8F4E39; --casa-chimenea: #6E3B2B; --casa-marco: #54402E; --casa-suelo: #7C5C3B; --casa-tapete: #22262A; }
-[data-tema="oscuro"] [data-area="proyectos"] { --acento: #DDB061; --suave: #3A2C0E; }
-[data-tema="oscuro"] [data-area="estudio"] { --acento: #B3A4F0; --suave: #28224A; }
-[data-tema="oscuro"] [data-area="viajes"] { --acento: #EBA165; --suave: #3D2210; }
-[data-tema="oscuro"] [data-area="deseados"] { --acento: #BDCB5A; --suave: #2B3010; }
-[data-tema="oscuro"] [data-area="auto"] { --acento: #A9B7E0; --suave: #252C42; }
-[data-tema="oscuro"] [data-area="recetario"] { --acento: #EBA58D; --suave: #3E2118; }
-[data-tema="oscuro"] [data-area="documentos"] { --acento: #93BFDA; --suave: #18303E; }
+[data-tema="oscuro"] [data-area="finanzas"] { --acento: #67C7D4; --suave: #123D43; }
+[data-tema="oscuro"] [data-area="salud"] { --acento: #EA9BB9; --suave: #4E2A38; }
+[data-tema="oscuro"] [data-area="trabajo"] { --acento: #94B6F4; --suave: #263654; }
+[data-tema="oscuro"] [data-area="casa"] { --acento: #7FC999; --suave: #213E2C; --casa-teja: #8F4E39; --casa-chimenea: #6E3B2B; --casa-marco: #54402E; --casa-suelo: #7C5C3B; --casa-tapete: #22262A; }
+[data-tema="oscuro"] [data-area="proyectos"] { --acento: #D6B068; --suave: #433418; }
+[data-tema="oscuro"] [data-area="estudio"] { --acento: #B8AAEE; --suave: #383054; }
+[data-tema="oscuro"] [data-area="viajes"] { --acento: #EAA472; --suave: #4B2F1B; }
+[data-tema="oscuro"] [data-area="deseados"] { --acento: #AFC06C; --suave: #343A1D; }
+[data-tema="oscuro"] [data-area="auto"] { --acento: #AAB3DE; --suave: #30354D; }
+[data-tema="oscuro"] [data-area="recetario"] { --acento: #ECA089; --suave: #4E2D22; }
+[data-tema="oscuro"] [data-area="documentos"] { --acento: #86BEDF; --suave: #1F3A4A; }

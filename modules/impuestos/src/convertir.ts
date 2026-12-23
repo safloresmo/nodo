@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { validateDashboard } from "@nodo/blocks";
 import { DomainError, type FieldDef, type Schema } from "@nodo/core";
-import { createCollection, createDashboard, undoBatch, updateCollection, updateDashboard } from "@nodo/db";
+import { cargarTableros, createCollection, createDashboard, ponerAlDiaUnTablero, undoBatch, updateCollection, updateDashboard } from "@nodo/db";
 import type { Tx } from "@nodo/db";
 import { CLAVES, colecciones as definicion } from "./esquema.ts";
 import { coleccionesCotejo } from "./cotejo-esquema.ts";
@@ -186,10 +186,10 @@ const igual = (guardado: unknown, nuevo: unknown): boolean => {
 };
 
 /**
- * Pone al día los tableros de un área de Impuestos: el que nadie editó (versión 1) se reemplaza, el editado se deja y el nuevo
- * se añade aparte como «(nuevo)», y el que falta se crea. No toca datos.
+ * Pone al día los tableros de un área de Impuestos: el que nadie editó se reemplaza, el editado se deja y el nuevo
+ * se añade aparte como «(nuevo)» (salvo con `automatico`: lo respeta sin copia y no vuelve a crear lo que se archivó), y el que falta se crea. No toca datos.
  */
-export async function ponerAlDia(tx: Tx, areaId: string, motivo: string): Promise<{ reemplazados: string[]; anadidos: string[]; conservados: string[] }> {
+export async function ponerAlDia(tx: Tx, areaId: string, motivo: string, automatico = false): Promise<{ reemplazados: string[]; anadidos: string[]; conservados: string[] }> {
   const { rows: cols } = await tx.query("select id, key from collections where area_id = $1 and owner_module = 'impuestos' and not archived", [areaId]);
   if (!cols.length) throw new DomainError("invalido", "esa área no es de Impuestos");
   const ids = Object.fromEntries(cols.map((c) => [c.key as string, c.id as string]));
@@ -198,26 +198,18 @@ export async function ponerAlDia(tx: Tx, areaId: string, motivo: string): Promis
     if (ids[clave]) continue;
     ids[clave] = (await createCollection(tx, { areaId, key: clave, name: def.nombre, schema: { campos: def.campos, orden: Object.keys(def.campos) }, reason: motivo, ownerModule: "impuestos", moduleWritesOnly: def.soloModulo === true })).id;
   }
-  const { rows: existentes } = await tx.query("select id, name, version, definition from dashboards where area_id = $1 and visible order by id", [areaId]);
+  const tableros = await cargarTableros(tx, areaId, automatico);
   const salida = { reemplazados: [] as string[], anadidos: [] as string[], conservados: [] as string[] };
   for (const t of tablerosImpuestos(ids)) {
     const definition = validateDashboard(t.definicion);
-    // el de la plantilla vieja se reconoce por su nombre o por su bloque distintivo
-    const actual = existentes.find((x) => x.name === t.nombre) ?? existentes.find((x) => ((x.definition.bloques ?? []) as { id: string }[]).some((b) => b.id === MARCAS[t.nombre]));
-    if (!actual) {
-      await createDashboard(tx, { areaId, name: t.nombre, definition, reason: motivo });
-      salida.anadidos.push(t.nombre);
-    } else if (igual(actual.definition, definition)) continue;
-    else if (actual.version === 1) {
-      // la pestaña «Deducciones» de antes es la de «Fechas y topes»: cambia de nombre y de pantalla, con lo que tenía
-      await updateDashboard(tx, { dashboardId: actual.id, version: actual.version, reason: motivo, definition, ...(actual.name !== t.nombre ? { name: t.nombre } : {}) });
-      salida.reemplazados.push(t.nombre);
-    } else {
+    // el de la plantilla vieja se reconoce por su nombre o por su bloque distintivo; la pestaña «Deducciones» de antes es la de «Fechas y topes»: cambia de nombre y de pantalla, con lo que tenía
+    const r = await ponerAlDiaUnTablero(tx, tableros, { areaId, nombre: t.nombre, definicion: definition, motivo, automatico, marca: MARCAS[t.nombre], renombrar: true, igual: (g) => igual(g, definition) });
+    if (r === "creado") salida.anadidos.push(t.nombre);
+    else if (r === "reemplazado") salida.reemplazados.push(t.nombre);
+    else if (r === "conservado" || r === "ya_aparte") salida.conservados.push(t.nombre);
+    else if (r === "aparte") {
       salida.conservados.push(t.nombre);
-      const aparte = `${t.nombre} (nuevo)`;
-      if (existentes.some((x) => x.name === aparte)) continue;
-      await createDashboard(tx, { areaId, name: aparte, definition, reason: motivo });
-      salida.anadidos.push(aparte);
+      salida.anadidos.push(`${t.nombre} (nuevo)`);
     }
   }
   return salida;

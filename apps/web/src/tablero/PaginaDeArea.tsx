@@ -76,6 +76,8 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
   const area = areas.areas.find((a) => a.area === areaId);
   const finanzasDelEspacio = area && finanzasQueContiene(areas.areas, area);
   const tableros = useAccion<{ tableros: Resumen[] }>(area ? "nucleo.listar_tableros" : null, { area: areaId });
+  // Impuestos se ve sin salir de Finanzas: su título y sus pestañas siguen arriba, y las de Impuestos van en su propia fila
+  const tablerosDeFinanzas = useAccion<{ tableros: Resumen[] }>(finanzasDelEspacio ? "nucleo.listar_tableros" : null, { area: finanzasDelEspacio?.area });
   // en Trabajo con sueldo fijo y sin turnos, el tablero de horas de fábrica no se muestra
   const sinHoras = useAccion<{ tableros_sin_horas?: string[] }>(area?.modulo === "trabajo" ? "trabajo.resumen_trabajo" : null, { area: areaId, campos: ["empleos"] });
   const sinOrden = tableros.datos?.tableros.filter((t) => t.tablero === tableroId || !sinHoras.datos?.tableros_sin_horas?.includes(t.tablero));
@@ -115,10 +117,13 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
   return (
     <div className="pagina-area">
       {area && esSalud(area) && <Atras a={`/a/${areaId}/salud/hoy`} nombre={area.nombre} />}
-      {area?.modulo === "impuestos" && finanzasDelEspacio && <Atras a={`/a/${finanzasDelEspacio.area}`} nombre={finanzasDelEspacio.nombre} />}
       <div className="cab-area">
-        <h1 className="titulo-pagina">{area?.nombre ?? (sinArea ? "Área" : "")}</h1>
-        {lista && lista.length > 0 && <Pestanas areaId={areaId} lista={lista} actual={actual} otras={area?.modulo === "finanzas" ? impuestosDe(areas.areas, area) : []} />}
+        <h1 className="titulo-pagina">{finanzasDelEspacio?.nombre ?? area?.nombre ?? (sinArea ? "Área" : "")}</h1>
+        {finanzasDelEspacio ? (
+          <Pestanas areaId={finanzasDelEspacio.area} lista={tablerosDeFinanzas.datos?.tableros ?? []} actual={areaId} otras={impuestosDe(areas.areas, finanzasDelEspacio)} />
+        ) : (
+          lista && lista.length > 0 && <Pestanas areaId={areaId} lista={lista} actual={actual} otras={area?.modulo === "finanzas" ? impuestosDe(areas.areas, area) : []} />
+        )}
         {area && (
           <div className="acciones-area">
             {area.modulo === "finanzas" && (
@@ -174,6 +179,15 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
           </div>
         )}
       </div>
+      {finanzasDelEspacio && lista && lista.length > 0 && (
+        <PestanasDeslizables etiqueta="Impuestos" clase="pestanas-dentro" actual={`${actual}|${lista.length}`}>
+          {lista.map((t) => (
+            <Link key={t.tablero} replace href={`/a/${areaId}/${t.tablero}`} aria-current={t.tablero === actual ? "page" : undefined}>
+              {t.nombre}
+            </Link>
+          ))}
+        </PestanasDeslizables>
+      )}
       {area?.modulo === "deseados" && <PestanasDeDeseados areaId={areaId} actual="mi" />}
       {sinPermiso && <p className="pie aviso-permiso">No tienes permiso para editar los tableros de esta área. Pídeselo a quien administra el espacio.</p>}
 
@@ -449,7 +463,7 @@ function Pestanas({ areaId, lista, actual, otras = [] }: { areaId: string; lista
         </Link>
       ))}
       {otras.map((o) => (
-        <Link key={o.area} href={`/a/${o.area}`}>
+        <Link key={o.area} href={`/a/${o.area}`} aria-current={o.area === actual ? "page" : undefined}>
           {otras.length > 1 ? o.nombre : "Impuestos"}
         </Link>
       ))}

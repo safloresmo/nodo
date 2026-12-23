@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { type Summaries, bloquesDelPedido, coleccionesDelTablero, comprobarRespuesta, computeBlock, mismoTablero, pedidoDeCalendario, presupuestoDeLectura, type Source, ventanaDelPedido } from "@nodo/blocks";
 import { DomainError, type Schema, pesosToCents } from "@nodo/core";
-import { applyChange, createArea, createCollection, createDashboard, undo, undoBatch, updateCollection, updateDashboard } from "@nodo/db";
-import { type ActionContext, type ActionDef, camposDeDinero, defineAction, seedModule } from "@nodo/plugin-sdk";
+import { applyChange, cargarTableros, createArea, createCollection, createDashboard, puestoPorElModulo, undo, undoBatch, updateCollection, updateDashboard } from "@nodo/db";
+import { type ActionContext, type ActionDef, automatico, camposDeDinero, defineAction, seedModule } from "@nodo/plugin-sdk";
 import { z } from "zod";
 import { cargoVigente, diaPorFijar, fechaDePago, fechasDeCuotas, repartirCuotas, siguienteFecha } from "./calculos.ts";
 import { alta, area, centavos, movimiento, centavosOCero, delArea, fecha, huella, id, monto, motivo, pesos, saldoAhora } from "./comun.ts";
@@ -105,11 +105,12 @@ const camposDe2 = { area, de: cuentaRef.describe("La cuenta de donde sale el din
  * queda el suyo y el nuevo se añade aparte. Los demás se añaden si faltan. Lo que ya está no se vuelve a tocar.
  * «Inversiones» junta lo que antes eran tres tableros: «Rendimientos» y «Retiro», si nadie los editó, se archivan; editados, se dejan.
  */
-async function ponerAlDiaLosTableros(tx: ActionContext["tx"], areaId: string, motivo: string): Promise<{ cambiados: string[]; archivados: string[]; editados: string[] }> {
+async function ponerAlDiaLosTableros(tx: ActionContext["tx"], areaId: string, motivo: string, automatico = false): Promise<{ cambiados: string[]; archivados: string[]; editados: string[] }> {
   const colecciones = (await tx.query("select key, id from collections where area_id = $1 and owner_module = $2 and not archived", [areaId, base.id])).rows;
   const porClave = Object.fromEntries(colecciones.map((c) => [c.key as string, c.id as string]));
   const nuevos = base.tableros(porClave);
-  const { rows } = await tx.query("select id, name, version, definition, visible from dashboards where area_id = $1 order by id", [areaId]);
+  const { filas, historia } = await cargarTableros(tx, areaId, automatico);
+  const rows = filas as (typeof filas[number] & { definition: never })[];
   const ids = (def: { bloques?: { id: string }[] }) => (def.bloques ?? []).map((b) => b.id);
   const anterior = finanzasAnterior(porClave);
   // sin editar: los bloques de alguna de las versiones de antes, o la de ahora (mismoTablero: lo guardado por «cambiar_tablero» trae los valores por omisión puestos)
@@ -118,19 +119,21 @@ async function ponerAlDiaLosTableros(tx: ActionContext["tx"], areaId: string, mo
   for (const nuevo of nuevos) {
     // «Ingresos» cambió de agrupación sin cambiar de bloques; «Inversiones» juntó rendimientos y retiro: el de siempre, sin editar, se reemplaza
     const viejos = ({ Ingresos: () => [ingresosAnterior(porClave), ingresosAnteriorAlReparto(porClave)], Deudas: () => [deudasAnterior()], Proyecciones: () => proyeccionesAnteriores(), Inversiones: () => [inversionesAnterior(porClave), ...inversionesAntiguas(porClave), inversionesUnidoAnterior(porClave)] } as Record<string, (() => unknown[]) | undefined>)[nuevo.nombre]?.() ?? [];
-    const sinTocar = rows.find((t) => t.visible && t.name === nuevo.nombre && viejos.some((v) => mismoTablero(t.definition, v)));
+    const sinTocar = rows.find((t) => t.visible && t.name === nuevo.nombre && (viejos.some((v) => mismoTablero(t.definition, v)) || (puestoPorElModulo(t) && !mismoTablero(t.definition, nuevo.definicion))));
     if (sinTocar) {
-      await updateDashboard(tx, { dashboardId: sinTocar.id, version: sinTocar.version, reason: motivo, definition: nuevo.definicion });
+      await updateDashboard(tx, { dashboardId: sinTocar.id, version: sinTocar.version, reason: motivo, definition: nuevo.definicion, deFabrica: true });
       cambiados.push(nuevo.nombre);
       continue;
     }
     if (rows.some((t) => ids(t.definition).includes(MARCAS[nuevo.nombre]!))) continue;
     const intacto = nuevo.nombre === "Finanzas" ? rows.find((t) => t.name === "Finanzas" && sinEditar(t.definition, anterior)) : undefined;
     if (intacto) {
-      await updateDashboard(tx, { dashboardId: intacto.id, version: intacto.version, reason: motivo, definition: nuevo.definicion });
+      await updateDashboard(tx, { dashboardId: intacto.id, version: intacto.version, reason: motivo, definition: nuevo.definicion, deFabrica: true });
       cambiados.push(nuevo.nombre);
       continue;
     }
+    // automática: lo editado no se copia aparte y lo que la persona archivó o renombró no vuelve
+    if (automatico && (rows.some((t) => t.name === nuevo.nombre) || (historia.get(nuevo.nombre)?.size ?? 0) > 0)) continue;
     const nombre = rows.some((t) => t.name === nuevo.nombre) ? `${nuevo.nombre} ${{ Finanzas: "con patrimonio", Inversiones: "con rendimientos y retiro" }[nuevo.nombre] ?? "con gráficas"}` : nuevo.nombre;
     await createDashboard(tx, { areaId, name: nombre, definition: nuevo.definicion, reason: motivo });
     cambiados.push(nombre);
@@ -142,7 +145,7 @@ async function ponerAlDiaLosTableros(tx: ActionContext["tx"], areaId: string, mo
     const previas = [finanzasSinRendimientos(porClave), completos, conLibre(completos), finanzasAnteriorAlReparto(porClave)];
     const sinTocar = rows.find((t) => t.name === "Finanzas" && previas.some((p) => mismoTablero(t.definition, p)));
     if (sinTocar) {
-      await updateDashboard(tx, { dashboardId: sinTocar.id, version: sinTocar.version, reason: motivo, definition: finanzasAhora(porClave) });
+      await updateDashboard(tx, { dashboardId: sinTocar.id, version: sinTocar.version, reason: motivo, definition: finanzasAhora(porClave), deFabrica: true });
       cambiados.push("Finanzas");
     }
   }
@@ -719,7 +722,7 @@ export const acciones: ActionDef[] = [
     descripcion: "Pone al día un área de Finanzas hecha con una versión anterior: crea las colecciones nuevas (ingresos recurrentes, valores de inversiones, condiciones de rendimiento y retención, regímenes, aportaciones y topes de retiro y UMA, las tandas y las cuentas entre amigos), añade los campos que faltan y trae el tablero con gráficas: reemplaza el de siempre si nadie lo editó, y si lo editaron deja el suyo y añade el nuevo aparte; el tablero de Ingresos sin editar pasa a agrupar «De dónde viene» por categoría, y «Inversiones» junta lo que rinde con tasa, las inversiones y el retiro: si «Inversiones» no se editó, se reemplaza, y «Rendimientos» y «Retiro» sin editar se archivan (los editados se dejan y se dicen en «tableros_editados»). No borra datos. Solo quien administra el área; repetirla no hace nada.",
     permiso: "definicion",
     agentes: false,
-    entrada: z.strictObject({ area, motivo }),
+    entrada: z.strictObject({ area, motivo, automatico }),
     salida: z.object({
       creadas: z.array(z.string()),
       campos_anadidos: z.record(z.string(), z.array(z.string())),
@@ -749,7 +752,7 @@ export const acciones: ActionDef[] = [
         await updateCollection(tx, { collectionId: hay.id, version: hay.version, reason: e.motivo, schema });
         campos_anadidos[clave] = faltan;
       }
-      const { cambiados, archivados, editados } = await ponerAlDiaLosTableros(tx, e.area, e.motivo);
+      const { cambiados, archivados, editados } = await ponerAlDiaLosTableros(tx, e.area, e.motivo, e.automatico);
       return { creadas, campos_anadidos, tableros_cambiados: cambiados, tableros_archivados: archivados, tableros_editados: editados };
     },
   }),

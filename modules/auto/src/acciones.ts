@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { validateDashboard } from "@nodo/blocks";
 import { DomainError, isHttpsUrl, normalizeConcept } from "@nodo/core";
 import { createArea, createCollection, createDashboard } from "@nodo/db";
-import { type ActionContext, type ActionDef, camposDeDinero, defineAction } from "@nodo/plugin-sdk";
+import { type ActionContext, type ActionDef, automatico, camposDeDinero, defineAction } from "@nodo/plugin-sdk";
 import { z } from "zod";
 import { ponerAlDia } from "./actualizar.ts";
 import { costoDeCarga, diasParaVencer, esEnchufable, intervalosDeCombustible, intervalosElectricos, kwhDeCarga, lecturasDeKm, siguienteServicio, usaCombustible, usaElectricidad } from "./calculos.ts";
@@ -186,11 +186,11 @@ export const acciones: ActionDef[] = [
     descripcion: "Pone al día los tableros de un área de Auto con los de la versión actual: los que nadie editó se reemplazan, los editados se conservan y el nuevo se añade aparte como «(nuevo)», y los que faltan se crean. No toca datos.",
     permiso: "definicion",
     agentes: false,
-    entrada: z.strictObject({ area, motivo }),
+    entrada: z.strictObject({ area, motivo, automatico }),
     salida: z.object({ reemplazados: z.array(z.string()), anadidos: z.array(z.string()), conservados: z.array(z.string()) }),
     area: delArea,
     ejemplo: (e) => ({ area: e.area, motivo: "ejemplo" }),
-    ejecutar: async ({ tx }, e) => ponerAlDia(tx, e.area, e.motivo),
+    ejecutar: async ({ tx }, e) => ponerAlDia(tx, e.area, e.motivo, e.automatico),
   }),
 
   defineAction({

@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { type Summaries, type Source, bloquesDelPedido, comprobarRespuesta, computeBlock, coleccionesDelTablero, mismoTablero, pedidoDeCalendario, presupuestoDeLectura, validateDashboard, ventanaDelPedido } from "@nodo/blocks";
 import { DomainError, type Schema, normalizeConcept } from "@nodo/core";
-import { applyChange, createArea, createCollection, createDashboard, updateCollection, updateDashboard } from "@nodo/db";
-import { type ActionContext, type ActionDef, camposDeDinero, defineAction } from "@nodo/plugin-sdk";
+import { applyChange, createArea, createCollection, createDashboard, puestoPorElModulo, updateCollection, updateDashboard } from "@nodo/db";
+import { type ActionContext, type ActionDef, automatico, camposDeDinero, defineAction } from "@nodo/plugin-sdk";
 import { z } from "zod";
 import { CUARTOS, FRECUENCIAS, MOMENTOS, OPCIONALES, colecciones as definicion } from "./esquema.ts";
 import { type Pago, sumarDias, despuesDeHacer, diferenciaConElAnterior, vencimientoDeGarantia, piezasDeCantidad, elegirDeLaRotacion, estadoDeQuehacer, quienToca, repartir, siguienteVencimiento, transferencias } from "./calculos.ts";
@@ -443,7 +443,7 @@ export const acciones: ActionDef[] = [
     descripcion: "Pone al día un área de Casa hecha con una versión anterior: crea las colecciones «menu» (menú de la semana) y las del Inventario (cosas, papeles y arreglos) si faltan, añade a las colecciones los campos que faltan (precio, foto y pagos del súper y los vencimientos, cuarto de los quehaceres) y cambia el tablero «Hoy en casa» de fábrica por el de ahora (que ya no repite lo que muestra el panel) si nadie lo editó; uno editado se conserva. No borra ni cambia datos. Solo quien administra el área; repetirla no hace nada.",
     permiso: "definicion",
     agentes: false,
-    entrada: z.strictObject({ area, motivo }),
+    entrada: z.strictObject({ area, motivo, automatico }),
     salida: z.object({ creadas: z.array(z.string()).describe("Las colecciones nuevas que se crearon («menu», «cosas», «papeles», «arreglos»)."), campos_anadidos: z.record(z.string(), z.array(z.string())), tableros_cambiados: z.array(z.string()).describe("Los tableros de fábrica sin editar que se reemplazaron."), tableros_editados: z.array(z.string()).describe("Los que alguien editó: se dejan como están.") }),
     area: delArea,
     ejemplo: (e) => ({ area: e.area, motivo: "ejemplo" }),
@@ -473,12 +473,13 @@ export const acciones: ActionDef[] = [
       const conNotas = { ...ids, ...(notas ? { notas } : {}) };
       const tableros_cambiados: string[] = [];
       const tableros_editados: string[] = [];
-      const { rows: tabs } = await tx.query("select id, name, version, definition from dashboards where area_id = $1 and name = 'Hoy en casa' and visible order by id", [e.area]);
+      const { rows: tabs } = await tx.query("select id, name, version, factory_version, definition from dashboards where area_id = $1 and name = 'Hoy en casa' and visible order by id", [e.area]);
       for (const t of tabs) {
-        if ([conNotas, ids].some((i) => SIN_QUEHACERES.some((sin) => mismoTablero(t.definition, hoyEnCasaAnterior(i, sin) as never)))) {
-          await updateDashboard(tx, { dashboardId: t.id, version: t.version, reason: e.motivo, definition: validateDashboard(hoyEnCasa(conNotas)) });
+        const alDia = [conNotas, ids].some((i) => mismoTablero(t.definition, hoyEnCasa(i) as never));
+        if (!alDia && ([conNotas, ids].some((i) => SIN_QUEHACERES.some((sin) => mismoTablero(t.definition, hoyEnCasaAnterior(i, sin) as never))) || puestoPorElModulo(t as never))) {
+          await updateDashboard(tx, { dashboardId: t.id, version: t.version, reason: e.motivo, definition: validateDashboard(hoyEnCasa(conNotas)), deFabrica: true });
           tableros_cambiados.push("Hoy en casa");
-        } else if (![conNotas, ids].some((i) => mismoTablero(t.definition, hoyEnCasa(i) as never))) tableros_editados.push("Hoy en casa");
+        } else if (!alDia) tableros_editados.push("Hoy en casa");
       }
       return { creadas, campos_anadidos, tableros_cambiados, tableros_editados };
     },

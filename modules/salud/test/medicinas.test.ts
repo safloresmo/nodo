@@ -265,3 +265,31 @@ test("el resumen para tu cita lleva Medicinas solo si se pide: horarios y tomas 
   // del 20 al 23 tocaban 8 tomas: 3 tomadas y 1 omitida
   assert.deepEqual(con.medicinas, [{ nombre: "Presionil", horarios: ["8:00", "22:00"], desde: "2026-12-20", programadas: 8, tomadas: 3, omitidas: 1 }]);
 });
+
+test("actualizar_salud automática: reemplaza dos veces sin copia, respeta lo editado y lo archivado, y no la hace quien solo lee", async () => {
+  const a = await correr("crear_salud", { espacio });
+  const filas = () => withActor(pool, ana, async (tx) => (await tx.query("select id, name, version, factory_version, visible from dashboards where area_id = $1 order by name, id", [a.area])).rows);
+  const tocar = (id: string, set: string) => withActor(pool, ana, (tx) => tx.query(`update dashboards set ${set} where id = $1`, [id]));
+  const automatica = (entrada: object = {}) => correr("actualizar_salud", { area: a.area, automatico: true, ...entrada });
+  const total = (await filas()).length;
+  const [uno] = await filas();
+
+  await tocar(uno!.id, "definition = jsonb_set(definition, '{bloques}', '[]')");
+  assert.deepEqual((await automatica()).tableros_cambiados, [uno!.name]);
+  await tocar(uno!.id, "definition = jsonb_set(definition, '{bloques}', '[]')");
+  assert.deepEqual((await automatica()).tableros_cambiados, [uno!.name]);
+  assert.equal((await filas()).length, total);
+  assert.deepEqual((await filas()).find((t) => t.id === uno!.id)!.version, 3);
+
+  await tocar(uno!.id, "definition = jsonb_set(definition, '{bloques}', '[]'), version = version + 1");
+  assert.deepEqual((await automatica()).tableros_cambiados, []);
+  assert.equal((await filas()).length, total);
+
+  await tocar(uno!.id, "visible = false, name = 'Mío', version = version + 1");
+  assert.deepEqual((await automatica()).tableros_cambiados, []);
+  assert.equal((await filas()).length, total);
+  // sin «automatico» es como siempre: lo que falta se crea
+  assert.deepEqual((await correr("actualizar_salud", { area: a.area })).tableros_cambiados, [uno!.name]);
+
+  await assert.rejects(correr("actualizar_salud", { area: a.area, automatico: true }, beto), (e) => e instanceof DomainError);
+});

@@ -6,6 +6,7 @@ import { type Actor, type Pool, createPool, withActor } from "@nodo/db";
 import { type Base, startDatabase } from "@nodo/db/testing";
 import { createRegistry, listarPlantillas, runAction } from "@nodo/plugin-sdk";
 import { acciones, aplicarPlantilla } from "../src/index.ts";
+import { actualizarTablerosDePlantilla } from "../src/plantillas/actualizar.ts";
 
 const registro = createRegistry(acciones);
 const casa = listarPlantillas().find((p) => p.id === "casa")!;
@@ -133,4 +134,69 @@ test("un área que ya es del módulo no recibe los tableros de la plantilla gen�
   const antes = await tableros(area);
   assert.deepEqual(await actualizar(area), { reemplazados: [], anadidos: [], conservados: [], omitidos: [] });
   assert.deepEqual(await tableros(area), antes);
+});
+
+const automatica = (area: string, actor: Actor = ana) => correr(actor, "nucleo.actualizar_tableros_de_plantilla", { area, motivo: "al actualizarse la app", automatico: true });
+
+test("dos puestas al día seguidas con definiciones distintas reemplazan las dos veces, sin copia", async () => {
+  const area = await areaVieja();
+  await actualizar(area);
+  // la plantilla cambia otra vez: lo que dejó la puesta al día sigue sin editar
+  await consultar("update dashboards set definition = jsonb_set(definition, '{bloques}', (definition -> 'bloques') - 0) where area_id = $1", [area]);
+  const r = await automatica(area);
+  assert.deepEqual([[...r.reemplazados].sort(), r.anadidos, r.conservados], [casa.tableros!.map((t) => t.nombre).sort(), [], []]);
+  assert.deepEqual(nombresDe(await tableros(area)), ["Hoy en casa", "Vencimientos y despensa"]);
+  assert.deepEqual((await tableros(area)).map((t) => t.version), [3, 3]);
+  const [{ n }] = await consultar("select count(*)::int as n from dashboards where area_id = $1 and factory_version = version", [area]);
+  assert.equal(n, 2);
+});
+
+test("automática: lo editado se respeta y no se añade «(nuevo)»; sin «automatico» sigue como siempre", async () => {
+  const area = await areaVieja();
+  const [editado] = (await tableros(area)).filter((t) => t.name === "Hoy en casa");
+  await correr(ana, "nucleo.cambiar_tablero", { operacion: "configurar", tablero: editado.id, bloque: "pendientes", opciones: { titulo: "Lo mío" }, version: editado.version, motivo: "a mi gusto" });
+  const r = await automatica(area);
+  assert.deepEqual([r.conservados, r.anadidos, r.reemplazados], [["Hoy en casa"], [], ["Vencimientos y despensa"]]);
+  const hoy = await tableros(area);
+  assert.deepEqual(nombresDe(hoy), ["Hoy en casa", "Vencimientos y despensa"]);
+  assert.equal(hoy[0].definition.bloques[0].opciones.titulo, "Lo mío");
+  const antes = await libro();
+  assert.deepEqual(await automatica(area), { reemplazados: [], anadidos: [], conservados: ["Hoy en casa"], omitidos: [] });
+  assert.equal(await libro(), antes);
+  assert.deepEqual((await actualizar(area)).anadidos, ["Hoy en casa (nuevo)"]);
+});
+
+test("automática: un tablero que la persona archivó, o renombró, no vuelve; sin «automatico» sí vuelve", async () => {
+  const area = await areaVieja();
+  const [uno, dos] = await tableros(area);
+  await correr(ana, "nucleo.archivar_tablero", { tablero: uno.id, version: uno.version, motivo: "no lo uso" });
+  await correr(ana, "nucleo.cambiar_tablero", { operacion: "renombrar", tablero: dos.id, nombre: "Lo mío", version: dos.version, motivo: "otro nombre" });
+  const r = await automatica(area);
+  assert.deepEqual([r.anadidos, r.reemplazados, r.conservados], [[], [], []]);
+  assert.equal((await tableros(area)).length, 2);
+  assert.deepEqual([...(await actualizar(area)).anadidos].sort(), [uno.name, dos.name].sort());
+});
+
+test("la automática no la hace quien solo lee o escribe datos", async () => {
+  const area = await areaVieja();
+  const antes = await libro();
+  for (const nivel of ["leer", "datos"]) {
+    const llave = await correr(ana, "nucleo.crear_llave", { nombre: nivel, areas: [{ area, nivel }] });
+    await assert.rejects(automatica(area, { userId: ana.userId, keyId: llave.llave }), falla("sin_permiso"));
+  }
+  await assert.rejects(automatica(area, beto), (e) => falla("sin_permiso")(e) || falla("no_existe")(e));
+  assert.equal(await libro(), antes);
+});
+
+test("automática: dos aparatos a la vez no duplican las pestañas nuevas", async () => {
+  const { area } = await withActor(pool, ana, (tx) => aplicarPlantilla(tx, { ...vieja, tableros: [] }, { espacio, nombre: "Casa a la vez", motivo: "prueba", ejemplos: false, hoy: "2026-12-13" }));
+  let otra: Promise<unknown> | undefined;
+  await withActor(pool, ana, async (tx) => {
+    await actualizarTablerosDePlantilla(tx, area, "un aparato", true);
+    // el otro llega antes de que el primero termine
+    otra = automatica(area);
+    await new Promise((r) => setTimeout(r, 300));
+  });
+  await otra;
+  assert.deepEqual(nombresDe(await tableros(area)), ["Hoy en casa", "Vencimientos y despensa"]);
 });

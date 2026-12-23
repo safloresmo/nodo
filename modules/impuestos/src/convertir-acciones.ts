@@ -1,4 +1,4 @@
-import { type ActionDef, camposDeDinero, defineAction } from "@nodo/plugin-sdk";
+import { type ActionDef, automatico, camposDeDinero, defineAction } from "@nodo/plugin-sdk";
 import { z } from "zod";
 import { area, delArea, id, motivo } from "./comun.ts";
 import { convertirArea, deshacerConversion, ponerAlDia } from "./convertir.ts";
@@ -47,10 +47,10 @@ export const accionesDeConversion: ActionDef[] = [
     descripcion: "Pone al día los tableros de un área de Impuestos con los de la versión actual: los que nadie editó se reemplazan, los editados se conservan y el nuevo se añade aparte como «(nuevo)», y los que faltan se crean. No toca datos.",
     permiso: "definicion",
     agentes: false,
-    entrada: z.strictObject({ area, motivo }),
+    entrada: z.strictObject({ area, motivo, automatico }),
     salida: z.object({ reemplazados: z.array(z.string()), anadidos: z.array(z.string()), conservados: z.array(z.string()) }),
     area: delArea,
     ejemplo: (e) => ({ area: e.area, motivo: "ejemplo" }),
-    ejecutar: async ({ tx }, e) => ponerAlDia(tx, e.area, e.motivo),
+    ejecutar: async ({ tx }, e) => ponerAlDia(tx, e.area, e.motivo, e.automatico),
   }),
 ];

@@ -1,7 +1,7 @@
 import { type Summaries, type Source, bloquesDelPedido, validateDashboard, comprobarRespuesta, computeBlock, coleccionesDelTablero, mismoTablero, pedidoDeCalendario, presupuestoDeLectura, ventanaDelPedido } from "@nodo/blocks";
 import { DomainError, type Schema } from "@nodo/core";
-import { createArea, createCollection, createDashboard, updateCollection, updateDashboard } from "@nodo/db";
-import { type ActionDef, camposDeDinero, defineAction } from "@nodo/plugin-sdk";
+import { cargarTableros, createArea, createCollection, createDashboard, puestoPorElModulo, updateCollection, updateDashboard } from "@nodo/db";
+import { type ActionDef, automatico, camposDeDinero, defineAction } from "@nodo/plugin-sdk";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { DIAS, pagarTurnos, sumarDias, tarifaEn } from "./calculos.ts";
@@ -354,7 +354,7 @@ export const acciones: ActionDef[] = [
       "Pone al día un área de Trabajo hecha con una versión anterior: en cada parte que ya tiene añade las colecciones y los campos que le faltan y, si tiene la parte de nómina, trae el tablero «Nómina» con el fondo de ahorro: si ya era el de ahora no hace nada, si era el de antes y nadie lo editó lo reemplaza, y si lo editaron deja el suyo y lo dice. No activa partes (eso es «activar_parte»), no borra datos y repetirla no hace nada. Solo quien administra el área.",
     permiso: "definicion",
     agentes: false,
-    entrada: z.strictObject({ area, motivo }),
+    entrada: z.strictObject({ area, motivo, automatico }),
     salida: z.object({
       creadas: z.array(z.string()),
       campos_anadidos: z.record(z.string(), z.array(z.string())),
@@ -392,19 +392,27 @@ export const acciones: ActionDef[] = [
       const tableros_editados: string[] = [];
       if (Object.keys(PARTES.nomina).every((k) => ids[k])) {
         const nuevo = tablerosTrabajo(ids, { turnos: false, tareas: false, nomina: true })[0]!;
-        const { rows: tableros } = await tx.query("select id, version, name, definition, visible from dashboards where area_id = $1 and visible", [e.area]);
+        const { filas, historia } = await cargarTableros(tx, e.area, e.automatico);
+        const tableros = filas.filter((t) => t.visible);
         const marca = (d: { bloques?: { id: string }[] }) => (d.bloques ?? []).some((b) => b.id === "neto-ultimo");
         const alDia = tableros.some((t) => mismoTablero(t.definition, nuevo.definicion));
-        // el de antes del fondo de ahorro, sin editar, se reemplaza por el de ahora
-        const sinTocar = alDia ? undefined : tableros.find((t) => t.name === nuevo.nombre && mismoTablero(t.definition, tableroDeNomina(false)));
+        // el de antes del fondo de ahorro, o el que dejó esta misma puesta al día, sin editar, se reemplaza por el de ahora
+        const sinTocar = alDia ? undefined : tableros.find((t) => t.name === nuevo.nombre && (mismoTablero(t.definition, tableroDeNomina(false)) || puestoPorElModulo(t)));
         if (sinTocar) {
-          await updateDashboard(tx, { dashboardId: sinTocar.id, version: sinTocar.version, reason: e.motivo, definition: validateDashboard(nuevo.definicion) });
+          await updateDashboard(tx, { dashboardId: sinTocar.id, version: sinTocar.version, reason: e.motivo, definition: validateDashboard(nuevo.definicion), deFabrica: true });
           tableros_cambiados.push(nuevo.nombre);
-        } else if (!alDia && tableros.some((t) => marca(t.definition))) tableros_editados.push(nuevo.nombre);
+        } else if (!alDia && tableros.some((t) => marca(t.definition as never))) tableros_editados.push(nuevo.nombre);
         else if (!alDia) {
-          const nombre = tableros.some((t) => t.name === nuevo.nombre) ? `${nuevo.nombre} con recibos` : nuevo.nombre;
-          await createDashboard(tx, { areaId: e.area, name: nombre, definition: validateDashboard(nuevo.definicion), reason: e.motivo });
-          tableros_cambiados.push(nombre);
+          const hayNombre = tableros.some((t) => t.name === nuevo.nombre);
+          // automática: lo editado no se copia y lo archivado o renombrado no vuelve (por su bloque, su nombre o el libro)
+          const respetado = e.automatico && (hayNombre || filas.some((t) => !t.visible && (t.name === nuevo.nombre || marca(t.definition as never))) || (historia.get(nuevo.nombre)?.size ?? 0) > 0);
+          if (respetado) {
+            if (hayNombre) tableros_editados.push(nuevo.nombre);
+          } else {
+            const nombre = hayNombre ? `${nuevo.nombre} con recibos` : nuevo.nombre;
+            await createDashboard(tx, { areaId: e.area, name: nombre, definition: validateDashboard(nuevo.definicion), reason: e.motivo });
+            tableros_cambiados.push(nombre);
+          }
         }
       }
       return { creadas, campos_anadidos, tableros_cambiados, tableros_editados };

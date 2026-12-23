@@ -244,6 +244,6 @@ test("un área anterior al fondo sigue con su nómina, pide ponerse al día y «
   assert.deepEqual(await en("actualizar_trabajo", { motivo: MOTIVO }), { creadas: [], campos_anadidos: {}, tableros_cambiados: [], tableros_editados: [] });
   assert.ok((await en("definir_fondo_de_ahorro", { porcentaje_trabajador: 10, motivo: MOTIVO })).creada);
   // un tablero de antes que alguien editó se deja como está
-  await m.sql("update dashboards set definition = jsonb_set($2::jsonb, '{bloques}', ($2::jsonb -> 'bloques') - 8) where area_id = $1 and name = 'Nómina'", [vieja.area, JSON.stringify(tableroDeNomina(false))]);
+  await m.sql("update dashboards set definition = jsonb_set($2::jsonb, '{bloques}', ($2::jsonb -> 'bloques') - 8), version = version + 1 where area_id = $1 and name = 'Nómina'", [vieja.area, JSON.stringify(tableroDeNomina(false))]);
   assert.deepEqual((await en("actualizar_trabajo", { motivo: MOTIVO })).tableros_editados, ["Nómina"]);
 });

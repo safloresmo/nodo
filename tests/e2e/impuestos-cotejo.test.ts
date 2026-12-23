@@ -80,7 +80,7 @@ const archivo = (nombre: string, xml: string) => ({ name: nombre, mimeType: "tex
 
 async function abrirCotejo(page: Page, imp: { area: string; tableros: string[] }) {
   await page.goto(`/a/${imp.area}/${imp.tableros[0]}`);
-  const pestanas = page.getByRole("navigation", { name: "Tableros" });
+  const pestanas = page.getByRole("navigation", { name: "Impuestos" });
   await pestanas.waitFor();
   assert.deepEqual(await pestanas.getByRole("link").allInnerTexts(), ["Este año", "Cotejo", "Fechas y topes", "Declaración", "Documentos"], "Cotejo va entre «Este año» y «Fechas y topes»");
   await pestanas.getByRole("link", { name: "Cotejo", exact: true }).click();
@@ -201,7 +201,7 @@ for (const vista of VISTAS) {
     await ficha2.getByRole("button", { name: "Listo" }).click();
     await region.getByText("Ya aparece").first().waitFor();
     // la Declaración suma lo que dejó el cotejo
-    await page.getByRole("navigation", { name: "Tableros" }).getByRole("link", { name: "Declaración", exact: true }).click();
+    await page.getByRole("navigation", { name: "Impuestos" }).getByRole("link", { name: "Declaración", exact: true }).click();
     const decl = page.getByRole("region", { name: "Declaración" });
     await decl.waitFor();
     await decl.getByRole("button", { name: /Cómo sales/ }).click();

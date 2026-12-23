@@ -4,9 +4,16 @@ export type Novedad = { fecha: string; puntos: string[] };
 
 export const NOVEDADES: Novedad[] = [
   {
+    fecha: "2026-12-23",
+    puntos: [
+      "Impuestos ya no te saca de Finanzas: arriba siguen su título y su menú, y las secciones de Impuestos van en una segunda fila. Puedes pasar a Deudas, Ingresos o cualquier otra sin regresar antes.",
+      "El modo oscuro tiene colores nuevos: las tarjetas se separan mejor del fondo, cada área tiene la misma intensidad y las gráficas se distinguen con claridad.",
+    ],
+  },
+  {
     fecha: "2026-12-22",
     puntos: [
-      "Si tu área de Impuestos ya existía, ábrela, toca ⋯ y «Poner al día los tableros» para que salgan sus pestañas nuevas.",
+      "Las pestañas nuevas de tus áreas llegan solas al abrir Nodo: ya no tienes que tocar «Poner al día los tableros». Lo que editaste o archivaste se respeta y no se añade ninguna copia aparte.",
       "En Impuestos, «Cotejo» compara tus recibos de nómina y tus facturas con lo que bajaste del SAT: trae varios XML a la vez o escribe a mano los totales del visor, y ves recibo por recibo cuáles cuadran, cuáles no aparecen y cuáles no dicen lo mismo. Si un recibo no coincide, lo comparas, ves cómo cambiaría tu saldo estimado y, si quieres, lo corriges en Trabajo (con deshacer). Nodo no entra al SAT ni pide contraseña o e.firma, y solo guarda fechas, montos y folios.",
       "En Impuestos, «Fechas y topes» te muestra tu calendario del año (lo firme y lo que está por publicarse, nunca con la cifra de otro año) y un vaso por cada tope de deducciones: cuánto cabe todavía, cuándo ya está lleno y cuándo aún no hay tope; con «Cómo sale mi tope» ves de dónde sale cada uno y con «Ver reglas y fuentes», su fundamento. Puedes pedir un aviso cuando se publique una regla del año. Además, el tope global de deducciones personales ahora se calcula sobre todo lo que ganaste, con lo exento incluido, como dice la ley. La pestaña «Deducciones» pasó a ser «Fechas y topes», con todo lo que tenía.",
       "En Impuestos, «Declaración» repasa tu declaración anual en seis pasos (¿te toca?, lo que ganaste, lo que restas, lo que ya pagaste, cómo sales y antes de enviarla), con las cifras de tu estimado y, si falta algo, sin ningún número a medias. Te da los renglones con el nombre que lleva el portal del SAT para copiarlos, y con «Ya la presenté» guardas la fecha y lo que calculó el SAT para compararlo con lo tuyo y seguir si te depositan; una declaración presentada ya no cambia y la puedes quitar. Nodo no la presenta por ti.",

@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { type Summaries, bloquesDelPedido, coleccionesDelTablero, validateDashboard, mismoTablero, comprobarRespuesta, computeBlock, pedidoDeCalendario, presupuestoDeLectura, type Source, ventanaDelPedido } from "@nodo/blocks";
 import { DomainError, type Schema } from "@nodo/core";
-import { applyChange, createArea, createCollection, createDashboard, updateCollection, updateDashboard } from "@nodo/db";
-import { type ActionContext, type ActionDef, camposDeDinero, defineAction, seedModule } from "@nodo/plugin-sdk";
+import { applyChange, cargarTableros, createArea, createCollection, createDashboard, ponerAlDiaUnTablero, updateCollection, updateDashboard } from "@nodo/db";
+import { type ActionContext, type ActionDef, automatico, camposDeDinero, defineAction, seedModule } from "@nodo/plugin-sdk";
 import { z } from "zod";
 import { alimentacion, cumplimientoDeHabitos, progresoDeEjercicio, sumarDias, tendenciaDelPeso, volumenDe } from "./calculos.ts";
 import { alta, area, aInstante, cambio, delArea, fecha, habitoDe, hora, huella, id, instante, motivo, zonaDe } from "./comun.ts";
@@ -92,7 +92,7 @@ export const acciones: ActionDef[] = [
     descripcion: "Pone al día un área de Salud con la del módulo: añade a las colecciones los campos que faltan (los de «Tu meta de comida», en las metas), y en los tableros reemplaza los que nadie editó, deja el suyo en los editados y añade el nuevo aparte como «(nuevo)», y crea los que faltan. No toca datos; repetirla no cambia nada.",
     permiso: "definicion",
     agentes: false,
-    entrada: z.strictObject({ area, motivo }),
+    entrada: z.strictObject({ area, motivo, automatico }),
     salida: z.object({ tableros_cambiados: z.array(z.string()).describe("Los tableros que se reemplazaron o se añadieron."), campos_anadidos: z.record(z.string(), z.array(z.string())).describe("Los campos nuevos que se añadieron a cada colección."), colecciones_creadas: z.array(z.string()).describe("Las colecciones nuevas del módulo que faltaban (Medicinas y sus tomas).") }),
     area: delArea,
     ejemplo: (e) => ({ area: e.area, motivo: "ejemplo" }),
@@ -119,25 +119,14 @@ export const acciones: ActionDef[] = [
         await updateCollection(tx, { collectionId: c.id, version: c.version, reason: e.motivo, schema: schema as never });
         campos_anadidos[c.key as string] = faltan;
       }
-      const existentes = (await tx.query("select id, name, version, definition from dashboards where area_id = $1 and visible order by id", [e.area])).rows;
+      const tableros = await cargarTableros(tx, e.area, e.automatico);
       const cambiados: string[] = [];
       for (const t of base.tableros(Object.fromEntries(cols.map((c) => [c.key as string, c.id as string])))) {
-        const actual = existentes.find((x) => x.name === t.nombre);
         // la guardada ya pasó por el validador: se compara con la nueva después de pasarla también
         const definicion = validateDashboard(t.definicion);
-        if (actual && mismoTablero(actual.definition, definicion)) continue;
-        if (!actual) {
-          await createDashboard(tx, { areaId: e.area, name: t.nombre, definition: definicion, reason: e.motivo });
-          cambiados.push(t.nombre);
-        } else if (actual.version === 1) {
-          await updateDashboard(tx, { dashboardId: actual.id, version: actual.version, reason: e.motivo, definition: definicion });
-          cambiados.push(t.nombre);
-        } else {
-          const aparte = `${t.nombre} (nuevo)`;
-          if (existentes.some((x) => x.name === aparte)) continue;
-          await createDashboard(tx, { areaId: e.area, name: aparte, definition: definicion, reason: e.motivo });
-          cambiados.push(aparte);
-        }
+        const r = await ponerAlDiaUnTablero(tx, tableros, { areaId: e.area, nombre: t.nombre, definicion, motivo: e.motivo, automatico: e.automatico, igual: (g) => mismoTablero(g, definicion) });
+        if (r === "creado" || r === "reemplazado") cambiados.push(t.nombre);
+        else if (r === "aparte") cambiados.push(`${t.nombre} (nuevo)`);
       }
       return { tableros_cambiados: cambiados, campos_anadidos, colecciones_creadas: creadas };
     },
