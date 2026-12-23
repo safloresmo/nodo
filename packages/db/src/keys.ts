@@ -47,10 +47,16 @@ export interface WidgetLink {
   widgetId: string;
   keyId: string;
   userId: string;
-  dashboardId: string;
-  blockId: string;
+  /** Null en un widget de Nodo (tiene `clase`). */
+  dashboardId: string | null;
+  blockId: string | null;
   nombre: string;
   area: string;
+  /** Una de la lista cerrada de widgets de Nodo, o null si es el de un bloque. */
+  clase: string | null;
+  areaId: string;
+  conImportes: boolean;
+  conMedicinas: boolean;
 }
 
 /** El widget vigente de ese enlace; null si no existe, caducó o se revocó (los tres casos son indistinguibles). */
@@ -58,7 +64,7 @@ export async function findWidgetByToken(pool: Pool, token: string): Promise<Widg
   if (!looksLikeWidget(token)) return null;
   const { rows } = await withActor(pool, null, (tx) => tx.query("select * from app.widget_for_token($1)", [hashKeyToken(token)]));
   const r = rows[0];
-  return r ? { widgetId: r.out_id, keyId: r.out_key, userId: r.out_user, dashboardId: r.out_dashboard, blockId: r.out_block, nombre: r.out_nombre, area: r.out_area } : null;
+  return r ? { widgetId: r.out_id, keyId: r.out_key, userId: r.out_user, dashboardId: r.out_dashboard, blockId: r.out_block, nombre: r.out_nombre, area: r.out_area, clase: r.out_clase, areaId: r.out_area_id, conImportes: r.out_importes, conMedicinas: r.out_medicinas } : null;
 }
 
 /** `nodo_e_` y 40 letras o cifras: un enlace público tampoco pasa nunca por una llave de API, de MCP o de widget. */

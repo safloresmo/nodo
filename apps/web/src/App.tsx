@@ -31,12 +31,14 @@ const PaginaApi = lazy(() => import("./integraciones/Api.tsx").then((m) => ({ de
 const PaginaLlaves = lazy(() => import("./integraciones/Llaves.tsx").then((m) => ({ default: m.PaginaLlaves })));
 const Colecciones = lazy(() => import("./editor/Colecciones.tsx").then((m) => ({ default: m.Colecciones })));
 const PaginaDeFinanzas = lazy(() => import("./finanzas/PaginaDeFinanzas.tsx").then((m) => ({ default: m.PaginaDeFinanzas })));
+const FondoDeAhorroDeArea = lazy(() => import("./trabajo/FondoDeAhorro.tsx").then((m) => ({ default: m.FondoDeAhorroDeArea })));
 const LoQueTeTocaDeArea = lazy(() => import("./trabajo/LoQueTeToca.tsx").then((m) => ({ default: m.LoQueTeTocaDeArea })));
 const MovimientosDeArea = lazy(() => import("./finanzas/MovimientosDeArea.tsx").then((m) => ({ default: m.MovimientosDeArea })));
 const MesDeArea = lazy(() => import("./finanzas/MesDeArea.tsx").then((m) => ({ default: m.MesDeArea })));
 const MetaDeComidaDeArea = lazy(() => import("./salud/MetaDeComida.tsx").then((m) => ({ default: m.MetaDeComidaDeArea })));
 const ResumenDeCitaDeArea = lazy(() => import("./salud/ResumenDeCita.tsx").then((m) => ({ default: m.ResumenDeCitaDeArea })));
 const AnimoDeArea = lazy(() => import("./salud/Animo.tsx").then((m) => ({ default: m.AnimoDeArea })));
+const BotiquinDeArea = lazy(() => import("./salud/Botiquin.tsx").then((m) => ({ default: m.BotiquinDeArea })));
 const MedicinasDeArea = lazy(() => import("./salud/Medicinas.tsx").then((m) => ({ default: m.MedicinasDeArea })));
 const TarjetaDeHoy = lazy(() => import("./finanzas/TarjetaDeHoy.tsx").then((m) => ({ default: m.TarjetaDeHoy })));
 const VenceDeArea = lazy(() => import("./finanzas/VenceDeArea.tsx").then((m) => ({ default: m.VenceDeArea })));
@@ -253,6 +255,13 @@ function Rutas() {
           </Privada>
         )}
       </Route>
+      <Route path="/a/:area/salud/botiquin">
+        {({ area }) => (
+          <Privada>
+            <BotiquinDeArea areaId={area} />
+          </Privada>
+        )}
+      </Route>
       <Route path="/a/:area/salud/:pagina">
         {({ area, pagina }) => (
           <Privada>
@@ -292,6 +301,13 @@ function Rutas() {
         {({ area, mascota }) => (
           <Privada>
             <PaginaDeMascota areaId={area} mascotaId={mascota} />
+          </Privada>
+        )}
+      </Route>
+      <Route path="/a/:area/trabajo/fondo">
+        {(p) => (
+          <Privada>
+            <FondoDeAhorroDeArea areaId={p.area!} />
           </Privada>
         )}
       </Route>

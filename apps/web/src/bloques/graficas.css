@@ -21,7 +21,7 @@
 .guia line { stroke: var(--gris); stroke-width: 1; stroke-dasharray: 3 3; }
 .guia circle { fill: var(--hoja); stroke: var(--acento); stroke-width: 2.5; }
 .guia circle.guia-ref { stroke: var(--gris); }
-.col-barra { fill: var(--acento); transition: opacity 0.15s ease, y 0.3s var(--salida), height 0.3s var(--salida); }
+.col-barra { fill: var(--acento); transition: opacity 0.15s ease; }
 .col-barra.neg { stroke: var(--acento); stroke-width: 1.5; }
 .rayado { fill: var(--acento); }
 .plano:has(.col-barra.activa) .col-barra:not(.activa) { opacity: 0.5; }

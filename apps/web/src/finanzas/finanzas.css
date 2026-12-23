@@ -411,3 +411,30 @@ a.mes-fila:hover .mes-nombre { text-decoration: underline; }
 .fin-lista + .pie, .fin-lista.deudas ~ .pie { margin-top: 18px; }
 /* el menú se desliza dentro de su caja: su ancho no empuja al de la página */
 .pestanas-caja:has(> .fin-pestanas) { contain: inline-size; width: 100%; }
+
+/* las entradas de la portada a lo que vive en su propia página */
+.mf ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.mf a { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: center; height: 100%; padding: 12px; border-radius: 14px; background: var(--suave); color: var(--tinta); text-decoration: none; }
+.mf a > span:last-child { display: grid; gap: 2px; }
+.mf b { font-weight: 600; }
+.mf small { color: var(--gris); font-size: 13px; line-height: 1.3; }
+.mf-dibujo svg { display: block; width: 64px; height: 64px; }
+.mf-papel { fill: var(--hoja); stroke: var(--acento); stroke-width: 4; stroke-linejoin: round; }
+.mf-linea { fill: none; stroke: var(--acento); stroke-width: 5; stroke-linecap: round; }
+.mf-banda { fill: none; stroke: var(--acento); stroke-width: 11; }
+.mf-lleno { fill: var(--acento); }
+.mf-suave { fill: var(--cat-3); }
+.mf-hueco { fill: var(--hoja); stroke: var(--acento); stroke-opacity: .4; stroke-width: 2; }
+/* la última fila se reparte sola, sean las entradas que sean: en cuatro columnas, 3 se estiran a 2+2+... y en dos, la impar ocupa todo */
+@media (min-width: 1101px) {
+  .mf li:last-child:nth-child(4n + 1) { grid-column: 1 / -1; }
+  .mf li:last-child:nth-child(4n + 2), .mf li:nth-last-child(2):nth-child(4n + 1), .mf li:last-child:nth-child(4n + 3) { grid-column: span 2; }
+}
+@media (max-width: 1100px) {
+  .mf ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mf li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (max-width: 700px) {
+  .mf a { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 8px; }
+  .mf-dibujo svg { width: 56px; height: 56px; }
+}

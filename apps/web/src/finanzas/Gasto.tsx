@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { centsToPesos } from "@nodo/core";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
-import { hoyLocal } from "../lib/formato.ts";
+import { hoyLocal, montoTexto } from "../lib/formato.ts";
 import { reducirFoto, subirTicket, vistaPrevia } from "../lib/fotoDeTicket.ts";
 import { PALABRA, estaOculto } from "../lib/oculto.ts";
 import { type Area } from "../marco/areas.tsx";
@@ -142,7 +142,7 @@ function Formulario({ area, datos, concepto: inicial, frase: fraseInicial, desde
       alGuardar();
       const renglon = r.renglon;
       avisar(
-        `${clase === "ingreso" ? "Ingreso" : "Gasto"} registrado. Saldo de ${cuentas.find((c) => c.cuenta === cuenta)?.nombre}: ${estaOculto() ? PALABRA : r.saldo}${r.posible_repetido ? ". Ojo: ya había uno igual" : ""}${foto}`,
+        `${clase === "ingreso" ? "Ingreso" : "Gasto"} registrado. Saldo de ${cuentas.find((c) => c.cuenta === cuenta)?.nombre}: ${estaOculto() ? PALABRA : montoTexto(r.saldo)}${r.posible_repetido ? ". Ojo: ya había uno igual" : ""}${foto}`,
         renglon
           ? async () => {
               try {

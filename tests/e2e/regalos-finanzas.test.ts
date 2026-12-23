@@ -22,7 +22,7 @@ async function nueva(page: Page, prefijo: string) {
   await registrarse(page, usuarioNuevo(prefijo));
   await page.getByRole("heading", { name: "Inicio" }).waitFor();
   const espacio = await espacioPersonal(page);
-  const { area } = await accion<{ area: string }>(page, "deseados.crear_deseados", { espacio, nombre: "Deseados", motivo: "mi lista" });
+  const { area } = await accion<{ area: string }>(page, "deseados.crear_deseados", { espacio, nombre: "Por comprar", motivo: "mi lista" });
   return { espacio, area };
 }
 async function conFinanzas(page: Page, espacio: string) {

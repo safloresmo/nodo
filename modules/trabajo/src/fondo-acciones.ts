@@ -4,7 +4,7 @@ import { type ActionDef, camposDeDinero, defineAction } from "@nodo/plugin-sdk";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { alta, area, bloquear, cambia, centavos, delArea, empleoRef, fecha, id, instante, motivo, pesos } from "./comun.ts";
-import { configuraciones, describirConfig, entradaDeFondo, fondoDe } from "./fondo.ts";
+import { configuraciones, describirConfig, entradaDeFondo, estadoDe, fondoDe } from "./fondo.ts";
 import { type Datos, type Reg, ahoraDe, empleoDe, registroDe } from "./leer.ts";
 
 // Las acciones del fondo de ahorro de nómina: su configuración con vigencia (nada fijo en el código), su lectura, el enlace con la
@@ -40,6 +40,7 @@ async function cuentasDeFinanzas(tx: Tx, finanzas: string): Promise<Reg<Cuenta>[
   return rows.map((r) => ({ id: r.id, version: r.version, d: { id: r.id, nombre: String(r.data.nombre ?? ""), clase: String(r.data.clase ?? ""), moneda: String(r.data.moneda ?? "MXN") } }));
 }
 
+const diaAntes = (f: string): string => new Date(Date.parse(`${f}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 /** La cuenta del fondo de un empleo, si quien actúa puede verla. */
 async function cuentaLigada(tx: Tx, cuenta: string): Promise<Cuenta | null> {
   const { rows } = await tx.query("select r.id, r.data from records r join collections c on c.id = r.collection_id where r.id = $1 and c.key = 'cuentas' and c.owner_module = 'finanzas' and not r.archived", [cuenta]);
@@ -64,7 +65,7 @@ export const accionesDeFondo: ActionDef[] = [
   defineAction({
     id: "trabajo.definir_fondo_de_ahorro",
     descripcion:
-      "Define o cambia, como datos con vigencia, el fondo de ahorro de nómina de un empleo: el porcentaje que te descuentan («porcentaje_trabajador»), lo que pone la empresa («empresa_iguala»: true si iguala lo tuyo, o «porcentaje_empresa» si pone otro porcentaje de la misma base; sin ninguno de los dos, no pone nada), la «base» (texto libre, por ahora: sueldo), un «tope_anual» opcional de lo que se estima de la empresa y cuándo se entrega («entrega_mes» y «entrega_dia»). Nada va fijo en el código. Lo que mandes se suma a lo que ya regía: para cambiar solo el porcentaje a 13 desde el 1 de enero, manda «porcentaje_trabajador»: 13 y «desde»: «2027-01-01»; la configuración anterior se cierra el día anterior y los recibos viejos siguen calculándose con la suya. Con «desde» igual al de una configuración ya hecha, la corrige. Un «null» borra ese dato. Lo que descuenta cada recibo lo dice el recibo: esto solo estima lo de la empresa cuando el recibo no lo trae y dice cuándo se entrega. «deshacer_carga» con su «lote» lo revierte.",
+      "Define o cambia, como datos con vigencia, el fondo de ahorro de nómina de un empleo: el porcentaje que te descuentan («porcentaje_trabajador»), lo que pone la empresa («empresa_iguala»: true si iguala lo tuyo, o «porcentaje_empresa» si pone otro porcentaje de la misma base; sin ninguno de los dos, no pone nada), la «base» (texto libre, por ahora: sueldo), un «tope_anual» opcional de lo que se estima de la empresa y cuándo se entrega («entrega_mes» y «entrega_dia»). Nada va fijo en el código. Lo que mandes se suma a lo que ya regía: para cambiar solo el porcentaje a 13 desde el 1 de enero, manda «porcentaje_trabajador»: 13 y «desde»: «2027-01-01»; la configuración anterior se cierra el día anterior y los recibos viejos siguen calculándose con la suya. Con «desde» igual al de una configuración ya hecha, la corrige. Un «null» borra ese dato. «Preparado» es una configuración sin fecha de inicio (la primera rige «de siempre», 2000-01-01) y sin recibos con ahorro: no estima ni cuenta en ningún total. La retención EMPIEZA cuando mandas «desde» con el día del primer pago con descuento (puede ser futuro: entonces «por empezar»): eso cierra la configuración sin fecha y abre otra con lo mismo; ya firmó contrato y le retienen es esto. Sin «desde», una configuración preparada se corrige en su lugar y sigue preparada. «hasta» pausa o apaga (el último día de la retención, por ejemplo al cambiar de empleo); null la reabre. «porcentaje_empresa» 0 es «la empresa no pone nada»; sin él y sin «empresa_iguala», no se sabe. Lo que descuenta cada recibo lo dice el recibo: esto solo estima lo de la empresa cuando el recibo no lo trae y dice cuándo se entrega. «deshacer_carga» con su «lote» lo revierte.",
     permiso: "datos",
     prueba: true,
     entrada: z.strictObject({
@@ -72,6 +73,7 @@ export const accionesDeFondo: ActionDef[] = [
       empleo: empleoRef,
       desde: fecha.optional().describe("Desde cuándo rige. La primera configuración de un empleo rige de siempre (así lo ya registrado también se calcula); las siguientes, por omisión, desde hoy."),
       porcentaje_trabajador: z.number().min(0).max(100).nullable().optional().describe("Lo que te descuentan, en por ciento de la base: 10 es el diez por ciento."),
+      hasta: fecha.nullable().optional().describe("El último día de la retención: la pausa o la apaga (cambiaste de empleo). null la reabre. Solo sobre la configuración que rige."),
       empresa_iguala: z.boolean().optional().describe("true si la empresa pone lo mismo que tú."),
       porcentaje_empresa: z.number().min(0).max(100).nullable().optional().describe("Lo que pone la empresa en por ciento de la misma base que el tuyo, si no iguala."),
       base: z.string().trim().max(200).nullable().optional().describe("Sobre qué se calcula (texto libre por ahora): «sueldo»."),
@@ -88,6 +90,8 @@ export const accionesDeFondo: ActionDef[] = [
       creada: z.boolean().describe("false si corrigió la configuración que ya empezaba ese día."),
       cerro: id.nullable().describe("La configuración anterior que se cerró."),
       configuracion: z.record(z.string(), z.unknown()),
+      estado: z.string().describe("sin_configurar, preparado, por_empezar, en_marcha, pausado o entregado."),
+      empieza: z.string().nullable().describe("El día en que empieza (o empezó) la retención, si hay fecha."),
       avisos: z.array(z.string()),
       lote: id,
       prueba: z.literal(true).optional(),
@@ -100,15 +104,22 @@ export const accionesDeFondo: ActionDef[] = [
       const emp = empleoDe(datos, e.empleo);
       await bloquear(ctx.tx, emp.id);
       if (e.empresa_iguala === true && e.porcentaje_empresa !== undefined && e.porcentaje_empresa !== null) throw new DomainError("invalido", "la empresa o iguala lo tuyo o pone un porcentaje: manda una de las dos cosas");
-      const dicho = soloDefinidos({ porcentaje_trabajador: e.porcentaje_trabajador, empresa_iguala: e.empresa_iguala, porcentaje_empresa: e.porcentaje_empresa, base: e.base, tope_anual: e.tope_anual === undefined || e.tope_anual === null ? e.tope_anual : centavos(e.tope_anual, "tope_anual", true), entrega_mes: e.entrega_mes, entrega_dia: e.entrega_dia, nota: e.nota });
-      if (!Object.keys(dicho).length) throw new DomainError("invalido", "no mandaste nada que definir: el porcentaje, lo que pone la empresa, el tope o cuándo se entrega");
+      const dicho = soloDefinidos({ hasta: e.hasta, porcentaje_trabajador: e.porcentaje_trabajador, empresa_iguala: e.empresa_iguala, porcentaje_empresa: e.porcentaje_empresa, base: e.base, tope_anual: e.tope_anual === undefined || e.tope_anual === null ? e.tope_anual : centavos(e.tope_anual, "tope_anual", true), entrega_mes: e.entrega_mes, entrega_dia: e.entrega_dia, nota: e.nota });
+      if (!Object.keys(dicho).length && e.desde === undefined) throw new DomainError("invalido", "no mandaste nada que definir: el porcentaje, lo que pone la empresa, el tope o cuándo se entrega");
       const propias = configuraciones(datos, emp.id);
-      const desde = e.desde ?? (propias.length ? hoy : "2000-01-01");
+      const antes = estadoDe(datos, emp.id, hoy);
+      // una configuración preparada se corrige en su lugar: sin «desde» no se abre otra a partir de hoy (eso sería empezar la retención sin decirlo)
+      const sinFecha = antes.estado === "preparado" && e.hasta === undefined ? propias.at(-1) : undefined;
+      // la que aún no empieza se corrige en su lugar, también su fecha: abrir otra dejaría la primera fecha en pie
+      const porEmpezar = antes.estado === "por_empezar" && e.hasta === undefined ? propias.find((f) => f.d.desde > hoy) : undefined;
+      const otras = propias.filter((f) => f !== porEmpezar);
+      const rige = [...propias].filter((f) => f.d.desde <= hoy && (f.d.hasta === null || f.d.hasta >= hoy)).at(-1) ?? [...propias].filter((f) => f.d.desde <= hoy).at(-1);
+      const desde = e.desde ?? (e.hasta !== undefined && rige ? rige.d.desde : ((sinFecha ?? porEmpezar)?.d.desde ?? (propias.length ? hoy : "2000-01-01")));
       const lote = randomUUID();
-      const misma = propias.find((f) => f.d.desde === desde);
-      const posterior = propias.find((f) => f.d.desde > desde);
+      const misma = porEmpezar ?? propias.find((f) => f.d.desde === desde);
+      const posterior = otras.find((f) => f.d.desde > desde);
       if (posterior) throw new DomainError("invalido", `ya hay una configuración que empieza el ${posterior.d.desde}: corrígela mandando «desde»: ${posterior.d.desde}, o fija la nueva desde después`);
-      const abierta = propias.find((f) => f.d.desde < desde && (f.d.hasta === null || f.d.hasta >= desde));
+      const abierta = porEmpezar ? undefined : propias.find((f) => f.d.desde < desde && (f.d.hasta === null || f.d.hasta >= desde));
       if (abierta && abierta.d.hasta !== null) throw new DomainError("invalido", `la configuración del ${abierta.d.desde} al ${abierta.d.hasta} cubre el ${desde}: elige una fecha después de ella`);
       // lo que no se manda sigue como regía: así cambiar un porcentaje no obliga a repetir lo demás
       const previa = misma ?? [...propias].filter((f) => f.d.desde < desde).at(-1);
@@ -117,29 +128,44 @@ export const accionesDeFondo: ActionDef[] = [
       if (e.empresa_iguala === true) campos.porcentaje_empresa = null;
       if (e.porcentaje_empresa !== undefined && e.porcentaje_empresa !== null) campos.empresa_iguala = false;
       if (campos.entrega_mes === null) campos.entrega_dia = null;
-      const base = { empleo: emp.id, desde, hasta: misma ? misma.d.hasta : null, moneda: emp.d.moneda, ...campos, nota: e.nota === undefined ? (misma?.d.nota ?? null) : e.nota };
+      if (e.hasta !== undefined && !misma) throw new DomainError("invalido", "no hay una configuración que rija para pausar: define el fondo primero");
+      if (e.hasta !== undefined && e.hasta !== null && misma && e.hasta < misma.d.desde) throw new DomainError("invalido", `«hasta» no puede ser antes de que empiece la retención (${misma.d.desde})`);
+      const base = { empleo: emp.id, desde, hasta: e.hasta !== undefined ? e.hasta : misma ? misma.d.hasta : null, moneda: emp.d.moneda, ...campos, nota: e.nota === undefined ? (misma?.d.nota ?? null) : e.nota };
       const avisos: string[] = [];
       if (campos.empresa_iguala === false && campos.porcentaje_empresa !== null && campos.porcentaje_trabajador === null) avisos.push("la empresa pone un porcentaje pero el tuyo no está definido: sin él no se puede estimar lo de la empresa.");
       if (campos.entrega_mes === null) avisos.push("sin el mes de entrega no se puede decir cuándo te dan el fondo.");
+      const dir = (x: Awaited<ReturnType<typeof ahoraDe>>, estadoNuevo = estadoDe(x.datos, emp.id, x.hoy)) => {
+        if (estadoNuevo.estado === "preparado") avisos.push("el fondo quedó PREPARADO: sin fecha de inicio no estima, no propone descuentos en los recibos y no cuenta en ningún total. Cuando la persona diga que ya le retienen, manda «desde» con el día del primer pago con descuento.");
+        if (estadoNuevo.estado === "por_empezar") avisos.push(`la retención empieza el ${estadoNuevo.empieza}: desde ese día se propone el descuento en los recibos.`);
+        return estadoNuevo;
+      };
 
       let cerro: string | null = null;
       if (misma) {
+        // al mover la fecha, la configuración anterior termina el día antes; primero la que se acorta, para que nunca se encimen
+        const anterior = porEmpezar && desde !== porEmpezar.d.desde ? otras.filter((f) => f.d.desde < desde).at(-1) : undefined;
+        const ajustar = async () => void (anterior && (await cambia(ctx.tx, datos, "fondos_de_ahorro", anterior, { hasta: diaAntes(desde) }, e.motivo, lote)));
+        const seAdelanta = desde < misma.d.desde;
+        if (seAdelanta) await ajustar();
         const hecho = await cambia(ctx.tx, datos, "fondos_de_ahorro", misma, base, e.motivo, lote);
-        return { fondo: misma.id, version: hecho.record.version, creada: false, cerro, configuracion: descripcionDeConfig(describirConfig({ id: misma.id, version: hecho.record.version, d: { ...misma.d, ...base } as never })), avisos, lote };
+        if (!seAdelanta) await ajustar();
+        const nuevo = dir(await ahoraDe(ctx.tx, e.area));
+        return { fondo: misma.id, version: hecho.record.version, creada: false, cerro, configuracion: descripcionDeConfig(describirConfig({ id: misma.id, version: hecho.record.version, d: { ...misma.d, ...base } as never })), estado: nuevo.estado, empieza: nuevo.empieza, avisos, lote };
       }
       if (abierta) {
-        await cambia(ctx.tx, datos, "fondos_de_ahorro", abierta, { hasta: new Date(Date.parse(`${desde}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10) }, e.motivo, lote);
+        await cambia(ctx.tx, datos, "fondos_de_ahorro", abierta, { hasta: diaAntes(desde) }, e.motivo, lote);
         cerro = abierta.id;
       }
       const hecho = await alta(ctx.tx, datos, "fondos_de_ahorro", base, e.motivo, { lote });
-      return { fondo: hecho.recordId, version: hecho.record.version, creada: true, cerro, configuracion: descripcionDeConfig(describirConfig({ id: hecho.recordId, version: hecho.record.version, d: base as never })), avisos, lote };
+      const nuevo = dir(await ahoraDe(ctx.tx, e.area));
+      return { fondo: hecho.recordId, version: hecho.record.version, creada: true, cerro, configuracion: descripcionDeConfig(describirConfig({ id: hecho.recordId, version: hecho.record.version, d: base as never })), estado: nuevo.estado, empieza: nuevo.empieza, avisos, lote };
     },
   }),
 
   defineAction({
     id: "trabajo.fondo_de_ahorro",
     descripcion:
-      "Lo que llevas en tu fondo de ahorro de nómina, por empleo y por año: lo que aportaste según tus RECIBOS (los descuentos del grupo «ahorro»; el recibo manda, no el porcentaje), lo que la empresa lleva puesto (del recibo si aparece como un concepto de ahorro; si no, ESTIMADO con la configuración que regía ese día y marcado como estimado), lo ya entregado, la próxima entrega esperada, la configuración vigente y su historial y si está ligado a una cuenta de Finanzas (donde cuenta en tu patrimonio sin ser dinero disponible). Sin recibos con ahorro dice cómo empezar, no ceros. No es asesoría fiscal.",
+      "Lo que llevas en tu fondo de ahorro de nómina, por empleo y por año: lo que aportaste según tus RECIBOS (los descuentos del grupo «ahorro»; el recibo manda, no el porcentaje), lo que la empresa lleva puesto (del recibo si aparece como un concepto de ahorro; si no, ESTIMADO con la configuración que regía ese día y marcado como estimado), lo ya entregado, la próxima entrega esperada, la configuración vigente y su historial y si está ligado a una cuenta de Finanzas (donde cuenta en tu patrimonio sin ser dinero disponible). Sin recibos con ahorro dice cómo empezar, no ceros. «estado» dice si está sin configurar, PREPARADO (configuración sin fecha de inicio y sin recibos con ahorro: no cuenta en nada), por empezar (empieza en «empieza»), en marcha, pausado o entregado; «pregunta_si_empezo» es true cuando hay recibos con ahorro y nadie dijo que el fondo ya empezó. Si la persona cuenta que ya firmó contrato o que ya le retienen: confirma porcentaje, día del primer pago con descuento y si la empresa pone algo, y actívalo con «definir_fondo_de_ahorro» y «desde». No es asesoría fiscal.",
     permiso: "leer",
     entrada: z.strictObject({ area, empleo: empleoRef, anio: z.number().int().min(2000).max(2100).optional().describe("El año de la fecha de pago de las aportaciones que se listan; por omisión, el de hoy."), ahora: instante.optional().describe("Ver las cuentas como si ahora fuera este instante (UTC).") }),
     salida: z.record(z.string(), z.unknown()),
@@ -156,12 +182,17 @@ export const accionesDeFondo: ActionDef[] = [
         const configs = configuraciones(datos, emp.id);
         const vigente = configs.find((f) => f.d.desde <= hoy && (f.d.hasta === null || f.d.hasta >= hoy)) ?? null;
         const sinFondo = configs.length === 0 && l.aportes.length === 0 && l.entregas.length === 0;
+        const punto = estadoDe(datos, emp.id, hoy, l);
+        const sinCuentas = punto.estado === "preparado" || punto.estado === "por_empezar";
         if (e.empleo === undefined && sinFondo) continue;
         const cuenta = emp.d.fondo_cuenta ? await cuentaLigada(ctx.tx, emp.d.fondo_cuenta) : null;
         const avisos = [...l.avisos];
         if (sinFondo) avisos.push("este empleo aún no tiene fondo de ahorro: defínelo con «definir_fondo_de_ahorro» y registra tus recibos con el descuento del grupo «ahorro».");
         else if (configs.length === 0) avisos.push("hay recibos con ahorro pero ninguna configuración del fondo: lo de la empresa no se estima y no se sabe cuándo se entrega («definir_fondo_de_ahorro»).");
-        if (!sinFondo && !emp.d.fondo_cuenta) avisos.push("el fondo no está ligado a una cuenta de Finanzas, así que no cuenta en tu patrimonio de allá: crea una cuenta de clase «inversion» y ligala con «ligar_fondo».");
+        if (punto.estado === "preparado") avisos.push("el fondo está PREPARADO, no activo: tiene su configuración pero sin fecha de inicio y sin recibos con ahorro, así que no se estima ni cuenta en ningún total. Si la persona cuenta que ya firmó contrato o que ya le retienen, confirma el porcentaje, el día del primer pago con descuento y si la empresa pone algo, y actívalo con «definir_fondo_de_ahorro» y «desde».");
+        if (punto.estado === "por_empezar") avisos.push(`la retención empieza el ${punto.empieza}: hasta entonces no hay nada que sumar.`);
+        if (punto.pregunta_si_empezo) avisos.push("hay recibos con ahorro y el fondo no tenía fecha de inicio: pregunta «¿ya empezó tu fondo de ahorro?» y, si sí, actívalo con «definir_fondo_de_ahorro» y «desde» el día de pago del primer recibo con ahorro.");
+        if (!sinFondo && !sinCuentas && !emp.d.fondo_cuenta) avisos.push("el fondo no está ligado a una cuenta de Finanzas, así que no cuenta en tu patrimonio de allá: crea una cuenta de clase «inversion» y ligala con «ligar_fondo».");
         if (emp.d.fondo_cuenta && !cuenta) avisos.push("la cuenta de Finanzas ligada no se ve (¿se archivó, o tu llave no tiene acceso a Finanzas?).");
         const entregas = l.entregas.map((x) => ({ ...x, ...(datos.entregas.find((r) => r.d.empleo === emp.id && r.d.fecha === x.fecha) ? { entrega: datos.entregas.find((r) => r.d.empleo === emp.id && r.d.fecha === x.fecha)!.id, ingreso_finanzas: datos.entregas.find((r) => r.d.empleo === emp.id && r.d.fecha === x.fecha)!.d.ingreso_finanzas } : {}) }));
         empleos.push({
@@ -169,7 +200,10 @@ export const accionesDeFondo: ActionDef[] = [
           nombre: emp.d.nombre,
           moneda: emp.d.moneda,
           configuracion: { vigente: vigente ? descripcionDeConfig(describirConfig(vigente)) : null, historial: [...configs].reverse().map((f) => descripcionDeConfig(describirConfig(f))) },
-          saldo: sinFondo ? null : { trabajador: l.pendiente.trabajador, empresa_real: l.pendiente.empresa_real, empresa_estimada: l.pendiente.empresa_estimada, empresa: l.pendiente.empresa_real + l.pendiente.empresa_estimada, total: l.pendiente.total, recibos: l.pendiente.recibos, desde: l.pendiente.desde, estimado: l.pendiente.empresa_estimada > 0 },
+          estado: punto.estado,
+          empieza: punto.empieza,
+          pregunta_si_empezo: punto.pregunta_si_empezo,
+          saldo: sinFondo || sinCuentas ? null : { trabajador: l.pendiente.trabajador, empresa_real: l.pendiente.empresa_real, empresa_estimada: l.pendiente.empresa_estimada, empresa: l.pendiente.empresa_real + l.pendiente.empresa_estimada, total: l.pendiente.total, recibos: l.pendiente.recibos, desde: l.pendiente.desde, estimado: l.pendiente.empresa_estimada > 0 },
           anio,
           aportaciones: l.aportes.filter((a) => a.fecha.startsWith(`${anio}-`)).map((a) => ({ recibo: a.recibo, fecha: a.fecha, trabajador: a.trabajador, empresa: a.empresa, empresa_estimada: a.empresa_estimada })),
           por_anio: l.por_anio.map((p) => ({ ...p, empresa: p.empresa_real + p.empresa_estimada, total: p.trabajador + p.empresa_real + p.empresa_estimada })),

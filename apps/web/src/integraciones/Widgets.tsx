@@ -10,6 +10,7 @@ import { Copiable, useCopiar } from "./Copiable.tsx";
 import { Qr } from "./Qr.tsx";
 import { EliminarFuerte } from "./Eliminar.tsx";
 import { Pagina } from "./Pagina.tsx";
+import { type Creado, GaleriaDeWidgets, SIETE } from "./WidgetsGaleria.tsx";
 
 interface Widget {
   widget: string;
@@ -17,7 +18,10 @@ interface Widget {
   prefijo: string;
   area: string | null;
   tablero: string | null;
-  bloque: string;
+  bloque: string | null;
+  clase: string | null;
+  con_importes: boolean;
+  con_medicinas: boolean;
   bloque_existe: boolean;
   estado: "vigente" | "caducado" | "revocado";
   creado: string;
@@ -71,9 +75,9 @@ export function InstruccionesKwgt({ url }: { url: string }) {
 }
 
 /** Scriptable en el iPhone. Las API de Scriptable salen de su documentación (scriptable.app/docs); lo marcado «por confirmar» no se ha visto en un teléfono. */
-export function InstruccionesIphone({ url }: { url: string }) {
+export function InstruccionesIphone({ url, nodo = false }: { url: string; nodo?: boolean }) {
   const [dinero, setDinero] = useState(false);
-  const parametro = dinero ? `${url}.json bloqueo` : `${url}.json`;
+  const parametro = dinero && !nodo ? `${url}.json bloqueo` : `${url}.json`;
   return (
     <div className="instrucciones">
       <h3>En el iPhone, con Scriptable</h3>
@@ -87,10 +91,14 @@ export function InstruccionesIphone({ url }: { url: string }) {
         <li>En la pantalla de inicio, mantén pulsado un espacio vacío, toca <strong>+</strong>, busca Scriptable, elige el tamaño (chico, mediano o grande) y <strong>Añadir widget</strong>.</li>
         <li>Mantén pulsado el widget y toca <strong>Editar widget</strong>. En <em>Script</em> elige «Nodo» y en <em>Parameter</em> pega el enlace de este widget (el de abajo). Un mismo script sirve para todos tus widgets: cada uno lleva el suyo.</li>
       </ol>
-      <label className="casilla">
-        <input type="checkbox" checked={dinero} onChange={(e) => setDinero(e.target.checked)} />
-        <span>Mostrar cifras de dinero en la pantalla de bloqueo</span>
-      </label>
+      {nodo ? (
+        <p className="gris">En la pantalla de bloqueo este widget nunca muestra importes ni nombres de medicinas: el servidor no los manda, digan lo que digan las casillas.</p>
+      ) : (
+        <label className="casilla">
+          <input type="checkbox" checked={dinero} onChange={(e) => setDinero(e.target.checked)} />
+          <span>Mostrar cifras de dinero en la pantalla de bloqueo</span>
+        </label>
+      )}
       <Copiable etiqueta="Enlace para «Parameter»" texto={parametro} listo="Enlace copiado" />
       <ol className="pasos" start={5}>
         <li>
@@ -216,12 +224,18 @@ function NuevoWidget({ abierto, onCerrar, alCrear }: { abierto: boolean; onCerra
   );
 }
 
-function PanelWidgets() {
+function PanelWidgets({ creado }: { creado: Creado | null }) {
   const lista = useAccion<{ widgets: Widget[] }>("nucleo.listar_widgets");
   const copiar = useCopiar();
   const avisar = useAviso();
   const [abierto, setAbierto] = useState(false);
-  const [nuevo, setNuevo] = useState<{ nombre: string; url: string; tipo: string } | null>(null);
+  const [nuevo, setNuevo] = useState<{ nombre: string; url: string; tipo: string; nodo?: boolean } | null>(null);
+  useEffect(() => {
+    if (creado) {
+      setNuevo({ nombre: creado.nombre, url: creado.url, tipo: "", nodo: true });
+      lista.recargar();
+    }
+  }, [creado]);
   const [ver, setVer] = useState<"iphone" | "kwgt" | "calendario" | null>(null);
   const [revocando, setRevocando] = useState<Widget | null>(null);
   const [eliminando, setEliminando] = useState<Widget | null>(null);
@@ -266,14 +280,16 @@ function PanelWidgets() {
       {ver === "calendario" && <InstruccionesCalendario url={`${location.origin}/w/TU_ENLACE`} />}
       {nuevo && (
         <div className="enlace-nuevo" role="status">
-          <Campo etiqueta={`Enlace «${nuevo.nombre}»`} readOnly value={`${nuevo.url}.json`} onFocus={(e) => e.currentTarget.select()} ayuda="Cópialo ahora: no se volverá a mostrar. Quien lo tenga ve ese bloque; si se pierde, revócalo." />
+          <Campo etiqueta={`Enlace «${nuevo.nombre}»`} readOnly value={`${nuevo.url}.json`} onFocus={(e) => e.currentTarget.select()} ayuda={`Cópialo ahora: no se volverá a mostrar. Quien lo tenga ve ${nuevo.nodo ? "ese widget" : "ese bloque"}; si se pierde, revócalo.`} />
           <div className="acciones">
             <button type="button" className="boton pri" onClick={() => copiar(`${nuevo.url}.json`, "Enlace .json copiado")}>
               Copiar .json
             </button>
-            <button type="button" className="boton" onClick={() => copiar(`${nuevo.url}.txt`, "Enlace .txt copiado")}>
-              Copiar .txt
-            </button>
+            {!nuevo.nodo && (
+              <button type="button" className="boton" onClick={() => copiar(`${nuevo.url}.txt`, "Enlace .txt copiado")}>
+                Copiar .txt
+              </button>
+            )}
             <button type="button" className="boton" onClick={() => setNuevo(null)}>
               Ya lo guardé
             </button>
@@ -281,11 +297,11 @@ function PanelWidgets() {
           <div className="instrucciones">
             <h3>Pásalo al teléfono</h3>
             <Qr texto={`${nuevo.url}.json`} />
-            <p className="gris">Escanéalo con la cámara del teléfono y copia el enlace que aparece. Quien lo escanee ve ese bloque; no lo compartas.</p>
+            <p className="gris">Escanéalo con la cámara del teléfono y copia el enlace que aparece. Quien lo escanee ve lo mismo que el widget; no lo compartas.</p>
           </div>
-          <InstruccionesIphone url={nuevo.url} />
+          <InstruccionesIphone url={nuevo.url} nodo={nuevo.nodo ?? false} />
           {nuevo.tipo === "calendario" && <InstruccionesCalendario url={nuevo.url} />}
-          <InstruccionesKwgt url={nuevo.url} />
+          {!nuevo.nodo && <InstruccionesKwgt url={nuevo.url} />}
         </div>
       )}
       <Cargable lectura={lista} que="los widgets">
@@ -293,8 +309,8 @@ function PanelWidgets() {
           const revocados = todos.filter((w) => w.estado === "revocado").length;
           const widgets = ocultarRevocados ? todos.filter((w) => w.estado !== "revocado") : todos;
           return todos.length === 0 ? (
-            <Vacio titulo="Aún no tienes widgets">
-              <p>Crea uno para ver un bloque de un tablero en la pantalla de inicio.</p>
+            <Vacio titulo="Aún no tienes enlaces">
+              <p>Elige uno de los siete de arriba, o crea uno de un bloque de un tablero.</p>
             </Vacio>
           ) : (
             <>
@@ -314,7 +330,7 @@ function PanelWidgets() {
                       {!w.bloque_existe && <span className="etiqueta caducada">Bloque borrado</span>}
                     </div>
                     <div className="gris detalle">
-                      <code>{w.prefijo}…</code> · {w.area ?? "Área que ya no ves"} · {w.tablero ?? "tablero"} · {w.bloque}
+                      <code>{w.prefijo}…</code> · {w.area ?? "Área que ya no ves"} · {w.clase ? `${SIETE.find((x) => x.clase === w.clase)?.nombre ?? w.clase}${w.con_importes ? " · con importes" : ""}${w.con_medicinas ? " · con medicinas" : ""}` : `${w.tablero ?? "tablero"} · ${w.bloque}`}
                     </div>
                     <div className="gris detalle">
                       Creado el {fecha(w.creado)} · {w.ultimo_uso ? `último uso ${fechaHora(w.ultimo_uso)}` : "sin usar"}
@@ -371,12 +387,14 @@ function PanelWidgets() {
 }
 
 export function PaginaWidgets() {
+  const [creado, setCreado] = useState<Creado | null>(null);
   return (
     <Pagina titulo="Widgets">
+      <GaleriaDeWidgets alCrear={setCreado} />
       <section className="hoja" aria-labelledby="int-widgets">
-        <h2 id="int-widgets">Enlaces de widget</h2>
-        <p className="gris">Un enlace de solo lectura por bloque para pintarlo en el teléfono o el escritorio, sin dar acceso a nada más.</p>
-        <PanelWidgets />
+        <h2 id="int-widgets">Tus enlaces</h2>
+        <p className="gris">Un enlace de solo lectura por widget o por bloque, para pintarlo en el teléfono o el escritorio, sin dar acceso a nada más.</p>
+        <PanelWidgets creado={creado} />
       </section>
     </Pagina>
   );

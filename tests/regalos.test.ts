@@ -10,7 +10,7 @@ import { componerResumen, pendientesDe } from "@nodo/worker";
 
 // «Para regalar» con Postgres real: fechas (sin año, 29 de febrero, fijas), ideas con precio, presupuesto por año, y sobre todo que un
 // regalo no lo ve nadie más por ninguna vía: otra persona del mismo espacio y área, el operador, una llave, una conexión, los avisos
-// y «Hoy» de otra persona, la búsqueda, el libro, el tablero de Deseados y las exportaciones.
+// y «Hoy» de otra persona, la búsqueda, el libro, el tablero de Por comprar y las exportaciones.
 
 const registro = createRegistry([...acciones, ...accionesDeseados]);
 let reloj = new Date("2026-12-22T16:00:00Z"); // 10:00 en México
@@ -45,8 +45,8 @@ before(async () => {
     await tx.query("select app.register_user($1, 'beto', 'Beto')", [beto.userId]);
     await tx.query("select app.register_user($1, 'lola', 'Lola')", [lola.userId]);
   });
-  // Deseados compartido: Beto administra el espacio y escribe en el área
-  area = (await correr(ana, "deseados.crear_deseados", { espacio, nombre: "Deseados", motivo: "preparo la prueba" })).area;
+  // Por comprar compartido: Beto administra el espacio y escribe en el área
+  area = (await correr(ana, "deseados.crear_deseados", { espacio, nombre: "Por comprar", motivo: "preparo la prueba" })).area;
   await sql("insert into memberships (workspace_id, user_id, role) values ($1, $2, 'admin')", [espacio, beto.userId]);
   await sql("insert into area_grants (area_id, workspace_id, user_id, level) values ($1, $2, $3, 'define')", [area, espacio, beto.userId]);
 });
@@ -193,7 +193,7 @@ test("el gasto ligado en Finanzas se deshace primero: sin eso, la compra no se d
 test("PRIVACIDAD: nadie más ve ni toca los regalos, por ninguna vía", async () => {
   const e = await de("Elena");
   const idea = e.ideas[0];
-  // 1. otra persona que administra el espacio y escribe en el mismo Deseados
+  // 1. otra persona que administra el espacio y escribe en el mismo Por comprar
   assert.deepEqual((await leer(beto)).personas, []);
   assert.deepEqual((await leer(lola)).personas, []);
   for (const [id, entrada] of [
@@ -212,7 +212,7 @@ test("PRIVACIDAD: nadie más ve ni toca los regalos, por ninguna vía", async ()
   // 2. el operador es una persona más
   await sql("update profiles set is_operator = true where user_id = $1", [lola.userId]);
   assert.deepEqual((await leer(lola)).personas, []);
-  // 3. una llave de Ana (con el área de Deseados, con permiso de definir) y una conexión
+  // 3. una llave de Ana (con el área de Por comprar, con permiso de definir) y una conexión
   const llave = (await sql("insert into agent_keys (user_id, name, kind, token_hash, prefix) values ($1, 'agente', 'llave', 'h-reg', 'nodo_reg01') returning id", [ana.userId]))[0].id;
   await sql("insert into key_grants (key_id, area_id, workspace_id, level) values ($1, $2, $3, 'define')", [llave, area, espacio]);
   const conexion = (await sql("insert into agent_keys (user_id, name, kind, client_id) values ($1, 'asistente', 'oauth', 'cliente-x') returning id", [ana.userId]))[0].id;
@@ -238,7 +238,7 @@ test("PRIVACIDAD: nadie más ve ni toca los regalos, por ninguna vía", async ()
   assert.ok((await hoyDe(ana, "2027-01-01")).length > 0);
   assert.deepEqual(await hoyDe(beto, "2027-01-01"), []);
   assert.deepEqual(await hoyDe(lola, "2027-01-01"), []);
-  // 5. lo que sí es compartido (Deseados): ni la búsqueda, ni el libro, ni el tablero, ni el resumen del área, ni las áreas y colecciones dicen nada
+  // 5. lo que sí es compartido (Por comprar): ni la búsqueda, ni el libro, ni el tablero, ni el resumen del área, ni las áreas y colecciones dicen nada
   const rastros = async (actor: Actor, propio = false) => {
     const salidas = await Promise.all([
       correr(actor, "nucleo.buscar", { consulta: "Tetera" }).catch((x) => x.code),
@@ -258,7 +258,7 @@ test("PRIVACIDAD: nadie más ve ni toca los regalos, por ninguna vía", async ()
   // 6. en lo que se guarda de un área compartida no hay nada de esto: ni registros ni libro
   assert.equal((await sql("select count(*)::int as n from records where data::text ilike any (array['%Tetera%', '%Elena%'])"))[0].n, 0);
   assert.equal((await sql("select count(*)::int as n from ledger where after::text ilike any (array['%Tetera%', '%Elena%']) or before::text ilike any (array['%Tetera%', '%Elena%'])"))[0].n, 0);
-  // 7. el widget y el enlace público de Deseados no llevan regalos: ninguna acción de regalos es para llaves
+  // 7. el widget y el enlace público de Por comprar no llevan regalos: ninguna acción de regalos es para llaves
   const todas = [...registro.values()].filter((a) => /_regalo|_regalos$|regalos$/.test(a.id));
   assert.ok(todas.length >= 11);
   assert.ok(todas.every((a) => a.agentes === false), "ninguna acción de regalos sale a agentes, widgets ni al conector");

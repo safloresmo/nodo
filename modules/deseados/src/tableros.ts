@@ -1,4 +1,4 @@
-// Los tableros que trae cada área de Deseados. El primero lo completa la página (lo que suma, lo que bajó y la lista con su
+// Los tableros que trae cada área de «Por comprar». El primero lo completa la página (lo que suma, lo que bajó y la lista con su
 // prioridad, en la web): aquí solo va lo que cuesta por prioridad y los precios por confirmar. Después, el ahorro contra el presupuesto y el seguimiento de precios.
 // El dinero de los bloques sale del resumen (en la moneda principal): una suma de pesos con dólares no tiene sentido.
 
@@ -13,7 +13,7 @@ const eq = (campo: string, valor: string | boolean) => ({ campo, op: "igual", va
 export function tablerosDeseados(ids: Record<string, string>): Tablero[] {
   return [
     {
-      nombre: "Deseados",
+      nombre: "Por comprar",
       definicion: {
         bloques: [
           { id: "prioridad", tipo: "barras", ancho: 7, opciones: { titulo: "Lo que costaría, por prioridad", resumen: { clave: "por_prioridad" }, campo_etiqueta: "prioridad", campo_valor: "total", forma: "filas" } },
@@ -61,6 +61,6 @@ export function tablerosDeseados(ids: Record<string, string>): Tablero[] {
 }
 
 /** El bloque que distingue a cada tablero: si un tablero ya lo tiene, el área está al día con él. */
-export const MARCAS: Record<string, string> = { Deseados: "prioridad", Galería: "galeria", "Ahorro y presupuesto": "restante", Precios: "serie" };
+export const MARCAS: Record<string, string> = { "Por comprar": "prioridad", Galería: "galeria", "Ahorro y presupuesto": "restante", Precios: "serie" };
 /** Los bloques del tablero de la plantilla genérica (el de antes y el de ahora): uno con exactamente esos, que nadie editó, se reemplaza. */
-export const DE_PLANTILLA: Record<string, string[][]> = { Deseados: [["costaria", "alta", "caros", "tiendas", "todo"], ["costaria", "caros", "todo"]] };
+export const DE_PLANTILLA: Record<string, string[][]> = { "Por comprar": [["costaria", "alta", "caros", "tiendas", "todo"], ["costaria", "caros", "todo"]] };

@@ -5,7 +5,8 @@ import { useRegistros } from "../registros/contexto.ts";
 /** El botón «Añadir» de los bloques que muestran registros. */
 export function BotonAnadir({ coleccion }: { coleccion: string }) {
   const { anadir, escribe } = useRegistros();
-  if (!escribe) return null;
+  // un bloque que lee un resumen (periodos de pago) no es una colección: no hay qué añadir
+  if (!escribe || !coleccion) return null;
   return (
     <button type="button" className="boton" onClick={() => anadir(coleccion)}>
       Añadir

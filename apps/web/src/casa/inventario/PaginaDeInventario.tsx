@@ -124,9 +124,9 @@ function Portada({ areaId, nombre }: { areaId: string; nombre: string }) {
                 <Contenido areaId={areaId} r={r} elegido={elegido} alElegir={setElegido} escribe={nivel.escribe} alAnadir={(c) => setAnadiendo({ cuarto: c })} alCambiar={recargar} irACosa={(id, extra) => ir(`/a/${areaId}/casa/inventario/${id}${extra}`)} />
               )}
               {nivel.escribe && !q.trim() && (deseados.datos?.deseados.length ?? 0) > 0 && (
-                <section className="hoja" aria-label="Compras de Deseados">
+                <section className="hoja" aria-label="Lo que ya compraste">
                   <h2>Ya los compraste</h2>
-                  <p className="gris chica">Cosas que marcaste como compradas en Deseados. Las traes con sus datos y no se repiten.</p>
+                  <p className="gris chica">Cosas que marcaste como compradas en «Por comprar». Las traes con sus datos y no se repiten.</p>
                   <ul className="renglones">
                     {deseados.datos!.deseados.slice(0, 6).map((d) => (
                       <li key={d.deseado}>
@@ -417,7 +417,7 @@ function DialogoTraer({ areaId, deseo, alCerrar, alTerminar }: { areaId: string;
   return (
     <Dialogo abierto onCerrar={alCerrar} titulo={`Traer «${deseo.cosa}»`} area="casa" clase="inv-ficha">
       <form onSubmit={(ev) => void traer(ev)}>
-        <p className="gris chica">Se trae con lo que pagaste, la fecha y la tienda. En Deseados no cambia nada.</p>
+        <p className="gris chica">Se trae con lo que pagaste, la fecha y la tienda. En «Por comprar» no cambia nada.</p>
         <Selector etiqueta="Cuarto" value={cuarto} onChange={(e) => setCuarto(e.target.value)}>
           <option value="" disabled>Elige un cuarto</option>
           {CUARTOS.map((c) => <option key={c} value={c}>{c}</option>)}

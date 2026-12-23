@@ -223,3 +223,18 @@
 .casa-pila > .casa-inventario { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .casa-inventario h2 { margin: 0; font-size: 16px; font-weight: 500; }
 .casa-inventario p { margin: 2px 0 0; }
+
+/* Casa recién empezada: una tarjeta con la casa y su frase, y las fichas vacías bajitas y parejas */
+.casa-hoy[data-calma] { grid-template-columns: minmax(0, 1fr); }
+.casa-calma { margin: 0; font-size: 18px; }
+@media (min-width: 1001px) {
+  .casa-hoy[data-calma] .casa-mapa { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr; column-gap: 40px; row-gap: 6px; }
+  .casa-hoy[data-calma] .casa-mapa > * { grid-column: 2; margin: 0; }
+  .casa-hoy[data-calma] .casa-mapa > h2 { align-self: end; }
+  .casa-hoy[data-calma] .casa-mapa > .casa { grid-column: 1; grid-row: 1 / -1; align-self: center; width: 100%; }
+  .casa-fichas[data-vacias] { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+  .casa-fichas[data-vacias] > *, .casa-fichas[data-vacias] > :nth-child(n) { grid-column: auto; }
+  .casa-fichas[data-vacias] > .casa-pila { display: contents; }
+  .casa-fichas[data-vacias] .casa-inventario { flex-flow: column; align-items: flex-start; }
+  .casa-fichas[data-vacias] .casa-acciones, .casa-fichas[data-vacias] .casa-inventario .boton { margin-top: auto; }
+}

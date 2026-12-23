@@ -1,7 +1,7 @@
 import type { BlockData, DashboardDef } from "@nodo/blocks";
 import { Atras } from "../ui/Atras.tsx";
 import { type CSSProperties, type ReactNode, Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { Bloque } from "../bloques/Bloque.tsx";
 import { BotonAnadir } from "../bloques/Hoja.tsx";
 import { vacioDe } from "../bloques/vacios.ts";
@@ -183,9 +183,8 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
               antes={
                 <>
                   {area.modulo === "finanzas" && <Link href={`/a/${areaId}/movimientos`}>Movimientos</Link>}
-                  {area.modulo === "finanzas" && (
-                    <Link href={`/a/${areaId}/finanzas/${PAGINA_DE_TABLERO[nombreActual] ?? "proyecciones"}`}>{PAGINA_DE_TABLERO[nombreActual] ? `Administrar ${nombreActual.toLowerCase()}` : "Más de Finanzas"}</Link>
-                  )}
+                  {area.modulo === "finanzas" && PAGINA_DE_TABLERO[nombreActual] && <Link href={`/a/${areaId}/finanzas/${PAGINA_DE_TABLERO[nombreActual]}`}>Administrar {nombreActual.toLowerCase()}</Link>}
+                  {area.modulo === "finanzas" && <Link href={`/a/${areaId}?ver=mas`}>Más de Finanzas</Link>}
                   {area.modulo === "finanzas" && <Link href={`/a/${areaId}/finanzas/telefono`}>Pagos desde el teléfono</Link>}
                   <Link href={`/a/${areaId}/notas`}>Notas</Link>
                 </>
@@ -430,8 +429,9 @@ export function Rejilla({ vista, alAnadir, secciones = [], trasPatrimonio, ocult
   const [abierto, setAbierto] = useState(false);
   const escritorio = useEscritorio();
   const caja = useRef<HTMLDivElement>(null);
-  const [pedido] = useState(() => new URLSearchParams(location.search).get("ver"));
-  const tituloPedido = bloques.find((b) => b.id === pedido)?.opciones.titulo as string | undefined;
+  const pedido = new URLSearchParams(useSearch()).get("ver");
+  // «Más de tu dinero» no es un bloque: es la hoja con los accesos de Finanzas
+  const tituloPedido = pedido === "mas" ? "Más de tu dinero" : (bloques.find((b) => b.id === pedido)?.opciones.titulo as string | undefined);
   useEffect(() => (tituloPedido ? llevarA(caja.current, tituloPedido) : undefined), [tituloPedido]);
   if (!bloques.length) {
     return (

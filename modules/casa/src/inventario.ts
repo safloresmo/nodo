@@ -516,7 +516,7 @@ export const accionesDeInventario: ActionDef[] = [
 
   defineAction({
     id: "casa.deseados_por_traer",
-    descripcion: "Lo que se compró en tus listas de Deseados (marcado como comprado) y todavía no está en el inventario, con sus datos: nombre, lo que se pagó, la fecha y la tienda. Solo lee lo que puedes ver.",
+    descripcion: "Lo que se compró en tus listas de «Por comprar» (marcado como comprado) y todavía no está en el inventario, con sus datos: nombre, lo que se pagó, la fecha y la tienda. Solo lee lo que puedes ver.",
     permiso: "leer",
     entrada: z.strictObject({ area }),
     salida: z.object({ deseados: z.array(z.object({ deseado: id, cosa: z.string(), costo: z.string().nullable(), comprado_el: z.string().nullable(), tienda: z.string().nullable() })) }),
@@ -530,7 +530,7 @@ export const accionesDeInventario: ActionDef[] = [
 
   defineAction({
     id: "casa.traer_deseado",
-    descripcion: "Trae al inventario algo que ya compraste en Deseados (marcado como comprado), con su nombre, lo que se pagó, la fecha y la tienda. No lo duplica (cada deseo entra una vez) y no cambia nada en Deseados. Solo en pesos.",
+    descripcion: "Trae al inventario algo que ya compraste en «Por comprar» (marcado como comprado), con su nombre, lo que se pagó, la fecha y la tienda. No lo duplica (cada deseo entra una vez) y no cambia nada en «Por comprar». Solo en pesos.",
     permiso: "datos",
     prueba: true,
     entrada: z.strictObject({ area, deseado: id, cuarto: CUARTO, motivo, ...marca }),

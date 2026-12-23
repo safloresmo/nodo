@@ -18,6 +18,19 @@ function recortar(t: string): string {
   return `${palabra.trimEnd()}…`;
 }
 
+/** Los widgets de Nodo: la clase, el módulo del área que leen y cómo se llaman por omisión. «dia» lee todas las áreas de la persona. */
+export const CLASES_DE_WIDGET = {
+  puedes: { modulo: "finanzas", nombre: "Puedes gastar" },
+  dia: { modulo: null, nombre: "Tu día" },
+  toma: { modulo: "salud", nombre: "Sigue tu toma" },
+  pagos: { modulo: "finanzas", nombre: "Próximos pagos" },
+  super: { modulo: "casa", nombre: "Súper" },
+  comida: { modulo: "casa", nombre: "Hoy comes" },
+  auto: { modulo: "auto", nombre: "Tu auto" },
+} as const;
+type Clase = keyof typeof CLASES_DE_WIDGET;
+const clases = Object.keys(CLASES_DE_WIDGET) as [Clase, ...Clase[]];
+
 export const widgets = [
   defineAction({
     id: "nucleo.crear_widget",
@@ -61,6 +74,58 @@ export const widgets = [
   }),
 
   defineAction({
+    id: "nucleo.crear_widget_nodo",
+    descripcion:
+      "Crea un enlace de widget de Nodo para el iPhone (puedes, dia, toma, pagos, super, comida, auto): solo lectura, de una clase y de un área (el de «dia» lee todas las tuyas). Por omisión no lleva importes ni nombres de medicinas; las casillas valen para los tamaños de inicio, y en la pantalla de bloqueo nunca van. Devuelve el enlace una sola vez.",
+    permiso: "leer",
+    agentes: false,
+    entrada: z.strictObject({
+      clase: z.enum(clases),
+      area: id.optional().describe("El área de donde lee; no hace falta en «dia»."),
+      nombre: z.string().trim().min(1).max(60).optional().describe("Cómo se llama el widget; sin él, el de la clase."),
+      con_importes: z.boolean().default(false).describe("Con cantidades de dinero en los tamaños de inicio."),
+      con_medicinas: z.boolean().default(false).describe("Con nombres de medicinas en los tamaños de inicio."),
+      dias: z.number().int().min(1).max(3650).optional().describe("Días que vale. Sin él, el enlace no caduca."),
+    }),
+    salida: z.object({
+      widget: id,
+      nombre: z.string(),
+      clase: z.string(),
+      token: z.string().describe("Se muestra una sola vez."),
+      direcciones: z.object({ json: z.string() }).describe("Ruta en este servidor."),
+      caduca: z.string().nullable(),
+    }),
+    ejemplo: (e) => ({ clase: "super" as const, area: e.area }),
+    async ejecutar({ tx, userId }, e) {
+      const c = CLASES_DE_WIDGET[e.clase];
+      let areas: { id: string; workspace_id: string }[];
+      if (c.modulo === null) {
+        areas = (await tx.query("select id, workspace_id from areas where app.can(id, 'read') order by created_at, id limit 40")).rows;
+        if (!areas.length) throw new DomainError("invalido", "no tienes áreas que leer");
+      } else {
+        if (!e.area) throw new DomainError("invalido", `«${e.clase}» necesita un área de ${c.modulo}`);
+        const a = (await tx.query("select id, workspace_id, module from areas where id = $1 and app.can(id, 'read')", [e.area])).rows[0];
+        if (!a) throw new DomainError("no_existe", "eso no existe o no lo puedes ver");
+        if (a.module !== c.modulo) throw new DomainError("invalido", `«${e.clase}» lee un área de ${c.modulo}`);
+        areas = [a];
+      }
+      const nombre = e.nombre ?? c.nombre;
+      const enlace = newWidgetToken();
+      const llave = (await tx.query(
+        `insert into agent_keys (user_id, name, kind, token_hash, prefix, expires_at)
+         values ($1, $2, 'widget', $3, $4, case when $5::int is null then null else now() + make_interval(days => $5::int) end) returning id, expires_at`,
+        [userId, `widget ${enlace.token.slice(7, 15)}`, enlace.hash, enlace.prefix, e.dias ?? DIAS_POR_OMISION],
+      )).rows[0];
+      for (const a of areas) await tx.query("insert into key_grants (key_id, area_id, workspace_id, level) values ($1, $2, $3, 'read')", [llave.id, a.id, a.workspace_id]);
+      const w = (await tx.query(
+        "insert into widgets (workspace_id, area_id, owner_id, clase, con_importes, con_medicinas, nombre, key_id) values ($1, $2, $3, $4, $5, $6, $7, $8) returning id",
+        [areas[0]!.workspace_id, areas[0]!.id, userId, e.clase, e.con_importes, e.con_medicinas, nombre, llave.id],
+      )).rows[0];
+      return { widget: w.id, nombre, clase: e.clase, token: enlace.token, direcciones: { json: `/w/${enlace.token}.json` }, caduca: llave.expires_at?.toISOString() ?? null };
+    },
+  }),
+
+  defineAction({
     id: "nucleo.listar_widgets",
     descripcion: "Tus enlaces de widget: bloque, último uso y caducidad. Nunca muestra el enlace.",
     permiso: "leer",
@@ -73,7 +138,10 @@ export const widgets = [
         prefijo: z.string(),
         area: z.string().nullable().describe("null si ya no ves el área."),
         tablero: z.string().nullable(),
-        bloque: z.string(),
+        bloque: z.string().nullable().describe("null en un widget de Nodo."),
+        clase: z.string().nullable().describe("La clase de un widget de Nodo; null si es el de un bloque."),
+        con_importes: z.boolean(),
+        con_medicinas: z.boolean(),
         bloque_existe: z.boolean().describe("false si el bloque se borró del tablero: el enlace ya no muestra nada."),
         estado: z.enum(["vigente", "caducado", "revocado"]),
         creado: z.string(),
@@ -85,8 +153,8 @@ export const widgets = [
     ejemplo: () => ({}),
     async ejecutar({ tx }) {
       const { rows } = await tx.query(
-        `select w.id, w.nombre, k.prefix, a.name as area, d.name as tablero, w.block_id, w.created_at, w.last_used_at, w.uses, k.expires_at, k.revoked_at,
-                coalesce(jsonb_path_exists(d.definition, '$.bloques[*] ? (@.id == $b)', jsonb_build_object('b', w.block_id)), false) as existe
+        `select w.id, w.nombre, w.clase, w.con_importes, w.con_medicinas, k.prefix, a.name as area, d.name as tablero, w.block_id, w.created_at, w.last_used_at, w.uses, k.expires_at, k.revoked_at,
+                w.clase is not null or coalesce(jsonb_path_exists(d.definition, '$.bloques[*] ? (@.id == $b)', jsonb_build_object('b', w.block_id)), false) as existe
          from widgets w
          join agent_keys k on k.id = w.key_id
          left join areas a on a.id = w.area_id
@@ -102,6 +170,9 @@ export const widgets = [
           tablero: r.tablero,
           bloque: r.block_id,
           bloque_existe: r.existe,
+          clase: r.clase,
+          con_importes: r.con_importes,
+          con_medicinas: r.con_medicinas,
           estado: r.revoked_at ? ("revocado" as const) : r.expires_at && r.expires_at <= new Date() ? ("caducado" as const) : ("vigente" as const),
           creado: r.created_at.toISOString(),
           caduca: r.expires_at?.toISOString() ?? null,

@@ -1,4 +1,4 @@
-import { COLORES_DE_MEDICINA, FORMAS_DE_MEDICINA, type FieldDef } from "@nodo/core";
+import { COLORES_DE_MEDICINA, FORMAS_DE_BOTIQUIN, FORMAS_DE_MEDICINA, LUGARES_DEL_BOTIQUIN, TIPOS_DE_BOTIQUIN, UNIDADES_DE_BOTIQUIN, type FieldDef } from "@nodo/core";
 import type { ModuleCollection } from "@nodo/plugin-sdk";
 
 // Las colecciones de Salud. Son del módulo: sus campos propios no cambian (la base lo impide) y se les pueden añadir
@@ -202,6 +202,26 @@ export const colecciones: Record<string, ModuleCollection> = {
       // lo que de verdad bajó de «quedan»: menos que la cantidad si ya quedaba poco
       descontada: numero("Descontada de lo que quedaba", 0, 20),
       omitida: casilla("La omití"),
+    },
+  },
+  // «Botiquín»: lo que la persona anota que tiene en casa y cuándo caduca. Las reglas que no pueden fallar las repite la base (migración 0076).
+  botiquin: {
+    nombre: "Botiquín",
+    campos: {
+      nombre: texto("Nombre", { requerido: true }),
+      tipo: texto("Tipo", { opciones: [...TIPOS_DE_BOTIQUIN], requerido: true }),
+      para_que: texto("Para qué (lo que tú escribes)"),
+      forma: texto("Forma", { opciones: [...FORMAS_DE_BOTIQUIN] }),
+      cantidad: numero("Cantidad", 0, 1000),
+      unidad: texto("Unidad", { opciones: [...UNIDADES_DE_BOTIQUIN] }),
+      minimo: numero("Mínimo para reponer", 0, 1000),
+      // AAAA-MM: vence al fin de ese mes
+      caducidad: texto("Caduca (AAAA-MM)"),
+      abierto_el: fecha("Abierto el"),
+      lugar: texto("Lugar", { opciones: [...LUGARES_DEL_BOTIQUIN] }),
+      nota: texto("Nota"),
+      // si es una medicina que ya tomas, la cantidad es la de Medicinas y no se lleva dos veces
+      medicina: { tipo: "relacion", etiqueta: "Medicina que ya tomas", coleccion: "medicinas" },
     },
   },
 };

@@ -160,7 +160,9 @@ test("importar el XML: lo lee, lo ensaya, no repite el folio y rechaza lo hostil
   const xml = xmlViejo();
   const antes = await nada();
   const ensayo = await m.correr(m.ana, "importar_recibo_xml", { xml, prueba: true, motivo: MOTIVO });
-  assert.deepEqual([ensayo.prueba, ensayo.neto, ensayo.periodo_desde, ensayo.avisos], [true, "2060.00", `${PREV}-06-02`, []]);
+  // el XML de ejemplo trae «Fondo de ahorro 10%» sin el grupo «ahorro»: lo único que dice es que quizá es el fondo
+  assert.deepEqual([ensayo.prueba, ensayo.neto, ensayo.periodo_desde, ensayo.avisos.length], [true, "2060.00", `${PREV}-06-02`, 1]);
+  assert.match(ensayo.avisos[0], /«Fondo de ahorro 10%» parece el fondo de ahorro pero no está en el grupo «ahorro»/);
   assert.deepEqual(await nada(), antes);
   const r = await m.correr(m.ana, "importar_recibo_xml", { xml, motivo: MOTIVO });
   assert.deepEqual([r.bruto, r.descuentos, r.isr_retenido, r.seguridad_social, r.neto, r.conceptos], ["2500.00", "440.00", "180.00", "60.00", "2060.00", 5]);

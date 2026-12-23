@@ -3,7 +3,7 @@ import { bajadas, llegoAlObjetivo, sumarDias } from "./calculos.ts";
 import { type Datos, leer } from "./leer.ts";
 import { dinero } from "./resumen.ts";
 
-// Lo que Deseados aporta al resumen de la mañana: lo que bajó de precio en la última semana y lo que se quiere para hoy o mañana.
+// Lo que «Por comprar» aporta al resumen de la mañana: lo que bajó de precio en la última semana y lo que se quiere para hoy o mañana.
 // Corre como la persona, así que solo ve lo que su acceso le deja.
 
 const ATRASO_MAXIMO = 7;

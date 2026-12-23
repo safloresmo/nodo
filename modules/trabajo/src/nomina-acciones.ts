@@ -1,4 +1,4 @@
-import { DomainError } from "@nodo/core";
+import { DESDE_DE_SIEMPRE, DomainError } from "@nodo/core";
 import { type Tx, applyChange } from "@nodo/db";
 import { type ActionDef, camposDeDinero, defineAction } from "@nodo/plugin-sdk";
 import { randomUUID } from "node:crypto";
@@ -128,11 +128,20 @@ function respuesta(recibo: { id: string; version: number; repetido: boolean }, n
   return { recibo: recibo.id, version: recibo.version, repetido: recibo.repetido, empleo: nombreDeEmpleo, periodo_desde: c.periodo_desde, periodo_hasta: c.periodo_hasta, fecha_pago: c.fecha_pago, bruto: pesos(t.total_percepciones), descuentos: pesos(t.total_deducciones), isr_retenido: pesos(por("isr")), seguridad_social: pesos(por("seguridad_social")), ahorro: pesos(por("ahorro")), otros_pagos: pesos(t.total_otros_pagos), neto: pesos(t.neto), conceptos: lineas.length, avisos, lote, para_finanzas: finanzas };
 }
 
+/** Lo que un recibo dice del fondo de ahorro cuando el fondo no tiene fecha de inicio, o una línea que parece ser de él y no está en el grupo «ahorro». */
+function avisosDelFondo(datos: Datos, empleo: string, pago: string, lineas: Linea[], avisos: string[]): void {
+  const propias = datos.fondos.filter((f) => f.d.empleo === empleo);
+  const conAhorro = lineas.some((l) => l.clase === "deduccion" && l.grupo === "ahorro");
+  if (conAhorro && propias.length > 0 && propias.every((f) => f.d.desde === DESDE_DE_SIEMPRE)) avisos.push(`este recibo trae ahorro y el fondo de ahorro no tiene fecha de inicio: pregunta «¿ya empezó tu fondo de ahorro?» y, si sí, actívalo con «definir_fondo_de_ahorro» y «desde»: «${pago}»`);
+  for (const l of lineas) if (l.clase === "deduccion" && l.grupo !== "ahorro" && /ahorro/i.test(l.concepto)) avisos.push(`«${l.concepto}» parece el fondo de ahorro pero no está en el grupo «ahorro», así que no cuenta en él: pregunta si es el fondo de la persona y, si sí, «corregir_recibo» con las mismas deducciones y «grupo»: «ahorro» en esa línea`);
+}
+
 /** El camino común de capturar y de importar: revisa duplicados, escribe el recibo y todas sus líneas, y arma la respuesta. */
 async function guardar(ctx: { tx: Tx }, datos: Datos, emp: Reg<{ nombre: string; moneda: string }>, c: Cabecera, lineas: Linea[], avisos: string[], razon: string, huellaDelUsuario: string | undefined, destino: z.infer<typeof paraFinanzasEntrada> | undefined) {
   if (!lineas.length) throw new DomainError("invalido", "un recibo lleva al menos una percepción, una deducción o un otro pago");
   const t = totales(lineas);
   const lote = randomUUID();
+  avisosDelFondo(datos, emp.id, c.fecha_pago, lineas, avisos);
   // reintentar con la misma huella no es un error: responde el recibo que ya se escribió
   if (huellaDelUsuario) {
     const { rows } = await ctx.tx.query("select id, version from records where collection_id = $1 and fingerprint = $2 and not archived", [datos.colecciones.recibos, `recibo|${huellaDelUsuario}`]);

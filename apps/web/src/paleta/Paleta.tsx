@@ -23,6 +23,8 @@ interface Opcion {
   /** Dónde lleva; las opciones con ruta se recuerdan en «Recientes». */
   ruta?: string;
   grupo?: string;
+  /** Otras palabras con que la gente la busca (dividir, celular, invitar). */
+  palabras?: string;
   ir: () => void;
 }
 interface Hallazgo {
@@ -181,8 +183,35 @@ function Paleta({ abierta, cerrar, anadir, gasto, nuevaArea, salud }: { abierta:
     // la misma hoja del botón «+», vacía, para quien está en computadora y no tiene ese botón
     const deFinanzas = areas.filter((a) => a.modulo === "finanzas" && a.nivel !== "leer");
     for (const a of deFinanzas) todas.push({ clave: `g:${a.area}`, titulo: deFinanzas.length > 1 ? `Anotar gasto o ingreso en ${a.nombre}` : "Anotar gasto o ingreso", detalle: a.nombre, tipo: "Acción", ir: () => gasto(a.area) });
-    for (const a of areas.filter((y) => y.modulo === "finanzas")) todas.push({ clave: `amigos:${a.area}`, titulo: "Cuentas entre amigos", detalle: a.nombre, tipo: "Página", ruta: `/a/${a.area}/finanzas/amigos`, ir: ir(`/a/${a.area}/finanzas/amigos`) });
-    if (telefonoActual()) for (const a of deFinanzas) todas.push({ clave: `tel:${a.area}`, titulo: telefonoActual() === "android" ? "Pagos del teléfono: Google Pay" : "Pagos del teléfono: agregar atajo de Apple Pay", detalle: a.nombre, tipo: "Página", ruta: `/a/${a.area}/finanzas/telefono`, ir: ir(`/a/${a.area}/finanzas/telefono`) });
+    for (const a of areas.filter((y) => y.modulo === "finanzas")) todas.push({ clave: `amigos:${a.area}`, titulo: "Cuentas entre amigos", detalle: a.nombre, tipo: "Página", palabras: "dividir gastos compartir viaje cena", ruta: `/a/${a.area}/finanzas/amigos`, ir: ir(`/a/${a.area}/finanzas/amigos`) });
+    if (telefonoActual()) for (const a of deFinanzas) todas.push({ clave: `tel:${a.area}`, titulo: telefonoActual() === "android" ? "Pagos del teléfono: Google Pay" : "Pagos del teléfono: agregar atajo de Apple Pay", detalle: a.nombre, tipo: "Página", palabras: "celular telefono pagos", ruta: `/a/${a.area}/finanzas/telefono`, ir: ir(`/a/${a.area}/finanzas/telefono`) });
+    // las páginas que se buscan por lo que hacen, no por su nombre; sin texto no se listan
+    if (q) {
+      const pagina = (clave: string, titulo: string, ruta: string, palabras: string, detalle?: string) => todas.push({ clave, titulo, ...(detalle ? { detalle } : {}), tipo: "Página", ruta, palabras, ir: ir(ruta) });
+      for (const a of areas.filter((y) => y.modulo === "finanzas")) {
+        const f = (x: string) => `/a/${a.area}/finanzas/${x}`;
+        if (!telefonoActual()) pagina(`tel2:${a.area}`, "Pagos con el celular", f("telefono"), "apple pay google pay telefono tarjeta atajo", a.nombre);
+        pagina(`tan:${a.area}`, "Tandas", f("tandas"), "cundina", a.nombre);
+        pagina(`sus:${a.area}`, "Suscripciones", f("suscripciones"), "cargos fijos", a.nombre);
+        pagina(`deu:${a.area}`, "Deudas", f("deudas"), "pagar tarjeta prestamo", a.nombre);
+      }
+      for (const a of areas.filter((y) => esSalud(y))) {
+        const s = (x: string) => `/a/${a.area}/salud/${x}`;
+        pagina(`bot:${a.area}`, "Mi botiquín", s("botiquin"), "curaciones termometro", a.nombre);
+        pagina(`med:${a.area}`, "Medicinas", s("medicinas"), "pastillas surtir", a.nombre);
+        pagina(`cita:${a.area}`, "Resumen para tu cita", `/a/${a.area}/resumen-cita`, "doctor medico consulta", a.nombre);
+      }
+      for (const a of areas.filter((y) => y.modulo === "trabajo")) pagina(`fon:${a.area}`, "Tu fondo de ahorro", `/a/${a.area}/trabajo/fondo`, "retencion 10 % ahorro nomina descuento sueldo entrega fin de año", a.nombre);
+      for (const a of areas.filter((y) => y.modulo === "casa")) pagina(`inv:${a.area}`, "Inventario de la casa", `/a/${a.area}/casa/inventario`, "recibo manual garantia aparatos", a.nombre);
+      todas.push(
+        { clave: "semana", titulo: "Tu semana", tipo: "Página", ruta: "/semana", ir: ir("/semana") },
+        { clave: "anio", titulo: "Tu año", tipo: "Página", ruta: "/anio", palabras: "resumen del año", ir: ir("/anio") },
+        { clave: "invitar", titulo: "Invitar a alguien", tipo: "Página", ruta: "/espacios", palabras: "compartir espacio pareja familia", ir: ir("/espacios") },
+        { clave: "integraciones", titulo: "Integraciones", tipo: "Página", ruta: "/integraciones", palabras: "asistentes llaves", ir: ir("/integraciones") },
+        { clave: "widgets", titulo: "Widgets", tipo: "Página", ruta: "/integraciones/widgets", palabras: "pantalla del telefono", ir: ir("/integraciones/widgets") },
+        { clave: "enlaces", titulo: "Enlaces públicos", tipo: "Página", ruta: "/integraciones/enlaces", palabras: "compartir tablero", ir: ir("/integraciones/enlaces") },
+      );
+    }
     // la captura rápida de Salud va por su nombre, sin pasar por las colecciones
     const dePersona = areas.filter((a) => esSalud(a) && a.nivel !== "leer");
     for (const a of dePersona) for (const c of CAPTURAS) todas.push({ clave: `s:${a.area}:${c.tipo}`, titulo: dePersona.length > 1 ? `${c.nombre} en ${a.nombre}` : c.nombre, detalle: a.nombre, tipo: "Acción", ir: () => salud(a.area, c.tipo) });
@@ -196,7 +225,7 @@ function Paleta({ abierta, cerrar, anadir, gasto, nuevaArea, salud }: { abierta:
       const resto = todas.filter((o) => !ya.has(o.clave)).map((o) => ({ ...o, grupo: o.ruta ? "Áreas" : "Acciones" }));
       return [...recientes, ...resto];
     }
-    const comandos = todas.filter((o) => coincide(o.titulo));
+    const comandos = todas.filter((o) => coincide(`${o.titulo} ${o.palabras ?? ""}`));
     // una frase con un solo monto claro («súper 350 nu») ofrece anotarla, y abre la hoja ya llena
     const frase = finanzas && buscado.length >= 3 ? leerFrase(buscado, { hoy: hoyLocal(), cuentas, categorias: [], movimientos: [] }) : null;
     if (finanzas && frase?.monto && frase.concepto && frase.dudas.length === 0) {

@@ -24,13 +24,15 @@ test("el índice lleva a cada página y atrás vuelve", async () => {
   await page.getByRole("link", { name: /Mis llaves \(0\)/ }).waitFor();
 
   // los tres grupos y el buscador
-  for (const [grupo, h1] of [["Asistentes", "Asistentes"], ["Programación", "Programación"], ["Aplicaciones", "Aplicaciones"]]) {
+  for (const [grupo, h1] of [["Asistentes", "Asistentes"], ["Programación", "Programación"]]) {
     await page.goto("/integraciones");
     await page.getByRole("link", { name: new RegExp(`^${grupo}`) }).click();
     await page.getByRole("heading", { name: h1!, level: 1 }).waitFor();
     await page.locator("#contenido").getByRole("link", { name: "Volver a Integraciones" }).click();
     await page.getByRole("heading", { name: "Integraciones", level: 1 }).waitFor();
   }
+  // las aplicaciones van a la vista en el índice, a un toque
+  for (const nombre of ["Widgets", "Enlaces públicos", "Webhooks", "Extensiones", "Librería de APIs", "API y servidor"]) await page.getByRole("link", { name: new RegExp(`^${nombre}`) }).waitFor();
   await page.getByLabel("Buscar por nombre").fill("cursor");
   await page.getByRole("link", { name: /^Cursor/ }).click();
   await page.getByRole("heading", { name: "Cursor", level: 1 }).waitFor();

@@ -191,8 +191,12 @@ function Que({ lista }: { lista: Integracion[] }) {
           {pagos.map((r) => (
             <Fila key={r.a} r={r} />
           ))}
-          {(Object.keys(GRUPOS) as Grupo[]).map((g) => (
+          {(["asistentes", "programacion"] as Grupo[]).map((g) => (
             <Fila key={g} r={{ a: `/integraciones/${g}`, nombre: GRUPOS[g].titulo, frase: GRUPOS[g].frase }} />
+          ))}
+          {/* widgets, enlaces y demás se buscan por su nombre: van a la vista, no detrás de otro toque */}
+          {todos.aplicaciones.map((r) => (
+            <Fila key={r.a} r={r} />
           ))}
         </ul>
       )}

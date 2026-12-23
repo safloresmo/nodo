@@ -55,7 +55,7 @@ test("en un teléfono: un gasto desde el ＋, un cargo fijo desde «Lo que vence
   await ficha.getByLabel("Cuenta").selectOption({ label: "Efectivo" });
   await ficha.getByRole("button", { name: "Registrar" }).click();
   const aviso = page.locator(".aviso.ver");
-  await aviso.getByText(/Gasto registrado. Saldo de Efectivo: 380\.00/).waitFor();
+  await aviso.getByText(/Gasto registrado. Saldo de Efectivo: \$380\.00/).waitFor();
   assert.equal(await saldo("Efectivo"), "380.00");
   // deshacer el gasto devuelve el saldo y queda en el libro
   await aviso.getByRole("button", { name: "Deshacer" }).click();
@@ -70,7 +70,7 @@ test("en un teléfono: un gasto desde el ＋, un cargo fijo desde «Lo que vence
   await ficha.getByLabel("Cuenta").selectOption({ label: "Nómina" });
   await ficha.getByRole("button", { name: "Registrar" }).click();
   await page.getByRole("dialog", { name: "Confirma este movimiento" }).getByRole("button", { name: "Sí, registrar" }).click();
-  await aviso.getByText(/Saldo de Nómina: 4000\.00/).waitFor();
+  await aviso.getByText(/Saldo de Nómina: \$4,000\.00/).waitFor();
   await aviso.getByRole("button", { name: "Deshacer" }).click();
   await aviso.getByText("Gasto deshecho").waitFor();
 

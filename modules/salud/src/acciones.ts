@@ -10,6 +10,7 @@ import { colecciones as definicionDeColecciones, GRUPOS, MOMENTOS, ORIGENES, ORI
 import { resumenParaCita } from "./cita.ts";
 import { entrenosCompletos, hoyDe, leer } from "./leer.ts";
 import { accionesDeAnimo, animoParaCita } from "./animo.ts";
+import { accionesDeBotiquin } from "./botiquin.ts";
 import { accionesDeMedicinas, leerMedicinas, medicinasParaCita } from "./medicinas.ts";
 import { accionesDeMeta } from "./meta-acciones.ts";
 import { calcularResumen, paraAgentes, paraBloques } from "./resumen.ts";
@@ -100,9 +101,9 @@ export const acciones: ActionDef[] = [
       const cols = (await tx.query("select key, id, version, schema from collections where area_id = $1 and owner_module = $2 and not archived", [e.area, base.id])).rows;
       if (cols.length === 0) throw new DomainError("invalido", "esa área no es de Salud");
       const campos_anadidos: Record<string, string[]> = {};
-      // las colecciones que el módulo añadió después (Medicinas) se crean si faltan, en el orden de su definición: «tomas» apunta a «medicinas»
+      // las colecciones que el módulo añadió después (Medicinas, Botiquín) se crean si faltan, en el orden de su definición: «tomas» y «botiquin» apuntan a «medicinas»
       const creadas: string[] = [];
-      for (const clave of ["medicinas", "tomas"]) {
+      for (const clave of ["medicinas", "tomas", "botiquin"]) {
         if (cols.some((c) => c.key === clave)) continue;
         const def = definicionDeColecciones[clave]!;
         const nueva = await createCollection(tx, { areaId: e.area, key: clave, name: def.nombre, schema: { campos: def.campos, orden: Object.keys(def.campos) }, reason: e.motivo, ownerModule: base.id, moduleWritesOnly: def.soloModulo === true });
@@ -201,7 +202,7 @@ export const acciones: ActionDef[] = [
       const resumenes: Summaries = (clave, otra) => (otra && otra !== t.area_id ? undefined : propios(clave));
       const lectura = presupuestoDeLectura();
       // lo que la persona toma es sensible: ningún tablero (ni un enlace público ni un widget, que son de un tablero) lo lee
-      const { rows: cols } = await tx.query("select id, schema from collections where id = any($1::uuid[]) and not archived and not (owner_module = 'salud' and key in ('medicinas', 'tomas'))", [coleccionesDelTablero(bloques)]);
+      const { rows: cols } = await tx.query("select id, schema from collections where id = any($1::uuid[]) and not archived and not (owner_module = 'salud' and key in ('medicinas', 'tomas', 'botiquin'))", [coleccionesDelTablero(bloques)]);
       const fuentes = new Map<string, Source>();
       for (const c of cols) {
         const pedidos = lectura.siguiente();
@@ -483,5 +484,6 @@ export const acciones: ActionDef[] = [
 
   ...accionesDeMeta,
   ...accionesDeMedicinas,
+  ...accionesDeBotiquin,
   ...accionesDeAnimo,
 ];

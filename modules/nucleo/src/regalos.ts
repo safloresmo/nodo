@@ -5,10 +5,10 @@ import { z } from "zod";
 import { id } from "./comun.ts";
 import { hoyDe } from "./documentos.ts";
 
-// «Para regalar», dentro de Deseados: las personas a quienes la persona regala, sus fechas, las ideas con su precio, lo ya regalado y un
+// «Para regalar», dentro de «Por comprar»: las personas a quienes la persona regala, sus fechas, las ideas con su precio, lo ya regalado y un
 // presupuesto por persona y año. Un regalo es una sorpresa: todo es solo de quien lo escribió (la seguridad por filas no deja pasar a
-// nadie más: ni quien comparte Deseados, ni el espacio, ni el operador, ni ninguna llave) y por eso ninguna acción es para agentes.
-// Deseados no escribe en Finanzas: «comprar» ofrece el gasto y la web lo registra con la acción de Finanzas y su huella (una sola vez);
+// nadie más: ni quien comparte «Por comprar», ni el espacio, ni el operador, ni ninguna llave) y por eso ninguna acción es para agentes.
+// «Por comprar» no escribe en Finanzas: «comprar» ofrece el gasto y la web lo registra con la acción de Finanzas y su huella (una sola vez);
 // aquí solo se guarda a qué renglón del libro quedó ligado, para poder deshacerlo.
 
 const fecha = z.string().refine(isCalendarDate, "debe ser una fecha AAAA-MM-DD");
@@ -270,7 +270,7 @@ function limpiarFechas(entrada: z.infer<typeof fechaDeEntrada>[], hoy: string) {
 export const regalos: ActionDef[] = [
   defineAction({
     id: "nucleo.leer_regalos",
-    descripcion: "Tus regalos de «Para regalar»: las personas a quienes regalas, su próxima fecha, las ideas con precio, lo ya regalado y el presupuesto de cada una este año y los anteriores. Son solo tuyos: nadie más lo ve, ni quien comparte tu Deseados.",
+    descripcion: "Tus regalos de «Para regalar»: las personas a quienes regalas, su próxima fecha, las ideas con precio, lo ya regalado y el presupuesto de cada una este año y los anteriores. Son solo tuyos: nadie más lo ve, ni quien comparte tu «Por comprar».",
     permiso: "leer",
     agentes: false,
     entrada: z.strictObject({}),
@@ -458,7 +458,7 @@ export const regalos: ActionDef[] = [
 
   defineAction({
     id: "nucleo.comprar_regalo",
-    descripcion: "«Ya lo compré»: marca la idea como comprada, con lo que pagaste (por omisión, su precio), el día y para qué ocasión (por omisión, la próxima fecha de esa persona). Cuenta en el presupuesto del año de la compra. Responde «gasto_sugerido», lo que se puede anotar en Finanzas con su huella: Deseados no escribe en Finanzas, lo hace la pantalla.",
+    descripcion: "«Ya lo compré»: marca la idea como comprada, con lo que pagaste (por omisión, su precio), el día y para qué ocasión (por omisión, la próxima fecha de esa persona). Cuenta en el presupuesto del año de la compra. Responde «gasto_sugerido», lo que se puede anotar en Finanzas con su huella: «Por comprar» no escribe en Finanzas, lo hace la pantalla.",
     permiso: "datos",
     agentes: false,
     entrada: z.strictObject({ idea: id, version: z.number().int().min(1), pagado: monto.optional(), fecha: fecha.optional(), ocasion: ocasion.optional() }),

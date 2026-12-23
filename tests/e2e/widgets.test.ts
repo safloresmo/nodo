@@ -21,7 +21,7 @@ test("crear un widget desde Integraciones, pedir su .json y .txt, y revocarlo", 
 
   await page.goto("/integraciones/widgets");
   await page.getByRole("heading", { name: "Widgets", level: 1 }).waitFor();
-  await page.getByText("Aún no tienes widgets").waitFor();
+  await page.getByText("Aún no tienes enlaces").waitFor();
   await page.getByRole("button", { name: "Nuevo widget" }).click();
   const ficha = page.getByRole("dialog");
   await ficha.getByLabel("Área").selectOption({ index: 1 });

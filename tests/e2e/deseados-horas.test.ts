@@ -33,7 +33,7 @@ test("precio en horas: la línea bajo el precio, la hoja que explica, el interru
     const m = mes(n);
     await accion(page, "trabajo.registrar_recibo", { area: trabajo, empleo: "Oficina", periodo_desde: m.desde, periodo_hasta: m.hasta, fecha_pago: m.hasta, percepciones: [{ tipo: "001", concepto: "Sueldo", gravado: `${m.habiles * 8 * 125}.00`, exento: "0.00" }], motivo: "prueba" });
   }
-  const { area } = await accion(page, "deseados.crear_deseados", { espacio, nombre: "Deseados", motivo: "mi lista" });
+  const { area } = await accion(page, "deseados.crear_deseados", { espacio, nombre: "Por comprar", motivo: "mi lista" });
   await accion(page, "deseados.desear", { area, cosa: "Audífonos", precio: "2500.00", prioridad: "Alta", motivo: "prueba" });
   await accion(page, "deseados.desear", { area, cosa: "Dron", precio: "10000.00", prioridad: "Media", motivo: "prueba" });
   await accion(page, "deseados.desear", { area, cosa: "Lápiz", precio: "50.00", prioridad: "Baja", motivo: "prueba" });
@@ -58,7 +58,7 @@ test("precio en horas: la línea bajo el precio, la hoja que explica, el interru
   assert.equal(lectura.valores[0].por_hora, "125.00");
 
   await page.goto(`/a/${area}`);
-  const panel = page.getByRole("region", { name: "Lo de hoy en deseados" });
+  const panel = page.getByRole("region", { name: "Lo de hoy en Por comprar" });
   await panel.getByRole("button", { name: "20 horas de tu trabajo" }).waitFor();
   await panel.getByRole("button", { name: "80 horas de tu trabajo" }).waitFor();
   await panel.getByRole("button", { name: "24 minutos de tu trabajo" }).waitFor();
@@ -109,10 +109,10 @@ test("quien no tiene Trabajo no ve horas ni el valor de nadie", async () => {
   const page = await contexto.newPage();
   await registrarse(page, usuarioNuevo("sinhoras"));
   await page.getByRole("heading", { name: "Inicio" }).waitFor();
-  const { area } = await accion(page, "deseados.crear_deseados", { espacio: await espacioPersonal(page), nombre: "Deseados", motivo: "mi lista" });
+  const { area } = await accion(page, "deseados.crear_deseados", { espacio: await espacioPersonal(page), nombre: "Por comprar", motivo: "mi lista" });
   await accion(page, "deseados.desear", { area, cosa: "Audífonos", precio: "2500.00", motivo: "prueba" });
   await page.goto(`/a/${area}`);
-  const panel = page.getByRole("region", { name: "Lo de hoy en deseados" });
+  const panel = page.getByRole("region", { name: "Lo de hoy en Por comprar" });
   await panel.getByText("Audífonos").waitFor();
   await page.waitForTimeout(800);
   assert.equal(await panel.locator(".des-horas, .des-pie").count(), 0);

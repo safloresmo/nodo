@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { type CSSProperties, useSyncExternalStore } from "react";
 import { pesos } from "../lib/formato.ts";
 import { Mascara } from "../lib/Mascara.tsx";
 import { useOculto } from "../lib/useOculto.ts";
@@ -8,12 +8,19 @@ import "./caudales.css";
 export const TONOS_DE_INGRESO = ["var(--cat-1)", "var(--cat-5)", "var(--cat-4)", "var(--cat-3)", "var(--cat-6)", "var(--cat-2)"];
 export const tonoDeIngreso = (i: number) => TONOS_DE_INGRESO[i % TONOS_DE_INGRESO.length]!;
 
-const FILA = 60;
+const ANGOSTO = "(max-width: 520px)";
+const alAngosto = (avisar: () => void) => {
+  const m = window.matchMedia(ANGOSTO);
+  m.addEventListener("change", avisar);
+  return () => m.removeEventListener("change", avisar);
+};
 const MAXIMO = 48;
 
 /** De dónde viene tu dinero: un caudal por fuente, tan grueso como lo que aporta al mes, todos hacia una sola caja. */
 export function CaudalesDeIngreso({ fuentes }: { fuentes: FuenteDeIngreso[] }) {
   const oculto = useOculto();
+  // en el teléfono cada fuente lleva tres renglones (nombre, frecuencia y monto): la fila es más alta
+  const FILA = useSyncExternalStore(alAngosto, () => (window.matchMedia(ANGOSTO).matches ? 88 : 60), () => 60);
   const fluye = fuentes.map((f, i) => ({ f, i, v: f.moneda === "MXN" && (f.estado === "activo" || f.estado === "estimado") ? alMes(f) : null }));
   const con = fluye.filter((x): x is typeof x & { v: number } => x.v !== null && x.v > 0);
   const total = con.reduce((a, x) => a + x.v, 0);

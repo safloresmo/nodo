@@ -56,7 +56,7 @@ const ESPERADO: [string, string, number, number][] = [
   ["estudio", "Estudio y apuntes", 3, 1],
   ["viajes", "Viajes", 0, 2],
   ["viajes", "Maleta y gastos", 0, 2],
-  ["deseados", "Deseados", 1, 1],
+  ["deseados", "Por comprar", 1, 1],
 ];
 
 for (const [nombre, disp] of [["teléfono", TELEFONO], ["computadora", COMPUTADORA]] as const) {

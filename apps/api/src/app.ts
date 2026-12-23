@@ -267,6 +267,7 @@ export function createApp(config: AppConfig): Hono {
       return cuentas.get(tope)!(clave);
     },
     ip: ipDe,
+    sesion: async (headers) => (await config.auth.api.getSession({ headers }))?.user.id ?? null,
   });
 
   montarEnlaces(app, {

@@ -25,7 +25,7 @@ test("cada pantalla dice qué falló, ofrece reintentar y se recupera", async ()
   const casos: [string, string, string, string][] = [
     ["nucleo.listar_integraciones", "/integraciones", "No se pudieron cargar las integraciones. Algo falló de nuestro lado.", "¿Qué quieres conectar?"],
     ["nucleo.listar_llaves", "/integraciones/llaves?a=1", "No se pudieron cargar las llaves. Algo falló de nuestro lado.", "Aún no tienes llaves"],
-    ["nucleo.listar_widgets", "/integraciones/widgets?b=1", "No se pudieron cargar los widgets. Algo falló de nuestro lado.", "Aún no tienes widgets"],
+    ["nucleo.listar_widgets", "/integraciones/widgets?b=1", "No se pudieron cargar los widgets. Algo falló de nuestro lado.", "Aún no tienes enlaces"],
     ["nucleo.leer_notas", `/a/${area}/notas`, "No se pudieron cargar las notas. Algo falló de nuestro lado.", "Reglas"],
     ["nucleo.listar_tableros", `/a/${area}`, "Algo falló de nuestro lado.", "Esta área aún no tiene tableros."],
   ];

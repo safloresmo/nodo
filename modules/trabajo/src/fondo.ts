@@ -1,5 +1,5 @@
 import type { SummarySource } from "@nodo/blocks";
-import { type ConfigDeFondo, type LecturaDeFondo, centsToPesos, leerFondo, recibosDeFondo } from "@nodo/core";
+import { type ConfigDeFondo, type LecturaDeEstado, type LecturaDeFondo, centsToPesos, estadoDeFondo, leerFondo, recibosDeFondo } from "@nodo/core";
 import type { Empleo } from "./calculos.ts";
 import { columna, tabla } from "./bloques-comun.ts";
 import type { Datos, FondoD, Reg } from "./leer.ts";
@@ -28,7 +28,7 @@ export function entradaDeFondo(datos: Datos, empleo: string, hoy: string) {
 /** La cuenta del fondo de un empleo con los datos del área. */
 export const fondoDe = (datos: Datos, empleo: string, hoy: string): LecturaDeFondo => leerFondo(entradaDeFondo(datos, empleo, hoy));
 
-const describirEmpresa = (c: ConfigDeFondo | FondoD): string => (c.empresa_iguala ? "iguala lo tuyo" : c.porcentaje_empresa !== null ? `pone ${c.porcentaje_empresa} %` : "no pone nada");
+const describirEmpresa = (c: ConfigDeFondo | FondoD): string => (c.empresa_iguala ? "iguala lo tuyo" : c.porcentaje_empresa === 0 ? "no pone nada" : c.porcentaje_empresa !== null ? `pone ${c.porcentaje_empresa} %` : "no se sabe si pone algo");
 
 export function describirConfig(f: Reg<FondoD>) {
   return {
@@ -48,10 +48,16 @@ export function describirConfig(f: Reg<FondoD>) {
   };
 }
 
-/** ¿Este empleo lleva un fondo de ahorro? Con configuración, con recibos de ahorro o con entregas. */
+/** En qué punto va el fondo de un empleo: sin configurar, preparado (sin fecha y sin recibos con ahorro), por empezar, en marcha, pausado o entregado. */
+export function estadoDe(datos: Datos, empleo: string, hoy: string, lectura: LecturaDeFondo = fondoDe(datos, empleo, hoy)): LecturaDeEstado {
+  return estadoDeFondo({ configs: configuraciones(datos, empleo).map((f) => enConfig(f.d)), recibos_con_ahorro: lectura.aportes.length, recibos_sin_entregar: lectura.pendiente.recibos, entregas: lectura.entregas, hoy });
+}
+
+/** ¿Este empleo lleva un fondo que ya cuenta? Preparado y por empezar no cuentan en ningún total ni salen en el tablero. */
 export const llevaFondo = (datos: Datos, emp: Reg<Empleo>, hoy: string): boolean => {
   const l = fondoDe(datos, emp.id, hoy);
-  return datos.fondos.some((f) => f.d.empleo === emp.id) || l.aportes.length > 0 || l.entregas.length > 0;
+  const { estado } = estadoDe(datos, emp.id, hoy, l);
+  return estado === "en_marcha" || estado === "pausado" || estado === "entregado" || l.aportes.length > 0 || l.entregas.length > 0;
 };
 
 // ---------- lo que leen los bloques del tablero «Nómina» ----------

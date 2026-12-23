@@ -111,12 +111,12 @@ test("avisos: lo que bajó de precio esta semana y lo que se quiere para hoy o m
   assert.deepEqual((await avisos("2026-12-25")).filter((x) => x.tipo === "deseado_baja"), []);
 });
 
-test("la plantilla de Deseados no repite: una lista «Por comprar», una sola gráfica de barras y el total una vez", () => {
+test("la plantilla de Por comprar no repite: una lista «Por comprar», una sola gráfica de barras y el total una vez", () => {
   const bloques = plantilla.tableros![0]!.bloques;
   assert.deepEqual(bloques.map((b) => b.id), ["costaria", "caros", "todo"]);
   assert.equal(bloques.filter((b) => b.tipo === "barras").length, 1);
   assert.deepEqual(bloques.filter((b) => b.tipo === "lista").map((b) => (b.opciones as { titulo: string }).titulo), ["Por comprar"]);
   assert.equal(bloques.filter((b) => b.tipo === "composicion").length, 0);
   // y las áreas que ya la tienen sin tocar siguen reconociéndose, la de antes y la de ahora
-  assert.deepEqual(DE_PLANTILLA.Deseados, [["costaria", "alta", "caros", "tiendas", "todo"], bloques.map((b) => b.id)]);
+  assert.deepEqual(DE_PLANTILLA["Por comprar"], [["costaria", "alta", "caros", "tiendas", "todo"], bloques.map((b) => b.id)]);
 });

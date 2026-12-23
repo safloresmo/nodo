@@ -281,10 +281,10 @@ test("descargar la lista: CSV con BOM, sin fórmulas, con lo dado y lo vendido",
   assert.ok((await correr(ana, "exportar_inventario", { area })).csv.includes(",Dada,"));
 });
 
-test("de Deseados: lo comprado se trae una vez, con sus datos, sin tocar el deseo; lo no comprado no", async () => {
-  const wsDeseados = await sql("insert into areas (workspace_id, module, name) values ($1, 'deseados', 'Deseados') returning id", [espacio]);
+test("de Por comprar: lo comprado se trae una vez, con sus datos, sin tocar el deseo; lo no comprado no", async () => {
+  const wsDeseados = await sql("insert into areas (workspace_id, module, name) values ($1, 'deseados', 'Por comprar') returning id", [espacio]);
   const areaD = wsDeseados[0].id as string;
-  const col = await withActor(pool, ana, (tx) => createCollection(tx, { areaId: areaD, key: "deseados", name: "Deseados", schema: { campos: { cosa: { tipo: "texto", etiqueta: "Cosa" }, precio: { tipo: "dinero", etiqueta: "Precio", moneda: "MXN" }, precio_pagado: { tipo: "dinero", etiqueta: "Pagado", moneda: "MXN" }, tienda: { tipo: "texto", etiqueta: "Tienda" }, estado: { tipo: "texto", etiqueta: "Estado" }, comprado: { tipo: "booleano", etiqueta: "Comprado" }, comprado_el: { tipo: "fecha", etiqueta: "Comprado el" } }, orden: ["cosa", "precio", "precio_pagado", "tienda", "estado", "comprado", "comprado_el"] }, reason: "prueba", ownerModule: "deseados" } as never));
+  const col = await withActor(pool, ana, (tx) => createCollection(tx, { areaId: areaD, key: "deseados", name: "Por comprar", schema: { campos: { cosa: { tipo: "texto", etiqueta: "Cosa" }, precio: { tipo: "dinero", etiqueta: "Precio", moneda: "MXN" }, precio_pagado: { tipo: "dinero", etiqueta: "Pagado", moneda: "MXN" }, tienda: { tipo: "texto", etiqueta: "Tienda" }, estado: { tipo: "texto", etiqueta: "Estado" }, comprado: { tipo: "booleano", etiqueta: "Comprado" }, comprado_el: { tipo: "fecha", etiqueta: "Comprado el" } }, orden: ["cosa", "precio", "precio_pagado", "tienda", "estado", "comprado", "comprado_el"] }, reason: "prueba", ownerModule: "deseados" } as never));
   const nuevo = (data: object) => sql("insert into records (workspace_id, area_id, collection_id, data, created_by) values ($1, $2, $3, $4, $5) returning id", [espacio, areaD, col.id, JSON.stringify(data), ana.userId]).then((r) => r[0].id as string);
   const comprado = await nuevo({ cosa: "Audífonos", precio: 120_000, precio_pagado: 99_900, tienda: "Tienda Uno", estado: "Comprado", comprado: true, comprado_el: "2026-11-20" });
   await nuevo({ cosa: "Bocina", precio: 50_000, estado: "Deseado", comprado: false });
@@ -296,7 +296,7 @@ test("de Deseados: lo comprado se trae una vez, con sus datos, sin tocar el dese
   assert.deepEqual([ficha.cosa.nombre, ficha.cosa.costo, ficha.cosa.compra_el, ficha.cosa.tienda, ficha.cosa.de_deseados], ["Audífonos", "999.00", "2026-11-20", "Tienda Uno", true]);
   assert.deepEqual((await correr(ana, "deseados_por_traer", { area })).deseados, []);
   await assert.rejects(correr(ana, "traer_deseado", { area, deseado: comprado, cuarto: "Sala" }), falla("no_existe"));
-  assert.equal((await sql("select data->>'estado' as e from records where id = $1", [comprado]))[0].e, "Comprado", "Deseados no se tocó");
+  assert.equal((await sql("select data->>'estado' as e from records where id = $1", [comprado]))[0].e, "Comprado", "Por comprar no se tocó");
 });
 
 test("un área hecha antes: todo lo demás sigue, el inventario dice que falta ponerla al día, y «actualizar_casa» crea lo que falta", async () => {

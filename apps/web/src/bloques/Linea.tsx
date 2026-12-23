@@ -145,7 +145,7 @@ function Plano({ d, titulo, agrupar: agruparPedido, forma, desdeCero }: { d: Ok<
     </>
   ) : (
     <>
-      Último valor: <b>{texto(ultimo.valor)}</b>, de {periodo(ultimo.fecha, agrupar)}.{meta !== undefined && ` La línea punteada marca la meta de ${texto(meta)}.`}
+      {referencia ? (d.nombre ?? "Último valor") : "Último valor"}: <b>{texto(ultimo.valor)}</b>, de {periodo(ultimo.fecha, agrupar)}{referencia && refEn(ultimo.fecha) && <> · {referencia.nombre}: <b>{texto(refEn(ultimo.fecha)!.valor)}</b></>}.{meta !== undefined && ` La línea punteada marca la meta de ${texto(meta)}.`}
     </>
   );
   const resumen = `${titulo}: ${puntos.length} puntos del ${fechaCorta(puntos[0]!.fecha)} al ${fechaCorta(ultimo.fecha)}. Último valor ${texto(ultimo.valor)}. Usa las flechas para recorrerla.`;

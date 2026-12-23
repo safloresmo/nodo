@@ -51,8 +51,8 @@
 .inventario-pagina .tejas { fill: var(--casa-teja); }
 .inventario-pagina .chimenea { fill: var(--casa-chimenea); }
 .inventario-pagina .cuartos { flex: 1; margin: 0 5.2%; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: minmax(176px, 1fr); gap: 7px; padding: 7px; background: var(--casa-marco); border-radius: 0 0 8px 8px; }
-.inventario-pagina .casa[data-n="1"] .cuartos { margin-inline: auto; width: min(100%, 420px); }
-.inventario-pagina .casa[data-n="2"] .cuartos { margin-inline: auto; width: min(100%, 680px); }
+.inventario-pagina .casa[data-n="1"] { align-self: center; width: min(100%, 470px); }
+.inventario-pagina .casa[data-n="2"] { align-self: center; width: min(100%, 760px); }
 .inventario-pagina .cuarto { grid-column: span var(--span, 2); position: relative; border: 0; padding: 0; overflow: hidden; background: var(--muro); cursor: pointer; border-radius: 3px; min-height: 0; color: inherit; font: inherit; }
 div.cuarto { cursor: default; }
 .inventario-pagina .cuarto .dibujo { position: absolute; inset: 0; display: block; }
@@ -162,7 +162,6 @@ div.cuarto { cursor: default; }
   .inventario-pagina .cuartos { margin: 0 3%; grid-auto-rows: 122px; gap: 4px; padding: 4px; }
   .inventario-pagina .cuarto { grid-column: span 3; }
   .inventario-pagina .cuarto:last-child:nth-child(odd) { grid-column: span 6; }
-  .inventario-pagina .casa[data-n="1"] .cuartos { width: 100%; }
   .inventario-pagina .cuarto .rotulo { left: 4px; top: 4px; padding: 3px 6px 4px; }
   .inventario-pagina .cuarto b, .inventario-pagina .cuarto small { font-size: 12px; }
   .inventario-pagina .medicina, .inventario-pagina .medicinas[data-n="5"] .medicina { flex-basis: 100%; flex-direction: row; align-items: stretch; }

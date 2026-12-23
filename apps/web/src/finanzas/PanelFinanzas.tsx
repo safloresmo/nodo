@@ -1,3 +1,4 @@
+import { MasDeFinanzas } from "./MasDeFinanzas.tsx";
 import { Link } from "wouter";
 import { pesosToCents } from "@nodo/core";
 import { useState } from "react";
@@ -451,6 +452,7 @@ export function PanelFinanzas({ area }: { area: Area }) {
     <>
       <PlanDeDinero area={area} />
       <PuedesGastar areaId={area.area} />
+      <MasDeFinanzas areaId={area.area} escribe={area.nivel !== "leer"} />
       <CargosQueSeRepiten area={area} />
       <CostoDeSuscripciones area={area} />
     </>

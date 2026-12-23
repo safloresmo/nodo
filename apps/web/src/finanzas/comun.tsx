@@ -51,6 +51,7 @@ export function Pestanas({ area, actual }: { area: Area; actual: string }) {
         </Link>
       ))}
       <Link replace href={`/a/${area.area}/finanzas/amigos`} aria-current={actual === "amigos" ? "page" : undefined}>Entre amigos</Link>
+      <Link replace href={`/a/${area.area}/finanzas/semanas`} aria-current={actual === "semanas" ? "page" : undefined}>Semanas cotizadas</Link>
       {area.nivel !== "leer" && telefonoActual() && <Link replace href={`/a/${area.area}/finanzas/telefono`} aria-current={actual === "telefono" ? "page" : undefined}>Pagos del teléfono</Link>}
       {impuestos.map((i) => (
         <Link key={i.area} href={`/a/${i.area}`}>

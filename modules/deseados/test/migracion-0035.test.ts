@@ -34,12 +34,12 @@ test("0035 encima de una base en la 0034: el campo foto y el tablero Galería ll
     // (la 0055 corre después y añade «objetivo» al final y sube otra versión)
     assert.deepEqual(a.schema.orden, ["cosa", "enlace", "foto", "objetivo"]);
     assert.deepEqual(a.schema.campos.foto, { tipo: "imagen", etiqueta: "Foto" });
-    assert.equal(a.version, 3);
+    assert.equal(a.version, 4, "la 0035, la 0055 y el nombre nuevo de la 0080");
     // el mismo campo que traen las áreas nuevas
     assert.deepEqual(a.schema.campos.foto, colecciones.deseados!.campos.foto);
     // una que ya tenía foto no cambia (ni su nombre, ni su lugar, ni su versión)
     const b = await esquema(colConFoto);
-    assert.deepEqual([b.schema.campos.foto.etiqueta, b.schema.orden, b.version], ["Mi foto", ["foto", "cosa", "enlace", "objetivo"], 2]);
+    assert.deepEqual([b.schema.campos.foto.etiqueta, b.schema.orden, b.version], ["Mi foto", ["foto", "cosa", "enlace", "objetivo"], 3]);
     // sin orden guardado se arma uno con los campos que había
     assert.deepEqual((await esquema(colSinOrden)).schema.orden, ["cosa", "enlace", "foto", "objetivo"]);
 

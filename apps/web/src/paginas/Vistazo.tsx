@@ -356,7 +356,7 @@ function DeProyectos({ area }: { area: Area }) {
   );
 }
 
-// Deseados ----------------------------------------------------------------------------------------------------------
+// «Por comprar» ----------------------------------------------------------------------------------------------------------
 
 interface ResDeseados {
   moneda_principal: string;
@@ -377,7 +377,7 @@ function DeDeseados({ area }: { area: Area }) {
         return (
           <>
             <p className="vz-principal">
-              {plural(pend.n, "deseado", "deseados")}
+              {plural(pend.n, "cosa por comprar", "cosas por comprar")}
               {Number(pend.total) > 0 && <small> · {dinero(pend.total, r.moneda_principal)}</small>}
             </p>
             <ul className="vz-fotos">

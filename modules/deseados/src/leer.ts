@@ -3,7 +3,7 @@ import type { Tx } from "@nodo/db";
 import type { Deseado, Estado, PrecioVisto, Presupuesto } from "./calculos.ts";
 import { CLAVES, ESTADOS } from "./esquema.ts";
 
-// Leer lo vivo de un área de Deseados. Todo pasa por la transacción de quien llama: la seguridad por filas decide qué se ve.
+// Leer lo vivo de un área de «Por comprar». Todo pasa por la transacción de quien llama: la seguridad por filas decide qué se ve.
 
 export interface Reg<T> {
   id: string;
@@ -19,11 +19,11 @@ export interface Datos {
   presupuestos: Reg<Presupuesto>[];
 }
 
-/** Las colecciones del módulo en un área, por clave. Sin ellas, el área no es de Deseados (o falta convertirla). */
+/** Las colecciones del módulo en un área, por clave. Sin ellas, el área no es de «Por comprar» (o falta convertirla). */
 export async function coleccionesDe(tx: Tx, area: string): Promise<Record<string, string>> {
   const { rows } = await tx.query("select key, id from collections where area_id = $1 and owner_module = 'deseados' and not archived", [area]);
   const mapa = Object.fromEntries(rows.map((r) => [r.key as string, r.id as string]));
-  if (!CLAVES.every((k) => mapa[k])) throw new DomainError("invalido", "esa área no es del módulo Deseados: si es un área de Deseados de la plantilla, quien la administra puede activarlo con «convertir_deseados»", { convertir: true });
+  if (!CLAVES.every((k) => mapa[k])) throw new DomainError("invalido", "esa área no es del módulo «Por comprar»: si es un área de «Por comprar» de la plantilla, quien la administra puede activarlo con «convertir_deseados»", { convertir: true });
   return mapa;
 }
 

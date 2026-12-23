@@ -36,7 +36,7 @@ test("0064: los regalos son de cada quien: ni el espacio, ni quien comparte el �
     });
 
     // otra persona, aunque comparta espacio y área con Ana, no ve nada ni cambia nada ni escribe a nombre de ella
-    const area = (await withActor(pool, ana, (tx) => tx.query("insert into areas (workspace_id, module, name) values ($1, 'deseados', 'Deseados') returning id", [espacio]))).rows[0].id;
+    const area = (await withActor(pool, ana, (tx) => tx.query("insert into areas (workspace_id, module, name) values ($1, 'deseados', 'Por comprar') returning id", [espacio]))).rows[0].id;
     await admin.query("insert into memberships (workspace_id, user_id, role) values ($1, $2, 'admin')", [espacio, beto.userId]);
     await admin.query("insert into area_grants (area_id, workspace_id, user_id, level) values ($1, $2, $3, 'define')", [area, espacio, beto.userId]);
     await withActor(pool, beto, async (tx) => {
@@ -50,7 +50,7 @@ test("0064: los regalos son de cada quien: ni el espacio, ni quien comparte el �
     await withActor(pool, oli, async (tx) => { for (const t of TABLAS) assert.equal((await tx.query(`select 1 from ${t}`)).rowCount, 0, t); });
     await withActor(pool, null, async (tx) => { for (const t of TABLAS) assert.equal((await tx.query(`select 1 from ${t}`)).rowCount, 0, t); });
 
-    // ninguna llave: ni sin áreas, ni con el área de Deseados, ni la de otra persona
+    // ninguna llave: ni sin áreas, ni con el área de Por comprar, ni la de otra persona
     const sinAreas = (await admin.query("insert into agent_keys (user_id, name, kind, token_hash, prefix) values ($1, 'vacía', 'llave', 'g1', 'nodo_gxx1') returning id", [ana.userId])).rows[0].id;
     const conArea = (await admin.query("insert into agent_keys (user_id, name, kind, token_hash, prefix) values ($1, 'con área', 'llave', 'g2', 'nodo_gxx2') returning id", [ana.userId])).rows[0].id;
     await admin.query("insert into key_grants (key_id, area_id, workspace_id, level) values ($1, $2, $3, 'define')", [conArea, area, espacio]);

@@ -1,0 +1,57 @@
+/* Tu fondo de ahorro. Solo variables de @nodo/ui. */
+.fondo .fondo-heroe { align-items: center; }
+.fondo-dibujo { display: grid; justify-items: center; gap: 8px; }
+.fondo-frasco { width: min(100%, 190px); height: auto; }
+.fondo-frasco .f-vidrio { fill: color-mix(in srgb, var(--acento) 7%, transparent); }
+.fondo-frasco .f-borde { fill: none; stroke: var(--tinta); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.fondo-frasco .f-tapa { fill: var(--suave); stroke: var(--tinta); stroke-width: 2.6; stroke-linejoin: round; }
+.fondo-frasco .f-hueco { fill: none; stroke: var(--raya); stroke-width: 1.6; stroke-dasharray: 5 6; stroke-linecap: round; }
+.fondo-frasco .f-tuyo { fill: var(--acento); }
+.fondo-frasco .f-empresa { fill: var(--cat-3); }
+.fondo-frasco .f-neutro { fill: var(--borde); }
+.fondo-leyenda { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; color: var(--gris); font-size: 14px; }
+.fondo-leyenda i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; vertical-align: -1px; }
+.fondo-leyenda i.tuyo { background: var(--acento); }
+.fondo-leyenda i.empresa { background: var(--cat-3); }
+.fondo-leyenda i.neutro { background: var(--borde); }
+.fondo-nota { font-size: 14px; margin: 0; text-align: center; }
+.fondo-entrega { margin: 0; }
+.fondo-vacio { display: grid; gap: 10px; justify-items: start; }
+.fondo-pregunta p { margin: 0 0 4px; }
+.fondo .toca-renglones .der-texto { white-space: normal; max-width: 55%; }
+.fondo-previa { display: grid; gap: 12px; flex: 1; align-content: start; }
+.fondo-previa-linea { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.fondo-previa-linea b { font-size: 24px; font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.fondo-previa-linea small { flex-basis: 100%; color: var(--gris); font-size: 14px; }
+.fondo-previa-caja { background: var(--mesa); border-radius: 12px; padding: 14px 16px; }
+.fondo-previa-caja .toca-grupo { margin-bottom: 8px; }
+.fondo-forma .fondo-empresa { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 0; }
+.fondo-forma .fondo-empresa legend { font-weight: 500; margin-bottom: 6px; padding: 0; }
+.fondo-segmentos { flex-wrap: wrap; }
+.fondo-segmentos button { min-width: 0; }
+.fondo-antes-despues { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.fondo-antes-despues > section { background: var(--mesa); border-radius: 12px; padding: 14px 16px; min-width: 0; }
+.fondo-antes-despues p { margin: 0 0 4px; overflow-wrap: anywhere; }
+.fondo-cifra { font-size: 26px; font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.fondo-diferencia { margin: 0; font-weight: 500; }
+.fondo-finanzas .toca-renglones > li { flex-wrap: wrap; }
+.fondo-isr b { color: var(--tinta); }
+.fondo-previa .fondo-nota { text-align: left; }
+.fondo .toca-dos > .hoja { display: flex; flex-direction: column; }
+@media (max-width: 900px) {
+  .fondo-frasco { width: min(100%, 120px); }
+  .fondo-heroe .fondo-dibujo { grid-template-columns: auto; }
+  .fondo-antes-despues { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fondo-frasco .f-tuyo, .fondo-frasco .f-empresa, .fondo-frasco .f-neutro { animation: fondo-sube .5s var(--salida) both; }
+  @keyframes fondo-sube { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+}
+
+/* la tarjeta de Nómina */
+.fondo-tarjeta-cuerpo { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 16px; align-items: center; margin: 4px 0 14px; }
+.fondo-tarjeta-cuerpo .fondo-frasco { width: 84px; }
+.fondo-tarjeta-cuerpo p { margin: 0; overflow-wrap: anywhere; }
+.fondo-tarjeta-cifra { font-size: 28px; font-weight: 500; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.fondo-tarjeta .boton { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.fondo .toca-dos .toca-renglones > li { min-height: 48px; padding: 6px 0; }

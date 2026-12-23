@@ -254,9 +254,9 @@ export async function sembrarGaleria(page: Page, usuario: string, hoy = new Intl
     await intentar("ideas", () => crear(c.ideas!, [["Newsletter semanal", "Mucho"], ["App de hábitos", "Algo"], ["Zine de fotografía", "Mucho"], ["Taller de bordado", "Poco"]].map(([idea, interes]) => ({ idea, interes }))));
   });
 
-  // ---------------------------------------------------------------- Deseados y regalos
+  // ---------------------------------------------------------------- Por comprar y regalos
   await intentar("deseados", async () => {
-    const w = await A("Deseados", "deseados.crear_deseados");
+    const w = await A("Por comprar", "deseados.crear_deseados");
     areas.deseados = w.area;
     const area = w.area as string;
     for (const [cosa, precio, prioridad] of [["Audífonos con cancelación", "2899.00", "Alta"], ["Mochila de viaje", "1299.00", "Media"], ["Teclado mecánico", "1890.00", "Alta"], ["Silla de oficina", "4200.00", "Media"], ["Lámpara de lectura", "680.00", "Baja"], ["Monitor 27 pulgadas", "5400.00", "Alta"]] as const) {

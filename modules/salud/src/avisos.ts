@@ -1,5 +1,6 @@
 import { DomainError } from "@nodo/core";
 import type { AvisosDeModulo, Pendiente } from "@nodo/plugin-sdk";
+import { leerBotiquin } from "./botiquin.ts";
 import { type TomaDelDia, leerMedicinas, resumenDeMedicinas } from "./medicinas.ts";
 import { cumplimientoDeHabitos, lunesDe, rachaDeFuerza, sumarDias } from "./calculos.ts";
 import { type Datos, entrenosCompletos, leer } from "./leer.ts";
@@ -18,6 +19,7 @@ export const avisosSalud: AvisosDeModulo = {
     { id: "racha", nombre: "Rachas por romperse", cosa: ["racha", "rachas"] },
     { id: "toma", nombre: "Tomas de medicinas", cosa: ["toma", "tomas"] },
     { id: "surtir", nombre: "Medicinas por surtir", cosa: ["medicina por surtir", "medicinas por surtir"] },
+    { id: "caduca_botiquin", nombre: "Botiquín: lo que caduca este mes", cosa: ["aviso del botiquín", "avisos del botiquín"] },
     { id: "nota_del_dia", nombre: "Recordatorio de tu nota del día", cosa: ["nota del día", "notas del día"] },
     { id: "conexion", nombre: "Conexiones por volver a autorizar", cosa: ["conexión", "conexiones"] },
   ],
@@ -56,6 +58,12 @@ export const avisosSalud: AvisosDeModulo = {
       for (const t of r.tomas_hoy.filter((x: TomaDelDia) => x.estado === "pendiente")) pendientes.push({ clave: `salud:toma:${t.medicina}:${t.fecha}:${t.hora}`, tipo: "toma", fecha: hoy, texto: `${t.nombre}, ${t.momento.toLowerCase()}`, hora: t.hora, ir: `/a/${area}/salud/medicinas`, urgencia: "hoy" });
       if (r.surtir) pendientes.push({ clave: `salud:surtir:${r.surtir.medicina}:${hoy}`, tipo: "surtir", fecha: hoy, texto: `${r.surtir.nombre} toca surtir`, ir: `/a/${area}/salud/medicinas`, urgencia: "hoy", ...(r.surtir.hasta ? { detalle: `Te alcanza hasta el ${new Intl.DateTimeFormat("es-MX", { weekday: "long", day: "numeric", timeZone: "UTC" }).format(new Date(`${r.surtir.hasta}T00:00:00Z`))}` } : {}) });
     }
+
+    // lo que caduca este mes: un solo aviso, sin nombres (el texto puede verse con el teléfono bloqueado); la cuenta, en el detalle
+    const botiquin = await leerBotiquin(tx, area);
+    const mes = hoy.slice(0, 7);
+    const caducan = (botiquin?.cosas ?? []).filter((c) => c.d.caducidad === mes).length;
+    if (caducan > 0) pendientes.push({ clave: `salud:caduca:${area}:${mes}`, tipo: "caduca_botiquin", fecha: hoy, texto: "Algo de tu botiquín caduca este mes", ir: `/a/${area}/salud/botiquin`, urgencia: "pronto", detalle: caducan === 1 ? "Es 1 cosa" : `Son ${caducan} cosas` });
 
     if (recordar) pendientes.push({ clave: `salud:animo:${area}:${hoy}`, tipo: "nota_del_dia", fecha: hoy, texto: "Tu nota del día", ir: `/a/${area}/salud/animo`, urgencia: "hoy" });
 

@@ -37,7 +37,11 @@ let servido: string | null = null;
 export function guionScriptable(): string {
   if (!servido) {
     const css = readFileSync(join(aqui, "..", "..", "..", "packages", "ui", "src", "tokens.css"), "utf8");
-    servido = readFileSync(join(aqui, "scriptable", "widget.js"), "utf8").replace("__COLORES__", () => JSON.stringify(coloresDeTokens(css)));
+    // los dibujos se comparten con la vista previa de la web: en el guion van pegados, sin sus `export`
+    const dibujos = readFileSync(join(aqui, "..", "..", "..", "packages", "ui", "src", "widgets-dibujos.js"), "utf8").replace(/^export /gm, "");
+    servido = readFileSync(join(aqui, "scriptable", "widget.js"), "utf8")
+      .replace("__COLORES__", () => JSON.stringify(coloresDeTokens(css)))
+      .replace("__DIBUJOS__", () => dibujos);
   }
   return servido;
 }

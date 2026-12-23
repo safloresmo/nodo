@@ -208,7 +208,7 @@ function NuevaCuenta({ area, alCerrar, alCrear }: { area: Area; alCerrar: () => 
         <fieldset className="am-grupo">
           <legend className="mini-titulo">Tus amigos</legend>
           {filas.map((f, k) => (
-            <div className="fila-nombre am-fila-amigo" key={f.clave}>
+            <div className="am-fila-amigo" key={f.clave}>
               <input type="text" aria-label={`Nombre del amigo ${k + 1}`} value={f.nombre} maxLength={30} autoComplete="off" placeholder="Nombre" onChange={(e) => setFilas(filas.map((y) => (y.clave === f.clave ? { ...y, nombre: e.target.value } : y)))} />
               <button type="button" className="boton" aria-label={`Quitar al amigo ${k + 1}`} disabled={filas.length <= 1} onClick={() => setFilas(filas.filter((y) => y.clave !== f.clave))}>
                 ×

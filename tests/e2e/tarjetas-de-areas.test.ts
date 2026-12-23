@@ -38,7 +38,7 @@ async function sembrar(page: Page, datos: boolean, usuario: string): Promise<Are
     await crear("trabajo", "trabajo.crear_trabajo"),
     await crear("salud", "salud.crear_salud"),
     await crear("proyectos", "proyectos.crear_proyectos"),
-    await crear("deseados", "deseados.crear_deseados"),
+    await crear("deseados", "deseados.crear_deseados", "Por comprar"),
     await crear("impuestos", "impuestos.crear_impuestos"),
     await crear("casa", "casa.crear_casa"),
   ];
@@ -136,7 +136,7 @@ test("sin nada cargado, cada tarjeta dice cómo empezar y lleva a su área", asy
       await carta(page, "Finanzas").getByText("Agrega una cuenta y registra tu primer movimiento.").waitFor();
       await carta(page, "Salud").getByText("Conecta una fuente de salud o registra tu primer peso.").waitFor();
       await carta(page, "Proyectos").getByText("Crea un proyecto y anota el siguiente paso.").waitFor();
-      await carta(page, "Deseados").getByText("Agrega algo que quieras y cuándo te gustaría tenerlo.").waitFor();
+      await carta(page, "Por comprar").getByText("Agrega algo que quieras y cuándo te gustaría tenerlo.").waitFor();
       // Impuestos vive dentro de Finanzas: no es tarjeta aparte y su renglón lleva a su página
       assert.equal(await carta(page, "Impuestos").count(), 0);
       assert.equal(await carta(page, "Finanzas").getByRole("link", { name: "Todavía sin estimado" }).getAttribute("href"), `/a/${areas.impuestos}`);
@@ -201,8 +201,8 @@ test("con datos, cada tarjeta dice cómo va y qué sigue, en teléfono y en comp
   await proyectos.getByText("1 pendiente").waitFor();
   await proyectos.getByText(/Elegir las fotos|Comprar macetas/).first().waitFor();
 
-  const deseados = carta(page, "Deseados");
-  await deseados.getByText("2 deseados").waitFor();
+  const deseados = carta(page, "Por comprar");
+  await deseados.getByText("2 cosas por comprar").waitFor();
   assert.match(await deseados.innerText(), /\$3,519\.00/);
   assert.equal(await deseados.locator(".vz-fotos li").count(), 2);
 

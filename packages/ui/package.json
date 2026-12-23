@@ -3,6 +3,10 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./tokens.css": "./src/tokens.css"
+    "./tokens.css": "./src/tokens.css",
+    "./widgets-dibujos": {
+      "types": "./src/widgets-dibujos.d.ts",
+      "default": "./src/widgets-dibujos.js"
+    }
   }
 }

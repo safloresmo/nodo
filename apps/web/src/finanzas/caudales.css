@@ -13,7 +13,14 @@
 .cau-caja-dentro small { color: var(--gris); font-size: 13px; }
 .cau-caja-dentro b { font-size: 24px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .cau-pie { grid-column: 1 / -1; margin: 8px 0 0; }
-@media (max-width: 520px) { .cau { grid-template-columns: minmax(0, 1fr) 40px minmax(92px, 120px); } .cau-caja-dentro b { font-size: 19px; } }
+@media (max-width: 520px) {
+  .cau { grid-template-columns: minmax(0, 1fr) 24px minmax(112px, 124px); }
+  .cau-fuentes li { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; }
+  .cau-fuentes .cau-nombre { font-size: 15px; line-height: 1.25; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .cau-fuentes b { grid-row: 3; grid-column: 1; align-self: start; font-size: 15px; }
+  .cau-caja-dentro { padding: 8px 6px; }
+  .cau-caja-dentro b { font-size: 15px; }
+}
 .cau-vacio { display: grid; justify-items: start; gap: 12px; }
 .cau-vacio svg { width: 200px; max-width: 100%; }
 .cau-vacio svg .v1 { fill: var(--cat-1); opacity: .8; }

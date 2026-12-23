@@ -44,6 +44,7 @@ before(async () => {
   for (let i = 1; i <= 90; i++) await crear(cols.pesajes!, { fecha: dia(i), kilos: Math.round((80 + (0.2 / 7) * (i - 1)) * 1000) / 1000, origen: "manual" });
   const meta = await crear(cols.metas!, { tipo: "calorias", valor: 2100, desde: dia(40), ritmo: -0.4, minimo: 1800, cambio_max: 100 });
   const med = await crear(cols.medicinas!, { nombre: "Presionil", forma: "Cápsula", color: "Azul", trae: 28, quedan: 20, por_toma: 1, horarios: ["08:00|Al despertar", "14:00|Con la comida"], activa: true });
+  const cosa = await crear(cols.botiquin!, { nombre: "Venda", tipo: "Curación", forma: "Venda", cantidad: 5, unidad: "piezas", caducidad: "2028-01" });
   const toma = await crear(cols.tomas!, { medicina: med.recordId, fecha: hoy, hora: "08:00", cantidad: 1, descontada: 1, omitida: false });
   const ledger = (await withActor(pool, ana, (tx) => tx.query("select id from ledger where target_id = $1", [entreno.recordId]))).rows[0].id;
   ids = { espacio: ws, area, coleccion: cols.entrenos!, registro: entreno.recordId, version: entreno.record.version, renglon: ledger, lote: randomUUID(), tablero: hecha.tableros[0], invitacion: randomUUID() };
@@ -54,6 +55,8 @@ before(async () => {
     "salud.marcar_toma": { area, medicina: med.recordId, hora: "14:00", fecha: hoy, motivo: "ensayo" },
     "salud.deshacer_toma": { area, toma: toma.recordId, motivo: "ensayo" },
     "salud.surtir_medicina": { area, medicina: med.recordId, motivo: "ensayo" },
+    "salud.usar_del_botiquin": { area, registro: cosa.recordId, motivo: "ensayo" },
+    "salud.tirar_del_botiquin": { area, registro: cosa.recordId, por: "ya_no_esta", motivo: "ensayo" },
     "salud.archivar_entreno": { area, entreno: entreno.recordId, version: entreno.record.version, motivo: "ensayo" },
     "salud.anotar_sintomas": { area, sintomas: [{ sintoma, fuerza: 1 }], motivo: "ensayo" },
     "salud.quitar_sintoma": { area, sintoma, motivo: "ensayo" },
@@ -102,7 +105,7 @@ test("las marcas para agentes: lo que crea áreas o convierte lo importado es de
   const sinAgentes = acciones.filter((a) => a.agentes === false).map((a) => a.id).sort();
   assert.deepEqual(sinAgentes, ["salud.actualizar_salud", "salud.crear_salud", "salud.traer_de_area"]);
   const niveles = Object.fromEntries(acciones.filter((a) => a.agentes !== false).map((a) => [a.id.slice(6), a.permiso]));
-  assert.deepEqual(niveles, { resumen_salud: "leer", resumen_para_cita: "leer", propuesta_de_meta: "leer", validar_salud: "leer", ver_tablero_salud: "leer", resumen_medicinas: "leer", marcar_toma: "datos", deshacer_toma: "datos", surtir_medicina: "datos", registrar_peso: "datos", registrar_entreno: "datos", registrar_comidas: "datos", marcar_habitos: "datos", registrar_metricas: "datos", marcar_agenda: "datos", archivar_entreno: "datos", decidir_meta: "datos", definir_ritmo_de_comida: "datos", ver_animo: "leer", anotar_animo: "datos", anotar_sintomas: "datos", elegir_sintoma: "datos", quitar_sintoma: "datos", quitar_dia_de_animo: "datos", borrar_animo_y_sintomas: "datos", recordar_animo: "datos" });
+  assert.deepEqual(niveles, { resumen_salud: "leer", resumen_para_cita: "leer", propuesta_de_meta: "leer", validar_salud: "leer", ver_tablero_salud: "leer", resumen_medicinas: "leer", marcar_toma: "datos", deshacer_toma: "datos", surtir_medicina: "datos", resumen_botiquin: "leer", guardar_en_botiquin: "datos", usar_del_botiquin: "datos", tirar_del_botiquin: "datos", registrar_peso: "datos", registrar_entreno: "datos", registrar_comidas: "datos", marcar_habitos: "datos", registrar_metricas: "datos", marcar_agenda: "datos", archivar_entreno: "datos", decidir_meta: "datos", definir_ritmo_de_comida: "datos", ver_animo: "leer", anotar_animo: "datos", anotar_sintomas: "datos", elegir_sintoma: "datos", quitar_sintoma: "datos", quitar_dia_de_animo: "datos", borrar_animo_y_sintomas: "datos", recordar_animo: "datos" });
   for (const a of acciones.filter((x) => x.permiso === "datos")) {
     assert.equal(a.prueba, true, `${a.id} escribe datos y debe admitir «prueba»`);
     assert.ok("prueba" in (a.entrada as any).shape && "confirmacion" in (a.entrada as any).shape, `${a.id} no declara prueba y confirmacion`);

@@ -74,13 +74,13 @@ test("en un teléfono, Proyectos con un toque: hacer la tarea que toca, pasar de
   assert.deepEqual(Object.entries(v.datos).filter(([, d]) => d.estado !== "ok"), []);
 });
 
-test("en un teléfono, Deseados: añadir, anotar el precio, el enlace como texto y «Lo compré» con el gasto que se ofrece a Finanzas", async () => {
+test("en un teléfono, Por comprar: añadir, anotar el precio, el enlace como texto y «Lo compré» con el gasto que se ofrece a Finanzas", async () => {
   const contexto = await entorno.contexto(movil);
   const page = await contexto.newPage();
   await registrarse(page, usuarioNuevo("des"));
   await page.waitForURL("**/");
   const espacio = await espacioPersonal(page);
-  const { area } = await accion<{ area: string }>(page, "deseados.crear_deseados", { espacio, nombre: "Deseados", motivo: "mi lista" });
+  const { area } = await accion<{ area: string }>(page, "deseados.crear_deseados", { espacio, nombre: "Por comprar", motivo: "mi lista" });
   await accion(page, "deseados.desear", { area, cosa: "Audífonos", tienda: "Tienda A", enlace: "https://tienda.example/audifonos", prioridad: "Alta", motivo: "preparo la prueba" });
   await accion(page, "deseados.anotar_precio", { area, deseado: "Audífonos", precio: "3100.00", fecha: hace(10), motivo: "preparo la prueba" });
   await accion(page, "deseados.anotar_precio", { area, deseado: "Audífonos", precio: "2899.00", fecha: hace(5), motivo: "preparo la prueba" });
@@ -92,7 +92,7 @@ test("en un teléfono, Deseados: añadir, anotar el precio, el enlace como texto
   const saldo = async () => (await accion(page, "finanzas.resumen", { area: f.area, campos: ["cuentas"] })).cuentas.find((c: any) => c.nombre === "Nómina").saldo;
 
   await page.goto(`/a/${area}`);
-  const panel = page.getByRole("region", { name: "Lo de hoy en deseados" });
+  const panel = page.getByRole("region", { name: "Lo de hoy en Por comprar" });
   await panel.waitFor();
   // el enlace de la tienda es un dato ajeno: se muestra con su dominio y se abre aparte, sin dar pistas del origen
   const enlace = panel.getByRole("link", { name: "Ver en la tienda" });
@@ -117,7 +117,7 @@ test("en un teléfono, Deseados: añadir, anotar el precio, el enlace como texto
   await aviso(page).getByText("Anotado; bajó 3.4 %, el más bajo que has visto").waitFor();
   await panel.getByText("Bajó 3.4 % desde la última vez").waitFor();
 
-  // «Lo compré»: Deseados ofrece el gasto y la persona decide dónde registrarlo
+  // «Lo compré»: Por comprar ofrece el gasto y la persona decide dónde registrarlo
   await panel.getByRole("button", { name: "Lo compré: Audífonos" }).click();
   await aviso(page).getByText("«Audífonos» comprado").waitFor();
   const oferta = panel.getByRole("group", { name: "Registrar el gasto en Finanzas" });
@@ -149,13 +149,13 @@ test("en un teléfono, Deseados: añadir, anotar el precio, el enlace como texto
   assert.deepEqual(Object.entries(v.datos).filter(([, d]) => d.estado !== "ok"), []);
 });
 
-test("las fichas de Deseados llenan la hoja ancha, con el nombre completo y sin «Sin registrar», y no se desbordan en el teléfono", async () => {
+test("las fichas de Por comprar llenan la hoja ancha, con el nombre completo y sin «Sin registrar», y no se desbordan en el teléfono", async () => {
   const contexto = await entorno.contexto({ viewport: { width: 1840, height: 900 } });
   const page = await contexto.newPage();
   await registrarse(page, usuarioNuevo("fic"));
   await page.getByRole("heading", { name: "Inicio" }).waitFor();
   const espacio = await espacioPersonal(page);
-  const { area, colecciones } = await accion<{ area: string; colecciones: Record<string, string> }>(page, "deseados.crear_deseados", { espacio, nombre: "Deseados", motivo: "mi lista" });
+  const { area, colecciones } = await accion<{ area: string; colecciones: Record<string, string> }>(page, "deseados.crear_deseados", { espacio, nombre: "Por comprar", motivo: "mi lista" });
   const largo = "Colchón Modelo Uno matrimonial con espuma";
   await accion(page, "deseados.desear", { area, cosa: largo, precio: "6000.00", tienda: "Tienda Oficial Colchones Ejemplo México", motivo: "preparo la prueba" });
   await accion(page, "deseados.desear", { area, cosa: "Teclado", tienda: "Tienda Ejemplo", motivo: "preparo la prueba" });

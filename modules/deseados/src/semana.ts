@@ -2,7 +2,7 @@ import { type AvisosDeModulo, type RenglonDeSemana, contraLaAnterior, ventanasDe
 import { type Deseado, comprasPorDia, monedaPrincipal } from "./calculos.ts";
 import { leer } from "./leer.ts";
 
-// Lo que Deseados aporta a «Tu semana»: lo que se compró de la lista, con lo que costó en la moneda principal.
+// Lo que «Por comprar» aporta a «Tu semana»: lo que se compró de la lista, con lo que costó en la moneda principal.
 
 export function semanaDeDeseados(deseados: Deseado[], hoy: string): RenglonDeSemana[] {
   const { desde, hasta, antesDesde, antesHasta } = ventanasDeSemana(hoy);

@@ -10,6 +10,7 @@ import { NIVELES_DE_ANIMO } from "@nodo/core";
 import { Anillo, Cifra, Seccion } from "./comun.tsx";
 import { ArcoDelDia, type Hito } from "./dibujos.tsx";
 import { Sol } from "./AnimoDibujos.tsx";
+import { Glifo } from "./BotiquinDibujos.tsx";
 import { Pastilla } from "./MedicinasDibujos.tsx";
 import { type ResumenSalud, type TipoDeCaptura, cambioDePeso, hace, pesoTexto, useCambiosDeSalud, useResumen } from "./datos.ts";
 import { Metas } from "./Metas.tsx";
@@ -58,7 +59,9 @@ function Contenido({ area, r, abrir, escribe }: { area: Area; r: ResumenSalud; a
   const usaComidas = al !== null || r.alimentacion.promedio_7 !== null;
   const meds = useAccion<MedsHoy>("salud.resumen_medicinas", { area: area.area });
   const animo = useAccion<AnimoHoy>("salud.ver_animo", { area: area.area });
+  const kit = useAccion<{ disponible: boolean; total: number; caducadas: number; por_caducar: number }>("salud.resumen_botiquin", { area: area.area });
   useCambiosDeSalud(meds.recargar);
+  useCambiosDeSalud(kit.recargar);
   const tomas = meds.datos?.disponible ? meds.datos.tomas_hoy : [];
   const tomadas = tomas.filter((t) => t.estado === "tomada").length;
   const pendientes = tomas.filter((t) => t.estado === "pendiente");
@@ -188,6 +191,14 @@ function Contenido({ area, r, abrir, escribe }: { area: Area; r: ResumenSalud; a
             <Cifra etiqueta="Medicinas" valor={tomas.length ? `${tomadas} de ${tomas.length}` : "—"} unidad={tomas.length ? (tomas.length === 1 ? "toma" : "tomas") : undefined} nota={tomas.length ? (pendientes[0] ? `Sigue ${pendientes[0].nombre}, ${pendientes[0].hora}` : "Ya tomaste todo lo de hoy") : meds.datos?.disponible === false || meds.error ? "Ábrelas para ver tus tomas" : "Sin tomas para hoy"} />
           </div>
           <span className="sal-ir">Ver mis tomas</span>
+        </Link>
+
+        <Link href={`/a/${area.area}/salud/botiquin`} className="sal-hoja sal-enlace">
+          <div className="sal-hoja-cuerpo sal-con-anillo">
+            <Glifo cosa={{ forma: "Gasa", tipo: "Curación", nivel: null, estado: kit.datos?.caducadas ? "caducado" : kit.datos?.por_caducar ? "pronto" : "bien" }} className="bq-glifo sal-dib" />
+            <Cifra etiqueta="Botiquín" valor={kit.datos?.disponible && kit.datos.total ? String(kit.datos.total) : "—"} unidad={kit.datos?.disponible && kit.datos.total ? (kit.datos.total === 1 ? "cosa" : "cosas") : undefined} nota={kit.datos?.disponible && kit.datos.total ? (kit.datos.caducadas ? `${kit.datos.caducadas === 1 ? "Una ya caducó" : `${kit.datos.caducadas} ya caducaron`}` : kit.datos.por_caducar ? `${kit.datos.por_caducar} caducan pronto` : "Todo sirve") : "Anota qué tienes en casa"} tono={kit.datos?.caducadas ? "aviso" : undefined} />
+          </div>
+          <span className="sal-ir">Ver mi botiquín</span>
         </Link>
 
         <Link href={`/a/${area.area}/salud/animo`} className="sal-hoja sal-enlace">

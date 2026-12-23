@@ -9,7 +9,7 @@ import { CERTIFICADO_TLS, LLAVE_TLS } from "../../apps/worker/test/tls-falso.ts"
 import { type Entorno, accion, espacioPersonal, levantar, registrarse, usuarioNuevo } from "./entorno.ts";
 
 // Pegar el enlace de un producto y que Nodo proponga su título, su foto, su precio y su tienda: se rellena el formulario de
-// Deseados (y la ficha de cualquier registro trae su foto) sin pisar lo escrito ni guardar nada. La tienda es un servidor de
+// Por comprar (y la ficha de cualquier registro trae su foto) sin pisar lo escrito ni guardar nada. La tienda es un servidor de
 // mentira en este equipo, con https de verdad (certificado de prueba, que solo este proceso acepta); los nombres falsos se resuelven hacia él.
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
 
@@ -59,17 +59,17 @@ const medidas = (page: Page, panel: string) =>
     };
   }, panel);
 
-test("Deseados: pegar un enlace y tocar Añadir llena nombre, precio, tienda y foto; si la tienda no deja leer, pide el nombre; prioridad, foto y tienda a un toque", async () => {
+test("Por comprar: pegar un enlace y tocar Añadir llena nombre, precio, tienda y foto; si la tienda no deja leer, pide el nombre; prioridad, foto y tienda a un toque", async () => {
   const contexto = await entorno.contexto(movil);
   const page = await contexto.newPage();
   await registrarse(page, usuarioNuevo("enlace"));
   await page.waitForURL("**/");
   const espacio = await espacioPersonal(page);
-  const { area } = await accion<{ area: string }>(page, "deseados.crear_deseados", { espacio, nombre: "Deseados", motivo: "mi lista" });
+  const { area } = await accion<{ area: string }>(page, "deseados.crear_deseados", { espacio, nombre: "Por comprar", motivo: "mi lista" });
   type D = { cosa: string; precio: string | null; tienda: string | null; enlace: string | null; prioridad: string | null; con_foto: boolean };
   const deseos = async () => (await accion<{ deseados: D[] }>(page, "deseados.resumen_deseados", { area, campos: ["deseados"] })).deseados;
   await page.goto(`/a/${area}`);
-  const panel = page.getByRole("region", { name: "Lo de hoy en deseados" });
+  const panel = page.getByRole("region", { name: "Lo de hoy en Por comprar" });
   await panel.waitFor();
   const campo = panel.getByLabel(/^(Enlace o nombre|Cómo se llama)/);
   const anadir = panel.getByRole("button", { name: "Añadir", exact: true });

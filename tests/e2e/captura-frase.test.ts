@@ -78,7 +78,7 @@ for (const [nombre, contexto] of [["390", TELEFONO], ["1440", ESCRITORIO]] as co
     await hoja.getByText(/más de un monto/).waitFor();
     await hoja.getByLabel("Escribe el gasto, como: súper 350 nu").fill("súper 350 nu");
     await hoja.getByRole("button", { name: "Registrar" }).click();
-    await page.locator(".aviso.ver").getByText(/Gasto registrado. Saldo de Nu: 330\.00/).waitFor();
+    await page.locator(".aviso.ver").getByText(/Gasto registrado. Saldo de Nu: \$330\.00/).waitFor();
     assert.equal(await saldo(), "330.00");
   });
 

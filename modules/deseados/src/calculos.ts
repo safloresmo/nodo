@@ -1,4 +1,4 @@
-// Los cálculos de Deseados: cuánto suma lo pendiente, qué bajó de precio, cuánto falta ahorrar y qué cabe en el presupuesto. Puros:
+// Los cálculos de «Por comprar»: cuánto suma lo pendiente, qué bajó de precio, cuánto falta ahorrar y qué cabe en el presupuesto. Puros:
 // no tocan base, red ni reloj (la fecha de hoy llega como argumento) y el dinero va en centavos enteros, por moneda.
 
 // ---------- fechas ----------

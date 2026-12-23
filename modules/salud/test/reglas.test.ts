@@ -50,9 +50,9 @@ after(async () => {
   await base?.stop();
 });
 
-test("un área nueva trae once colecciones del módulo y cinco tableros, todos válidos y calculables, también vacía", async () => {
+test("un área nueva trae doce colecciones del módulo y cinco tableros, todos válidos y calculables, también vacía", async () => {
   const a = await nuevaArea();
-  assert.deepEqual(Object.keys(a.cols).sort(), ["agenda", "comidas", "ejercicios", "entrenos", "habitos", "medicinas", "metas", "metricas", "pesajes", "series", "tomas"]);
+  assert.deepEqual(Object.keys(a.cols).sort(), ["agenda", "botiquin", "comidas", "ejercicios", "entrenos", "habitos", "medicinas", "metas", "metricas", "pesajes", "series", "tomas"]);
   assert.equal(a.tableros.length, 5);
   const nombres: string[] = [];
   for (const t of a.tableros) {
@@ -290,7 +290,7 @@ test("avisos de la mañana: la cita de hoy y de mañana, lo atrasado, y una rach
   // marcarlo hoy la salva
   await correr("marcar_habitos", { area: a.area, dia: hoy, habitos: { agua: true }, motivo: MOTIVO });
   assert.equal((await withActor(pool, ana, (tx) => avisosSalud.hoy({ tx, userId: ana.userId, area: a.area, hoy }))).filter((p) => p.tipo === "racha").length, 0);
-  assert.deepEqual(avisosSalud.tipos.map((t) => t.id), ["cita", "racha", "toma", "surtir", "nota_del_dia", "conexion"]);
+  assert.deepEqual(avisosSalud.tipos.map((t) => t.id), ["cita", "racha", "toma", "surtir", "caduca_botiquin", "nota_del_dia", "conexion"]);
 });
 
 test("un área genérica que lleva el módulo «salud» por su nombre no avisa nada ni rompe la lectura", async () => {

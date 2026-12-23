@@ -8,16 +8,16 @@ before(async () => {
 });
 after(() => entorno?.parar());
 
-test("Deseados: «Avísame si baja a…» se pone, marca «Llegó a tu precio» al alcanzarse y se quita", async () => {
+test("Por comprar: «Avísame si baja a…» se pone, marca «Llegó a tu precio» al alcanzarse y se quita", async () => {
   const ctx = await entorno.contexto({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   await registrarse(page, usuarioNuevo("objetivo"));
   await page.getByRole("heading", { name: "Inicio" }).waitFor();
-  const { area } = await accion<{ area: string }>(page, "deseados.crear_deseados", { espacio: await espacioPersonal(page), nombre: "Deseados", motivo: "mi lista" });
+  const { area } = await accion<{ area: string }>(page, "deseados.crear_deseados", { espacio: await espacioPersonal(page), nombre: "Por comprar", motivo: "mi lista" });
   await accion(page, "deseados.desear", { area, cosa: "Audífonos", precio: "3000.00", motivo: "preparo la prueba" });
 
   await page.goto(`/a/${area}`);
-  const panel = page.getByRole("region", { name: "Lo de hoy en deseados" });
+  const panel = page.getByRole("region", { name: "Lo de hoy en Por comprar" });
   await panel.waitFor();
   await panel.getByRole("button", { name: "Anotar precio: Audífonos" }).click();
   await panel.locator(".des-editor").getByLabel("Avísame si baja a").fill("2500");

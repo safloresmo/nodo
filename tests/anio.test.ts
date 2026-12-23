@@ -139,7 +139,7 @@ test("solo lee: no escribe nada", async () => {
   assert.deepEqual(await sql("select (select count(*) from records) as registros, (select count(*) from ledger) as libro"), antes);
 });
 
-test("Casa, Deseados, Trabajo y Auto cuentan lo suyo con sus propias cifras", async () => {
+test("Casa, Por comprar, Trabajo y Auto cuentan lo suyo con sus propias cifras", async () => {
   const crear = async (accion: string, nombre: string) => correr(ana, accion, { espacio, nombre, motivo: "preparo la prueba" });
   const insertar = async (area: string, modulo: string, clave: string, datos: object[]) => {
     const [c] = await sql("select id, workspace_id from collections where area_id = $1 and owner_module = $2 and key = $3", [area, modulo, clave]);
@@ -150,7 +150,7 @@ test("Casa, Deseados, Trabajo y Auto cuentan lo suyo con sus propias cifras", as
   await insertar(casa.area, "casa", "quehaceres", [{ tarea: "Lavar trastes", cuarto: "Cocina" }]);
   const [{ id: quehacer }] = await sql("select r.id from records r join collections c on c.id = r.collection_id where r.area_id = $1 and c.key = 'quehaceres'", [casa.area]);
   await insertar(casa.area, "casa", "hechos", [{ quehacer, persona: ana.userId, fecha: "2026-04-01" }, { quehacer, persona: ana.userId, fecha: "2026-04-08" }]);
-  const deseados = await crear("deseados.crear_deseados", "Deseados");
+  const deseados = await crear("deseados.crear_deseados", "Por comprar");
   await insertar(deseados.area, "deseados", "deseados", [{ nombre: "Libro", estado: "Comprado", comprado: true, comprado_el: "2026-06-02" }, { nombre: "Lámpara", estado: "Comprado", comprado: true, comprado_el: "2026-06-20" }, { nombre: "Mesa", estado: "Deseado", comprado: false }]);
   const trabajo = await crear("trabajo.crear_trabajo", "Trabajo");
   await insertar(trabajo.area, "trabajo", "turnos", [{ fecha: "2026-09-01", entrada: "2026-09-01T14:00:00Z", salida: "2026-09-01T22:00:00Z", descanso_min: 60, estado: "Trabajado" }]);

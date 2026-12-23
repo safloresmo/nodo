@@ -70,7 +70,7 @@ for (const [nombre, usuario, contexto] of [["390", "movil", TELEFONO], ["1440", 
     assert.equal(await saldo(), "550.00");
 
     await hoja.getByRole("button", { name: "Registrar" }).click();
-    await page.locator(".aviso.ver").getByText(/Gasto registrado. Saldo de Nu: 200\.00/).waitFor();
+    await page.locator(".aviso.ver").getByText(/Gasto registrado. Saldo de Nu: \$200\.00/).waitFor();
     const dos = await hasta(movimientos, (v) => v.length === 2);
     assert.deepEqual(dos.map((x: any) => x.datos.importe), [-35000, -35000]);
     assert.deepEqual(dos.map((x: any) => x.datos.fecha).sort(), ["2026-11-10", hoy]);

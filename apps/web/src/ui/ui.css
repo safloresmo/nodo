@@ -25,6 +25,8 @@ dialog.ficha[open]::backdrop { opacity: 1; }
 }
 /* en teléfono es una hoja que sube desde abajo y baja al cerrar */
 @media (max-width: 700px) {
+  /* de orilla a orilla aunque la hoja traiga su propio ancho */
+  html dialog.ficha[open] { width: 100vw; max-width: 100vw; }
   dialog.ficha { transform: translateY(100%); }
   @starting-style {
     dialog.ficha[open] { transform: translateY(100%); }

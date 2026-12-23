@@ -36,7 +36,7 @@ for (const v of VISTAS) {
       assert.ok((await desborde(page)) <= 1, `${ruta}: la página se sale ${await desborde(page)} px`);
     };
     await abrir("hoy", ".sal-arco");
-    assert.equal(await page.locator(".sal-hojas > *").count(), 6, "seis hojas parejas");
+    assert.equal(await page.locator(".sal-hojas > *").count(), 7, "siete hojas parejas, con el botiquín");
     await abrir("peso", ".sal-bascula");
     // la carátula va del inicio a la meta, y la aguja está en lo avanzado 
     assert.deepEqual(await page.locator(".sal-bascula .sb-valor").allTextContents(), ["82.0", "75.0"]);
@@ -44,6 +44,7 @@ for (const v of VISTAS) {
     assert.equal(await page.locator(".sal-bascula .sb-avance").getAttribute("stroke-dasharray"), `${r.peso.meta.avance} 101`);
     await abrir("entrenos", ".sal-barra-dib");
     assert.ok((await page.locator(".sal-barra-dib .sbr-disco").count()) >= 2, "la barra trae discos para 60 kg");
+    await page.locator(".sal-semana li[data-hecho]").first().waitFor();
     assert.equal(await page.locator(".sal-semana li[data-hecho]").count(), 1, "hoy tiene entreno");
     await abrir("alimentacion", ".sal-plato");
     await abrir("habitos", ".sal-tira");

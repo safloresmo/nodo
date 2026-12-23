@@ -1,0 +1,76 @@
+/* Botiquín (Salud): una escena con el botiquín abierto y hojas cortas debajo. Solo variables de @nodo/ui. */
+.botiquin-pagina { display: flex; flex-direction: column; gap: var(--hueco); }
+.botiquin-pagina .cab-pagina { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
+.botiquin-pagina .botones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.botiquin-pagina .cab-pagina .botones { margin-top: 0; }
+.botiquin-pagina .botones .boton { min-height: 44px; }
+.botiquin-pagina .atras { margin-bottom: -10px; }
+.botiquin-pagina .gris, .bq-pie { color: var(--gris); }
+.bq-pie { font-size: 14px; padding: 0 4px; margin: 0; }
+.botiquin-pagina .hoja > h2 { margin-bottom: 10px; }
+
+.bq-escena { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.bq-pregunta { font-size: 13px; font-weight: 500; color: var(--acento); margin: 0; }
+.bq-escena .campo { width: 100%; max-width: 420px; margin-top: 8px; }
+.bq-botiquin { width: 100%; max-width: 380px; height: auto; margin-inline: auto; display: block; }
+.bq-caja { fill: var(--hoja); stroke: var(--tinta); stroke-width: 3; }
+.bq-cruz { stroke: var(--acento); stroke-width: 3; stroke-linecap: round; fill: none; }
+.bq-fondo { fill: var(--suave); opacity: .55; }
+.bq-tabla { stroke: var(--tinta); stroke-width: 3; stroke-linecap: round; fill: none; }
+.bq-punteada { stroke-dasharray: 2 9; stroke: var(--borde); }
+.bq-mas { fill: var(--gris); font-size: 14px; font-weight: 600; }
+.bq-botiquin[data-vacio] .bq-fondo { opacity: .3; }
+.bq-en-repisa { width: 100%; height: 100%; }
+
+/* un dibujo por forma: contorno redondeado, lleno plano del acento según lo que queda */
+.bq-glifo, .bq-en-repisa { overflow: visible; }
+.bq-vacio { fill: var(--hoja); }
+.bq-lleno { fill: var(--acento); opacity: .85; }
+.bq-borde { fill: none; stroke: var(--tinta); stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+.bq-trazo { fill: none; stroke: var(--tinta); stroke-width: 2; stroke-linecap: round; stroke-opacity: .7; }
+[data-desconocido] .bq-borde { stroke-dasharray: 3 4; }
+[data-estado="caducado"] .bq-lleno { fill: var(--rojo); }
+[data-estado="caducado"] .bq-borde, [data-estado="caducado"] .bq-trazo { stroke: var(--rojo); }
+.bq-raya { stroke: var(--rojo); stroke-width: 4; stroke-linecap: round; }
+.bq-punto { fill: var(--nota); stroke: var(--tinta); stroke-width: 2; }
+
+.bq-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.bq-fila { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; gap: 4px 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--raya); }
+.bq-fila:first-child { border-top: 0; }
+.bq-fila .bq-glifo { width: 44px; height: 44px; }
+.bq-texto { display: flex; flex-direction: column; min-width: 0; }
+.bq-texto small { color: var(--gris); font-size: 13px; overflow-wrap: anywhere; }
+.bq-nombre { border: 0; background: none; padding: 0; font: inherit; font-weight: 500; color: inherit; text-align: left; min-height: 44px; margin-block: -10px; display: inline-flex; align-items: center; cursor: pointer; overflow-wrap: anywhere; }
+.bq-nombre:disabled { cursor: default; opacity: 1; }
+.bq-datos { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; }
+.bq-datos strong { font-weight: 500; font-variant-numeric: tabular-nums; }
+.bq-chip { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: var(--suave); color: var(--tinta); white-space: nowrap; }
+.bq-chip[data-estado="caducado"] { background: var(--rojo); color: var(--hoja); }
+.bq-chip[data-estado="pronto"] { background: var(--nota); color: var(--nota-texto); }
+.bq-botones .boton { min-height: 44px; white-space: nowrap; }
+.bq-caducadas { box-shadow: inset 0 0 0 2px var(--rojo); }
+
+.bq-elegir { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+.bq-elegir button { border: 0; background: var(--suave); color: var(--tinta); font: inherit; border-radius: 14px; min-height: 44px; padding: 12px 6px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; }
+.bq-elegir button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--acento); font-weight: 600; }
+.bq-elegir .bq-glifo { width: 52px; height: 52px; }
+
+.bq-editor { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; }
+.bq-editor > * { min-width: 0; }
+.bq-editor > :nth-child(1), .bq-editor > :nth-child(3), .bq-editor > :last-child { grid-column: 1 / -1; }
+
+@media (max-width: 900px) { .bq-escena { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) {
+  .bq-fila { grid-template-columns: 44px minmax(0, 1fr); }
+  .bq-datos { grid-column: 2; align-items: flex-start; text-align: left; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+  .bq-botones { grid-column: 2; }
+  .bq-elegir { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bq-editor { grid-template-columns: minmax(0, 1fr); }
+  .botiquin-pagina .cab-pagina .botones, .botiquin-pagina .cab-pagina .botones .boton { width: 100%; }
+}
+/* un lugar por hoja; en escritorio van de dos en dos y la última, si sobra, llena su fila */
+.bq-lugares { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hueco); }
+@media (min-width: 901px) {
+  .bq-lugares { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bq-lugares > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}

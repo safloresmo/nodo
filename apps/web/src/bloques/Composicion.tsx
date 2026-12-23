@@ -26,7 +26,7 @@ export function Composicion({ d, titulo, coleccion, forma }: { d: Ok<"composicio
     return (
       <SinDatos
         texto="Aún no hay nada que repartir."
-        falta={d.descartadas ? `Hay ${d.descartadas} ${d.descartadas === 1 ? "concepto" : "conceptos"} con valor cero o negativo, y un reparto solo cuenta lo que suma.` : "Hace falta al menos un valor mayor que cero."}
+        falta={d.descartadas ? `Hay ${d.descartadas} ${d.descartadas === 1 ? "concepto" : "conceptos"} con valor cero o negativo, y un reparto solo cuenta lo que suma.` : "Aparece cuando haya algo anotado que sume."}
         coleccion={coleccion || undefined}
       />
     );

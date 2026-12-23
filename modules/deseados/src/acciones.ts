@@ -15,9 +15,9 @@ import { calcularResumen, enPesos } from "./resumen.ts";
 import { verTablero } from "./tablero.ts";
 import { tablerosDeseados } from "./tableros.ts";
 
-// Las acciones de Deseados. Cada una escribe por la puerta de siempre (applyChange): motivo, versión, autoría y libro. Los montos
+// Las acciones de «Por comprar». Cada una escribe por la puerta de siempre (applyChange): motivo, versión, autoría y libro. Los montos
 // llegan y salen en pesos; adentro todo es centavos enteros. Ninguna mueve dinero de nadie (anotan precios y compras), así que
-// ninguna pide confirmación; la de «comprado» ofrece el gasto, pero no lo registra: Deseados no escribe en otros módulos.
+// ninguna pide confirmación; la de «comprado» ofrece el gasto, pero no lo registra: «Por comprar» no escribe en otros módulos.
 
 export const base = { id: "deseados", version: 1, colecciones: definicion, tableros: tablerosDeseados };
 
@@ -27,7 +27,7 @@ const deseadoRef = texto.describe("El deseo: su nombre (sin importar mayúsculas
 const salidaPrueba = { prueba: z.literal(true).optional() };
 const textoOpcional = z.string().trim().min(1).max(200);
 
-/** Siembra las colecciones (del módulo, con sus reglas en la base) y los tableros de Deseados en un área. */
+/** Siembra las colecciones (del módulo, con sus reglas en la base) y los tableros de «Por comprar» en un área. */
 export async function sembrar(tx: ActionContext["tx"], areaId: string, razon: string) {
   const colecciones: Record<string, string> = {};
   for (const [clave, def] of Object.entries(definicion)) {
@@ -72,13 +72,13 @@ const pesosONulo = (c: number | null): string | null => (c === null ? null : pes
 export const acciones: ActionDef[] = [
   defineAction({
     id: "deseados.crear_deseados",
-    descripcion: "Crea un área de Deseados en un espacio, con sus colecciones (deseados, precios vistos, presupuesto) y sus tableros. Solo quien administra el espacio.",
+    descripcion: "Crea un área de «Por comprar» en un espacio, con sus colecciones (deseados, precios vistos, presupuesto) y sus tableros. Solo quien administra el espacio.",
     permiso: "definicion",
     agentes: false,
-    entrada: z.strictObject({ espacio: id, nombre: z.string().trim().min(1).max(80).default("Deseados"), motivo }),
+    entrada: z.strictObject({ espacio: id, nombre: z.string().trim().min(1).max(80).default("Por comprar"), motivo }),
     salida: z.object({ area: id, colecciones: z.record(z.string(), id), tableros: z.array(id) }),
     espacio: async (_, e) => e.espacio,
-    ejemplo: (e) => ({ espacio: e.espacio, nombre: "Deseados", motivo: "ejemplo" }),
+    ejemplo: (e) => ({ espacio: e.espacio, nombre: "Por comprar", motivo: "ejemplo" }),
     async ejecutar({ tx }, e) {
       const nueva = await createArea(tx, { workspaceId: e.espacio, name: e.nombre, module: base.id, reason: e.motivo });
       return { area: nueva.id, ...(await sembrar(tx, nueva.id, e.motivo)) };
@@ -126,7 +126,7 @@ export const acciones: ActionDef[] = [
 
   defineAction({
     id: "deseados.validar_deseados",
-    descripcion: "Revisa Deseados y avisa de lo raro: precios que llevan más de 30 días sin revisarse, un deseo apartado sin nada apartado, algo comprado sin precio, una fecha que ya pasó, un enlace que no es https. No cambia nada.",
+    descripcion: "Revisa «Por comprar» y avisa de lo raro: precios que llevan más de 30 días sin revisarse, un deseo apartado sin nada apartado, algo comprado sin precio, una fecha que ya pasó, un enlace que no es https. No cambia nada.",
     permiso: "leer",
     entrada: z.strictObject({ area }),
     salida: z.object({ errores: z.array(z.object({ mensaje: z.string(), registro: id.optional() })), avisos: z.array(z.object({ mensaje: z.string(), registro: id.optional() })) }),
@@ -152,7 +152,7 @@ export const acciones: ActionDef[] = [
 
   defineAction({
     id: "deseados.ver_tablero_deseados",
-    descripcion: "Un tablero de Deseados con lo que pinta cada bloque, calculado en el momento desde quien lo pide (incluye los bloques que leen el resumen).",
+    descripcion: "Un tablero de «Por comprar» con lo que pinta cada bloque, calculado en el momento desde quien lo pide (incluye los bloques que leen el resumen).",
     permiso: "leer",
     entrada: z.strictObject({ tablero: id, hoy: fecha.optional() }),
     salida: z.object({ tablero: id, nombre: z.string(), version: z.number().int(), definicion: z.record(z.string(), z.unknown()), datos: z.record(z.string(), z.looseObject({ estado: z.string() })) }),
@@ -355,7 +355,7 @@ export const acciones: ActionDef[] = [
   defineAction({
     id: "deseados.comprado",
     descripcion:
-      "Marca un deseo como comprado, con lo que pagaste (por omisión su precio) y la fecha; con «comprado: false» lo regresa a deseado. Responde un «gasto_sugerido» (concepto, monto, moneda, fecha y huella) por si quieres registrar el gasto: Deseados no escribe en Finanzas; la persona elige el área y la cuenta y lo registra con «registrar_movimiento» de Finanzas, que pide su propia confirmación. Si ya estaba así, no escribe nada.",
+      "Marca un deseo como comprado, con lo que pagaste (por omisión su precio) y la fecha; con «comprado: false» lo regresa a deseado. Responde un «gasto_sugerido» (concepto, monto, moneda, fecha y huella) por si quieres registrar el gasto: «Por comprar» no escribe en Finanzas; la persona elige el área y la cuenta y lo registra con «registrar_movimiento» de Finanzas, que pide su propia confirmación. Si ya estaba así, no escribe nada.",
     permiso: "datos",
     prueba: true,
     entrada: z.strictObject({ area, deseado: deseadoRef, precio_pagado: monto.optional().describe("Lo que pagaste; por omisión, el precio del deseo."), fecha: fecha.optional().describe("El día de la compra; por omisión, hoy."), comprado: z.boolean().default(true), version, motivo, prueba }),

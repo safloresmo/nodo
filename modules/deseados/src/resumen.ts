@@ -175,7 +175,7 @@ export function paraBloques(r: Resumen, datos: Datos): Summaries {
   };
   return (clave) => {
     const f = fuentes[clave];
-    if (!f) throw new Error(`Deseados no tiene un resumen «${clave}»; los hay: ${Object.keys(fuentes).join(", ")}`);
+    if (!f) throw new Error(`«Por comprar» no tiene un resumen «${clave}»; los hay: ${Object.keys(fuentes).join(", ")}`);
     return f();
   };
 }

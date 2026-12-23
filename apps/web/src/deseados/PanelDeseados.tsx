@@ -32,7 +32,7 @@ interface Gasto {
 
 type Agrupar = "prioridad" | "para" | "nada";
 const AGRUPAR: [Agrupar, string][] = [["prioridad", "Prioridad"], ["para", "Para"], ["nada", "Sin grupos"]];
-const MOTIVO = "desde Deseados";
+const MOTIVO = "desde «Por comprar»";
 const AVISO_ERROR = "No se pudo. Inténtalo otra vez.";
 const dinero = (monto: string, moneda: string) => montoTexto(monto, moneda);
 const esEnlace = (t: string) => /^https?:\/\//i.test(t);
@@ -79,7 +79,7 @@ export function PanelDeseados({ areaId, alCambiar }: { areaId: string; alCambiar
   const enHoras = useVerEnHoras(areaId);
   const [hoja, setHoja] = useState<{ deseo: Fila | null } | null>(null);
 
-  // un área de Deseados de la plantilla genérica todavía no es del módulo: quien la administra la activa
+  // un área de «Por comprar» de la plantilla genérica todavía no es del módulo: quien la administra la activa
   if (resumen.error) return nivel.define && resumen.error.codigo === "invalido" ? <Activar areaId={areaId} alCambiar={() => { resumen.recargar(); alCambiar(); }} /> : null;
   const datos = resumen.datos;
   if (!datos) return null;
@@ -197,7 +197,7 @@ export function PanelDeseados({ areaId, alCambiar }: { areaId: string; alCambiar
   const comprado = (d: Fila) =>
     hacer(d.deseado, async () => {
       const r = await accion<{ gasto_sugerido: Gasto | null }>("deseados.comprado", { area: areaId, deseado: d.deseado, motivo: MOTIVO });
-      // Deseados no escribe en Finanzas: solo ofrece el gasto, y la persona decide dónde registrarlo
+      // «Por comprar» no escribe en Finanzas: solo ofrece el gasto, y la persona decide dónde registrarlo
       setOferta(r.gasto_sugerido);
       return `«${d.cosa}» comprado`;
     });
@@ -216,7 +216,7 @@ export function PanelDeseados({ areaId, alCambiar }: { areaId: string; alCambiar
   const bajo = datos.bajadas.length;
 
   return (
-    <section className="des-rapido" aria-label="Lo de hoy en deseados">
+    <section className="des-rapido" aria-label="Lo de hoy en Por comprar">
       <div className="hoja des-bloque">
         <h2>
           Por comprar <span className="gris">{lista.length === 0 ? "nada pendiente" : `${lista.length} ${lista.length === 1 ? "cosa" : "cosas"}`}</span>
@@ -424,7 +424,7 @@ function OfertaDeFinanzas({ gasto, alTerminar }: { gasto: Gasto; alTerminar: () 
   async function registrar(codigo?: string) {
     setOcupado(true);
     try {
-      await accion("finanzas.registrar_movimiento", { area: areaFin, cuenta, monto: gasto.monto, concepto: gasto.concepto, clase: "gasto", fecha: gasto.fecha, huella: gasto.huella, motivo: "compré algo de mi lista de deseados", ...(codigo ? { confirmacion: codigo } : {}) });
+      await accion("finanzas.registrar_movimiento", { area: areaFin, cuenta, monto: gasto.monto, concepto: gasto.concepto, clase: "gasto", fecha: gasto.fecha, huella: gasto.huella, motivo: "compré algo de mi lista «Por comprar»", ...(codigo ? { confirmacion: codigo } : {}) });
       avisar("Gasto registrado en Finanzas");
       alTerminar();
     } catch (e) {
@@ -482,8 +482,8 @@ function Activar({ areaId, alCambiar }: { areaId: string; alCambiar: () => void 
   async function activar() {
     setOcupado(true);
     try {
-      const r = await accion<{ por_revisar: unknown[] }>("deseados.convertir_deseados", { area: areaId, motivo: "activar Deseados desde la web" });
-      avisar(r.por_revisar.length ? `Deseados activado; ${r.por_revisar.length} registros por revisar` : "Deseados activado");
+      const r = await accion<{ por_revisar: unknown[] }>("deseados.convertir_deseados", { area: areaId, motivo: "activar «Por comprar» desde la web" });
+      avisar(r.por_revisar.length ? `«Por comprar» activado; ${r.por_revisar.length} registros por revisar` : "«Por comprar» activado");
       alCambiar();
     } catch (e) {
       avisar(e instanceof ErrorDeAccion ? e.message : "No se pudo activar. Inténtalo otra vez.");
@@ -492,11 +492,11 @@ function Activar({ areaId, alCambiar }: { areaId: string; alCambiar: () => void 
     }
   }
   return (
-    <OfertaPlegable clave={`deseados.${areaId}`} titulo="Deseados con seguimiento de precio">
+    <OfertaPlegable clave={`deseados.${areaId}`} titulo="Por comprar, con seguimiento de precio">
       {(ahoraNo) => (
-    <section className="des-rapido" aria-label="Activar Deseados">
+    <section className="des-rapido" aria-label="Activar «Por comprar»">
       <div className="hoja des-bloque oferta-hoja">
-        <h2>Deseados con seguimiento de precio</h2>
+        <h2>Por comprar, con seguimiento de precio</h2>
         <p className="gris">Activa el historial de precios, lo que bajó, cuánto falta ahorrar contra tu presupuesto y los avisos. No se pierde nada de lo que ya tienes.</p>
         <button type="button" className="boton pri" disabled={ocupado} onClick={() => void activar()}>
           Activar

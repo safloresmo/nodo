@@ -80,7 +80,8 @@ for (const [pantalla, opciones] of [["390", MOVIL], ["1280", ESCRITORIO]] as con
         for (const fila of filas) assert.equal(cajas.filter((c) => Math.round(c.top) === fila).length, 3);
       }
       // ningún número completo ni dato de más en la página
-      assert.ok(!(await page.locator("main").innerText()).match(/\d{5,}/), "sin números largos");
+      // el nombre inventado de la cuenta puede traer cifras seguidas (docsescrclaro_mxz12345): ese no cuenta
+      assert.ok(!(await page.locator("main").innerText()).replace(/docs[a-z]+_\w+/gi, "").match(/\d{5,}/), "sin números largos");
       await captura(page, `documentos-portada-${pantalla}-${tema}`, pantalla);
 
       // la ficha de la licencia

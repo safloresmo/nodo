@@ -66,7 +66,13 @@ test("Cuentas entre amigos: el alta, los tres repartos, el enlace, los avisos y 
   const antes = await resumen(page, area);
 
   // --- sin cuentas
-  await page.goto(`/a/${area}/finanzas/amigos`);
+  // se llega desde la portada de Finanzas, sin saber que existe
+  await page.goto(`/a/${area}`);
+  const mas = page.getByRole("region", { name: "Más de tu dinero" });
+  await mas.waitFor();
+  assert.equal(await mas.getByRole("link").count(), 9);
+  await ver(page, "portada", faltas);
+  await mas.getByRole("link", { name: /Entre amigos/ }).click();
   await page.getByRole("heading", { level: 1, name: "Entre amigos" }).waitFor();
   await page.getByText("Todavía no tienes cuentas entre amigos").waitFor();
   await ver(page, "vacio", faltas);
@@ -77,6 +83,8 @@ test("Cuentas entre amigos: el alta, los tres repartos, el enlace, los avisos y 
   await page.getByText("Ponle un nombre a la cuenta").waitFor();
   await page.getByLabel("Cómo se llama").fill("Fin de semana en la playa");
   await page.getByLabel("Tu nombre").fill("Mariana");
+  // el campo tiene lugar para escribir un nombre
+  assert.ok((await page.getByLabel("Nombre del amigo 1").boundingBox())!.width > 200, "el campo del amigo se ve");
   await page.getByLabel("Nombre del amigo 1").fill("Bruno");
   await page.getByLabel("Nombre del amigo 2").fill("Celia");
   await page.getByRole("button", { name: "Añadir amigo" }).click();

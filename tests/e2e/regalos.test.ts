@@ -3,7 +3,7 @@ import { after, before, test } from "node:test";
 import type { Page } from "playwright-core";
 import { type Entorno, accion, espacioPersonal, levantar, registrarse, usuarioNuevo } from "./entorno.ts";
 
-// Para regalar, dentro de Deseados: la portada (el que sigue, Navidad, la línea del año, las personas), la página de una persona, comprar y
+// Para regalar, dentro de Por comprar: la portada (el que sigue, Navidad, la línea del año, las personas), la página de una persona, comprar y
 // regalar, añadir, el estado vacío, «ocultar datos» y que otra persona no vea nada. Datos inventados; el reloj del servidor es el 22 de diciembre.
 const AHORA = new Date("2026-12-22T16:00:00Z");
 let entorno: Entorno;
@@ -26,11 +26,11 @@ async function captura(page: Page, nombre: string, pantalla: string) {
 }
 const desborde = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
-/** Cuatro personas con sus fechas, ideas, compras y presupuesto, y un Deseados donde viven las pestañas. */
+/** Cuatro personas con sus fechas, ideas, compras y presupuesto, y un Por comprar donde viven las pestañas. */
 async function sembrar(page: Page, prefijo: string): Promise<{ area: string; elena: string }> {
   await registrarse(page, usuarioNuevo(prefijo));
   await page.getByRole("heading", { name: "Inicio" }).waitFor();
-  const { area } = await accion<{ area: string }>(page, "deseados.crear_deseados", { espacio: await espacioPersonal(page), nombre: "Deseados", motivo: "mi lista" });
+  const { area } = await accion<{ area: string }>(page, "deseados.crear_deseados", { espacio: await espacioPersonal(page), nombre: "Por comprar", motivo: "mi lista" });
   const alta = async (p: object) => (await accion(page, "nucleo.guardar_persona_de_regalos", p)).persona;
   const elena = await alta({ nombre: "Elena", relacion: "Tu hermana", gusta: "Las plantas, el té y el color azul", evitar: "Perfumes y dulces", talla: "M, y calza 24", fechas: [{ tipo: "cumple", mes: 1, dia: 6, anio: 1997 }, { tipo: "navidad" }] });
   const tomas = await alta({ nombre: "Tomás", relacion: "Tu papá", fechas: [{ tipo: "cumple", mes: 2, dia: 14, anio: 1966 }, { tipo: "navidad" }] });
@@ -75,11 +75,11 @@ for (const [pantalla, opciones] of [["390", MOVIL], ["1280", ESCRITORIO]] as con
 
       // la pestaña junto a «Para mí»
       await page.goto(`/a/${area}`);
-      const tabs = page.getByRole("navigation", { name: "Deseados" });
+      const tabs = page.getByRole("navigation", { name: "Por comprar" });
       await tabs.getByRole("link", { name: "Para mí" }).waitFor();
       assert.equal(await tabs.getByRole("link", { name: "Para mí" }).getAttribute("aria-current"), "page");
       await tabs.getByRole("link", { name: "Para regalar" }).click();
-      await page.getByRole("heading", { name: "Deseados", level: 1 }).waitFor();
+      await page.getByRole("heading", { name: "Por comprar", level: 1 }).waitFor();
       const sigue = page.getByRole("region", { name: /El que sigue/ });
       await sigue.getByText("Elena cumple 30 el miércoles 6 de enero").waitFor();
       await sigue.getByText(/Tienes 3 ideas guardadas/).waitFor();
@@ -174,7 +174,7 @@ test("sin nadie en la lista se invita a añadir; una persona sin fecha se dice; 
   page.setDefaultTimeout(10_000);
   await registrarse(page, usuarioNuevo("regvacia"));
   await page.getByRole("heading", { name: "Inicio" }).waitFor();
-  const { area } = await accion<{ area: string }>(page, "deseados.crear_deseados", { espacio: await espacioPersonal(page), nombre: "Deseados", motivo: "mi lista" });
+  const { area } = await accion<{ area: string }>(page, "deseados.crear_deseados", { espacio: await espacioPersonal(page), nombre: "Por comprar", motivo: "mi lista" });
   await page.goto(`/a/${area}/regalar`);
   await page.getByText("Aún no tienes a nadie en tu lista").waitFor();
   await page.getByText(/Nadie más lo ve/).waitFor();

@@ -6,7 +6,7 @@ import { type Base, startDatabase } from "@nodo/db/testing";
 import { createRegistry, runAction } from "@nodo/plugin-sdk";
 import { acciones } from "../src/index.ts";
 
-// El valor de la hora se calcula con lo que quien mira puede leer en Trabajo: otra persona con acceso solo a Deseados no ve el sueldo
+// El valor de la hora se calcula con lo que quien mira puede leer en Trabajo: otra persona con acceso solo a Por comprar no ve el sueldo
 // de Ana ni nada de él. Cifras inventadas; hoy es 2026-12-16.
 
 const registro = createRegistry(acciones);
@@ -27,7 +27,7 @@ before(async () => {
     for (const [a, u, n] of [[beto, "beto", "Beto"], [carla, "carla", "Carla"]] as const) await tx.query("select app.register_user($1, $2, $3)", [a.userId, u, n]);
     return (await tx.query("select app.register_user($1, 'ana', 'Ana') as ws", [ana.userId])).rows[0].ws as string;
   });
-  area = ((await runAction(pool, registro, ana, "deseados.crear_deseados", { espacio, nombre: "Deseados", motivo })) as any).area;
+  area = ((await runAction(pool, registro, ana, "deseados.crear_deseados", { espacio, nombre: "Por comprar", motivo })) as any).area;
   const campos = (c: Record<string, string>) => ({ campos: Object.fromEntries(Object.entries(c).map(([k, tipo]) => [k, { tipo, etiqueta: k, ...(tipo === "dinero" ? { moneda_en: "moneda" } : {}) }])), orden: Object.keys(c) });
   await withActor(pool, ana, async (tx) => {
     const trabajo = await createArea(tx, { workspaceId: espacio, name: "Trabajo", module: "trabajo", reason: motivo });

@@ -25,6 +25,7 @@
 
 /* Botones: el principal lleva el acento; el secundario, su versión suave. Nunca gris sobre gris. */
 .boton { border: 0; border-radius: var(--radio-control); padding: 9px 15px; min-height: 36px; font-weight: 500; font-size: 14px; line-height: 1; cursor: pointer; white-space: nowrap; background: var(--suave); color: var(--acento); transition: transform 0.12s var(--salida), background-color 0.15s ease, color 0.15s ease; }
+a.boton { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .boton.pri { background: var(--acento); color: var(--sobre-acento); }
 .boton:active { transform: scale(0.97); }
 .boton:disabled { opacity: 0.55; cursor: default; transform: none; }
@@ -52,7 +53,8 @@
 .segmentos button[aria-pressed="true"] { background: var(--tinta); color: var(--hoja); }
 
 /* Aviso flotante: lo único con elevación */
-.aviso { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; z-index: 20; background: var(--foco); color: var(--foco-texto); border-radius: 12px; padding: 8px 8px 8px 16px; display: flex; gap: 10px; align-items: center; white-space: nowrap; transform: translateY(calc(100% + 32px)); opacity: 0; transition: transform 0.25s var(--salida), opacity 0.25s var(--salida); }
+/* centrado con márgenes: al compilar, «translate» se pierde si la misma regla trae «transform» */
+.aviso { position: fixed; inset-inline: 0; width: max-content; margin-inline: auto; bottom: 24px; z-index: 20; background: var(--foco); color: var(--foco-texto); border-radius: 12px; padding: 8px 8px 8px 16px; display: flex; gap: 10px; align-items: center; white-space: nowrap; transform: translateY(calc(100% + 32px)); opacity: 0; transition: transform 0.25s var(--salida), opacity 0.25s var(--salida); }
 .aviso.ver { transform: none; opacity: 1; }
 .aviso .boton { background: none; color: inherit; text-decoration: underline; }
 

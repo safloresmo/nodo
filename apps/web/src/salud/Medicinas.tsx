@@ -2,6 +2,7 @@ import { type CSSProperties, type FormEvent, useEffect, useRef, useState } from 
 import { COLORES_DE_MEDICINA, FORMAS_DE_MEDICINA, DIAS_DE_SEMANA, MAX_HORARIOS, MOMENTOS_DE_TOMA, alcance, escribirHorario, horaCorta } from "@nodo/core";
 import { fotoCambio, useFotoDeAuto } from "../auto/Dibujo.tsx";
 import { Recorte } from "../auto/Recorte.tsx";
+import { Link } from "wouter";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
 import { reducirFoto, subirTicket, vistaPrevia } from "../lib/fotoDeTicket.ts";
 import { hoyLocal } from "../lib/formato.ts";
@@ -230,13 +231,16 @@ function Contenido({ area, r }: { area: Area; r: Resumen }) {
     <>
       <div className="cab-pagina">
         <h1 className="titulo-pagina">Medicinas</h1>
-        {escribe && (
-          <div className="botones">
+        <div className="botones">
+          <Link href={`/a/${area.area}/salud/botiquin`} className="boton">
+            Mi botiquín
+          </Link>
+          {escribe && (
             <button type="button" className="boton pri" onClick={() => setEditando({})}>
               Añadir medicina
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
       {error && <p className="error-formulario" role="alert">{error}</p>}
       {corregir && escribe && (
@@ -322,7 +326,7 @@ const Pie = () => (
 );
 
 /** Una Casa donde esta persona puede escribir, para mandar al súper lo que toca surtir. */
-function useCasa(area: Area): Area | null {
+export function useCasa(area: Area): Area | null {
   const { areas } = useAreas();
   const casas = areas.filter((a) => a.modulo === "casa" && (a.nivel === "datos" || a.nivel === "definicion"));
   return casas.find((a) => a.espacio_id === area.espacio_id) ?? casas[0] ?? null;

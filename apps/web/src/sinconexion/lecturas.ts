@@ -34,6 +34,7 @@ const GUARDADAS = new Set([
   "salud.resumen_salud",
   "salud.resumen_para_cita",
   "salud.resumen_medicinas",
+  "salud.resumen_botiquin",
   "salud.propuesta_de_meta",
   "salud.ver_tablero_salud",
   "trabajo.resumen_trabajo",

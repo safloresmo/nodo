@@ -28,10 +28,10 @@ test("0055 encima de una base en la 0054: el campo objetivo llega una sola vez y
     const a = await esquema(col);
     assert.deepEqual(a.schema.orden, ["cosa", "objetivo"]);
     assert.deepEqual(a.schema.campos.objetivo, colecciones.deseados!.campos.objetivo);
-    assert.equal(a.version, 2);
+    assert.equal(a.version, 3, "la 0055 y el nombre nuevo de la 0080");
     // quien ya lo tenía, no cambia
     const b = await esquema(colConCampo);
-    assert.deepEqual([b.schema.campos.objetivo.etiqueta, b.schema.orden, b.version], ["Mi meta", ["objetivo", "cosa"], 1]);
+    assert.deepEqual([b.schema.campos.objetivo.etiqueta, b.schema.orden, b.version], ["Mi meta", ["objetivo", "cosa"], 2]);
     assert.deepEqual((await esquema(colSinOrden)).schema.orden, ["cosa", "objetivo"]);
     // otro módulo, intacto
     const c = await esquema(colAjena);

@@ -25,7 +25,7 @@ function useRegalos() {
   return useAccion<Lectura>("nucleo.leer_regalos", {});
 }
 
-/** El área de Deseados de la página; si no es una, la página no existe. */
+/** El área de «Por comprar» de la página; si no es una, la página no existe. */
 function useAreaDeDeseados(areaId: string) {
   const { areas } = useAreas();
   return areas.find((a) => a.area === areaId && a.modulo === "deseados") ?? null;
@@ -112,7 +112,7 @@ export function PaginaDeRegalos({ areaId }: { areaId: string }) {
 function PortadaVacia({ alAnadir }: { alAnadir: () => void }) {
   return (
     <TarjetaVacia titulo="Aún no tienes a nadie en tu lista">
-      <p>Añade a quien le regalas, con su cumpleaños u otra fecha, y guarda ideas con su precio y su foto. Nodo te avisa a tiempo y cuenta cuánto llevas gastado en el año. Nadie más lo ve, ni quien comparte tu Deseados.</p>
+      <p>Añade a quien le regalas, con su cumpleaños u otra fecha, y guarda ideas con su precio y su foto. Nodo te avisa a tiempo y cuenta cuánto llevas gastado en el año. Nadie más lo ve, ni quien comparte tu «Por comprar».</p>
       <button type="button" className="boton pri" onClick={alAnadir}>
         Añadir persona
       </button>
@@ -357,7 +357,7 @@ function TarjetaDePersona({ p, areaId }: { p: PersonaLeida; areaId: string }) {
 }
 const diaMesLargoDe = (iso: string) => new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
-/** Quien llega desde un aviso o desde «Hoy» (sin saber el área) cae en la página de la persona, en su primer Deseados. */
+/** Quien llega desde un aviso o desde «Hoy» (sin saber el área) cae en la página de la persona, en su primer «Por comprar». */
 export function IrAPersona({ id }: { id: string }) {
   const { areas } = useAreas();
   const area = areas.find((a) => a.modulo === "deseados");

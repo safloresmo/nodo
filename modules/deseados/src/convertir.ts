@@ -6,7 +6,7 @@ import type { Tx } from "@nodo/db";
 import { CLAVES, DINEROS_DE_DESEADOS, colecciones as definicion } from "./esquema.ts";
 import { DE_PLANTILLA, MARCAS, tablerosDeseados } from "./tableros.ts";
 
-// Convertir un área de Deseados genérica (la de la plantilla, o la que llegó de otra aplicación con esa estructura) en el área del
+// Convertir un área de «Por comprar» genérica (la de la plantilla, o la que llegó de otra aplicación con esa estructura) en el área del
 // módulo. Todo en la transacción de quien llama: lo que falla no deja nada a medias. Repetirla no cambia nada, y lo que escribe
 // lleva un mismo lote, con el que se deshace.
 
@@ -50,8 +50,8 @@ function choquesDe(clave: string, c: ColeccionExistente): string[] {
   for (const [k, def] of Object.entries(definicion[clave]!.campos)) {
     const tiene = c.schema.campos[k];
     if (!tiene) continue;
-    if (tiene.tipo !== def.tipo) faltas.push(`«${clave}.${k}» es de tipo ${tiene.tipo} y Deseados necesita ${def.tipo}`);
-    else if (def.tipo === "relacion" && tiene.coleccion !== def.coleccion) faltas.push(`«${clave}.${k}» apunta a «${tiene.coleccion}» y Deseados necesita «${def.coleccion}»`);
+    if (tiene.tipo !== def.tipo) faltas.push(`«${clave}.${k}» es de tipo ${tiene.tipo} y «Por comprar» necesita ${def.tipo}`);
+    else if (def.tipo === "relacion" && tiene.coleccion !== def.coleccion) faltas.push(`«${clave}.${k}» apunta a «${tiene.coleccion}» y «Por comprar» necesita «${def.coleccion}»`);
   }
   if (clave === "deseados") {
     const monedas = new Set(DINEROS_DE_DESEADOS.map((k) => c.schema.campos[k]).filter((f): f is FieldDef => !!f && f.tipo === "dinero" && !f.moneda_en).map((f) => f.moneda ?? "MXN"));
@@ -94,7 +94,7 @@ function esquemaFusionado(clave: string, c: ColeccionExistente): { schema: Schem
 
 export async function convertirArea(tx: Tx, areaId: string, o: { motivo: string; hoy: string }): Promise<Informe> {
   const { rows: areas } = await tx.query("select module from areas where id = $1", [areaId]);
-  if (areas[0]?.module !== "deseados") invalido("esa área no es de Deseados: solo un área de Deseados se convierte");
+  if (areas[0]?.module !== "deseados") invalido("esa área no es de «Por comprar»: solo un área de «Por comprar» se convierte");
   const { rows } = await tx.query("select id, key, name, schema, version, archived, owner_module from collections where area_id = $1", [areaId]);
   const existentes = new Map<string, ColeccionExistente>((rows as ColeccionExistente[]).map((c) => [c.key, c]));
 
@@ -192,7 +192,7 @@ export async function convertirArea(tx: Tx, areaId: string, o: { motivo: string;
       informe.tableros.reemplazados.push(nuevo.nombre);
       continue;
     }
-    const nombre = tableros.some((t) => t.visible && t.name === nuevo.nombre) ? `${nuevo.nombre} (Deseados)` : nuevo.nombre;
+    const nombre = tableros.some((t) => t.visible && t.name === nuevo.nombre) ? `${nuevo.nombre} (Por comprar)` : nuevo.nombre;
     await createDashboard(tx, { areaId, name: nombre, definition, reason: o.motivo, batch: lote });
     informe.tableros.creados.push(nombre);
   }
@@ -201,7 +201,7 @@ export async function convertirArea(tx: Tx, areaId: string, o: { motivo: string;
 
 /**
  * Deshace una conversión: las colecciones vuelven a ser del área y se deshace, del renglón más nuevo al más viejo, todo lo del lote.
- * Los campos que la conversión añadió quedan ocultos (los datos no se borran) y el área sigue siendo de Deseados.
+ * Los campos que la conversión añadió quedan ocultos (los datos no se borran) y el área sigue siendo de «Por comprar».
  */
 export async function deshacerConversion(tx: Tx, areaId: string, lote: string, motivo: string): Promise<{ deshechos: number }> {
   const { rows } = await tx.query("select count(*) filter (where area_id = $2) as propios, count(*) filter (where area_id is distinct from $2) as ajenos from ledger where batch = $1", [lote, areaId]);

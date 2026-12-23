@@ -204,7 +204,7 @@ test("un área de antes no tiene Medicinas hasta que quien la administra la pone
   const vieja = await withActor(pool, ana, async (tx) => {
     const { createArea } = await import("@nodo/db");
     const a = await createArea(tx, { workspaceId: espacio, name: "Salud vieja", module: "salud", reason: "preparo la prueba" });
-    const sembrado = await seedModule(tx, { ...resto, colecciones: Object.fromEntries(Object.entries(todas).filter(([k]) => k !== "medicinas" && k !== "tomas")) }, a.id, "preparo la prueba");
+    const sembrado = await seedModule(tx, { ...resto, colecciones: Object.fromEntries(Object.entries(todas).filter(([k]) => k !== "medicinas" && k !== "tomas" && k !== "botiquin")) }, a.id, "preparo la prueba");
     return { area: a.id, cols: sembrado.colecciones };
   });
   assert.equal(vieja.cols.medicinas, undefined);
@@ -215,7 +215,7 @@ test("un área de antes no tiene Medicinas hasta que quien la administra la pone
   assert.ok((await correr("resumen_salud", { area: vieja.area })).hoy);
   await assert.rejects(correr("actualizar_salud", { area: vieja.area }, beto), (e) => e instanceof DomainError);
   const puesta = await correr("actualizar_salud", { area: vieja.area });
-  assert.deepEqual(puesta.colecciones_creadas, ["medicinas", "tomas"]);
+  assert.deepEqual(puesta.colecciones_creadas, ["medicinas", "tomas", "botiquin"]);
   assert.deepEqual((await correr("actualizar_salud", { area: vieja.area })).colecciones_creadas, []);
   assert.equal((await correr("resumen_medicinas", { area: vieja.area })).disponible, true);
   const vivo = await registroVivo(agenda);

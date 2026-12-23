@@ -90,7 +90,7 @@ test("En blanco es un área libre, sin colecciones ni tableros", async () => {
 });
 
 test("deja sus renglones en el libro y los ejemplos se deshacen juntos; el área se archiva", async () => {
-  const r = await crear("deseados", { nombre: "Deseados del libro", ejemplos: true });
+  const r = await crear("deseados", { nombre: "Por comprar del libro", ejemplos: true });
   const { renglones } = await correr(ana, "nucleo.ver_libro", { area: r.area, limite: 100 });
   const tipos = (t: string) => renglones.filter((x: any) => x.tipo === t).length;
   assert.equal(tipos("area"), 1);

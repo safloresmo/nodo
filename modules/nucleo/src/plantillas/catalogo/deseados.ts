@@ -3,12 +3,12 @@ import { casilla, dinero, enlace, fecha, opcion, pendiente, texto } from "../cam
 
 export default definePlantilla({
   id: "deseados",
-  nombre: "Deseados",
+  nombre: "Por comprar",
   descripcion: "Lo que quieres comprar, con su precio, la tienda y qué tanto lo quieres, para decidir sin impulsos.",
   modulo: "deseados",
   colecciones: {
     deseados: {
-      nombre: "Deseados",
+      nombre: "Por comprar",
       para: "Cada cosa que quieres, con su precio y su prioridad.",
       campos: {
         cosa: texto("Qué quiero", { requerido: true }),
@@ -24,7 +24,7 @@ export default definePlantilla({
   },
   tableros: [
     {
-      nombre: "Deseados",
+      nombre: "Por comprar",
       para: "Cuánto falta por comprar, lo más caro y la lista.",
       bloques: [
         { id: "costaria", tipo: "cifra", ancho: 5, opciones: { titulo: "Lo que costaría", foco: true, coleccion: "deseados", operacion: "suma", campo: "precio", filtro: [pendiente("comprado")], frase: { texto: "{todo.total} {todo.total?cosa|cosas} por comprar.", sin: "Nada por comprar." } } },

@@ -8,7 +8,7 @@ import { createRegistry, runAction } from "@nodo/plugin-sdk";
 import { avisosDeseados } from "../src/avisos.ts";
 import { acciones } from "../src/index.ts";
 
-// Deseados con Postgres real: precios vistos a mano, lo que bajó, lo que falta ahorrar contra el presupuesto, la compra que ofrece el
+// Por comprar con Postgres real: precios vistos a mano, lo que bajó, lo que falta ahorrar contra el presupuesto, la compra que ofrece el
 // gasto sin escribir en Finanzas y las reglas de la base por cualquier vía de escritura. El resumen se pide «como si hoy fuera»
 // 2026-12-16 y las fechas de los datos son fijas. Cifras inventadas, hechas a mano, en pesos.
 
@@ -51,7 +51,7 @@ before(async () => {
     await tx.query("select app.register_user($1, 'beto', 'Beto')", [beto.userId]);
     return (await tx.query("select app.register_user($1, 'ana', 'Ana') as ws", [ana.userId])).rows[0].ws as string;
   });
-  const nueva = (await runAction(pool, registro, ana, "deseados.crear_deseados", { espacio, nombre: "Deseados", motivo })) as any;
+  const nueva = (await runAction(pool, registro, ana, "deseados.crear_deseados", { espacio, nombre: "Por comprar", motivo })) as any;
   area = nueva.area;
   cols = nueva.colecciones;
   tableros = nueva.tableros;

@@ -192,6 +192,7 @@ function Pagina({ areaId, nombre, administras, pestana }: { areaId: string; nomb
             {texto}
           </Link>
         ))}
+        <Link href={`/a/${areaId}/trabajo/fondo`}>Tu fondo de ahorro</Link>
       </nav>
       <p className="toca-aviso">
         <span>

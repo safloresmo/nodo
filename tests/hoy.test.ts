@@ -86,12 +86,12 @@ before(async () => {
   await correr(ana, "casa.ajustar_despensa", { area: c.area, producto: "Leche", cantidad: 2, minimo: 1, caduca: d(2), motivo: "despensa" });
   await correr(beto, "casa.registrar_gasto", { area: c.area, concepto: "Súper", monto: "600.00", fecha: HOY, motivo: "gasto" });
 
-  // Proyectos: una tarea atrasada; Deseados sin nada con fecha
+  // Proyectos: una tarea atrasada; Por comprar sin nada con fecha
   const p = await correr(ana, "proyectos.crear_proyectos", { espacio, nombre: "Proyectos", motivo: "preparo la prueba" });
   areas.proyectos = p.area;
   await correr(ana, "proyectos.nuevo_proyecto", { area: p.area, nombre: "Casa nueva", motivo: "proyecto" });
   await correr(ana, "proyectos.anadir_tarea_proyecto", { area: p.area, proyecto: "Casa nueva", tarea: "Firmar el contrato", vence: d(-2), motivo: "tarea" });
-  const w = await correr(ana, "deseados.crear_deseados", { espacio, nombre: "Deseados", motivo: "preparo la prueba" });
+  const w = await correr(ana, "deseados.crear_deseados", { espacio, nombre: "Por comprar", motivo: "preparo la prueba" });
   areas.deseados = w.area;
   await correr(ana, "deseados.desear", { area: w.area, cosa: "Una mochila", precio: "800.00", motivo: "deseo" });
   // Auto: la verificación vence mañana, el seguro en 7 días y la tenencia en 40
@@ -138,7 +138,7 @@ test("Hoy junta lo que cada área tiene que decir y calla las que no", async () 
   assert.ok(c.some((x) => x.texto === "Algo caduca pronto en la despensa" && x.detalle === "Leche" && x.urgencia === "pronto"));
 
   assert.deepEqual(de(r, "Proyectos").map((x) => [x.texto, x.urgencia]), [["Firmar el contrato (Casa nueva)", "ahora"]]);
-  assert.deepEqual(de(r, "Deseados"), [], "un área sin nada que decir no aparece");
+  assert.deepEqual(de(r, "Por comprar"), [], "un área sin nada que decir no aparece");
   assert.deepEqual(de(r, "Notas sueltas"), []);
   // lo urgente de cada área va antes que lo informativo
   for (const area of new Set(r.renglones.map((x) => x.area))) {

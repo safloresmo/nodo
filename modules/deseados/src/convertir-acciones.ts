@@ -4,14 +4,14 @@ import { area, delArea, id, motivo } from "./comun.ts";
 import { convertirArea, deshacerConversion } from "./convertir.ts";
 import { hoyDe } from "./leer.ts";
 
-// Convertir un área de Deseados genérica en el área del módulo, y deshacerlo. Es de quien administra el espacio y nunca de
+// Convertir un área de «Por comprar» genérica en el área del módulo, y deshacerlo. Es de quien administra el espacio y nunca de
 // agentes: cambia de dueño a las colecciones del área.
 
 export const accionesDeConversion: ActionDef[] = [
   defineAction({
     id: "deseados.convertir_deseados",
     descripcion:
-      "Convierte un área de Deseados que se creó con la plantilla genérica (o que llegó de otra aplicación con la misma estructura) en el área del módulo: marca sus colecciones como de Deseados, les añade los campos nuevos (moneda, estado, para quién, ahorrado, precio pagado), crea las colecciones de precios vistos y de presupuesto, pone a cada deseo su moneda (la que tenía fija la plantilla) y su estado, empieza su historia de precios con los que tenían precio y fecha de revisión, y añade los tableros del módulo (reemplaza el de la plantilla que nadie editó). Conserva registros, autoría e historial; todo en una transacción, repetirla no cambia nada y con «prueba» solo ensaya. Si algo choca (un campo con otro tipo), dice qué y no cambia nada; lo que ya existe y la base no admitiría (un precio de cero, un enlace que no es https) se lista en «por_revisar». Con el «lote» de la respuesta, «deshacer_conversion_deseados» la deshace.",
+      "Convierte un área de «Por comprar» que se creó con la plantilla genérica (o que llegó de otra aplicación con la misma estructura) en el área del módulo: marca sus colecciones como de «Por comprar», les añade los campos nuevos (moneda, estado, para quién, ahorrado, precio pagado), crea las colecciones de precios vistos y de presupuesto, pone a cada deseo su moneda (la que tenía fija la plantilla) y su estado, empieza su historia de precios con los que tenían precio y fecha de revisión, y añade los tableros del módulo (reemplaza el de la plantilla que nadie editó). Conserva registros, autoría e historial; todo en una transacción, repetirla no cambia nada y con «prueba» solo ensaya. Si algo choca (un campo con otro tipo), dice qué y no cambia nada; lo que ya existe y la base no admitiría (un precio de cero, un enlace que no es https) se lista en «por_revisar». Con el «lote» de la respuesta, «deshacer_conversion_deseados» la deshace.",
     permiso: "definicion",
     agentes: false,
     prueba: true,

@@ -48,7 +48,8 @@ test("en escritorio: deudas con tabla y pago, ingresos con diferencia, inversion
 
   // desde el área se llega a las páginas
   await page.goto(`/a/${area}`);
-  await delMenu(page, "Más de Finanzas", "link");
+  await page.locator("nav[aria-label='Tableros']").getByRole("link", { name: "Proyecciones", exact: true }).click();
+  await delMenu(page, "Administrar proyecciones", "link");
   await page.getByRole("heading", { name: "Proyecciones" }).waitFor();
   await page.getByRole("link", { name: "Deudas", exact: true }).click();
 

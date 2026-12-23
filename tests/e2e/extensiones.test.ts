@@ -81,7 +81,6 @@ test("exportar un área como plantilla, instalarla desde el archivo en otro espa
 
   // lo instalado queda a mano en esta sesión
   await page.getByRole("link", { name: "Integraciones", exact: true }).click();
-  await page.getByRole("link", { name: /^Aplicaciones/ }).click();
   await page.getByRole("link", { name: /^Extensiones/ }).click();
   await page.getByText("De un archivo", { exact: true }).waitFor();
   await contexto.close();

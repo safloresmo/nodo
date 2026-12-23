@@ -35,6 +35,7 @@ export { DIAS_DE_GRACIA, fraseDeBorrado } from "./cuenta.ts";
 export { type IdentidadDeAcceso, type SalidaDeExportacion, exportarDatos } from "./exportar-datos.ts";
 export { COLECCIONES_DE_GUIA, DEFINICION_DE_EJEMPLO, EJEMPLOS_DE_BLOQUE, EJEMPLOS_DE_CAMPO } from "./guia-ejemplos.ts";
 export { conectores } from "./integraciones.ts";
+export { CLASES_DE_WIDGET } from "./widgets.ts";
 export { catalogo } from "./catalogo/index.ts";
 export { configurarConexiones } from "./conexiones/entorno.ts";
 export { type FinDeAutorizacion, type InicioDeAutorizacion, type ResultadoDeAutorizacion, iniciarAutorizacion, procesarAviso, terminarAutorizacion } from "./conexiones/oauth.ts";

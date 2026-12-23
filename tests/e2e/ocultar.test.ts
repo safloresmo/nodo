@@ -88,3 +88,17 @@ test("ocultar los datos sensibles en Finanzas, recordarlo sin destello y volver 
   await page.getByRole("region", { name: "Patrimonio neto" }).getByText("$7,654.32").first().waitFor();
   await page.getByRole("button", { name: "Ocultar datos sensibles" }).waitFor();
 });
+
+test("a 390 px la nota de ocultar se lee entera y no tapa el título", async () => {
+  const contexto = await entorno.contexto({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await contexto.newPage();
+  await registrarse(page, usuarioNuevo("nota"));
+  await page.waitForURL("**/");
+  await page.getByRole("button", { name: "Ocultar datos sensibles" }).click();
+  const nota = page.getByRole("status").filter({ hasText: "Solo se ocultan en esta pantalla" });
+  await nota.waitFor();
+  const caja = (await nota.boundingBox())!;
+  assert.ok(caja.width >= 300, `la nota mide ${Math.round(caja.width)} px de ancho`);
+  assert.ok(caja.height <= 120, `la nota mide ${Math.round(caja.height)} px de alto`);
+  await contexto.close();
+});

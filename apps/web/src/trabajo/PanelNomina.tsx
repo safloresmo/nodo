@@ -6,6 +6,8 @@ import { PALABRA } from "../lib/oculto.ts";
 import { useAreas } from "../marco/areas.tsx";
 import { useNivel } from "../tablero/nivel.ts";
 import { useAviso } from "../ui/Aviso.tsx";
+import { TarjetaDelFondo } from "./TarjetaDelFondo.tsx";
+import { type EmpleoDeNomina, type Fondo, aPesos, centavos, estimadoDe } from "./fondo.ts";
 import { Campo, Selector } from "../ui/Campo.tsx";
 import "./trabajo.css";
 
@@ -17,6 +19,7 @@ interface Concepto {
   tipo: string;
   tipo_nombre: string | null;
   clase: "percepcion" | "deduccion" | "otro_pago";
+  grupo?: string | null;
   gravado: string | null;
   exento: string | null;
   importe: string;
@@ -49,9 +52,24 @@ interface Linea {
 }
 interface Guardado {
   recibo: string;
+  version: number;
+  empleo: string;
+  fecha_pago: string;
+  ahorro: string;
   neto: string;
   lote: string;
   avisos: string[];
+}
+/** Lo que se le pregunta a la persona después de guardar un recibo: si ya empezó su fondo o si una línea es su fondo. */
+interface Pregunta {
+  empleo: string;
+  fecha: string;
+  recibo: string;
+  version: number;
+  /** El concepto que parece el fondo y aún no está en el grupo «ahorro». */
+  concepto: string | null;
+  /** Hay descuento de ahorro y el fondo no tiene fecha de inicio. */
+  empezo: boolean;
 }
 
 const MOTIVO = "desde Nómina";
@@ -79,10 +97,21 @@ export function PanelNomina({ areaId, alCambiar }: { areaId: string; alCambiar: 
   const [modo, setModo] = useState<"ninguno" | "capturar">("ninguno");
   const [ocupado, setOcupado] = useState(false);
   const [dichos, setDichos] = useState<string[]>([]);
+  const [pregunta, setPregunta] = useState<Pregunta | null>(null);
+  const fondos = useAccion<{ empleos: Fondo[] }>(nomina.datos?.empleos.length ? "trabajo.fondo_de_ahorro" : null, { area: areaId });
   if (!nomina.datos?.empleos.length) return null;
   const actualizar = () => {
     nomina.recargar();
+    fondos.recargar();
     alCambiar();
+  };
+  /** ¿Hay algo que preguntar de este recibo? Solo si el fondo no tiene fecha de inicio (preparado o sin configurar) y trae ahorro, o una línea que parece el fondo. */
+  const preguntar = (r: Guardado) => {
+    const emp = nomina.datos?.empleos.find((e) => e.nombre === r.empleo);
+    const estado = fondos.datos?.empleos.find((f) => f.empleo === emp?.empleo)?.estado ?? "sin_configurar";
+    const parece = r.avisos.map((a) => /^«(.+)» parece el fondo de ahorro/.exec(a)?.[1]).find((c): c is string => Boolean(c)) ?? null;
+    const empezo = estado === "preparado" && centavos(r.ahorro) > 0;
+    setPregunta(emp && (parece || empezo) ? { empleo: emp.empleo, fecha: r.fecha_pago, recibo: r.recibo, version: r.version, concepto: parece, empezo } : null);
   };
 
   async function subir(ev: ChangeEvent<HTMLInputElement>) {
@@ -95,7 +124,8 @@ export function PanelNomina({ areaId, alCambiar }: { areaId: string; alCambiar: 
       // el XML se lee aquí como texto y se manda a la acción, que lo valida
       const xml = await archivo.text();
       const r = await accion<Guardado>("trabajo.importar_recibo_xml", { area: areaId, xml, motivo: MOTIVO });
-      setDichos(r.avisos);
+      setDichos(r.avisos.filter((a) => !/parece el fondo de ahorro|¿ya empezó tu fondo/.test(a)));
+      preguntar(r);
       avisar(`Recibo importado: ${pesos(r.neto)} netos`, () => void accion("nucleo.deshacer_carga", { lote: r.lote, motivo: "deshacer un recibo importado" }).then(actualizar, (e) => avisar(mensajeDe(e))));
       actualizar();
     } catch (e) {
@@ -166,6 +196,8 @@ export function PanelNomina({ areaId, alCambiar }: { areaId: string; alCambiar: 
       </div>
 
       <div className="nomina-lado">
+      <TarjetaDelFondo areaId={areaId} />
+      {pregunta && nivel.escribe && <PreguntaDelFondo areaId={areaId} pregunta={pregunta} alResolver={() => { setPregunta(null); actualizar(); }} alPreguntar={setPregunta} />}
       {nomina.datos.empleos.map((e) => (e.por_periodo[0] ? <ReciboDePapel key={e.empleo} recibo={e.por_periodo[0]} /> : null))}
       {nivel.escribe && (
         <div className="hoja trabajo-bloque">
@@ -190,9 +222,11 @@ export function PanelNomina({ areaId, alCambiar }: { areaId: string; alCambiar: 
             <Capturar
               areaId={areaId}
               empleos={nomina.datos.empleos}
+              fondos={fondos.datos?.empleos ?? []}
               alGuardar={(r) => {
                 setModo("ninguno");
-                setDichos(r.avisos);
+                setDichos(r.avisos.filter((a) => !/parece el fondo de ahorro|¿ya empezó tu fondo/.test(a)));
+                preguntar(r);
                 avisar(`Recibo guardado: ${pesos(r.neto)} netos`, () => void accion("nucleo.deshacer_carga", { lote: r.lote, motivo: "deshacer un recibo capturado" }).then(actualizar, (e) => avisar(mensajeDe(e))));
                 actualizar();
               }}
@@ -206,7 +240,7 @@ export function PanelNomina({ areaId, alCambiar }: { areaId: string; alCambiar: 
 }
 
 /** El formulario sencillo: el periodo, las percepciones y las deducciones; los totales y el neto los calcula Nodo de las líneas. */
-function Capturar({ areaId, empleos, alGuardar }: { areaId: string; empleos: Nomina["empleos"]; alGuardar: (r: Guardado) => void }) {
+function Capturar({ areaId, empleos, fondos, alGuardar }: { areaId: string; empleos: Nomina["empleos"]; fondos: Fondo[]; alGuardar: (r: Guardado) => void }) {
   const areas = useAreas();
   const tipos = areas.areas.find((a) => a.area === areaId)?.colecciones.find((c) => c.clave === "tipos_de_concepto")?.coleccion;
   const catalogo = useAccion<{ registros: { datos: { clase: string; clave: string; nombre: string } }[] }>(tipos ? "nucleo.leer_registros" : null, { coleccion: tipos, campos: ["clase", "clave", "nombre"], limite: 200 });
@@ -221,8 +255,19 @@ function Capturar({ areaId, empleos, alGuardar }: { areaId: string; empleos: Nom
   const [error, setError] = useState("");
   const opciones = (clase: string) => (catalogo.datos?.registros ?? []).filter((r) => r.datos.clase === clase).sort((a, b) => (a.datos.clave < b.datos.clave ? -1 : 1));
   const nombreDe = (clase: string, tipo: string) => opciones(clase).find((o) => o.datos.clave === tipo)?.datos.nombre ?? "";
+  // desde el día en que empieza la retención se propone la línea del descuento ya calculada; lo que diga el recibo manda
+  const fondo = fondos.find((f) => f.empleo === empleo);
+  const config = fondo?.configuracion.historial[0] ?? null;
+  const delEmpleo = empleos.find((e) => e.empleo === empleo) as unknown as EmpleoDeNomina | undefined;
+  const sugerido = fondo && config && delEmpleo && pago ? estimadoDe(config, delEmpleo, pago).por_pago : null;
+  const retiene = Boolean(fondo && config && fondo.empieza && (fondo.estado === "en_marcha" || fondo.estado === "por_empezar") && pago >= fondo.empieza && (config.hasta === null || pago <= config.hasta));
+  const [sinAhorro, setSinAhorro] = useState(false);
+  const [ahorro, setAhorro] = useState<string | null>(null);
+  const yaTrae = deducciones.some((l) => l.grupo === "ahorro");
+  const propone = retiene && sugerido !== null && !sinAhorro && !yaTrae;
+  const importeAhorro = ahorro ?? (sugerido === null ? "" : aPesos(sugerido));
   const bruto = percepciones.reduce((a, l) => a + numero(l.gravado) + numero(l.exento), 0);
-  const quita = deducciones.reduce((a, l) => a + numero(l.importe), 0);
+  const quita = deducciones.reduce((a, l) => a + numero(l.importe), 0) + (propone ? numero(importeAhorro) : 0);
 
   const poner = (lista: Linea[], set: (l: Linea[]) => void, i: number, cambio: Partial<Linea>) => set(lista.map((l, j) => (j === i ? { ...l, ...cambio } : l)));
   async function guardar(ev: FormEvent) {
@@ -239,7 +284,10 @@ function Capturar({ areaId, empleos, alGuardar }: { areaId: string; empleos: Nom
         fecha_pago: pago,
         ...(dias.trim() ? { dias_pagados: Number(dias) } : {}),
         percepciones: percepciones.filter(util).map((l) => ({ tipo: l.tipo.trim(), ...(l.concepto.trim() ? { concepto: l.concepto.trim() } : {}), gravado: l.gravado.trim() || "0", exento: l.exento.trim() || "0" })),
-        deducciones: deducciones.filter(util).map((l) => ({ tipo: l.tipo.trim(), ...(l.concepto.trim() ? { concepto: l.concepto.trim() } : {}), importe: l.importe.trim(), ...(l.grupo ? { grupo: l.grupo } : {}) })),
+        deducciones: [
+          ...deducciones.filter(util).map((l) => ({ tipo: l.tipo.trim(), ...(l.concepto.trim() ? { concepto: l.concepto.trim() } : {}), importe: l.importe.trim(), ...(l.grupo ? { grupo: l.grupo } : {}) })),
+          ...(propone && importeAhorro.trim() ? [{ tipo: "004", concepto: "Fondo de ahorro", importe: importeAhorro.trim(), grupo: "ahorro" }] : []),
+        ],
         motivo: MOTIVO,
       });
       alGuardar(r);
@@ -317,6 +365,17 @@ function Capturar({ areaId, empleos, alGuardar }: { areaId: string; empleos: Nom
       <button type="button" className="boton" onClick={() => setDeducciones([...deducciones, vacia()])}>
         Añadir un descuento
       </button>
+      {propone && (
+        <fieldset className="nomina-linea nomina-ahorro">
+          <legend>Descuento del fondo de ahorro</legend>
+          <div className="trabajo-campos">
+            <Campo etiqueta="Importe" inputMode="decimal" value={importeAhorro} onChange={(e) => setAhorro(e.target.value)} ayuda={`Lo calculé con tu ${config?.porcentaje_trabajador} % y tu sueldo fijo. Si tu recibo dice otra cosa, cámbialo: lo que diga el recibo manda.`} />
+          </div>
+          <button type="button" className="boton" onClick={() => setSinAhorro(true)}>
+            Quitar
+          </button>
+        </fieldset>
+      )}
       <p className="nomina-total" aria-live="polite">
         Bruto {pesos(String(bruto))} · descuentos {pesos(String(quita))} · neto {pesos(String(bruto - quita))}
       </p>
@@ -330,6 +389,73 @@ function Capturar({ areaId, empleos, alGuardar }: { areaId: string; empleos: Nom
         Guardar el recibo
       </button>
     </form>
+  );
+}
+
+/** «¿Ya empezó tu fondo de ahorro?»: lo pregunta un recibo con ahorro mientras el fondo sigue preparado, o una línea que parece el fondo. */
+function PreguntaDelFondo({ areaId, pregunta: p, alResolver, alPreguntar }: { areaId: string; pregunta: Pregunta; alResolver: () => void; alPreguntar: (p: Pregunta | null) => void }) {
+  const avisar = useAviso();
+  const [ocupado, setOcupado] = useState(false);
+  async function esMiFondo() {
+    if (!p.concepto) return;
+    setOcupado(true);
+    try {
+      const det = await accion<Nomina>("trabajo.nomina", { area: areaId, detalle: true, anio: Number(p.fecha.slice(0, 4)) });
+      const r = det.empleos.flatMap((e) => e.por_periodo).find((x) => x.recibo === p.recibo);
+      if (!r) throw new Error("No encontré el recibo.");
+      // corregir reemplaza todas las deducciones: se mandan completas, con el grupo «ahorro» en la que es el fondo
+      const deducciones = (r.conceptos ?? []).filter((c) => c.clase === "deduccion").map((c) => ({ tipo: c.tipo, concepto: c.concepto, importe: c.importe, ...(c.concepto === p.concepto ? { grupo: "ahorro" } : c.grupo ? { grupo: c.grupo } : {}) }));
+      const c = await accion<Guardado>("trabajo.corregir_recibo", { area: areaId, recibo: p.recibo, version: p.version, deducciones, motivo: "la línea es el fondo de ahorro" });
+      avisar("Listo: esa línea cuenta en tu fondo", () => void accion("nucleo.deshacer_carga", { lote: c.lote, motivo: "deshacer: la línea del fondo" }).then(alResolver, (e) => avisar(mensajeDe(e))));
+      alPreguntar({ ...p, concepto: null, version: c.version, empezo: true });
+    } catch (e) {
+      avisar(mensajeDe(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+  async function yaEmpezo() {
+    setOcupado(true);
+    try {
+      const r = await accion<{ lote: string }>("trabajo.definir_fondo_de_ahorro", { area: areaId, empleo: p.empleo, desde: p.fecha, motivo: MOTIVO });
+      avisar("Listo: tu fondo de ahorro empezó", () => void accion("nucleo.deshacer_carga", { lote: r.lote, motivo: "deshacer: empezó el fondo" }).then(alResolver, (e) => avisar(mensajeDe(e))));
+      alResolver();
+    } catch (e) {
+      avisar(mensajeDe(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+  return (
+    <section className="hoja trabajo-bloque fondo-pregunta" aria-label="Tu fondo de ahorro">
+      {p.concepto ? (
+        <>
+          <h2>¿«{p.concepto}» es tu fondo de ahorro?</h2>
+          <p className="gris">Si lo es, cuenta en tu fondo y se suma a lo que llevas.</p>
+          <div className="trabajo-acciones">
+            <button type="button" className="boton pri" disabled={ocupado} onClick={() => void esMiFondo()}>
+              Sí, es mi fondo
+            </button>
+            <button type="button" className="boton" onClick={alResolver}>
+              No
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <h2>¿Ya empezó tu fondo de ahorro?</h2>
+          <p className="gris">Este recibo trae ahorro y tu fondo aún está preparado. Si ya empezó, cuenta desde el {fechaCorta(p.fecha)}.</p>
+          <div className="trabajo-acciones">
+            <button type="button" className="boton pri" disabled={ocupado} onClick={() => void yaEmpezo()}>
+              Sí, ya empezó
+            </button>
+            <button type="button" className="boton" onClick={alResolver}>
+              Todavía no
+            </button>
+          </div>
+        </>
+      )}
+    </section>
   );
 }
 

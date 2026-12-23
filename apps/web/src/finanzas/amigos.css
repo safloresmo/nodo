@@ -132,7 +132,7 @@
 .am-interruptor-fila small { color: var(--gris); font-size: 13px; }
 
 /* el diálogo de un gasto: dos columnas en escritorio */
-dialog.ficha.ficha-gasto { width: min(940px, calc(100vw - 32px)); }
+@media (min-width: 701px) { dialog.ficha.ficha-gasto { width: min(940px, calc(100vw - 32px)); } }
 dialog.ficha form.am-gasto { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 20px 36px; }
 .am-izq, .am-der { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .am-acciones { grid-column: 1 / -1; align-items: center; }
@@ -185,6 +185,11 @@ dialog.ficha form.am-gasto { display: grid; grid-template-columns: minmax(0, 1fr
   .am-a, .am-b { grid-column: 1 / -1; }
   .am-quien { font-size: 15px; gap: 8px; }
   .am-flecha b { font-size: 19px; }
+  /* en el teléfono el pago va en tres renglones: quien paga, el monto con su flecha y quien cobra */
+  .am-pago-fila { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .am-pago-fila .am-flecha { flex-direction: row; gap: 12px; padding-inline: 0; }
+  .am-pago-fila .am-flecha i { flex: 1; width: auto; }
+  .am-pago-fila .am-quien.der { flex-direction: row-reverse; justify-content: flex-end; }
   .am-avisos .am-renglones > li .botones { flex: 1 0 100%; }
   .am-avisos .am-renglones > li .botones .boton { flex: 1; }
   dialog.ficha form.am-gasto { grid-template-columns: minmax(0, 1fr); }

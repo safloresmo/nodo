@@ -8,7 +8,7 @@ import { acciones as accionesDeseados } from "@nodo/deseados";
 import { acciones } from "@nodo/nucleo";
 import { createRegistry, runAction } from "@nodo/plugin-sdk";
 
-// Un área de Deseados de la plantilla genérica, con datos inventados, se convierte al módulo: cada deseo conserva su moneda y gana su
+// Un área de Por comprar de la plantilla genérica, con datos inventados, se convierte al módulo: cada deseo conserva su moneda y gana su
 // estado, empieza su historia de precios, y el ensayo, repetir y deshacer funcionan como en el resto; lo que choca no cambia nada.
 
 const registro = createRegistry([...acciones, ...accionesDeseados]);
@@ -48,7 +48,7 @@ before(async () => {
     for (const [a, u, n] of [[ana, "ana", "Ana"], [beto, "beto", "Beto"]] as const) await tx.query("select app.register_user($1, $2, $3)", [a.userId, u, n]);
   });
   personal = (await correr(ana, "nucleo.listar_espacios", {})).espacios.find((e: any) => e.tipo === "personal").espacio;
-  const hecha = await correr(ana, "nucleo.crear_area_desde_plantilla", { espacio: personal, plantilla: "deseados", nombre: "Deseados", motivo: "mi lista" });
+  const hecha = await correr(ana, "nucleo.crear_area_desde_plantilla", { espacio: personal, plantilla: "deseados", nombre: "Por comprar", motivo: "mi lista" });
   area = hecha.area;
   cols = hecha.colecciones;
   const inv = await correr(ana, "nucleo.invitar_a_area", { usuario: "beto", area, nivel: "datos", motivo: "lista compartida" });
@@ -85,7 +85,7 @@ test("el ensayo dice qué haría y no cambia nada", async () => {
 });
 
 test("convertir: cada deseo conserva su moneda y gana su estado, empieza su historia de precios y los tableros se reemplazan", async () => {
-  const r = await correr(ana, "deseados.convertir_deseados", { area, motivo: "activar Deseados" });
+  const r = await correr(ana, "deseados.convertir_deseados", { area, motivo: "activar Por comprar" });
   lote = r.lote;
   cols = Object.fromEntries((await sql("select id, key from collections where area_id = $1", [area])).map((c) => [c.key, c.id]));
   assert.equal(r.ya_convertida, false);
@@ -94,7 +94,7 @@ test("convertir: cada deseo conserva su moneda y gana su estado, empieza su hist
   assert.deepEqual(r.colecciones.con_campos_nuevos, [{ coleccion: "deseados", campos: ["foto", "moneda", "estado", "para", "cuando", "ahorrado", "precio_pagado", "comprado_el", "objetivo", "nota"] }]);
   // los cinco deseos ganan su estado; dos tenían precio y fecha de revisión (los audífonos y la mochila): su primer precio visto
   assert.deepEqual(r.deseados, { moneda: "MXN", con_estado: 5, precios_iniciales: 2 });
-  assert.deepEqual(r.tableros, { creados: ["Ahorro y presupuesto", "Precios", "Galería"], reemplazados: ["Deseados"], restaurados: [] });
+  assert.deepEqual(r.tableros, { creados: ["Ahorro y presupuesto", "Precios", "Galería"], reemplazados: ["Por comprar"], restaurados: [] });
   assert.deepEqual(r.por_revisar.map((x: any) => [x.coleccion, x.problema]), [["deseados", "«precio» debe ser mayor que cero"]]);
   const ahora = await datosDe("deseados");
   assert.deepEqual([ahora.Audífonos.moneda, ahora.Audífonos.estado, ahora.Audífonos.precio, ahora.Audífonos.comprado], ["MXN", "Deseado", 300000, false]);
@@ -161,7 +161,7 @@ test("deshacer devuelve el área a la plantilla: moneda fija, registros como est
   const schema = (await sql("select schema from collections where id = $1", [cols.deseados]))[0].schema;
   assert.deepEqual([schema.campos.precio.moneda, schema.campos.precio.moneda_en], ["MXN", undefined], "la moneda fija de la plantilla vuelve");
   assert.equal(schema.campos.moneda.oculto, true);
-  assert.deepEqual((await sql("select name from dashboards where area_id = $1 and visible order by name", [area])).map((t) => t.name), ["Deseados"]);
+  assert.deepEqual((await sql("select name from dashboards where area_id = $1 and visible order by name", [area])).map((t) => t.name), ["Por comprar"]);
 });
 
 test("se convierte otra vez: restaura lo archivado y los campos vuelven a verse", async () => {
@@ -176,22 +176,22 @@ test("se convierte otra vez: restaura lo archivado y los campos vuelven a verse"
 });
 
 test("la moneda fija de la plantilla se conserva: un área con el precio en dólares sigue en dólares", async () => {
-  const otra = (await correr(ana, "nucleo.crear_area", { espacio: personal, nombre: "Deseados en dólares", modulo: "deseados", motivo: "como llegó de otra aplicación" })).area;
-  const c = await correr(ana, "nucleo.crear_coleccion", { area: otra, clave: "deseados", nombre: "Deseados", campos: { cosa: { tipo: "texto", requerido: true }, precio: { tipo: "dinero", moneda: "USD" }, comprado: { tipo: "booleano" } }, motivo: "como llegó" });
+  const otra = (await correr(ana, "nucleo.crear_area", { espacio: personal, nombre: "Por comprar en dólares", modulo: "deseados", motivo: "como llegó de otra aplicación" })).area;
+  const c = await correr(ana, "nucleo.crear_coleccion", { area: otra, clave: "deseados", nombre: "Por comprar", campos: { cosa: { tipo: "texto", requerido: true }, precio: { tipo: "dinero", moneda: "USD" }, comprado: { tipo: "booleano" } }, motivo: "como llegó" });
   await correr(ana, "nucleo.crear_registro", { coleccion: c.coleccion, datos: { cosa: "Monitor", precio: "300.00", comprado: false }, unidad: "pesos", motivo: "como llegó" });
   const r = await correr(ana, "deseados.convertir_deseados", { area: otra, motivo: "activar" });
   assert.deepEqual(r.deseados, { moneda: "USD", con_estado: 1, precios_iniciales: 0 });
-  assert.deepEqual(r.tableros.creados, ["Deseados", "Ahorro y presupuesto", "Precios", "Galería"]);
+  assert.deepEqual(r.tableros.creados, ["Por comprar", "Ahorro y presupuesto", "Precios", "Galería"]);
   const res = await correr(ana, "deseados.resumen_deseados", { area: otra, hoy: HOY });
   assert.equal(res.moneda_principal, "USD");
   assert.deepEqual([res.deseados[0].precio, res.deseados[0].moneda, res.deseados[0].precio_sin_confirmar], ["300.00", "USD", true]);
 });
 
 test("lo que choca no cambia nada: un precio en texto dice qué y deja el área como estaba", async () => {
-  const otra = (await correr(ana, "nucleo.crear_area", { espacio: personal, nombre: "Deseados importados", modulo: "deseados", motivo: "como llegó" })).area;
-  const c = await correr(ana, "nucleo.crear_coleccion", { area: otra, clave: "deseados", nombre: "Deseados", campos: { cosa: { tipo: "texto", requerido: true }, precio: { tipo: "texto" } }, motivo: "como llegó" });
+  const otra = (await correr(ana, "nucleo.crear_area", { espacio: personal, nombre: "Por comprar importados", modulo: "deseados", motivo: "como llegó" })).area;
+  const c = await correr(ana, "nucleo.crear_coleccion", { area: otra, clave: "deseados", nombre: "Por comprar", campos: { cosa: { tipo: "texto", requerido: true }, precio: { tipo: "texto" } }, motivo: "como llegó" });
   await correr(ana, "nucleo.crear_registro", { coleccion: c.coleccion, datos: { cosa: "Algo", precio: "unos 500" }, unidad: "pesos", motivo: "como llegó" });
   const antes = await instantanea(otra);
-  await assert.rejects(correr(ana, "deseados.convertir_deseados", { area: otra, motivo: "intento" }), (e: unknown) => falla("invalido", /«deseados\.precio» es de tipo texto y Deseados necesita dinero/)(e) && Array.isArray((e as { detail?: { choques?: unknown } }).detail?.choques));
+  await assert.rejects(correr(ana, "deseados.convertir_deseados", { area: otra, motivo: "intento" }), (e: unknown) => falla("invalido", /«deseados\.precio» es de tipo texto y «Por comprar» necesita dinero/)(e) && Array.isArray((e as { detail?: { choques?: unknown } }).detail?.choques));
   assert.deepEqual(await instantanea(otra), antes);
 });

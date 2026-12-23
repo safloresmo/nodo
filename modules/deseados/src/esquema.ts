@@ -1,7 +1,7 @@
 import type { FieldDef } from "@nodo/core";
 import type { ModuleCollection } from "@nodo/plugin-sdk";
 
-// Las colecciones de Deseados. `deseados` conserva las claves y campos de la plantilla genérica, para que un área hecha con ella
+// Las colecciones de «Por comprar». `deseados` conserva las claves y campos de la plantilla genérica, para que un área hecha con ella
 // se convierta en área del módulo sin perder nada; los campos que la plantilla no tenía son `alta`, no `requerido`: los registros
 // que ya existen no los traen. `precio` y `normal` pasan de moneda fija a «moneda»: cada deseo tiene la suya.
 
@@ -17,7 +17,7 @@ const dinero = (etiqueta: string, extra: Partial<FieldDef> = {}): FieldDef => ({
 
 export const colecciones: Record<string, ModuleCollection> = {
   deseados: {
-    nombre: "Deseados",
+    nombre: "Por comprar",
     campos: {
       cosa: texto("Qué quiero", { requerido: true }),
       precio: dinero("Precio", { minimo: 1 }),

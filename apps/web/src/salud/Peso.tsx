@@ -50,7 +50,10 @@ function Contenido({ area, r, abrir, escribe }: { area: Area; r: ResumenSalud; a
         </figure>
         <div className="sal-escena-texto">
           {ok ? (
-            <Cifra etiqueta="Tu peso, en tendencia" valor={<Mascara texto={pesoTexto(p.tendencia_kg!)} />} unidad="kg" nota={p.cambio_semanal_kg !== null ? `${cambioDePeso(p.cambio_semanal_kg)} kg por semana` : p.nota} />
+            <div className="sal-dos-pesos">
+              {p.ultimo && <Cifra etiqueta="Tu último peso" valor={<Mascara texto={pesoTexto(p.ultimo.kg)} />} unidad="kg" nota={`Pesaje ${hace(p.dias_desde_ultimo)}`} />}
+              <Cifra etiqueta="Peso en tendencia" valor={<Mascara texto={pesoTexto(p.tendencia_kg!)} />} unidad="kg" nota={p.cambio_semanal_kg !== null ? `${cambioDePeso(p.cambio_semanal_kg)} kg por semana` : p.nota} />
+            </div>
           ) : (
             <Cifra etiqueta={p.ultimo ? "Tu último peso" : "Tu peso"} valor={p.ultimo ? <Mascara texto={pesoTexto(p.ultimo.kg)} /> : "—"} unidad={p.ultimo ? "kg" : undefined} nota={p.ultimo ? `Pesaje ${hace(p.dias_desde_ultimo)}` : "Todavía no hay pesajes"} />
           )}

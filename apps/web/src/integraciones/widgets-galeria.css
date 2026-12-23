@@ -1,0 +1,158 @@
+/* La galería de los siete widgets del iPhone. Las medidas son las de un iPhone (chico 158, mediano 338 × 158, grande 338 × 354 puntos) y los colores, los del tema y el área. */
+.wg-tamanos { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
+.wg-tamanos .boton { min-height: 44px; }
+.wg-tamanos .boton[aria-pressed="true"] { background: var(--acento); color: var(--hoja); border-color: var(--acento); }
+.wg-galeria { list-style: none; margin: 0; padding: 0; display: grid; gap: 24px 20px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 760px) { .wg-galeria { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { .wg-galeria { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.wg-tarjeta { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.wg-tarjeta-cab h3 { margin: 0 0 2px; font-size: 1.05rem; }
+.wg-tarjeta-cab p { margin: 0; }
+.wg-tarjeta .acciones { margin-top: auto; }
+.wg-muestra { display: flex; align-items: flex-start; justify-content: center; min-height: 158px; padding: 14px; border-radius: var(--radio-hoja); background: var(--raya); overflow: hidden; }
+.wg-poner .wg-muestra { margin: 4px 0 8px; }
+.wg-casillas { border: 0; margin: 0; padding: 0; display: grid; gap: 2px; }
+.wg-casillas legend { padding: 0; font-weight: 600; margin-bottom: 4px; }
+.wg-casillas .casilla { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.wg-ayuda { margin: 4px 0 0; font-size: .85rem; }
+
+/* la caja del widget */
+.wg { box-sizing: border-box; display: flex; flex-direction: column; gap: 3px; padding: 12px 12px 10px; border-radius: 22px; background: var(--hoja); color: var(--tinta); border: 1px solid var(--raya); overflow: hidden; line-height: 1.2; font-size: 13px; text-align: left; }
+.wg > * { margin: 0; min-width: 0; }
+.wg { zoom: var(--wg-zoom, 1); }
+.wg-small { width: 158px; height: 158px; }
+.wg-medium { width: 338px; height: 158px; }
+.wg-large { width: 338px; height: 354px; }
+.wg.wg-suave { background: var(--suave); border-color: transparent; }
+.wg.wg-relleno { background: var(--acento); color: var(--hoja); border-color: transparent; }
+.wg.wg-relleno .gris, .wg.wg-relleno .wg-rotulo, .wg.wg-relleno .wg-actualizado { color: var(--hoja); }
+.wg.cargando { background: var(--hoja); opacity: .6; }
+.wg .gris { color: var(--gris); }
+.wg .rojo { color: var(--rojo); }
+.wg .acento { color: var(--acento); }
+.wg-rotulo { font-weight: 600; font-size: 12px; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wg-rotulo.acento { color: var(--acento); }
+.wg-grande { font-weight: 700; font-size: 34px; line-height: 1.05; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wg-grande.wg-num { font-size: 44px; }
+.wg-grande.ch { font-size: 22px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.wg-medio { font-weight: 700; font-size: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wg-titulo { font-weight: 700; font-size: 15px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.wg-titulo.grande { font-size: 19px; }
+.wg-titulo.mensaje { font-size: 16px; margin-top: auto; }
+.wg-small .wg-titulo.mensaje + .wg-chico { margin-bottom: auto; }
+.wg-chico { font-size: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wg-linea { font-weight: 500; font-size: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wg-pie-dato { font-size: 11px; margin-top: auto; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wg-nota { font-size: 12px; margin-top: 10px; }
+.wg-actualizado { margin-top: auto; padding-top: 4px; font-size: 9px; color: var(--gris); }
+.wg-par { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; min-width: 0; }
+.wg-par.wg-cab { align-items: center; }
+.wg-par > div { min-width: 0; }
+.wg-renglones { display: grid; gap: 6px; flex: 1; min-width: 0; }
+.wg-fila { display: flex; gap: 8px; align-items: center; font-size: 13px; min-width: 0; }
+.wg-fila > span, .wg-fila > b { min-width: 0; }
+.wg-fila .crece { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wg-fila b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.wg-fila small { display: block; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wg-fila.pago { padding: 2px 0; }
+.wg-dia { min-width: 52px; white-space: nowrap; }
+.wg-dia b { font-size: 20px; font-variant-numeric: tabular-nums; display: inline; }
+.wg-dia small { font-size: 11px; color: var(--gris); display: inline; }
+.wg-dia.rojo b { color: var(--rojo); }
+.wg-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+.wg-uno { display: grid; gap: 5px; }
+.wg-hoja-cal { align-self: flex-start; display: grid; justify-items: center; background: var(--suave); border-radius: 8px; padding: 4px 8px; margin: 2px 0; flex: none; }
+.wg-hoja-cal.rojo b { color: var(--rojo); }
+.wg-hoja-cal b { font-size: 22px; line-height: 1; }
+.wg-hoja-cal span { font-size: 11px; }
+.wg-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.wg-slot { display: grid; justify-items: center; align-content: center; gap: 2px; height: 94px; padding: 6px 4px; border-radius: 12px; background: var(--raya); font-size: 11px; text-align: center; }
+.wg-slot.wg-hecha { background: var(--suave); }
+.wg-slot b { font-size: 15px; }
+.wg-slot span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* los dibujos: los pinta Dibujo con las medidas del guion; aquí solo se acomodan */
+.wg-dib { display: block; flex: none; max-width: 100%; height: auto; }
+.wg-relleno .wg-dib { --acento: var(--hoja); --suave: color-mix(in srgb, var(--hoja) 45%, transparent); }
+.wg-puntos { height: 10px; width: auto; margin-top: 4px; flex: none; }
+.wg-puntos .wg-s-lleno { fill: var(--tinta); stroke: var(--tinta); stroke-width: 1.5; }
+.wg-puntos .wg-s-vacio { fill: none; stroke: var(--tinta); stroke-width: 1.5; }
+.wg-arco { width: 250px; max-width: 100%; height: 52px; margin: 6px 0; flex: none; }
+.wg-arco .wg-s-trazo { fill: none; stroke: var(--raya); stroke-width: 3; stroke-linecap: round; }
+.wg-arco .wg-s-punto { fill: var(--acento); }
+.wg-arco .wg-s-ahora { fill: none; stroke: var(--tinta); stroke-width: 2; }
+.wg-foto { object-fit: cover; border-radius: 10px; flex: none; display: block; }
+
+/* texto que ya viene ajustado (renglones cortados a mano): nunca se parte una palabra */
+.wg-fit { display: block; white-space: normal; overflow: hidden; line-height: 1.17; overflow-wrap: normal; min-width: 0; }
+.wg-fit.p-r { font-weight: 400; } .wg-fit.p-m { font-weight: 500; } .wg-fit.p-s { font-weight: 600; } .wg-fit.p-b { font-weight: 700; }
+.wg-fit.wg-gr { line-height: 1.05; font-variant-numeric: tabular-nums; }
+.wg-fit.wg-msj { margin-top: auto; }
+.wg-fit.wg-msj + .wg-fit { margin-bottom: auto; }
+.wg-abajo { margin-top: auto; }
+.wg-sube { margin-top: 6px; }
+.wg-centro { align-items: center; }
+.wg-par.wg-centro { flex: 1; }
+.wg-der { text-align: right; }
+.wg-n40 { font-size: 40px; } .wg-n52 { font-size: 52px; }
+.wg-super-m, .wg-comida-m, .wg-auto-m { flex: 1; min-height: 0; }
+.wg-super-m > div:first-child { display: flex; flex-direction: column; gap: 2px; }
+.wg-lista-m { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.wg-lista-g { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
+.wg-comida-m > div:last-child { display: flex; flex-direction: column; flex: 1; align-self: stretch; gap: 2px; }
+.wg-despues { margin-top: auto; display: grid; gap: 2px; }
+.wg-auto-m { align-items: stretch; }
+.wg-auto-m > div:first-child { width: 116px; flex: none; display: flex; flex-direction: column; gap: 2px; }
+.wg-auto-m > .wg-abajo { margin-top: auto; align-self: flex-end; }
+.wg-comida-m .wg-fila { gap: 8px; }
+.wg-dia-fila { display: flex; gap: 12px; height: 116px; }
+.wg-large .wg-dia-fila { height: 150px; }
+.wg-dia-izq { width: 92px; flex: none; display: flex; flex-direction: column; }
+.wg-dia-der { flex: 1; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+.wg-dia-der .wg-nada, .wg-dia-der .wg-fila:only-child { margin: auto 0; }
+.wg-dia-der .wg-fila { align-items: flex-start; gap: 8px; }
+.wg-dia-der .wg-hora { width: 40px; font-size: 12px; line-height: 1.3; }
+.wg-pend { display: grid; gap: 4px; margin-top: 6px; }
+.wg-pegado { flex: none; margin-top: 4px; }
+.wg-fila.pago .wg-dia { flex: none; }
+.wg-fila.pago .wg-fit:last-child { text-align: right; flex: none; width: 80px; }
+.wg-lista.wg-fijo > .wg-fila { flex: none; margin-top: 10px; border: 0; padding: 0; height: 26px; }
+.wg-lista.wg-fijo > .wg-fila:first-child { margin-top: 4px; }
+.wg-medium .wg-lista.wg-fijo > .wg-fila { margin-top: 8px; }
+.wg-medium .wg-lista.wg-fijo:has(> .wg-fila:nth-child(-n+2):last-child) { justify-content: center; }
+
+/* la pantalla de bloqueo, sobre un fondo oscuro como el de un iPhone */
+.wg-pantalla-bloqueo { zoom: var(--wg-zoom, 1); display: grid; gap: 12px; justify-items: start; padding: 14px; border-radius: 22px; background: var(--tinta); color: var(--hoja); max-width: 100%; box-sizing: border-box; }
+.wg-pantalla-bloqueo p { margin: 0; }
+.wg-en-linea { font-size: 13px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wg-bloqueo-fila { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; max-width: 100%; }
+.wg-circular { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: color-mix(in srgb, var(--hoja) 18%, transparent); font-size: 20px; text-align: center; }
+.wg-circular b { max-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wg-rectangular { width: 170px; max-width: 100%; box-sizing: border-box; min-height: 72px; padding: 8px 10px; border-radius: 14px; background: color-mix(in srgb, var(--hoja) 18%, transparent); display: grid; gap: 1px; align-content: center; }
+.wg-rectangular .wg-rotulo, .wg-rectangular .wg-titulo, .wg-rectangular .wg-chico { color: var(--hoja); }
+.wg-rectangular .wg-titulo { font-size: 15px; -webkit-line-clamp: 2; }
+.wg-rectangular .wg-puntos .wg-s-lleno { fill: var(--hoja); stroke: var(--hoja); }
+.wg-rectangular .wg-puntos .wg-s-vacio { stroke: var(--hoja); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .wg { animation: wg-entra .18s ease-out; }
+  @keyframes wg-entra { from { opacity: 0; transform: translateY(4px); } }
+}
+
+.wg-nota-tam { margin: -4px 0 0; font-size: .85rem; }
+.wg .wg-hora { min-width: 44px; flex: none; }
+.wg-par.wg-al-pie { align-items: flex-end; margin-top: auto; }
+.wg-par .crece { flex: 1; }
+.wg-grande.wg-hora-g { font-size: 30px; }
+.wg-medio.wg-pie { margin-top: auto; }
+.wg-small .wg-hoja-cal { flex: none; margin: 0; }
+.wg-small .wg-par.wg-al-pie { margin-top: 4px; margin-bottom: 4px; align-items: center; }
+.wg-small .wg-par.wg-al-pie .wg-titulo { -webkit-line-clamp: 3; }
+/* en el grande las filas se reparten el alto, con su raya, para que no quede un vacío abajo */
+.wg-lista { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.wg-lista > .wg-fila { flex: 1; align-items: center; border-top: 1px solid var(--raya); }
+.wg-lista > .wg-fila:first-child { border-top: 0; }
+.wg.wg-suave .wg-lista > .wg-fila { border-color: color-mix(in srgb, var(--tinta) 14%, transparent); }
+/* la última tarjeta ocupa lo que queda de su fila: ninguna fila queda a medias */
+@media (min-width: 760px) and (max-width: 1199px) { .wg-galeria > .wg-tarjeta:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+@media (min-width: 1200px) { .wg-galeria > .wg-tarjeta:last-child:nth-child(3n + 1) { grid-column: 1 / -1; } }

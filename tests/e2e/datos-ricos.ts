@@ -198,7 +198,7 @@ export async function sembrarTodo(page: Page, hoy = new Intl.DateTimeFormat("en-
   for (const [concepto, categoria, monto] of [["Vuelo redondo", "Transporte", "3950.00"], ["Tour Hierve el Agua", "Actividades", "1200.00"], ["Comidas", "Comida", "450.00"]] as const)
     await accion(page, "viajes.anotar_gasto", { area: viajesNueva.area, viaje: "Oaxaca", concepto, categoria, monto, fecha: d(-1), motivo: motivoViajes });
 
-  const desC = await desde("deseados", "Deseados");
+  const desC = await desde("deseados", "Por comprar");
   await crear(desC.deseados!, [["Audífonos con cancelación", 2899, 3499, "Tienda en línea", "Alta", false], ["Mochila de viaje", 1299, 0, "Tienda local", "Media", false], ["Libro de cocina", 450, 0, "Librería", "Baja", true], ["Teclado mecánico", 1890, 2400, "Tienda en línea", "Alta", false], ["Silla de oficina", 4200, 0, "Mueblería", "Media", false], ["Lámpara de lectura", 680, 0, "Tienda local", "Baja", false], ["Monitor 27 pulgadas", 5400, 6200, "Tienda en línea", "Alta", false]].map(([cosa, precio, normal, tienda, prioridad, comprado]) => ({ cosa, precio, ...(normal ? { normal } : {}), tienda, prioridad, comprado, revisado: d(-3) })));
 
   return { hoy, espacio, areas, tableros };

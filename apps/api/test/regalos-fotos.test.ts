@@ -8,7 +8,7 @@ import { createRegistry, runAction } from "@nodo/plugin-sdk";
 import type { Hono } from "hono";
 import { createApp } from "../src/app.ts";
 
-// La foto de una persona o de una idea de «Para regalar» (migración 0064): solo la ve quien la puso, aunque comparta el área de Deseados.
+// La foto de una persona o de una idea de «Para regalar» (migración 0064): solo la ve quien la puso, aunque comparta el área de Por comprar.
 
 const ORIGEN = "http://localhost:3000";
 let base: Base;

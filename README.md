@@ -33,7 +33,7 @@ También puedes [instalarla en tu computadora](#probarla-en-tu-computadora).
 - **Trabajo:** turnos o sueldo fijo, horas extra, vacaciones y recibos de nómina.
 - **Casa:** súper, despensa, quehaceres por turnos, vencimientos y gastos compartidos.
 - **Salud:** peso, hábitos, comidas y entrenos.
-- **Impuestos, Proyectos, Deseados y Recetario.**
+- **Impuestos, Proyectos, «Por comprar» y Recetario.**
 - **Compartir** un área con otra cuenta, con el permiso que elijas.
 - **Conectar** asistentes por MCP, scripts por API, widgets y calendarios, cada uno con su propia llave y su alcance.
 - **Sin conexión:** abre con lo último que viste y guarda lo que anotes hasta que vuelva la red.

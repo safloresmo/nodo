@@ -24,6 +24,8 @@ export function TableroDeSalud({ areaId, nombre, sin = [] }: { areaId: string; n
   if (!vista.datos) return <Cargando que="las gráficas" />;
   const d = vista.datos;
   const bloques = d.definicion.bloques.filter((b) => !sin.includes(b.id));
+  // todo lo del tablero ya lo dice la página: no es un tablero vacío
+  if (d.definicion.bloques.length > 0 && bloques.length === 0) return null;
   const mostrar: Vista = { ...d, definicion: { ...d.definicion, bloques, orden_movil: (d.definicion.orden_movil ?? []).filter((x) => !sin.includes(x)) } };
   return (
     <Registros recargar={vista.recargar} escribe={nivel.escribe}>

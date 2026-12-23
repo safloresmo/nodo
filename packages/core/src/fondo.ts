@@ -95,7 +95,7 @@ const ultimoDia = (anio: number, mes: number) => new Date(Date.UTC(anio, mes, 0)
 const iso = (anio: number, mes: number, dia: number) => `${String(anio).padStart(4, "0")}-${String(mes).padStart(2, "0")}-${String(Math.min(dia, ultimoDia(anio, mes))).padStart(2, "0")}`;
 
 /** monto × num ÷ den, redondeado a medio hacia arriba y sin perder centavos en cifras grandes. */
-function proporcion(monto: number, num: number, den: number): number {
+export function proporcion(monto: number, num: number, den: number): number {
   const n = BigInt(Math.round(num * 10_000));
   const d = BigInt(Math.round(den * 10_000));
   return Number((BigInt(monto) * n * 2n + d) / (d * 2n));

@@ -195,7 +195,7 @@ dialog.captura-salud input.sal-gigante { font-size: 32px; font-weight: 500; font
 .sal-meta-comida .boton, .sal-metas-botones .boton { min-height: 44px; }
 
 /* Hoy: la escena del día y seis hojas parejas */
-.sal-escena { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; align-items: center; background: var(--suave); border-radius: var(--sal-radio); padding: 22px; min-width: 0; }
+.sal-escena { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; align-items: center; background: var(--suave); border-radius: var(--sal-radio, var(--radio-hoja)); padding: 22px; min-width: 0; }
 .sal-escena-texto { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .sal-escena h2 { font-size: clamp(24px, 3.4vw, 34px); font-weight: 500; letter-spacing: -0.02em; line-height: 1.12; overflow-wrap: anywhere; }
 .sal-escena figure { margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -225,6 +225,8 @@ dialog.captura-salud input.sal-gigante { font-size: 32px; font-weight: 500; font
 .sal-arco { animation: sal-arco-entra 0.5s var(--salida) both; }
 
 .sal-hojas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hueco); }
+/* una última hoja sola en su fila ocupa todo el ancho: nada queda suelto */
+.sal-hojas > :last-child:nth-child(3n+1) { grid-column: 1 / -1; }
 .sal-hoja { background: var(--hoja); border-radius: var(--sal-radio); padding: 16px 16px 14px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 12px; min-width: 0; min-height: 168px; color: var(--tinta); text-decoration: none; }
 .sal-hoja-cuerpo { display: flex; flex-direction: column; gap: 4px; min-width: 0; align-self: stretch; }
 .sal-hoja-cuerpo.sal-con-anillo { flex-direction: row; align-items: center; gap: 14px; }
@@ -237,9 +239,12 @@ dialog.captura-salud input.sal-gigante { font-size: 32px; font-weight: 500; font
 @media (max-width: 900px) {
   .sal-escena { grid-template-columns: minmax(0, 1fr); padding: 18px; }
   .sal-hojas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sal-hojas > :last-child:nth-child(3n+1) { grid-column: auto; }
+  .sal-hojas > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 @media (max-width: 560px) {
   .sal-hojas { grid-template-columns: minmax(0, 1fr); }
+  .sal-hojas > :last-child:nth-child(odd) { grid-column: auto; }
   .sal-hoja { min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .sal-arco { animation: none; } }
@@ -248,6 +253,7 @@ dialog.captura-salud input.sal-gigante { font-size: 32px; font-weight: 500; font
 .sal-escena-peso, .sal-escena-plato { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
 .sal-escena-peso .sal-escena-texto, .sal-escena-plato .sal-escena-texto { gap: 10px; align-items: flex-start; }
 .sal-meta-frase { margin: 0; max-width: 60ch; }
+.sal-dos-pesos { display: flex; flex-wrap: wrap; gap: 12px 36px; }
 .sal-bascula-caja { margin: 0; display: flex; flex-direction: column; gap: 6px; align-items: center; min-width: 0; }
 .sal-bascula { width: min(100%, 340px); height: auto; display: block; }
 .sal-bascula path { fill: none; stroke-linecap: round; }

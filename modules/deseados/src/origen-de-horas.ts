@@ -2,7 +2,7 @@ import { normalizeConcept } from "@nodo/core";
 import type { Tx } from "@nodo/db";
 import type { EmpleoDeHoras, HorarioDeHoras, ReciboDeHoras, TurnoDeHoras } from "./horas.ts";
 
-// Lo que Deseados lee de Trabajo para saber cuánto vale una hora de quien mira: por la base y con su permiso, sin copiar ni escribir
+// Lo que «Por comprar» lee de Trabajo para saber cuánto vale una hora de quien mira: por la base y con su permiso, sin copiar ni escribir
 // nada allá. Un área de Trabajo que quien mira no puede leer simplemente no existe para esta cuenta. Un módulo no importa de otro.
 
 const TOPE = 5_000;

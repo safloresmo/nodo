@@ -68,6 +68,9 @@ export async function correr(codigo: string, o: Opciones = {}) {
     addLines(ps: Point[]) {
       this.pasos.push(["L", ps]);
     }
+    addRoundedRect(r: Rect, ancho: number, alto: number) {
+      this.pasos.push(["R", r, ancho, alto]);
+    }
   }
   class DrawContext {
     size = new Size(0, 0);
@@ -88,6 +91,12 @@ export async function correr(codigo: string, o: Opciones = {}) {
     }
     fillEllipse(r: Rect) {
       this.dibujo.push({ que: "elipse", r });
+    }
+    strokeEllipse(r: Rect) {
+      this.dibujo.push({ que: "contorno", r });
+    }
+    fillPath() {
+      this.dibujo.push({ que: "relleno" });
     }
     getImage() {
       return { size: this.size, dibujo: this.dibujo };
@@ -113,7 +122,7 @@ export async function correr(codigo: string, o: Opciones = {}) {
       return x;
     }
     addImage(img: unknown) {
-      const x = sello({ tipo: "imagen", img, imageSize: null as Size | null });
+      const x = sello({ tipo: "imagen", img, imageSize: null as Size | null, cornerRadius: 0, applyFillingContentMode() {} });
       this.hijos.push(x);
       return x;
     }
@@ -122,6 +131,7 @@ export async function correr(codigo: string, o: Opciones = {}) {
     }
     setPadding() {}
     layoutVertically() {}
+    centerAlignContent() {}
   }
   class ListWidget extends Pila {
     refreshAfterDate: Date | null = null;
@@ -150,6 +160,13 @@ export async function correr(codigo: string, o: Opciones = {}) {
       const r = await responder({ url: this.url });
       this.response = { statusCode: r.estado };
       return r.cuerpo;
+    }
+    async loadImage() {
+      peticiones.push(this.url);
+      const r = await responder({ url: this.url });
+      this.response = { statusCode: r.estado };
+      if (r.estado !== 200) throw new Error("sin imagen");
+      return { foto: this.url };
     }
   }
   const FileManager = {

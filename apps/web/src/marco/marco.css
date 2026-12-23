@@ -56,7 +56,7 @@
 .tema svg, .ocultar svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
 .ocultar .tachar { opacity: 0; transition: opacity 0.16s ease; }
 .ocultar[aria-pressed="true"] .tachar { opacity: 1; }
-.aviso-oculto { position: fixed; z-index: 16; left: 50%; top: calc(52px + env(safe-area-inset-top)); translate: -50% 0; max-width: min(440px, calc(100vw - 24px)); display: flex; gap: 12px; align-items: center; padding: 12px 14px; background: var(--hoja); color: var(--tinta); border: 1px solid var(--borde); border-radius: 12px; }
+.aviso-oculto { position: fixed; width: max-content; z-index: 16; left: 50%; top: calc(52px + env(safe-area-inset-top)); translate: -50% 0; max-width: min(440px, calc(100vw - 24px)); display: flex; gap: 12px; align-items: center; padding: 12px 14px; background: var(--hoja); color: var(--tinta); border: 1px solid var(--borde); border-radius: 12px; }
 @media (hover: hover) and (pointer: fine) {
   .tema:hover, .ocultar:hover { background: var(--hoja); }
   .barra-superior a:hover, .barra-superior summary:hover { background: var(--hoja); }
@@ -95,7 +95,7 @@
   .barra-superior.con-titulo .atras { min-height: 44px; padding: 0 12px 0 4px; align-self: center; }
   .barra-superior.con-titulo .atras + .marca { display: none; }
   .barra-superior.con-titulo .derecha { margin-left: auto; gap: 0; position: relative; z-index: 1; }
-  .titulo-compacto { position: absolute; left: 96px; right: 96px; top: env(safe-area-inset-top); height: 44px; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 0.18s ease, visibility 0.18s; }
+  .titulo-compacto { position: absolute; left: 136px; right: 96px; top: env(safe-area-inset-top); height: 44px; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 0.18s ease, visibility 0.18s; }
   .titulo-fuera .titulo-compacto { opacity: 1; visibility: visible; }
 
   .contenido .atras { display: none; }
@@ -157,7 +157,7 @@
 
 /* estado de carga o error de pantalla completa: sobre la mesa, con el botón secundario visible */
 .contenido > .estado { margin: 24px 4px; }
-.contenido .estado > .boton:not(.pri) { background: var(--hoja); }
+.contenido .estado:not(.nota .estado) > .boton:not(.pri) { background: var(--hoja); }
 
 /* Saltar la barra: solo se ve al recibir el foco con el teclado */
 .saltar { position: fixed; top: 8px; left: 8px; z-index: 30; padding: 10px 14px; border-radius: var(--radio-control); background: var(--foco); color: var(--foco-texto); text-decoration: none; font-weight: 500; transform: translateY(-200%); }

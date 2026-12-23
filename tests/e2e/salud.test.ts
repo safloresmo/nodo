@@ -93,7 +93,8 @@ test("crear Salud desde la plantilla, pesarse tres días y ver la tendencia, mar
   await pesarse("80.0", dia(-4));
   await page.getByText("Todavía no hay tendencia").waitFor();
   await pesarse("79.5", dia(0));
-  await page.getByText("Tu peso, en tendencia").waitFor();
+  await page.getByText("Peso en tendencia").waitFor();
+  await page.locator(".sal-dos-pesos").getByText("Tu último peso").waitFor();
   assert.equal(await page.getByText("Todavía no hay tendencia").count(), 0);
   const r = await resumen(page, area, ["peso"]);
   assert.equal(r.peso.estado, "ok");

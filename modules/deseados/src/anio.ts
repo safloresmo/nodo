@@ -1,6 +1,6 @@
 import { type AvisosDeModulo, MESES_DEL_ANIO, agregarPorMes, mesQueDestaca, primerMes } from "@nodo/plugin-sdk";
 
-// Lo que Deseados aporta a «Tu año»: lo que compraste de tu lista, mes por mes. Sin importes: cada deseo tiene su moneda.
+// Lo que «Por comprar» aporta a «Tu año»: lo que compraste de tu lista, mes por mes. Sin importes: cada deseo tiene su moneda.
 
 const COMPRADO = "r.data->>'estado' = 'Comprado' or r.data->>'comprado' = 'true'";
 

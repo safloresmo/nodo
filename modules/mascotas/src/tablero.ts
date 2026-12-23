@@ -5,7 +5,7 @@ import { type Datos, hoyDe, leer } from "./leer.ts";
 import { calcularResumen, paraBloques } from "./resumen.ts";
 
 // Un tablero con lo que pinta cada bloque, calculado en el momento desde quien lo pide. shortcut: es la misma lectura que hacen
-// Finanzas y Deseados (un módulo no importa de otro); pasar a un ayudante común del SDK si llega otro módulo.
+// Finanzas y «Por comprar» (un módulo no importa de otro); pasar a un ayudante común del SDK si llega otro módulo.
 
 export async function verTablero(tx: Tx, tablero: string, hoyPedido?: string) {
   const t = (await tx.query("select id, area_id, name, version, definition from dashboards where id = $1", [tablero])).rows[0];

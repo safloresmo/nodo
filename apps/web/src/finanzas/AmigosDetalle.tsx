@@ -964,7 +964,7 @@ function EditarCuenta({ x, acc, alCerrar, alQuitar, alCambiarFoto }: { x: Cuenta
               <Campo key={p.persona} etiqueta={p.tuyo ? "Tu nombre" : `Persona ${p.numero}`} value={nombres[p.persona] ?? ""} maxLength={30} onChange={(e) => setNombres({ ...nombres, [p.persona]: e.target.value })} />
             ))}
             {nuevos.map((n, k) => (
-              <div className="fila-nombre am-fila-amigo" key={k}>
+              <div className="am-fila-amigo" key={k}>
                 <input type="text" aria-label={`Persona nueva ${k + 1}`} value={n} maxLength={30} autoComplete="off" placeholder="Nombre" onChange={(e) => setNuevos(nuevos.map((y, j) => (j === k ? e.target.value : y)))} />
                 <button type="button" className="boton" aria-label={`Quitar a la persona nueva ${k + 1}`} onClick={() => setNuevos(nuevos.filter((_, j) => j !== k))}>
                   ×
