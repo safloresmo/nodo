@@ -296,7 +296,7 @@ export function paraBloques(r: Resumen, datos?: Datos, area?: string): Summaries
     gasto_mes: () => cifra(mxn.gasto_mes),
     ingreso_mes: () => cifra(mxn.ingreso_mes, "Sin el apoyo familiar ni los regalos, que van aparte."),
     apoyo_mes: () => cifra(apoyoDelMes(necesita().movimientos.map((m) => m.d), r.mes, "MXN", r.hoy), "Apoyo familiar y regalos del mes: entran a tu cuenta pero no son ingreso propio."),
-    saldos: () => ({ tabla: { columnas: [columna("nombre", "Cuenta", "texto"), columna("clase", "Clase", "texto"), columna("saldo", "Saldo", "dinero")], filas: r.cuentas.filter((c) => !c.tanda).map((c) => ({ registro: c.cuenta, version: c.version, valores: { nombre: c.nombre, clase: c.clase, saldo: c.saldo, moneda: c.moneda, logo: c.logo } })) } }),
+    saldos: () => ({ tabla: { columnas: [columna("nombre", "Cuenta", "texto"), columna("clase", "Clase", "texto"), columna("saldo", "Saldo", "dinero")], filas: r.cuentas.filter((c) => !c.tanda).map((c) => ({ registro: c.cuenta, version: c.version, valores: { nombre: c.nombre, clase: c.clase, saldo: DE_INVERSION.includes(c.clase) ? c.valor : c.saldo, moneda: c.moneda, logo: c.logo } })) } }),
     vence_30: () => ({ tabla: { columnas: [columna("concepto", "Concepto", "texto"), columna("fecha", "Fecha", "fecha"), columna("monto", "Monto", "dinero")], filas: filasDeVence(r.vence) } }),
     vence_7: () => ({ tabla: { columnas: [columna("concepto", "Concepto", "texto"), columna("fecha", "Fecha", "fecha"), columna("monto", "Monto", "dinero")], filas: filasDeVence(r.vence.filter((v) => v.fecha <= sumarDias(r.hoy, 7))) } }),
     categorias: () => ({ tabla: { columnas: [columna("nombre", "Categoría", "texto"), columna("gasto_mes", "Gastado", "dinero"), columna("tope_mensual", "Tope", "dinero"), columna("restante", "Queda", "dinero")], filas: r.categorias.map((c) => ({ registro: c.categoria ?? "sin", version: 1, valores: { ...c, moneda: "MXN", ...(area ? { enlace: `/a/${area}/movimientos?periodo=mes&categoria=${encodeURIComponent(c.categoria ?? "sin categoría")}` } : {}) } })) } }),
@@ -307,7 +307,12 @@ export function paraBloques(r: Resumen, datos?: Datos, area?: string): Summaries
       const s = serie(dineroPorDia(necesita(), r.hoy, 185)) as Extract<SummarySource, { serie: unknown }>;
       return { serie: { ...s.serie, nota: `Todo tu dinero, con tu ahorro. Sube con tus ingresos fijos y baja con tus pagos de deudas, tus cargos fijos${gastoSupuesto()}` } };
     },
-    flujo: () => tabla([columna("mes", "Mes", "texto"), columna("entradas", "Entra", "dinero"), columna("salidas", "Sale", "dinero"), columna("neto", "Neto", "dinero")], flujoProyectado(necesita(), r.hoy), (f) => f.mes, `Tus ingresos fijos menos pagos de tarjetas y préstamos, cargos fijos${gastoSupuesto()}`),
+    flujo: () => {
+      const g = gastoDeSiempre(necesita(), r.hoy);
+      const siempre = g ? ` y lo que sueles gastar (unos $${(Math.round((g.al_dia * 365) / 12 / 10_000) * 100).toLocaleString("en-US")} al mes, según tus últimos ${g.dias} días)` : "";
+      const nota = `Lo que te queda cada mes es lo que te entra fijo (tus ingresos recurrentes) menos lo que te sale fijo: pagos de tarjetas y préstamos, cargos fijos${siempre}. Si sale en negativo, ese mes te falta.${g ? "" : " Todavía no cuenta comida ni compras: falta historial para estimarlas."}`;
+      return tabla([columna("mes", "Mes", "texto"), columna("entradas", "Te entra", "dinero"), columna("salidas", "Te sale", "dinero"), columna("neto", "Te queda", "dinero")], flujoProyectado(necesita(), r.hoy), (f) => f.mes, nota);
+    },
     deudas: () => {
       const lista = deudasPorCuenta(necesita());
       const total = lista.reduce((a, d) => a + d.deuda, 0);

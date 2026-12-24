@@ -116,7 +116,7 @@ function DeRecetario({ area }: { area: Area }) {
           <PrimerPaso area={area} texto="Aún no hay recetas. Sube la primera." boton="Subir una receta" />
         ) : (
           <>
-            <p className="vz-principal">{siguiente ? `Más de ${recetas.length} recetas` : plural(recetas.length, "receta", "recetas")}</p>
+            <p className="vz-principal">{siguiente ? "Tus recetas" : plural(recetas.length, "receta", "recetas")}</p>
             <ul className="vz-fotos">
               {recetas.slice(0, 4).map((r) => (
                 <li key={r.id}>
@@ -229,7 +229,7 @@ function DeFinanzas({ area, lectura, conGrafica, impuestos }: { area: Area; lect
             <p className={libre < 0 ? "vz-principal neg" : "vz-principal"}><Mascara texto={conMenos(montoTexto(centsToPesos(libre), moneda))} /></p>
             <Filas
               filas={[
-                debe ? ["Tienes", dinero(m.disponible, moneda)] : null,
+                debe ? ["En cuentas y ahorro", dinero(m.disponible, moneda)] : null,
                 debe ? ["Debes", dinero(m.deuda, moneda)] : null,
                 ...(conSaldo.length > 1 ? conSaldo.slice(0, 3) : []).map((x): Fila => [x.nombre, dinero(x.saldo, moneda), "vz-amplio"]),
                 // la gráfica de al lado ya lo dice; en el teléfono la gráfica no se ve
@@ -342,7 +342,7 @@ function DeProyectos({ area }: { area: Area }) {
         const recientes = [...(activos > 0 ? vivos : r.proyectos)].sort((a, b) => (b.actividad_real ?? "").localeCompare(a.actividad_real ?? "") || a.nombre.localeCompare(b.nombre, "es")).slice(0, 3);
         return (
           <>
-            <p className="vz-principal">{activos > 0 ? plural(activos, "proyecto activo", "proyectos activos") : plural(r.proyectos.length, "proyecto", "proyectos")}</p>
+            <p className="vz-principal">{activos > 0 ? (activos < r.proyectos.length ? `${activos} de ${r.proyectos.length} proyectos activos` : plural(activos, "proyecto activo", "proyectos activos")) : plural(r.proyectos.length, "proyecto", "proyectos")}</p>
             <Etapas por={r.por_etapa} />
             <Filas
               filas={[

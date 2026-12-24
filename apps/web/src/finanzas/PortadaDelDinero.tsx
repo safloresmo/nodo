@@ -93,7 +93,7 @@ export function PortadaDelDinero({ patrimonio, desglose, partes, estilo }: { pat
         <div className="pat-listas">
           <div>
             <h3>
-              Lo que tienes <b><Mascara texto={cifraTexto(tienes, "dinero", moneda)} /></b>
+              Lo que tienes, con inversiones <b><Mascara texto={cifraTexto(tienes, "dinero", moneda)} /></b>
             </h3>
             <ul>
               {sa.map((p, i) => (

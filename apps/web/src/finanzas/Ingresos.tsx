@@ -29,6 +29,7 @@ interface Respuesta {
   periodos: { mes: string; moneda: string; esperado: string; real: string; diferencia: string; pendiente: string }[];
   al_dia: boolean;
 }
+const sinCobros = (p: { esperado: string; real: string }) => Number(p.esperado) === 0 && Number(p.real) === 0;
 const FRECUENCIA: Record<string, string> = { semanal: "cada semana", quincenal: "cada quincena", mensual: "cada mes", anual: "cada año" };
 const ESTADO: Record<string, string> = { estimado: "Estimado: monto aproximado, cuenta en las proyecciones", pausado: "Pausado", cancelado: "Cancelado" };
 
@@ -104,7 +105,7 @@ export function Ingresos({ area }: { area: Area }) {
               )}
             </Hoja>
             {r.periodos.length > 0 && (
-              <Hoja titulo="Por mes">
+              <Hoja titulo="Por mes: lo que cobras de tus ingresos recurrentes">
                 <div className="fin-tabla">
                   <table>
                     <thead>
@@ -123,18 +124,24 @@ export function Ingresos({ area }: { area: Area }) {
                             {mesLegible(p.mes)}
                             {p.moneda !== "MXN" ? ` ${p.moneda}` : ""}
                           </td>
-                          <td>{importe(p.esperado)}</td>
-                          <td>{importe(p.real)}</td>
-                          <td>
-                            <Diferencia monto={p.diferencia} />
-                          </td>
+                          {sinCobros(p) ? (
+                            <td colSpan={3} className="gris">Ningún cobro registrado contra un ingreso recurrente</td>
+                          ) : (
+                            <>
+                              <td>{importe(p.esperado)}</td>
+                              <td>{importe(p.real)}</td>
+                              <td>
+                                <Diferencia monto={p.diferencia} />
+                              </td>
+                            </>
+                          )}
                           <td>{importe(p.pendiente)}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-                <p className="pie">«Esperado» es lo que se esperaba de lo que ya cayó; «Falta» es lo que aún toca según sus fechas.</p>
+                <p className="pie">Cuenta solo los cobros que registras contra uno de los ingresos recurrentes de arriba: «Esperado» es lo que se esperaba de lo que ya cayó y «Falta» lo que aún toca según sus fechas. Un ingreso que anotas suelto no entra aquí, aunque sí suma en el ingreso del mes de la portada.</p>
               </Hoja>
             )}
             {registrando && <Registrar area={area} ingreso={registrando} alCerrar={() => setRegistrando(null)} alRegistrar={() => (setRegistrando(null), lectura.recargar())} />}

@@ -34,11 +34,19 @@ export function Proyecciones({ area }: { area: Area }) {
           <>
             {p.alertas.length > 0 && (
               <div className="fin-aviso" role="alert">
-                {p.alertas.map((a) => (
-                  <p key={a.cuenta}>
-                    <strong>{a.nombre}</strong> se queda sin saldo en {mesLegible(a.mes)}: llegaría a <span className="neg">{importe(a.minimo)}</span>.
-                  </p>
-                ))}
+                {p.alertas.map((a) => {
+                  const hoy = p.cuentas.find((c) => c.cuenta === a.cuenta)?.saldo;
+                  const yaNegativa = hoy !== undefined && (pesosToCents(hoy) ?? 0) < 0;
+                  return yaNegativa ? (
+                    <p key={a.cuenta}>
+                      <strong>{a.nombre}</strong> ya está en negativo hoy (<span className="neg">{importe(hoy)}</span>) y en {mesLegible(a.mes)} llegaría a <span className="neg">{importe(a.minimo)}</span>.
+                    </p>
+                  ) : (
+                    <p key={a.cuenta}>
+                      <strong>{a.nombre}</strong> se queda sin saldo en {mesLegible(a.mes)}: llegaría a <span className="neg">{importe(a.minimo)}</span>.
+                    </p>
+                  );
+                })}
               </div>
             )}
             {p.sin_cuenta > 0 && (

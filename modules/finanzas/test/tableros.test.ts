@@ -7,7 +7,7 @@ import { type Base, startDatabase } from "@nodo/db/testing";
 import { createRegistry, runAction } from "@nodo/plugin-sdk";
 import { acciones } from "../src/index.ts";
 import { ingresoPorFuente } from "../src/series.ts";
-import { BLOQUES_ANTERIORES, deudasAnterior, proyeccionesAnteriores, tableroFinanzas, finanzasAnterior, ingresosAnterior, finanzasAnteriorAlReparto, ingresosAnteriorAlReparto, inversionesAnterior, inversionesAntiguas, inversionesUnidoAnterior, inversionesSinTitulosAnterior, retiroAnterior, tableroDeRendimientos } from "../src/tableros.ts";
+import { BLOQUES_ANTERIORES, deudasAnterior, proyeccionesAnteriores, tableroFinanzas, finanzasAnterior, ingresosAnterior, finanzasAnteriorAlReparto, ingresosAnteriorAlReparto, inversionesAnterior, inversionesAntiguas, inversionesUnidoAnterior, inversionesSinTitulosAnterior, inversionesSinPeriodo, ingresosSinPeriodo, retiroAnterior, tableroDeRendimientos } from "../src/tableros.ts";
 
 // Los cinco tableros con gráficas de un área de Finanzas: todos válidos, todos calculables (con datos y vacía)
 // y la forma de ponerse al día de un área hecha antes.
@@ -328,6 +328,35 @@ test("«Inversiones» de antes de partir las barras, sin editar, pasa al de ahor
   const ids = (await ver(inv.tablero)).definicion.bloques.map((b: any) => b.id);
   assert.ok(ids.includes("rend-al-mes") && !ids.includes("rend-mes"));
   assert.equal((await ver(inv.tablero)).definicion.bloques.find((b: any) => b.id === "rend-barras").opciones.forma, "columnas");
+});
+
+test("«Ingresos» e «Inversiones» de antes de decir el periodo de cada cifra, sin editar, pasan a los de ahora", async () => {
+  const { area, colecciones } = await crearArea();
+  const lista = await tableros(area);
+  const ing = lista.find((t) => t.nombre === "Ingresos")!;
+  const inv = lista.find((t) => t.nombre === "Inversiones")!;
+  await guardarComoEditor(ing.tablero, ing.version, ingresosSinPeriodo(colecciones));
+  await guardarComoEditor(inv.tablero, inv.version, inversionesSinPeriodo(colecciones));
+  const r = await correr("finanzas.actualizar_area", { area, motivo: "pongo al día" });
+  assert.deepEqual([...r.tableros_cambiados].sort(), ["Ingresos", "Inversiones"]);
+  const titulos = (d: any) => d.bloques.flatMap((b: any) => [b.opciones.titulo, ...(b.opciones.cifras ?? []).map((c: any) => c.titulo)]);
+  assert.ok(titulos((await ver(ing.tablero)).definicion).includes("Ingreso de este mes, hasta hoy"));
+  const t = titulos((await ver(inv.tablero)).definicion);
+  assert.ok(t.includes("Ganado en total (estimado)") && t.includes("Ganado en el año, hasta hoy (estimado)") && !t.includes("Este año (estimado)"));
+  assert.deepEqual(await correr("finanzas.actualizar_area", { area, motivo: "otra vez" }), { creadas: [], campos_anadidos: {}, tableros_cambiados: [], tableros_archivados: [], tableros_editados: [] });
+});
+
+test("la lista de cuentas muestra lo que vale una inversión, no lo aportado: igual que las posiciones y el patrimonio", async () => {
+  const { area, colecciones } = await crearArea();
+  const cuenta = async (datos: object) => (await registrar(colecciones, "cuentas", datos)).recordId as string;
+  const nomina = await cuenta({ nombre: "Nómina", clase: "corriente", moneda: "MXN" });
+  await cuenta({ nombre: "Fondo", clase: "inversion", moneda: "MXN" });
+  await registrar(colecciones, "movimientos", { fecha: "2026-07-01", cuenta: nomina, importe: 5000000, moneda: "MXN", concepto: "Saldo inicial", clase: "saldo_inicial" });
+  await correr("finanzas.registrar_traspaso", { area, de: "Nómina", a: "Fondo", monto: "1400.00", fecha: "2026-09-10", motivo: "aporte" });
+  await correr("finanzas.capturar_valor", { area, cuenta: "Fondo", valor: "1360.00", fecha: "2026-11-30", motivo: "valor" });
+  const fin = (await tableros(area)).find((t) => t.nombre === "Finanzas")!;
+  const saldos = (await ver(fin.tablero)).datos.saldos.filas.find((f: any) => f.valores.nombre === "Fondo");
+  assert.equal(saldos.valores.saldo, 136000);
 });
 
 test("«Deudas» ya no repite las cantidades: el de antes, sin editar, se reemplaza; uno editado se deja como está", async () => {

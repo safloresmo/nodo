@@ -142,7 +142,7 @@ export function Inversiones({ area }: { area: Area }) {
 }
 
 function Movimiento({ area, que, alCerrar, alHecho }: { area: Area; que: Que; alCerrar: () => void; alHecho: () => void }) {
-  const cuentas = useAccion<{ cuentas: { cuenta: string; nombre: string; clase: string; moneda: string }[] }>(que.tipo === "valor" ? null : "finanzas.resumen", { area: area.area, campos: ["cuentas"] });
+  const cuentas = useAccion<{ cuentas: { cuenta: string; nombre: string; clase: string; moneda: string; saldo: string }[] }>(que.tipo === "valor" ? null : "finanzas.resumen", { area: area.area, campos: ["cuentas"] });
   const avisar = useAviso();
   const [dinero, dialogo] = useDinero();
   const [monto, setMonto] = useState("");
@@ -152,7 +152,9 @@ function Movimiento({ area, que, alCerrar, alHecho }: { area: Area; que: Que; al
   const [enviando, setEnviando] = useState(false);
   const p = que.posicion;
   const candidatas = (cuentas.datos?.cuentas ?? []).filter((c) => !["credito", "prestamo", "inversion", "retiro"].includes(c.clase) && c.moneda === p.moneda);
-  const contraparte = otra || candidatas[0]?.cuenta || "";
+  // nunca la primera de la lista: puede estar en negativo. Solo se sugiere si es la única con saldo a favor
+  const conSaldo = candidatas.filter((c) => Number(c.saldo) > 0);
+  const contraparte = otra || (conSaldo.length === 1 ? conSaldo[0]!.cuenta : "");
   const titulo = { valor: `Valor de ${p.nombre}`, aportar: `Aportar a ${p.nombre}`, retirar: `Retirar de ${p.nombre}` }[que.tipo];
 
   async function enviar(ev: FormEvent) {
@@ -186,6 +188,7 @@ function Movimiento({ area, que, alCerrar, alHecho }: { area: Area; que: Que; al
         )}
         {que.tipo !== "valor" && (
           <Selector etiqueta={que.tipo === "aportar" ? "Sale de" : "Llega a"} value={contraparte} onChange={(e) => setOtra(e.target.value)}>
+            {!contraparte && <option value="">Elige una cuenta</option>}
             {candidatas.map((c) => (
               <option key={c.cuenta} value={c.cuenta}>
                 {c.nombre}

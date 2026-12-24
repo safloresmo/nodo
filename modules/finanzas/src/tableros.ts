@@ -42,27 +42,30 @@ export const finanzasAnterior = (ids: Record<string, string>): unknown => {
  * El tablero «Ingresos». `fuentes` es el resumen de «De dónde viene»: por categoría (el de ahora, estable aunque el mismo ingreso
  * se escriba de otro modo) o por concepto (el de antes, que sirve para reconocer un tablero sin editar).
  */
-const tableroDeIngresos = (ids: Record<string, string>, fuentes: "ingreso_categorias" | "ingreso_fuentes", conTendencia = true) => {
+const tableroDeIngresos = (ids: Record<string, string>, fuentes: "ingreso_categorias" | "ingreso_fuentes", conTendencia = true, claro = true) => {
   const recurrentes = ids.ingresos_recurrentes;
   return {
     bloques: [
-      { id: "ing-mes", tipo: "cifra", ancho: 4, opciones: { titulo: "Ingreso del mes", foco: true, resumen: { clave: "ingreso_mes" }, ...(conTendencia ? { tendencia: { resumen: { clave: "ingreso_mensual" } } } : {}) } },
+      { id: "ing-mes", tipo: "cifra", ancho: 4, opciones: { titulo: claro ? "Ingreso de este mes, hasta hoy" : "Ingreso del mes", foco: true, resumen: { clave: "ingreso_mes" }, ...(conTendencia ? { tendencia: { resumen: { clave: "ingreso_mensual" } } } : {}) } },
       { id: "ing-vs", tipo: "comparacion", ancho: 8, opciones: { titulo: "Ingreso este mes contra el anterior", resumen: { clave: "ingreso_dia" }, periodo: "mes" } },
       { id: "ing-meses", tipo: "linea", ancho: 5, opciones: { titulo: "Ingreso por mes", resumen: { clave: "ingreso_mensual" }, agrupar: "mes", forma: "barras" } },
       { id: "ing-fuentes", tipo: "composicion", ancho: 7, opciones: { titulo: "De dónde viene (90 días)", resumen: { clave: fuentes }, campo_etiqueta: "fuente", campo_valor: "monto" } },
-      { id: "ing-esperado", tipo: "barras", ancho: recurrentes ? 6 : 12, opciones: { titulo: "Lo que se espera cobrar", resumen: { clave: "flujo" }, campo_etiqueta: "mes", campo_valor: "entradas" } },
+      { id: "ing-esperado", tipo: "barras", ancho: recurrentes ? 6 : 12, opciones: { titulo: claro ? "Lo que se espera cobrar por mes (solo ingresos recurrentes)" : "Lo que se espera cobrar", resumen: { clave: "flujo" }, campo_etiqueta: "mes", campo_valor: "entradas" } },
       ...(recurrentes ? [{ id: "ing-lista", tipo: "lista", ancho: 6, opciones: { titulo: "Ingresos recurrentes", coleccion: recurrentes, campos: ["nombre", "monto", "siguiente_fecha"], limite: 8 } }] : []),
     ],
   };
 };
 
 /** La definición de «Ingresos» antes de agrupar por categoría: un tablero igual a esta (salvo los ids de colección) nunca se editó y se puede reemplazar. */
-export const ingresosAnterior = (ids: Record<string, string>): unknown => tableroDeIngresos(ids, "ingreso_fuentes", false);
+export const ingresosAnterior = (ids: Record<string, string>): unknown => tableroDeIngresos(ids, "ingreso_fuentes", false, false);
 
 /** La definición de «Ingresos» antes de dar a su cifra principal la tendencia por mes (llenaba una hoja alta con un solo número). */
-export const ingresosAnteriorAlReparto = (ids: Record<string, string>): unknown => tableroDeIngresos(ids, "ingreso_categorias", false);
+export const ingresosAnteriorAlReparto = (ids: Record<string, string>): unknown => tableroDeIngresos(ids, "ingreso_categorias", false, false);
 
 /** El tablero «Finanzas» con patrimonio y antes de los rendimientos: uno igual a este (salvo los ids de colección) nunca se editó y se puede reemplazar. */
+/** «Ingresos» de antes de decir el periodo de cada cifra («hasta hoy», «solo recurrentes»): uno igual a este nunca se editó y se puede reemplazar. */
+export const ingresosSinPeriodo = (ids: Record<string, string>): unknown => tableroDeIngresos(ids, "ingreso_categorias", true, false);
+
 export const finanzasSinRendimientos = (ids: Record<string, string>) => {
   const movimientos = ids.movimientos!;
   const porConfirmar = ids.por_confirmar!;
@@ -207,7 +210,7 @@ export const inversionesSinTitulosAnterior = (ids: Record<string, string>) => {
   return { ...unido, bloques: unido.bloques.map((b) => ({ ...b, opciones: { ...b.opciones, ...(b.opciones.titulo ? { titulo: sinRotulo(b.opciones.titulo) } : {}) } })) };
 };
 
-export const tableroDeInversiones = (ids: Record<string, string>) => {
+export const inversionesSinPeriodo = (ids: Record<string, string>) => {
   const unido = inversionesUnidoAnterior(ids);
   const sinTitulos = inversionesSinTitulosAnterior(ids).bloques;
   // lo que rinde este mes era una hoja alta con una sola cifra junto a las barras: pasa a la primera casilla de la tira del interés y las barras se parten en lo llevado este mes y lo que rinde al mes con el saldo de hoy
@@ -216,6 +219,12 @@ export const tableroDeInversiones = (ids: Record<string, string>) => {
     .filter((b) => b.id !== "rend-mes")
     .flatMap((b): object[] => (b.id === "rend-barras" ? [{ ...b, ancho: 6, opciones: { ...b.opciones, titulo: "Lo que llevas ganado este mes (estimado)" } }, { ...b, id: "rend-al-mes", ancho: 6, opciones: { ...b.opciones, titulo: "Al mes con el saldo de hoy (estimado)", campo_valor: "al_mes" } }] : [b.id === "rend-resumen" ? { ...b, opciones: { ...b.opciones, cifras: [delMes, ...(b.opciones as { cifras: object[] }).cifras] } } : b])) as unknown as typeof unido.bloques;
   return { ...unido, bloques, orden_movil: unido.orden_movil.filter((id) => id !== "rend-mes").flatMap((id) => (id === "rend-barras" ? [id, "rend-al-mes"] : [id])) };
+};
+/** «Inversiones» de ahora: cada cifra dice hasta cuándo cuenta (hoy, el año hasta hoy, el total) y que es estimada. */
+export const tableroDeInversiones = (ids: Record<string, string>) => {
+  const antes = inversionesSinPeriodo(ids);
+  const nuevo: Record<string, string> = { "Ganado (estimado)": "Ganado en total (estimado)", "Hoy (estimado)": "Ganado hoy (estimado)", "Este año (estimado)": "Ganado en el año, hasta hoy (estimado)" };
+  return { ...antes, bloques: antes.bloques.map((b) => (b.tipo === "tira" ? { ...b, opciones: { ...b.opciones, cifras: (b.opciones as { cifras: { titulo: string }[] }).cifras.map((c) => ({ ...c, titulo: nuevo[c.titulo] ?? c.titulo })) } } : b)) };
 };
 const sinRotulo = (titulo: string) => {
   const t = titulo.replace(/^(Con rendimiento|Inversiones|Retiro): /, "");

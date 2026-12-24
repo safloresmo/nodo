@@ -112,7 +112,7 @@ function Entregas({ lista, areaId, puede, anotar }: { lista: Entrega[]; areaId: 
               </span>
               {puede && (
                 <button type="button" className="boton e-chico" onClick={() => void hecha(e)} aria-label={`Marcar «${e.entrega}» como hecha`}>
-                  Hecha
+                  Marcar hecha
                 </button>
               )}
             </li>

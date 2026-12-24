@@ -17,8 +17,9 @@ export function LoQueTienes({ reparto }: { reparto: Reparto }) {
   const partes = reparto.partes.map((p) => ({ etiqueta: p.nombre, valor: centavos(p.monto) })).sort((a, b) => b.valor - a.valor);
   const d: Ok<"composicion"> = { estado: "ok", tipo: "composicion", partes, total: centavos(reparto.total), descartadas: 0, formato: "dinero", moneda: "MXN" };
   return (
-    <Hoja titulo="Lo que tienes">
+    <Hoja titulo="Lo que tienes en cuentas e inversiones">
       <Composicion d={d} titulo="Lo que tienes" coleccion="" forma="apilada" />
+      <p className="pie">Suma lo que tiene saldo a favor, sin deudas: una cuenta en negativo no resta aquí, y por eso puede salir más que el «Tienes» de la portada.</p>
       {reparto.retiro_sin_valor && <p className="pie">El retiro va por lo aportado (estimado): aún no anotas cuánto vale.</p>}
     </Hoja>
   );

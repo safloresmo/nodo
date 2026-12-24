@@ -261,6 +261,8 @@ test("en Yo está «Agregar atajo» solo en un iPhone, «Conectar Google Pay» e
   const galletas = (await contexto.cookies()).map((c) => `${c.name}=${c.value}`).join("; ");
   await contexto.route(`${real}/**`, async (ruta) => {
     const pedido = ruta.request();
+    // el canal de cambios en vivo no termina nunca: este intermediario lo corta, la página sigue sin él
+    if (pedido.url().includes("/api/v1/cambios")) return ruta.abort();
     const r = await contexto.request.fetch(pedido.url().replace(real, local), { method: pedido.method(), headers: { ...pedido.headers(), cookie: galletas, origin: local }, data: pedido.postDataBuffer() ?? undefined });
     await ruta.fulfill({ response: r });
   });

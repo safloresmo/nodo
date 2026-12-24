@@ -85,9 +85,11 @@ function Perfil() {
               Qué hay de nuevo
             </button>
             {novedades && <NovedadesDialogo abierto deLaNueva={versionNueva} onCerrar={() => setNovedades(false)} />}
+          </div>
+          <div className="pie-hoja" style={{ marginTop: 28, paddingTop: 16, borderTop: "1px solid var(--raya)" }}>
             <button
               type="button"
-              className="boton"
+              className="boton peligro-suave"
               onClick={async () => {
                 try {
                   await cerrarSesion();
