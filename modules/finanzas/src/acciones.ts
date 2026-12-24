@@ -21,7 +21,7 @@ import { type Cuenta, type Datos, type Reg, categoriaDe, cuentaDe, hoyDe, leer, 
 import { calcularResumen, enPesos, paraBloques } from "./resumen.ts";
 import { saldoPorDia } from "./saldo-por-dia.ts";
 import { accionesDePlan } from "./plan-acciones.ts";
-import { BLOQUES_ANTERIORES, BLOQUES_CON_GRAFICAS_ANTERIORES, MARCAS, conLibre, conRendimientos, deudasAnterior, finanzasAhora, finanzasAnterior, finanzasAnteriorAlReparto, finanzasSinRendimientos, ingresosAnterior, ingresosAnteriorAlReparto, inversionesAnterior, inversionesAntiguas, inversionesUnidoAnterior, retiroAnterior, tableroDeRendimientos, tableroFinanzas, proyeccionesAnteriores } from "./tableros.ts";
+import { BLOQUES_ANTERIORES, BLOQUES_CON_GRAFICAS_ANTERIORES, MARCAS, conLibre, conRendimientos, deudasAnterior, finanzasAhora, finanzasAnterior, finanzasAnteriorAlReparto, finanzasSinRendimientos, ingresosAnterior, ingresosAnteriorAlReparto, inversionesAnterior, inversionesAntiguas, inversionesUnidoAnterior, inversionesSinTitulosAnterior, retiroAnterior, tableroDeRendimientos, tableroFinanzas, proyeccionesAnteriores } from "./tableros.ts";
 import { conceptosParecidos, validarFinanzas } from "./validar.ts";
 import { cuentaPorNombreDeTarjeta, leerAvisoDeTelefono, tarjetaDeNota } from "./aviso-telefono.ts";
 
@@ -118,7 +118,7 @@ async function ponerAlDiaLosTableros(tx: ActionContext["tx"], areaId: string, mo
   const cambiados: string[] = [];
   for (const nuevo of nuevos) {
     // «Ingresos» cambió de agrupación sin cambiar de bloques; «Inversiones» juntó rendimientos y retiro: el de siempre, sin editar, se reemplaza
-    const viejos = ({ Ingresos: () => [ingresosAnterior(porClave), ingresosAnteriorAlReparto(porClave)], Deudas: () => [deudasAnterior()], Proyecciones: () => proyeccionesAnteriores(), Inversiones: () => [inversionesAnterior(porClave), ...inversionesAntiguas(porClave), inversionesUnidoAnterior(porClave)] } as Record<string, (() => unknown[]) | undefined>)[nuevo.nombre]?.() ?? [];
+    const viejos = ({ Ingresos: () => [ingresosAnterior(porClave), ingresosAnteriorAlReparto(porClave)], Deudas: () => [deudasAnterior()], Proyecciones: () => proyeccionesAnteriores(), Inversiones: () => [inversionesAnterior(porClave), ...inversionesAntiguas(porClave), inversionesUnidoAnterior(porClave), inversionesSinTitulosAnterior(porClave)] } as Record<string, (() => unknown[]) | undefined>)[nuevo.nombre]?.() ?? [];
     const sinTocar = rows.find((t) => t.visible && t.name === nuevo.nombre && (viejos.some((v) => mismoTablero(t.definition, v)) || (puestoPorElModulo(t) && !mismoTablero(t.definition, nuevo.definicion))));
     if (sinTocar) {
       await updateDashboard(tx, { dashboardId: sinTocar.id, version: sinTocar.version, reason: motivo, definition: nuevo.definicion, deFabrica: true });

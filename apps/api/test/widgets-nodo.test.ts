@@ -302,7 +302,9 @@ test("«Según la hora» sin nada que decir sigue con la siguiente opción: pago
   assert.ok(casa.area, JSON.stringify(casa));
   // súper vacío y ni medicinas ni finanzas: la tarde y la mañana caen en «dia»
   assert.deepEqual([(await segun("17:00", "beto")).clase, (await segun("08:00", "beto")).clase], ["dia", "dia"]);
-  const fin = await beto("finanzas.crear_finanzas", { espacio: espacioBeto, motivo: "prueba" });
+  // la cuenta nace con su Finanzas: se usa esa
+  const propia = (await beto("nucleo.listar_areas")).areas.find((a: any) => a.modulo === "finanzas");
+  const fin = { area: propia.area, colecciones: Object.fromEntries(propia.colecciones.map((c: any) => [c.clave, c.coleccion])) };
   const crearDeBeto = (coleccion: string, data: Record<string, unknown>) => withActor(appDb, { userId: yo.beto }, (tx) => applyChange(tx, { collectionId: coleccion, change: { kind: "create", data }, reason: "preparo la prueba", unit: "centavos" })).then((r) => r.recordId as string);
   const cuenta = await crearDeBeto(fin.colecciones.cuentas, { nombre: "Banco", clase: "corriente", moneda: "MXN" });
   // un pago dentro de 30 días pero no de 7: no basta

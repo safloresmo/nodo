@@ -92,7 +92,8 @@
 /* Pagos de la casa. */
 .pago-fila { flex-wrap: wrap; }
 .pago-form, .pago-nuevo { display: grid; gap: 8px; width: 100%; padding: 4px 0 10px; }
-.pago-form { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.pago-form { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13em), 1fr)); align-items: end; margin-top: 4px; }
+.pago-form > .boton { grid-column: 1 / -1; justify-self: start; }
 .pago-nuevo { border-top: 1px solid var(--raya); margin-top: 8px; padding-top: 10px; }
 
 /* Quién vive aquí: al final y compacto. */
@@ -241,8 +242,6 @@
 
 /* al pagar: el monto, la casilla de Finanzas a todo lo ancho y guardar; y lo que ya se pagó */
 .pago-form .cx, .casa-gasto .cx { grid-column: 1 / -1; }
-.pago-form:has(.cx) { grid-template-columns: minmax(0, 1fr); }
-.pago-form .cx + .boton { justify-self: start; }
 .pago-hechos { margin-top: 4px; }
 .pago-hechos summary { min-height: 44px; display: flex; align-items: center; color: var(--gris); cursor: pointer; }
 .pago-hecho { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
@@ -262,7 +261,7 @@
 /* Energía: luz, agua y gas. */
 .casa-energia { grid-column: 1 / -1; display: grid; gap: 10px; }
 .casa-energia-cabeza, .casa-energia-vacia { display: flex; align-items: center; gap: 16px; }
-.casa-energia-vacia h2 { margin-top: 0; }
+.casa-energia-vacia h2 { margin-top: 0; font-size: 16px; font-weight: 500; }
 .casa-frase { font-size: 18px; line-height: 1.35; margin: 2px 0 0; overflow-wrap: anywhere; }
 .casa-medidor { flex: none; width: 84px; height: auto; }
 .casa-medidor .cm-arco { fill: none; stroke: color-mix(in srgb, var(--acento) 35%, transparent); stroke-width: 6; stroke-linecap: round; }

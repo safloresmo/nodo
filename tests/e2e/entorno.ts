@@ -98,7 +98,8 @@ export interface Entorno {
 }
 
 /** `ahora` fija el reloj de las acciones: lo que dependa del día (Hoy, los avisos) no cambia con la fecha real. */
-export async function levantar({ ahora }: { ahora?: () => Date } = {}): Promise<Entorno> {
+/** `finanzasDeInicio` deja que cada cuenta nueva traiga su Finanzas; por omisión se apaga para que las pruebas cuenten solo las áreas que crean. */
+export async function levantar({ ahora, finanzasDeInicio = false }: { ahora?: () => Date; finanzasDeInicio?: boolean } = {}): Promise<Entorno> {
   const paradas: (() => Promise<unknown>)[] = [];
   const parar = async () => {
     for (const f of paradas.reverse()) await f().catch(() => {});
@@ -135,7 +136,7 @@ export async function levantar({ ahora }: { ahora?: () => Date } = {}): Promise<
       await cola.programar();
       await cola.procesar();
     };
-    app = createApp({ pool: appDb, auth, registry: createRegistry(conVoz([...acciones, ...accionesFinanzas, ...accionesCasa, ...accionesSalud, ...accionesTrabajo, ...accionesProyectos, ...accionesDeseados, ...accionesRecetario(accionesCasa), ...accionesImpuestos, ...accionesAuto, ...accionesViajes, ...accionesMascotas, ...accionesEstudio(accionesDeseados), ...accionesPersonas([...acciones, ...accionesCasa, ...accionesFinanzas]), ...accionesRecuerdos(), ...accionesVer])), origin: url, maxPerMinute: 1_000_000, exportaciones: almacen, ahora });
+    app = createApp({ pool: appDb, auth, registry: createRegistry(conVoz([...acciones, ...accionesFinanzas, ...accionesCasa, ...accionesSalud, ...accionesTrabajo, ...accionesProyectos, ...accionesDeseados, ...accionesRecetario(accionesCasa), ...accionesImpuestos, ...accionesAuto, ...accionesViajes, ...accionesMascotas, ...accionesEstudio(accionesDeseados), ...accionesPersonas([...acciones, ...accionesCasa, ...accionesFinanzas]), ...accionesRecuerdos(), ...accionesVer])), origin: url, maxPerMinute: 1_000_000, exportaciones: almacen, ahora, sinFinanzasDeInicio: !finanzasDeInicio });
     if (!serveWeb(app, DIST)) throw new Error("falta apps/web/dist");
 
     const navegador = await chromium.launch({ executablePath: process.env.CHROMIUM ?? "/usr/bin/chromium", headless: true, args: process.env.CI ? ["--no-sandbox"] : [] });

@@ -27,7 +27,7 @@
 .escena-animo small { font-size: 14px; color: var(--tinta); }
 .escena-animo b { font-size: 32px; font-weight: 500; letter-spacing: -.03em; line-height: 1.15; color: var(--tinta); }
 .animo-dia { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 22px 0; font-size: 14px; color: var(--gris); }
-.animo-dia .boton.texto { min-height: 44px; color: var(--acento); }
+.animo-dia .boton { min-height: 44px; color: var(--acento); }
 .animo-otro-dia { display: flex; align-items: center; gap: 8px; }
 .animo-otro-dia input { min-height: 44px; border: 1px solid var(--borde); border-radius: var(--radio-control); background: var(--hoja); color: var(--tinta); padding: 0 10px; font: inherit; }
 .escala { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding: 4px 16px 0; }
@@ -41,7 +41,7 @@
 .animo-lectura { padding: 0 22px 14px; }
 .animo-quitar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 0 22px 16px; font-size: 14px; color: var(--gris); }
 .animo-quitar .boton { min-height: 44px; }
-.animo-quitar .boton.texto { color: var(--gris); }
+.animo-quitar .boton { min-height: 44px; }
 
 /* síntomas */
 .sintomas { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; flex: 1; }
@@ -56,7 +56,7 @@
 .elegir-sintoma .anadir-linea { display: flex; gap: 8px; }
 .quitar-lista { list-style: none; margin: 0; padding: 0; }
 .quitar-lista li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--raya); min-height: 44px; }
-.quitar-lista .boton.texto { color: var(--gris); min-height: 44px; }
+.quitar-lista .boton { min-height: 44px; }
 .fuerza { width: 15px; height: 12px; flex: none; }
 .fuerza rect { fill: currentColor; opacity: .28; }
 .fuerza rect.si { opacity: 1; }

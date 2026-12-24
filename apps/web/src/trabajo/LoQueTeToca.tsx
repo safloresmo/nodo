@@ -200,7 +200,7 @@ function Pagina({ areaId, nombre, administras, pestana }: { areaId: string; nomb
           <b>Es un estimado</b> antes de impuestos, con la Ley Federal del Trabajo vigente en {anioDeLey}. No es asesoría legal ni fiscal.
         </span>
         {pestana !== "" && (
-          <button type="button" className="boton texto" onClick={() => setDialogo("reglas")}>
+          <button type="button" className="boton" onClick={() => setDialogo("reglas")}>
             Ver reglas y fuentes
           </button>
         )}

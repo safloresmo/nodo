@@ -6,8 +6,7 @@
 .meta-de-comida .botones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .meta-de-comida .boton { min-height: 44px; }
 .meta-de-comida .enlace-boton { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
-.meta-de-comida .boton.texto { color: var(--acento); text-underline-offset: 3px; }
-.meta-de-comida .boton.texto.cambiar { margin: -14px -6px; }
+.meta-de-comida h2 .boton { margin: -8px 0; font-size: 14px; }
 .meta-de-comida .cambio { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; margin: 0; }
 .meta-de-comida .cambio .antes { font-size: 30px; color: var(--gris); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .meta-de-comida .cambio .flecha { font-size: 26px; color: var(--gris); }

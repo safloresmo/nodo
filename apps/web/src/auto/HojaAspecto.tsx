@@ -158,7 +158,7 @@ function Formulario({ areaId, auto, onCerrar }: { areaId: string; auto: FilaDeAu
                   <button type="button" className="boton" onClick={() => setRecortando(fotoActual)}>
                     Mover o recortar
                   </button>
-                  <button type="button" className="boton texto" onClick={() => (setNueva(null), setQuitada(true), setVerFoto(false))}>
+                  <button type="button" className="boton" onClick={() => (setNueva(null), setQuitada(true), setVerFoto(false))}>
                     Quitar
                   </button>
                 </>

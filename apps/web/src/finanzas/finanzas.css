@@ -363,15 +363,15 @@ a.mes-fila:hover .mes-nombre { text-decoration: underline; }
 
 /* el año: una tira de papel por mes; su largo es lo gastado y la raya es lo que entró */
 .mes-tiras .mes-lista > li { justify-content: stretch; }
-.mes-fila.tira { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(96px, auto); gap: 14px; align-items: center; min-height: 48px; }
+.mes-fila.mes-tira { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(96px, auto); gap: 14px; align-items: center; min-height: 48px; }
 .tira-mes { color: var(--gris); font-size: 14px; }
 .tira-papel { position: relative; height: 22px; display: block; border-radius: 3px; background: var(--suave); }
 .tira-papel.vacia { background: none; border-bottom: 2px dashed var(--borde); border-radius: 0; height: 22px; }
 .tira-papel i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--acento); border-radius: 3px 0 0 3px; clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 12.5%, calc(100% - 7px) 25%, 100% 37.5%, calc(100% - 7px) 50%, 100% 62.5%, calc(100% - 7px) 75%, 100% 87.5%, calc(100% - 7px) 100%, 0 100%); min-width: 8px; }
 .tira-papel.pasado i { background: var(--rojo); }
 .tira-papel b { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1px; background: var(--tinta); border-radius: 2px; }
-.tira-cifra { display: flex; flex-direction: column; align-items: flex-end; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tira-cifra small { font-weight: 400; font-size: 12px; }
+.tira-gasto { display: flex; flex-direction: column; align-items: flex-end; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tira-gasto small { font-weight: 400; font-size: 12px; }
 
 @media (max-width: 1100px) {
   .mes-pagina { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }

@@ -76,6 +76,11 @@ function Perfil() {
           <ZonaHoraria />
           <TemaDeLaApp />
           <div className="pie-hoja">
+            {!comparte && (
+              <Link href="/espacios" className="boton enlace-boton">
+                Compartir con alguien
+              </Link>
+            )}
             <button type="button" className="boton" onClick={() => setNovedades(true)} aria-haspopup="dialog">
               Qué hay de nuevo
             </button>
@@ -97,7 +102,7 @@ function Perfil() {
             </button>
           </div>
         </section>
-        {comparte ? (
+        {comparte && (
           <section className="hoja">
             <h2>Espacios</h2>
             <p className="gris">Comparte áreas con otras personas, o revisa a qué espacios perteneces.</p>
@@ -107,11 +112,12 @@ function Perfil() {
               </Link>
             </div>
           </section>
-        ) : (
-          <Link href="/espacios" className="gris enlace-texto">
-            Compartir con alguien
-          </Link>
         )}
+        <Avisos />
+        <section className="hoja">
+          <h2>Avanzado</h2>
+          <SoporteDeDueno />
+        </section>
       </div>
       <div className="columna">
         {telefono && finanzas && (
@@ -178,11 +184,6 @@ function Perfil() {
             </span>
             <span aria-hidden="true">›</span>
           </Link>
-        </section>
-        <Avisos />
-        <section className="hoja">
-          <h2>Avanzado</h2>
-          <SoporteDeDueno />
         </section>
       </div>
     </div>

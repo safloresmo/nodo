@@ -143,10 +143,10 @@ function PorMes({ area, d }: { area: Area; d: Detalle }) {
                 {!vacio && <i style={{ width: `${largo}%` }} />}
                 {ent > 0 && <b style={{ left: `${marca}%` }} />}
               </span>
-              <span className="tira-cifra">{vacio ? "—" : <>{m(x.gasto)}<small className="gris">entró {m(x.ingreso)}</small></>}</span>
+              <span className="tira-gasto">{vacio ? "—" : <>{m(x.gasto)}<small className="gris">entró {m(x.ingreso)}</small></>}</span>
             </>
           );
-          return <li key={x.mes}>{vacio ? <div className="mes-fila tira">{cuerpo}</div> : <Link className="mes-fila tira" href={`/a/${area.area}/mes?mes=${x.mes}`}>{cuerpo}</Link>}</li>;
+          return <li key={x.mes}>{vacio ? <div className="mes-fila mes-tira">{cuerpo}</div> : <Link className="mes-fila mes-tira" href={`/a/${area.area}/mes?mes=${x.mes}`}>{cuerpo}</Link>}</li>;
         })}
       </ul>
     </section>

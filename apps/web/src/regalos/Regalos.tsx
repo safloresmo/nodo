@@ -556,7 +556,7 @@ function Ficha({ p, l, areaId, personas, alCambiar }: { p: PersonaLeida; l: Lect
                   </span>
                   <span className="der">
                     {i.pagado ? din(i.pagado) : ""}
-                    <button type="button" className="boton texto" disabled={ocupado} onClick={() => void sinDar(i)}>
+                    <button type="button" className="boton" disabled={ocupado} onClick={() => void sinDar(i)}>
                       No lo di
                     </button>
                   </span>

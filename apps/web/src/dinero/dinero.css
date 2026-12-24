@@ -3,7 +3,7 @@
 .cx:has(.cx-campos, .cx-igual, .campo) { padding-bottom: 14px; }
 .cx-renglon { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .cx-casilla { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 52px; cursor: pointer; flex: 1; min-width: 0; }
-.cx-casilla input { width: 22px; height: 22px; margin: 0; accent-color: var(--acento); }
+.cx-casilla input { box-sizing: content-box; width: 22px; height: 22px; margin: -11px; padding: 11px; accent-color: var(--acento); }
 .cx-casilla > span, .cx-ligado p, .cx-lista li > span, .cx-parecidos li > span { min-width: 0; overflow-wrap: anywhere; }
 .cx small, .cx-pagina small, .cx-ligado small { display: block; color: var(--gris); font-size: 14px; line-height: 1.35; }
 .cx .boton, .cx-ligado .boton, .cx-pagina .boton { min-height: 44px; }

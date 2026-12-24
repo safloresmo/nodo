@@ -156,7 +156,7 @@
 .turnos th { font-weight: 400; font-size: 13px; color: var(--gris); text-align: center; }
 .turnos thead th span { display: block; font-size: 12px; }
 .turnos thead th.hoy { color: var(--tinta); font-weight: 600; }
-.turnos .turnos-quien { text-align: left; color: var(--tinta); width: 28%; overflow-wrap: anywhere; line-height: 1.15; font-size: 14px; }
+.turnos .turnos-quien { text-align: left; color: var(--tinta); width: max(28%, 96px); overflow-wrap: break-word; line-height: 1.15; font-size: 14px; }
 .turno { height: 36px; min-width: 0; text-align: center; border-radius: 8px; background: var(--raya); font-size: 14px; font-weight: 500; }
 .turno.mio { background: var(--acento); color: var(--sobre-acento); }
 .turno.ajeno { background: var(--suave); color: var(--acento); }
@@ -169,7 +169,7 @@
 
 /* el control discreto de la forma de una gráfica */
 .control-forma { position: relative; }
-.forma-boton { background: none; border: 0; padding: 6px 8px; margin: -6px -8px; border-radius: var(--radio-segmento); color: var(--gris); font-size: 13px; cursor: pointer; }
+.forma-boton { background: none; border: 0; padding: 6px 0 6px 8px; margin: -6px 0 -6px -8px; border-radius: var(--radio-segmento); color: var(--gris); font-size: 13px; cursor: pointer; }
 .forma-boton[aria-expanded="true"] { color: var(--tinta); }
 .forma-panel { position: absolute; right: -4px; top: calc(100% + 6px); z-index: 6; background: var(--hoja); border: 1px solid var(--raya); border-radius: var(--radio-control); padding: 4px; animation: aparece-panel 0.16s var(--salida); }
 @keyframes aparece-panel { from { opacity: 0; transform: translateY(-4px); } }

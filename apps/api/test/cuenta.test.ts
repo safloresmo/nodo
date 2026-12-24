@@ -138,7 +138,9 @@ before(async () => {
   ids.cLibros = diario.colecciones.libros;
   ids.cLecturas = diario.colecciones.lecturas;
   await ok("ana", "nucleo.crear_registro", { coleccion: (await sql("select id from collections where area_id = $1 and key = 'notas'", [diario.area]))[0].id, datos: { clase: "observacion", texto: "Nota de Ana" }, motivo: "nota" });
-  const fin = await ok("ana", "finanzas.crear_finanzas", { espacio: ids.personalAna, motivo: "mis cuentas" });
+  // la cuenta nace con su Finanzas: se usa esa
+  const propia = (await ok("ana", "nucleo.listar_areas")).areas.find((a: any) => a.modulo === "finanzas");
+  const fin = { area: propia.area, colecciones: Object.fromEntries(propia.colecciones.map((c: any) => [c.clave, c.coleccion])) };
   ids.areaFinanzas = fin.area;
   for (const datos of [{ nombre: "Nómina", clase: "corriente", moneda: "MXN" }, { nombre: "Efectivo", clase: "corriente", moneda: "MXN" }, { nombre: "Azul", clase: "credito", moneda: "MXN", dia_corte: 5, dia_pago: 25 }]) await ok("ana", "nucleo.crear_registro", { coleccion: fin.colecciones.cuentas, datos, motivo: "cuenta" });
   await ok("ana", "finanzas.saldo_inicial", { area: ids.areaFinanzas, cuenta: "Nómina", saldo: "5000.00", motivo: "arranque" });

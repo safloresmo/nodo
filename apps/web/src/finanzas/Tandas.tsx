@@ -721,7 +721,7 @@ function Organizo({ t, area, propias, acc, escribe }: { t: Tanda; area: Area; pr
             {escribe && (
               <p className="chica tn-destino">
                 {destino.sin ? "No se anota dinero en tus cuentas." : nombreDeCuenta ? `Lo que te dan entra a ${nombreDeCuenta}.` : "Aún no eliges a qué cuenta entra lo que te dan."}{" "}
-                <button type="button" className="boton texto" onClick={() => setDialogo("destino")}>
+                <button type="button" className="boton" onClick={() => setDialogo("destino")}>
                   Cambiar
                 </button>
               </p>

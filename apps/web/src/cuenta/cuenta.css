@@ -109,3 +109,7 @@ dialog.ficha .consecuencias { color: var(--gris); }
   .uso-tabla td:nth-of-type(4) { grid-column: span 2; }
   .uso-tabla td::before { content: attr(data-et); display: block; font-size: 12px; color: var(--gris); }
 }
+/* los dos bloques de «Acceso de soporte»: separados del párrafo y entre sí por una raya, como las demás tarjetas */
+.sub-hoja > .subtitulo-cuenta { margin: 16px 0 6px; padding-top: 14px; border-top: 1px solid var(--raya); font-size: 14px; }
+/* tras el título de la tarjeta, la primera sub-hoja no repite la raya */
+.hoja > h2 + .sub-hoja { margin-top: 0; padding-top: 0; border-top: 0; }

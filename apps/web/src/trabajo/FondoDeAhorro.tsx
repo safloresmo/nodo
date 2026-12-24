@@ -393,7 +393,7 @@ function ImpuestosEnlace() {
   const { areas } = useAreas();
   const imp = areas.find((a) => a.modulo === "impuestos");
   return imp ? (
-    <Link href={`/a/${imp.area}`} className="boton texto">
+    <Link href={`/a/${imp.area}`} className="boton">
       Ver Impuestos
     </Link>
   ) : null;

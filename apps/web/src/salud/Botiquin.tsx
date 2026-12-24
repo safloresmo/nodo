@@ -486,7 +486,7 @@ function Editor({ area, cosa, alCerrar, alTirar }: { area: Area; cosa: Cosa | un
         {error && <p className="error-formulario" role="alert">{error}</p>}
         <div className="acciones">
           {cosa && (
-            <button type="button" className="boton texto" disabled={ocupado} onClick={() => void quitar()}>
+            <button type="button" className="boton" disabled={ocupado} onClick={() => void quitar()}>
               {quitando ? "Confirmar: ya no está" : "Ya no está"}
             </button>
           )}

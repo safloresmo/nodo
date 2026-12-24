@@ -126,9 +126,9 @@ function LoQueFalta({ v, areaId }: { v: FilaDeViaje; areaId: string }) {
               </span>
               <span className="der">
                 {f.enlace ? (
-                  <Link href={f.enlace}>Revisar</Link>
+                  <Link className="boton" href={f.enlace}>Revisar</Link>
                 ) : (
-                  <Link href={`/a/${areaId}/viajes/${v.id}`}>Abrir</Link>
+                  <Link className="boton" href={`/a/${areaId}/viajes/${v.id}`}>Abrir</Link>
                 )}
               </span>
             </li>

@@ -337,7 +337,7 @@ function ConPropuesta({ area, r, p, escribe }: { area: string; r: Lectura; p: Pr
             <button type="button" className="boton" disabled={ocupado} onClick={() => void decidir({ decision: "dejar" })}>
               Dejar en {kcal(p.actual)}
             </button>
-            <button type="button" className="boton texto" disabled={ocupado} onClick={() => setOtra(true)}>
+            <button type="button" className="boton" disabled={ocupado} onClick={() => setOtra(true)}>
               Poner otra
             </button>
           </div>
@@ -384,7 +384,7 @@ function Decidida({ r, escribe }: { r: Lectura; escribe: boolean }) {
         <p className="respondido" role="status">
           <span>{igual ? `Sigues en ${kcal(d.valor)}. El ${lunesSiguiente(r.semana)} vuelve a mirar.` : `Listo: desde hoy son ${kcal(d.valor)} kcal.`}</span>
           {escribe && d.lote && (
-            <button type="button" className="boton texto" disabled={ocupado} onClick={() => void deshacer()}>
+            <button type="button" className="boton" disabled={ocupado} onClick={() => void deshacer()}>
               Deshacer
             </button>
           )}
@@ -554,7 +554,7 @@ function Limites({ r, escribe, cambiar }: { r: Lectura; escribe: boolean; cambia
       <h2>
         Tus límites
         {escribe && (
-          <button type="button" className="boton texto cambiar" onClick={cambiar}>
+          <button type="button" className="boton cambiar" onClick={cambiar}>
             Cambiar
           </button>
         )}

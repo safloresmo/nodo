@@ -13,6 +13,7 @@ export function useScrollDeRuta(ruta: string) {
   const guardadas = useRef(new Map<string, number>());
   const restaurando = useRef(false);
   const primera = useRef(true);
+  const anterior = useRef(ruta);
 
   useEffect(() => {
     history.scrollRestoration = "manual";
@@ -25,6 +26,9 @@ export function useScrollDeRuta(ruta: string) {
     if (primera.current) return void (primera.current = false);
     const atras = rutaAtras === location.pathname;
     rutaAtras = null;
+    // el scroll de un toque justo antes de navegar aún no emitió su evento: se guarda aquí, con la pantalla ya cambiada pero sin mover
+    if (!atras && anterior.current !== ruta) guardadas.current.set(anterior.current, scrollY);
+    anterior.current = ruta;
     const destino = atras ? (guardadas.current.get(location.pathname) ?? 0) : 0;
     scrollTo(0, destino);
     if (!destino) return;

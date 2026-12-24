@@ -59,7 +59,7 @@ export function FranjaSinConexion() {
         <p className="franja-fila">
           <span>
             Hay una versión nueva.{" "}
-            <button type="button" className="enlace" onClick={() => setVerNovedades(true)} aria-haspopup="dialog">
+            <button type="button" className="boton" onClick={() => setVerNovedades(true)} aria-haspopup="dialog">
               Qué hay de nuevo
             </button>
           </span>
@@ -72,7 +72,7 @@ export function FranjaSinConexion() {
         <p className="franja-fila">
           <span>
             Nodo se actualizó ·{" "}
-            <button type="button" className="enlace" onClick={() => setVerNovedades(true)} aria-haspopup="dialog">
+            <button type="button" className="boton" onClick={() => setVerNovedades(true)} aria-haspopup="dialog">
               Qué hay de nuevo
             </button>
           </span>

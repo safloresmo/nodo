@@ -27,7 +27,8 @@
 .toma[data-omitida] .sal-tilde { border-style: dashed; }
 .toma[data-omitida] .sal-tilde::after { content: ""; width: 10px; height: 0; border: solid var(--gris); border-width: 0 0 2.5px; transform: none; opacity: 1; }
 .toma:disabled { opacity: 1; cursor: default; }
-.omitir { position: absolute; right: 56px; top: 50%; transform: translateY(-50%); min-height: 44px; padding: 0 10px; font-size: 14px; color: var(--gris); }
+.omitir { position: absolute; right: 56px; top: 50%; transform: translateY(-50%); min-height: 44px; padding: 0 10px; font-size: 14px; }
+.toma-fila:has(.omitir) .toma { padding-right: 140px; }
 
 .surtir { gap: 16px; }
 .surtir-foto { border-radius: 14px; background: color-mix(in srgb, white 88%, tan); display: grid; place-items: center; padding: 18px; flex: 1; min-height: 190px; overflow: hidden; }
@@ -73,7 +74,7 @@
   .medicina-cuerpo { padding: 14px 16px; gap: 9px; }
   .surtir-foto { min-height: 160px; }
   .surtir .botones .boton { flex: 1; }
-  .omitir { right: 52px; padding: 0 6px; }
+  .omitir { right: 52px; padding: 0 8px; }
   .medicinas-pagina .cab-pagina .botones, .medicinas-pagina .cab-pagina .botones .boton { width: 100%; }
 }
 
@@ -111,7 +112,7 @@
 .ficha-medicina .interruptor[aria-pressed="true"] > i::after { transform: translateX(18px); }
 .ficha-medicina .acciones { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin: 14px -22px 0; padding: 10px 22px calc(10px + env(safe-area-inset-bottom)); position: sticky; bottom: 0; z-index: 1; background: var(--hoja); border-top: 1px solid var(--raya); }
 dialog.ficha-medicina:has(.acciones) { padding-bottom: 0; }
-.ficha-medicina .acciones .texto { margin-right: auto; }
+.ficha-medicina .acciones .izq { margin-right: auto; }
 @media (max-width: 700px) {
   .ficha-medicina .editor { grid-template-columns: minmax(0, 1fr); }
   .vista-pastilla { min-height: 150px; }

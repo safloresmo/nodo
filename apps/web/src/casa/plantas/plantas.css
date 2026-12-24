@@ -83,7 +83,7 @@ html[data-oculto="si"] .pl-par img { filter: blur(18px); }
 /* ---------- en «Lo de hoy en casa» ---------- */
 .casa-plantas { display: flex; flex-direction: column; gap: 10px; }
 .casa-plantas-cabeza { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
-.casa-plantas-cabeza h2 { margin: 0 0 2px; }
+.casa-plantas-cabeza h2 { margin: 0 0 2px; font-size: 16px; font-weight: 500; }
 .casa-plantas-cabeza p { margin: 0; }
 .casa-plantas-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .casa-plantas-lista li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--raya); min-width: 0; }

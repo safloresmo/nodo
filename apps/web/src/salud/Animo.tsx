@@ -176,14 +176,14 @@ function Hoy({ r, dia, setDia, delDia, escribe, ocupado, hacer, hayAlgo }: { r: 
       <div className="animo-dia">
         {esHoy ? (
           escribe && (
-            <button type="button" className="boton texto" onClick={() => setCambiando((c) => !c)} aria-expanded={cambiando}>
+            <button type="button" className="boton" onClick={() => setCambiando((c) => !c)} aria-expanded={cambiando}>
               Anotar otro día
             </button>
           )
         ) : (
           <>
             <span>Estás corrigiendo el {corto(dia)}.</span>
-            <button type="button" className="boton texto" onClick={() => (setDia(r.hoy), setCambiando(false))}>
+            <button type="button" className="boton" onClick={() => (setDia(r.hoy), setCambiando(false))}>
               Volver a hoy
             </button>
           </>
@@ -218,12 +218,12 @@ function Hoy({ r, dia, setDia, delDia, escribe, ocupado, hacer, hayAlgo }: { r: 
               <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer("salud.quitar_dia_de_animo", { fecha: dia }).then(() => setQuitando(false))}>
                 Sí, borrar este día
               </button>
-              <button type="button" className="boton texto" onClick={() => setQuitando(false)}>
+              <button type="button" className="boton" onClick={() => setQuitando(false)}>
                 No
               </button>
             </>
           ) : (
-            <button type="button" className="boton texto" onClick={() => setQuitando(true)}>
+            <button type="button" className="boton" onClick={() => setQuitando(true)}>
               Quitar este día
             </button>
           )}
@@ -304,7 +304,7 @@ function Sintomas({ r, dia, delDia, escribe, ocupado, hacer }: { r: Animo; dia: 
                   {r.sintomas.map((s) => (
                     <li key={s.id}>
                       <span>{s.nombre}</span>
-                      <button type="button" className="boton texto" disabled={ocupado} onClick={() => void hacer("salud.quitar_sintoma", { sintoma: s.id })} aria-label={`Dejar de seguir ${s.nombre}`}>
+                      <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer("salud.quitar_sintoma", { sintoma: s.id })} aria-label={`Dejar de seguir ${s.nombre}`}>
                         Quitar
                       </button>
                     </li>
@@ -504,12 +504,12 @@ function Ajustes({ r, escribe, ocupado, hacer }: { r: Animo; escribe: boolean; o
             <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer("salud.borrar_animo_y_sintomas", {}).then(() => setBorrando(false))}>
               Sí, borrar todo
             </button>
-            <button type="button" className="boton texto" onClick={() => setBorrando(false)}>
+            <button type="button" className="boton" onClick={() => setBorrando(false)}>
               No
             </button>
           </>
         ) : (
-          <button type="button" className="boton texto" onClick={() => setBorrando(true)}>
+          <button type="button" className="boton" onClick={() => setBorrando(true)}>
             Borrar todo lo que anoté aquí
           </button>
         )}

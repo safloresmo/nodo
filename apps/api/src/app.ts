@@ -15,6 +15,7 @@ import { guiaRecetario } from "@nodo/recetario";
 import { guiaImpuestos } from "@nodo/impuestos";
 import { guiaProyectos } from "@nodo/proyectos";
 import { guiaFinanzas } from "@nodo/finanzas";
+import { finanzasDeInicio } from "./finanzas-de-inicio.ts";
 import { guiaSalud } from "@nodo/salud";
 import { guiaTrabajo } from "@nodo/trabajo";
 import { instrucciones, temas } from "@nodo/nucleo";
@@ -51,6 +52,8 @@ export interface AppConfig {
   /** Origen de la web. Lo que llegue de otro origen con cuerpo de formulario se rechaza. */
   origin: string;
   /** Acciones por minuto, por cuenta y por llave. */
+  /** Apaga el área de Finanzas que toda cuenta trae de inicio (las pruebas que cuentan áreas). */
+  sinFinanzasDeInicio?: boolean;
   maxPerMinute?: number;
   /** El reloj de las acciones y de los topes por minuto; las pruebas lo fijan o lo adelantan. */
   ahora?: () => Date;
@@ -429,6 +432,8 @@ export function createApp(config: AppConfig): Hono {
     const action = config.registry.get(c.req.param("id"));
     if (actor && action) limitar(actor, action);
     if (actor) await cuenta.revisar(actor, action, session);
+    // solo la sesión de la persona; una llave nunca crea áreas por su cuenta
+    if (actor && !actor.keyId && !config.sinFinanzasDeInicio && action?.id !== "nucleo.borrar_cuenta") await finanzasDeInicio(config.pool, config.registry, actor.userId).catch((e) => console.error("finanzas de inicio:", e instanceof Error ? e.message : e));
     let input: unknown;
     try {
       input = await c.req.json();

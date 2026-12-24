@@ -26,10 +26,12 @@ test("en el teléfono cada pantalla empieza arriba, atrás restaura el scroll y 
   await page.waitForFunction(() => scrollY > 300);
   const enlace = page.getByRole("link", { name: /Integraciones/ }).first();
   await enlace.scrollIntoViewIfNeeded();
-  const antes = await page.evaluate(() => scrollY);
+  // el clic puede mover la página unos píxeles para destapar el enlace: se mide el scroll al clicar
+  await page.evaluate(() => addEventListener("click", () => ((window as unknown as { antes: number }).antes = scrollY), { capture: true, once: true }));
   await enlace.click();
   await page.waitForURL("**/integraciones");
   await page.getByRole("heading", { name: "Integraciones" }).waitFor();
+  const antes = await page.evaluate(() => (window as unknown as { antes: number }).antes);
   assert.equal(await page.evaluate(() => scrollY), 0);
   const atras = page.getByRole("link", { name: "Volver a Yo" });
   assert.ok((await atras.boundingBox())!.height >= 44);

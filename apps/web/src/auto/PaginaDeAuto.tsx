@@ -173,7 +173,7 @@ function UltimasCargas({ f, hoy, escribe, alAnotar }: { f: Ficha; hoy: string; e
       <h2 id="auto-cargas">
         Últimas cargas
         {f.cargas.length > 4 && (
-          <button type="button" className="boton texto" aria-expanded={todas} onClick={() => setTodas((t) => !t)}>
+          <button type="button" className="boton" aria-expanded={todas} onClick={() => setTodas((t) => !t)}>
             {todas ? "Ver menos" : "Ver todas"}
           </button>
         )}
@@ -241,7 +241,7 @@ function ProximosServicios({ f, escribe, abrir }: { f: Ficha; escribe: boolean; 
       <h2 id="auto-servicios">
         Próximos servicios
         {escribe && (
-          <button type="button" className="boton texto" onClick={() => abrir({ k: "servicio" })}>
+          <button type="button" className="boton" onClick={() => abrir({ k: "servicio" })}>
             Añadir
           </button>
         )}
@@ -271,7 +271,7 @@ function ProximosServicios({ f, escribe, abrir }: { f: Ficha; escribe: boolean; 
                   <button type="button" className="boton" aria-label={`Ya hice: ${s.que}`} onClick={() => abrir({ k: "hecho", servicio: s })}>
                     Ya lo hice
                   </button>
-                  <button type="button" className="boton texto" aria-label={`Editar: ${s.que}`} onClick={() => abrir({ k: "servicio", servicio: s })}>
+                  <button type="button" className="boton" aria-label={`Editar: ${s.que}`} onClick={() => abrir({ k: "servicio", servicio: s })}>
                     Editar
                   </button>
                 </span>
@@ -287,7 +287,7 @@ function ProximosServicios({ f, escribe, abrir }: { f: Ficha; escribe: boolean; 
             {apagados.map((s) => (
               <li key={s.servicio}>
                 {s.que}{" "}
-                <button type="button" className="boton texto" onClick={() => abrir({ k: "servicio", servicio: s })}>
+                <button type="button" className="boton" onClick={() => abrir({ k: "servicio", servicio: s })}>
                   Editar
                 </button>
               </li>
@@ -325,7 +325,7 @@ function Tramite({ t, a, escribe, abrir }: { t: FichaDeTramite; a: FilaDeAuto; e
               Ya lo renové
             </button>
           )}
-          <button type="button" className="boton texto" onClick={() => abrir({ k: "tramite", tramite: t })}>
+          <button type="button" className="boton" onClick={() => abrir({ k: "tramite", tramite: t })}>
             Editar
           </button>
         </div>
@@ -343,12 +343,12 @@ function Gastos({ f, escribe, abrir }: { f: Ficha; escribe: boolean; abrir: (a: 
         Otros gastos
         <span className="auto-enlaces">
           {f.gastos.length > 6 && (
-            <button type="button" className="boton texto" aria-expanded={todos} onClick={() => setTodos((t) => !t)}>
+            <button type="button" className="boton" aria-expanded={todos} onClick={() => setTodos((t) => !t)}>
               {todos ? "Ver menos" : "Ver todos"}
             </button>
           )}
           {escribe && (
-            <button type="button" className="boton texto" onClick={() => abrir({ k: "gasto" })}>
+            <button type="button" className="boton" onClick={() => abrir({ k: "gasto" })}>
               Anotar un gasto
             </button>
           )}
@@ -454,7 +454,7 @@ function Contenido({ areaId, f, escribe }: { areaId: string; f: Ficha; escribe: 
         <h2 id="auto-tramites" className="auto-titulo-seccion">
           Trámites
           {escribe && (
-            <button type="button" className="boton texto" onClick={() => setAbierta({ k: "tramite" })}>
+            <button type="button" className="boton" onClick={() => setAbierta({ k: "tramite" })}>
               Añadir
             </button>
           )}

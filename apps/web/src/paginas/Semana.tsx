@@ -121,7 +121,7 @@ export function Semana() {
             </div>
           )}
           <p className="semana-ir">
-            <Link href="/anio" className="boton texto">
+            <Link href="/anio" className="boton enlace-boton sobre-mesa">
               Tu año
             </Link>
           </p>

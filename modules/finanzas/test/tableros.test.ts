@@ -7,7 +7,7 @@ import { type Base, startDatabase } from "@nodo/db/testing";
 import { createRegistry, runAction } from "@nodo/plugin-sdk";
 import { acciones } from "../src/index.ts";
 import { ingresoPorFuente } from "../src/series.ts";
-import { BLOQUES_ANTERIORES, deudasAnterior, proyeccionesAnteriores, tableroFinanzas, finanzasAnterior, ingresosAnterior, finanzasAnteriorAlReparto, ingresosAnteriorAlReparto, inversionesAnterior, inversionesAntiguas, inversionesUnidoAnterior, retiroAnterior, tableroDeRendimientos } from "../src/tableros.ts";
+import { BLOQUES_ANTERIORES, deudasAnterior, proyeccionesAnteriores, tableroFinanzas, finanzasAnterior, ingresosAnterior, finanzasAnteriorAlReparto, ingresosAnteriorAlReparto, inversionesAnterior, inversionesAntiguas, inversionesUnidoAnterior, inversionesSinTitulosAnterior, retiroAnterior, tableroDeRendimientos } from "../src/tableros.ts";
 
 // Los cinco tableros con gráficas de un área de Finanzas: todos válidos, todos calculables (con datos y vacía)
 // y la forma de ponerse al día de un área hecha antes.
@@ -314,6 +314,16 @@ test("«Finanzas» e «Inversiones» de antes de repartir las hojas y de quitar 
   const titulos = (await ver(inv.tablero)).definicion.bloques.map((b: any) => b.opciones.titulo ?? "");
   assert.equal(titulos.some((t: string) => /^(Con rendimiento|Inversiones|Retiro): /.test(t)), false);
   assert.deepEqual(await correr("finanzas.actualizar_area", { area, motivo: "otra vez" }), { creadas: [], campos_anadidos: {}, tableros_cambiados: [], tableros_archivados: [], tableros_editados: [] });
+});
+
+test("«Inversiones» de antes de partir las barras, sin editar, pasa al de ahora con lo que rinde al mes", async () => {
+  const { area, colecciones } = await crearArea();
+  const inv = (await tableros(area)).find((t) => t.nombre === "Inversiones")!;
+  await guardarComoEditor(inv.tablero, inv.version, inversionesSinTitulosAnterior(colecciones));
+  const r = await correr("finanzas.actualizar_area", { area, motivo: "pongo al día" });
+  assert.deepEqual(r.tableros_cambiados, ["Inversiones"]);
+  const ids = (await ver(inv.tablero)).definicion.bloques.map((b: any) => b.id);
+  assert.ok(ids.includes("rend-al-mes") && !ids.includes("rend-mes"));
 });
 
 test("«Deudas» ya no repite las cantidades: el de antes, sin editar, se reemplaza; uno editado se deja como está", async () => {

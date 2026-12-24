@@ -154,10 +154,11 @@ html[data-oculto="si"] .auto-escena.foto-propia img { filter: blur(18px); }
 .auto-apagados { margin-top: 10px; font-size: 14px; color: var(--gris); }
 .auto-apagados summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
 .auto-apagados ul { list-style: none; margin: 0; padding: 0; }
-.hoja > h2 .boton.texto { font-size: 14px; font-weight: 400; color: var(--acento); }
-.auto-enlaces { display: flex; gap: 6px; align-items: baseline; }
-.auto-titulo-seccion { font-size: 16px; font-weight: 500; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 0 4px 8px; }
-.auto-titulo-seccion .boton.texto { color: var(--acento); font-weight: 400; }
+.hoja > h2 { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.hoja > h2 .boton { font-size: 14px; font-weight: 400; flex: none; }
+.auto-enlaces { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.auto-titulo-seccion { font-size: 16px; font-weight: 500; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 0 8px; }
+.auto-titulo-seccion .boton { font-weight: 400; font-size: 14px; }
 .auto-papel h3 { font-size: 16px; font-weight: 500; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
 .auto-papel .chica-cifra { font-size: 22px; letter-spacing: -.02em; line-height: 1.2; }
 .auto-papel p + p { margin-top: 2px; }

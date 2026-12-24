@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { type Entorno, levantar, registrarse, usuarioNuevo } from "./entorno.ts";
+import { type Entorno, accion, levantar, registrarse, usuarioNuevo } from "./entorno.ts";
 
 let entorno: Entorno;
 before(async () => {
-  entorno = await levantar();
+  entorno = await levantar({ finanzasDeInicio: true });
 });
 after(() => entorno?.parar());
 
@@ -12,7 +12,8 @@ test("una cuenta nueva llega a una lista que ya sirve con un clic, y abrir un á
   const contexto = await entorno.contexto();
   const page = await contexto.newPage();
   await registrarse(page, usuarioNuevo("mia"));
-  await page.getByRole("button", { name: "Crear mi primera área" }).click();
+  // la cuenta ya trae Finanzas: la primera área propia se crea desde «Nueva área»
+  await page.getByRole("button", { name: "Nueva área", exact: true }).click();
   await page.getByRole("dialog").getByLabel("Nombre").fill("Casa");
   await page.getByRole("dialog").getByRole("button", { name: "Crear área" }).click();
   await page.waitForURL(/\/a\/[^/]+$/);
@@ -40,5 +41,17 @@ test("una cuenta nueva llega a una lista que ya sirve con un clic, y abrir un á
   // cinco lecturas de siempre y la del estado de la cuenta (guardia del borrado)
   assert.ok(pedidas.length <= 6, `se hicieron ${pedidas.length} llamadas: ${pedidas.join(", ")}`);
   assert.equal(pedidas.filter((a) => a === "nucleo.listar_areas").length, 1);
+  await contexto.close();
+});
+
+test("una cuenta nueva abre Inicio con Finanzas ya creada, y no hay otra al volver a entrar", async () => {
+  const contexto = await entorno.contexto();
+  const page = await contexto.newPage();
+  await registrarse(page, usuarioNuevo("lia"));
+  await page.getByRole("link", { name: "Finanzas" }).first().waitFor();
+  await page.reload();
+  await page.getByRole("link", { name: "Finanzas" }).first().waitFor();
+  const { areas } = await accion<{ areas: { modulo: string }[] }>(page, "nucleo.listar_areas", {});
+  assert.equal(areas.filter((a) => a.modulo === "finanzas").length, 1);
   await contexto.close();
 });

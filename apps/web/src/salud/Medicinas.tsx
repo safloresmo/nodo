@@ -219,7 +219,7 @@ function Contenido({ area, r }: { area: Area; r: Resumen }) {
           <span className="sal-tilde" aria-hidden="true" />
         </button>
         {!hecha && escribe && (
-          <button type="button" className="boton texto omitir" disabled={ocupado === clave} onClick={() => void marcar(t, true)} aria-label={oculto ? `Omitir la toma de las ${horaCorta(t.hora)}` : `La omití: ${t.nombre}`}>
+          <button type="button" className="boton omitir" disabled={ocupado === clave} onClick={() => void marcar(t, true)} aria-label={oculto ? `Omitir la toma de las ${horaCorta(t.hora)}` : `La omití: ${t.nombre}`}>
             La omití
           </button>
         )}
@@ -246,7 +246,7 @@ function Contenido({ area, r }: { area: Area; r: Resumen }) {
       {corregir && escribe && (
         <p className="medicinas-corregir" role="status">
           Ya no quedaban piezas de <Mascara texto={oculto ? PALABRA : corregir.nombre} /> en la cuenta. Si tienes más, corrige cuántas quedan.{" "}
-          <button type="button" className="boton texto" onClick={() => setEditando({ medicina: corregir, enfocar: "quedan" })}>
+          <button type="button" className="boton" onClick={() => setEditando({ medicina: corregir, enfocar: "quedan" })}>
             Corregir la cuenta
           </button>
         </p>
@@ -672,7 +672,7 @@ function Editor({ area, medicina, inicial, deAgenda, enfocar, alCerrar }: { area
                     <button type="button" className="boton" onClick={() => setRecortando(fotoActual)}>
                       Mover o recortar
                     </button>
-                    <button type="button" className="boton texto" onClick={() => (setNueva(null), setQuitada(true), setVerFoto(false))}>
+                    <button type="button" className="boton izq" onClick={() => (setNueva(null), setQuitada(true), setVerFoto(false))}>
                       Quitar
                     </button>
                   </>
@@ -771,7 +771,7 @@ function Editor({ area, medicina, inicial, deAgenda, enfocar, alCerrar }: { area
         {error && <p className="error-formulario" role="alert">{error}</p>}
         <div className="acciones">
           {medicina && (
-            <button type="button" className="boton texto" disabled={ocupado} onClick={() => void quitarMedicina()}>
+            <button type="button" className="boton izq" disabled={ocupado} onClick={() => void quitarMedicina()}>
               {quitando ? "Confirmar: quitar la medicina" : "Quitar medicina"}
             </button>
           )}

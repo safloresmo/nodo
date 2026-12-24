@@ -266,7 +266,7 @@ test("el resumen y el tablero de Finanzas traen los rendimientos; actualizar_are
   assert.ok(!("rendimientos" in v.datos));
   const inversiones = await correr(ana, f("ver_tablero_finanzas"), { tablero: (await withActor(pool, ana, (tx) => tx.query("select id from dashboards where area_id = $1 and name = 'Inversiones'", [a.area]))).rows[0].id, hoy: "2020-12-14" });
   assert.deepEqual(Object.entries(inversiones.datos).filter(([, d]: any) => d.estado !== "ok"), []);
-  assert.equal(inversiones.datos["rend-mes"].valor, 673);
+  assert.equal(inversiones.datos["rend-resumen"].cifras[0].valor, 673);
   assert.equal(inversiones.datos["rend-barras"].barras.length, 1);
   // lo que crece suma lo que rinde con tasa; las partes sin nada anotado no dicen cero
   assert.equal(inversiones.datos["crec-valor"].valor, 2000000);

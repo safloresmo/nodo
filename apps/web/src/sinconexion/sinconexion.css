@@ -19,7 +19,4 @@ dialog.ficha .por-enviar p.error-formulario { color: var(--rojo); }
   .franja-fila .boton, .por-enviar .boton { min-height: 44px; }
 }
 
-.franja-fila .enlace { background: none; border: 0; padding: 0; font: inherit; color: var(--tinta); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-@media (max-width: 700px) {
-  .franja-fila .enlace { min-height: 44px; }
-}
+.franja-fila > span .boton { margin-inline-start: 6px; }

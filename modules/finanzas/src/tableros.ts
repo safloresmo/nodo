@@ -201,9 +201,21 @@ return {
  * El tablero «Inversiones»: lo que crece, junto. Arriba la suma y sus tres partes; luego tres secciones, cada una con el prefijo de sus ids
  * (rend-, inv-, retiro-) para que la página las agrupe y diga cómo empezar si una está vacía. Cada título omite el rótulo de su sección.
  */
-export const tableroDeInversiones = (ids: Record<string, string>) => {
+/** El tablero «Inversiones» de antes de partir las barras en lo llevado este mes y lo que rinde al mes: uno igual a este (salvo los ids de colección) nunca se editó y se puede reemplazar. */
+export const inversionesSinTitulosAnterior = (ids: Record<string, string>) => {
   const unido = inversionesUnidoAnterior(ids);
   return { ...unido, bloques: unido.bloques.map((b) => ({ ...b, opciones: { ...b.opciones, ...(b.opciones.titulo ? { titulo: sinRotulo(b.opciones.titulo) } : {}) } })) };
+};
+
+export const tableroDeInversiones = (ids: Record<string, string>) => {
+  const unido = inversionesUnidoAnterior(ids);
+  const sinTitulos = inversionesSinTitulosAnterior(ids).bloques;
+  // lo que rinde este mes era una hoja alta con una sola cifra junto a las barras: pasa a la primera casilla de la tira del interés y las barras se parten en lo llevado este mes y lo que rinde al mes con el saldo de hoy
+  const delMes = { titulo: "Este mes (estimado)", resumen: { clave: "rendimiento_mes" } };
+  const bloques = sinTitulos
+    .filter((b) => b.id !== "rend-mes")
+    .flatMap((b): object[] => (b.id === "rend-barras" ? [{ ...b, ancho: 6, opciones: { ...b.opciones, titulo: "Lo que llevas ganado este mes (estimado)" } }, { ...b, id: "rend-al-mes", ancho: 6, opciones: { ...b.opciones, titulo: "Al mes con el saldo de hoy (estimado)", campo_valor: "al_mes" } }] : [b.id === "rend-resumen" ? { ...b, opciones: { ...b.opciones, cifras: [delMes, ...(b.opciones as { cifras: object[] }).cifras] } } : b])) as unknown as typeof unido.bloques;
+  return { ...unido, bloques, orden_movil: unido.orden_movil.filter((id) => id !== "rend-mes").flatMap((id) => (id === "rend-barras" ? [id, "rend-al-mes"] : [id])) };
 };
 const sinRotulo = (titulo: string) => {
   const t = titulo.replace(/^(Con rendimiento|Inversiones|Retiro): /, "");

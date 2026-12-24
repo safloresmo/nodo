@@ -26,7 +26,7 @@ export function OfertaPlegable({ clave, titulo, children }: { clave: string; tit
   };
   if (plegada)
     return (
-      <button type="button" className="enlace-texto gris oferta-plegada" onClick={() => poner(false)}>
+      <button type="button" className="boton oferta-plegada" onClick={() => poner(false)}>
         {titulo}: activar cuando quieras
       </button>
     );

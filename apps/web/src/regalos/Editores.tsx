@@ -58,7 +58,7 @@ function CampoDeFoto({ tiene, nombre, cambio, alCambiar }: { tiene: boolean; nom
           {hay ? "Cambiar foto" : "Elegir foto"}
         </button>
         {hay && (
-          <button type="button" className="boton texto" onClick={() => (setVista(null), alCambiar(tiene ? "quitar" : null))}>
+          <button type="button" className="boton" onClick={() => (setVista(null), alCambiar(tiene ? "quitar" : null))}>
             Quitar foto
           </button>
         )}
@@ -175,7 +175,7 @@ export function EditorDePersona({ persona, hoy, alCerrar, alGuardar, alQuitar }:
                         {(f.tipo === "cumple" || f.tipo === "aniversario") && <Campo etiqueta="Año, si quieres" type="number" inputMode="numeric" value={f.anio} placeholder={f.tipo === "cumple" ? "1997" : "2015"} onChange={(e) => cambia(f.clave, { anio: e.target.value })} ayuda={f.tipo === "cumple" ? "Con el año dice cuántos cumple." : "Con el año dice cuántos años van."} />}
                       </div>
                     )}
-                    <button type="button" className="boton texto" onClick={() => setFechas((l) => l.filter((x) => x.clave !== f.clave))} aria-label={`Quitar la fecha: ${NOMBRE_DE_OCASION[f.tipo]}`}>
+                    <button type="button" className="boton" onClick={() => setFechas((l) => l.filter((x) => x.clave !== f.clave))} aria-label={`Quitar la fecha: ${NOMBRE_DE_OCASION[f.tipo]}`}>
                       Quitar fecha
                     </button>
                   </li>
@@ -198,7 +198,7 @@ export function EditorDePersona({ persona, hoy, alCerrar, alGuardar, alQuitar }:
         )}
         <div className="acciones">
           {alQuitar && (
-            <button type="button" className="boton texto" disabled={ocupado} onClick={alQuitar}>
+            <button type="button" className="boton" disabled={ocupado} onClick={alQuitar}>
               Quitar a esta persona
             </button>
           )}
@@ -559,7 +559,7 @@ export function HojaDePresupuesto({ persona, alCerrar, alGuardar }: { persona: P
         )}
         <div className="acciones">
           {persona.presupuesto.presupuesto !== null && (
-            <button type="button" className="boton texto" disabled={ocupado} onClick={(e) => void guardar(e, true)}>
+            <button type="button" className="boton" disabled={ocupado} onClick={(e) => void guardar(e, true)}>
               Quitar presupuesto
             </button>
           )}

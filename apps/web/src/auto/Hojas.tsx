@@ -196,7 +196,7 @@ function FormularioDeAuto({ areaId, auto, onCerrar, alArchivar }: { areaId: stri
           </div>
         </div>
       ) : (
-        <Pie ocupado={ocupado} error={error} onCerrar={onCerrar} guardar={auto ? "Guardar" : "Añadir auto"} izquierda={auto && <button type="button" className="boton texto auto-archivar" onClick={() => setArchivando(true)}>Archivar este auto</button>} />
+        <Pie ocupado={ocupado} error={error} onCerrar={onCerrar} guardar={auto ? "Guardar" : "Añadir auto"} izquierda={auto && <button type="button" className="boton auto-archivar" onClick={() => setArchivando(true)}>Archivar este auto</button>} />
       )}
     </form>
   );
@@ -255,7 +255,7 @@ function FormularioDeServicio({ areaId, auto, servicio, onCerrar }: { areaId: st
         <Campo etiqueta="Con cuántos km" inputMode="numeric" value={km} onChange={(e) => setKm(e.target.value)} />
       </div>
       <Campo etiqueta="Nota" value={nota} onChange={(e) => setNota(e.target.value)} maxLength={2000} />
-      <Pie ocupado={ocupado} error={error} onCerrar={onCerrar} izquierda={servicio && <button type="button" className="boton texto auto-archivar" onClick={() => void apagar()}>{servicio.activo ? "Dejar de avisar" : "Volver a avisar"}</button>} />
+      <Pie ocupado={ocupado} error={error} onCerrar={onCerrar} izquierda={servicio && <button type="button" className="boton auto-archivar" onClick={() => void apagar()}>{servicio.activo ? "Dejar de avisar" : "Volver a avisar"}</button>} />
     </form>
   );
 }

@@ -82,7 +82,7 @@
 .imp-pagina .imp-anios .boton { min-width: 64px; flex: none; }
 .imp-sello { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0 20px; font-size: 14px; color: var(--gris); margin: 0; padding: 0 4px; }
 .imp-sello b { font-weight: 600; color: var(--tinta); }
-.imp-enlace { background: none; border: 0; padding: 0; color: var(--tinta); text-decoration: underline; text-underline-offset: 3px; min-height: 44px; display: inline-flex; align-items: center; font: inherit; cursor: pointer; }
+.imp-enlace { background: var(--suave); border: 0; border-radius: var(--radio-control); padding: 0 15px; color: var(--acento); min-height: 44px; display: inline-flex; align-items: center; font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap; }
 .imp-h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 0 12px; font-size: 18px; font-weight: 500; }
 .imp-h2 span { font-size: 14px; font-weight: 400; color: var(--gris); }
 .imp-titulo-grupo { margin: 8px 4px 0; font-size: 20px; font-weight: 500; }

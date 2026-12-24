@@ -86,7 +86,7 @@ test("cierre del año: doce tiras cuyo largo es lo gastado y la raya lo que entr
   await page.locator(".tira-papel").first().waitFor();
   assert.equal(await page.locator(".tira-papel").count(), 12);
   const largos = await page.locator(".tira-papel:not(.vacia)").evaluateAll((es) => es.map((e) => parseFloat((e.querySelector("i") as HTMLElement).style.width)));
-  const gastos = (await page.locator(".mes-fila.tira:not(:has(.vacia)) .tira-cifra").allInnerTexts()).map((t) => centavos(t.split("\n")[0]!));
+  const gastos = (await page.locator(".mes-fila.mes-tira:not(:has(.vacia)) .tira-gasto").allInnerTexts()).map((t) => centavos(t.split("\n")[0]!));
   const tope = Math.max(...gastos);
   assert.ok(largos.every((l, i) => Math.abs(l - (gastos[i]! / Math.max(tope, 1)) * 100) < 100 && l > 0));
   assert.ok(await page.locator(".tira-papel b").count() > 0, "hay raya de lo que entró");
