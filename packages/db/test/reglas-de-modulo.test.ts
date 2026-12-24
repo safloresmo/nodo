@@ -213,3 +213,13 @@ test("la clase de una cuenta con pagos de tarjeta o compras a meses no cambia, y
   });
   await assert.rejects(comoAna((tx) => cambiar(tx, col.cuentas!, azul, { moneda: "USD" })), falla("invalido", /moneda de una cuenta con movimientos/));
 });
+
+test("0087. un campo con «opciones_propias» cambia solo su lista de opciones, aunque la colección sea de un módulo", async () => {
+  const campo = (extra: object) => ({ campos: { lugar: { tipo: "texto", etiqueta: "Dónde", opciones: ["Súper", "Otro"], opciones_propias: true, ...extra }, fijo: { tipo: "texto", opciones: ["a", "b"] } } });
+  const id = await comoAna(async (tx) => (await createCollection(tx, { areaId: area, key: "lugares_prueba", name: "Lugares", schema: campo({}), reason: "prueba", ownerModule: "casa" })).id);
+  const poner = (schema: object) => comoAna((tx) => tx.query("update collections set schema = $2, version = version + 1 where id = $1", [id, JSON.stringify(schema)]));
+  await poner(campo({ opciones: ["Súper", "Costco", "Otro"] }));
+  await assert.rejects(poner(campo({ etiqueta: "Otra", opciones: ["Súper", "Costco"] })), /es de un módulo/);
+  await assert.rejects(poner({ campos: { ...campo({}).campos, fijo: { tipo: "texto", opciones: ["a", "b", "c"] } } }), /«fijo» es de un módulo/);
+  await assert.rejects(poner(campo({ opciones_propias: false })), /es de un módulo/);
+});

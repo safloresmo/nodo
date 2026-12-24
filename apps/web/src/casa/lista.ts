@@ -32,18 +32,19 @@ export function analizarLista(texto: string): Cosa[] {
   return cosas.slice(0, MAXIMO).map((c) => ({ ...c, cosa: c.cosa.slice(0, 200) }));
 }
 
-export const LUGARES = ["Súper", "Mercado", "Tianguis", "Farmacia", "Otro"] as const;
+export const LUGARES: readonly string[] = ["Súper", "Mercado", "Tianguis", "Farmacia", "Otro"];
 
-/** Con un toque el lugar pasa al siguiente (Súper, Mercado, Tianguis, Farmacia); «Otro» o sin lugar empieza por Súper. */
-export function siguienteLugar(actual: string | null): string {
-  const fijos = LUGARES.slice(0, 4) as readonly string[];
-  const i = actual ? fijos.indexOf(actual) : -1;
-  return fijos[(i + 1) % fijos.length]!;
+/** Con un toque el lugar pasa al siguiente de la lista (sin «Otro»); «Otro» o sin lugar empieza por el primero. */
+export function siguienteLugar(actual: string | null, lugares: readonly string[] = LUGARES): string {
+  const fijos = lugares.filter((l) => l !== "Otro");
+  const base = fijos.length ? fijos : lugares;
+  const i = actual ? base.indexOf(actual) : -1;
+  return base[(i + 1) % base.length]!;
 }
 
-/** Agrupa por lugar en el orden de siempre; lo que no tiene lugar va al final, y si nada lo tiene, todo en un solo grupo. */
-export function agruparPorLugar<T extends { lugar: string | null }>(filas: T[]): { lugar: string | null; filas: T[] }[] {
-  const orden = (l: string | null) => (l === null ? 99 : (LUGARES as readonly string[]).includes(l) ? (LUGARES as readonly string[]).indexOf(l) : 50);
+/** Agrupa por lugar en el orden de la lista; lo que no tiene lugar va al final, y si nada lo tiene, todo en un solo grupo. */
+export function agruparPorLugar<T extends { lugar: string | null }>(filas: T[], lugares: readonly string[] = LUGARES): { lugar: string | null; filas: T[] }[] {
+  const orden = (l: string | null) => (l === null ? 99 : lugares.includes(l) ? lugares.indexOf(l) : 50);
   const grupos = new Map<string | null, T[]>();
   for (const f of filas) grupos.set(f.lugar, [...(grupos.get(f.lugar) ?? []), f]);
   const lista = [...grupos.entries()].sort((a, b) => orden(a[0]) - orden(b[0]) || String(a[0]).localeCompare(String(b[0]), "es")).map(([lugar, filas]) => ({ lugar, filas }));

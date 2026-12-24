@@ -96,3 +96,11 @@ test("un enlace pasa a imagen y vuelve; ningún otro cambio de tipo", () => {
   assert.throws(() => planSchemaChange(con("texto"), con("imagen")), invalido(/tipo del campo «foto»/));
   assert.throws(() => planSchemaChange(con("imagen"), con("texto")), invalido(/tipo del campo «foto»/));
 });
+
+test("«opciones_propias» solo va en un texto con opciones y es booleano", () => {
+  const donde = (campo: object) => problemasDeEsquema({ campos: { lugar: campo } }).map((p) => p.donde);
+  assert.deepEqual(donde({ tipo: "texto", opciones: ["a"], opciones_propias: true }), []);
+  assert.deepEqual(donde({ tipo: "texto", opciones_propias: true }), ["campos.lugar.opciones_propias"]);
+  assert.deepEqual(donde({ tipo: "entero", opciones_propias: true }), ["campos.lugar.opciones_propias"]);
+  assert.deepEqual(donde({ tipo: "texto", opciones: ["a"], opciones_propias: "si" }), ["campos.lugar.opciones_propias"]);
+});

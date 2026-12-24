@@ -163,7 +163,7 @@ export function PanelCasa({ areaId, alCambiar, alFaltar }: { areaId: string; alC
       {datos.cuidados && <GarantiasCasa areaId={areaId} filas={datos.cuidados.garantias} hoy={hoyLocal()} puedeAnadir={datos.cuidados.con_garantias === true} escribe={nivel.escribe} alCambiar={() => { resumen.recargar(); alCambiar(); }} />}
       </div>
       <MenuSemana areaId={areaId} escribe={nivel.escribe} define={nivel.define} alCambiar={() => { resumen.recargar(); alCambiar(); }} />
-      <Super areaId={areaId} datos={datos.super} escribe={nivel.escribe} conGente={conGente} alCambiar={() => { resumen.recargar(); alCambiar(); }} />
+      <Super areaId={areaId} datos={datos.super} escribe={nivel.escribe} define={nivel.define} conGente={conGente} alCambiar={() => { resumen.recargar(); alCambiar(); }} />
       {(conGente || pagos.length > 0) && (
       <div className="hoja casa-bloque">
         <h2>

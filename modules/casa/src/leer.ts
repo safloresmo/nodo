@@ -77,6 +77,10 @@ export interface Datos {
   conSumado: boolean;
   /** ¿El súper ya tiene el campo «imagen»? */
   conFoto: boolean;
+  /** Los lugares del súper tal como están en el esquema, si la persona puede cambiarlos y la versión de la colección. */
+  lugares: string[];
+  lugaresPropios: boolean;
+  versionSuper: number;
   /** ¿Los vencimientos ya guardan pagos (campo «pago»)? */
   conPagos: boolean;
   /** ¿Los vencimientos ya guardan la compra y los meses de garantía? */
@@ -125,11 +129,14 @@ export async function leer(tx: Tx, area: string): Promise<Datos> {
   const colecciones = await coleccionesDe(tx, area);
   const { rows } = await tx.query("select id, collection_id, version, data, created_by, created_at from records where area_id = $1 and not archived and collection_id = any($2::uuid[]) order by id", [area, Object.values(colecciones)]);
   const clave = new Map(Object.entries(colecciones).map(([k, id]) => [id, k]));
-  const datos: Datos = { filasDePlantas: rows.filter((r) => /plantas$/.test(clave.get(r.collection_id) ?? "")), area, colecciones, super: [], superArchivados: [], conPrecio: false, conSumado: false, conFoto: false, conPagos: false, conGarantias: false, conMenu: Boolean(colecciones.menu), menu: [], conCuarto: false, quehaceres: [], vencimientos: [], despensa: [], gastos: [], partes: [], liquidaciones: [], hechos: [], ausencias: [], pagos: [], notas: [], personas: [], miembros: [], nombres: new Map() };
-  const campos = (await tx.query("select schema->'campos' ? 'precio' as precio, schema->'campos' ? 'en_despensa' as sumado, schema->'campos' ? 'imagen' as foto from collections where id = $1", [colecciones.super])).rows[0];
+  const datos: Datos = { filasDePlantas: rows.filter((r) => /plantas$/.test(clave.get(r.collection_id) ?? "")), area, colecciones, super: [], superArchivados: [], conPrecio: false, conSumado: false, conFoto: false, lugares: [], lugaresPropios: false, versionSuper: 0, conPagos: false, conGarantias: false, conMenu: Boolean(colecciones.menu), menu: [], conCuarto: false, quehaceres: [], vencimientos: [], despensa: [], gastos: [], partes: [], liquidaciones: [], hechos: [], ausencias: [], pagos: [], notas: [], personas: [], miembros: [], nombres: new Map() };
+  const campos = (await tx.query("select schema->'campos' ? 'precio' as precio, schema->'campos' ? 'en_despensa' as sumado, schema->'campos' ? 'imagen' as foto, schema->'campos'->'lugar'->'opciones' as lugares, coalesce((schema->'campos'->'lugar'->>'opciones_propias')::boolean, false) as propios, version from collections where id = $1", [colecciones.super])).rows[0];
   datos.conPrecio = campos?.precio === true;
   datos.conSumado = campos?.sumado === true;
   datos.conFoto = campos?.foto === true;
+  datos.lugares = lista(campos?.lugares);
+  datos.lugaresPropios = campos?.propios === true;
+  datos.versionSuper = campos?.version ?? 0;
   const { rows: viejos } = await tx.query("select id, version, data from records where collection_id = $1 and archived order by created_at desc limit 500", [colecciones.super]);
   datos.superArchivados = viejos.filter((r) => r.data?.comprado === true).map((r) => ({ id: r.id as string, version: r.version as number, cosa: String(r.data.cosa ?? ""), precio: n(r.data.precio), comprado_el: t(r.data.comprado_el), imagen: t(r.data.imagen), foto_buscada: r.data.foto_buscada === true }));
   const venc = (await tx.query("select v.schema->'campos' ? 'pago' as pagos, v.schema->'campos' ? 'compra_el' as garantias, (select q.schema->'campos' ? 'cuarto' from collections q where q.id = $2) as cuarto from collections v where v.id = $1", [colecciones.vencimientos, colecciones.quehaceres])).rows[0];

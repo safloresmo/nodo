@@ -22,10 +22,12 @@ test("en un iPhone se crea la llave de Salud y el atajo guarda lo de ayer; en ot
   await page.getByRole("link", { name: /Apple Salud/ }).click();
   await page.getByRole("heading", { name: "Apple Salud", level: 1 }).waitFor();
   assert.ok(await page.getByText("Buscar muestras de salud").first().isVisible());
+  if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/apple-salud-390.png`, fullPage: true });
   await page.getByRole("button", { name: "Crear la llave" }).click();
   await page.getByText("Cópiala ahora").waitFor();
   const llave = (await page.locator("pre").first().textContent())!.trim();
   assert.match(llave, /^nodo_/);
+  if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/apple-salud-llave-390.png`, fullPage: true });
   assert.ok((await page.locator("pre").allTextContents()).some((t) => t.includes(`Bearer ${llave}`)));
 
   const r = await page.request.post("/api/v1/acciones/salud.desde_apple_salud", { headers: { authorization: `Bearer ${llave}` }, data: { motivo: "Atajo de Apple Salud", pasos: "8,123", sueno_horas: "7.5", hrv: "" } });

@@ -6,6 +6,8 @@ export const NOVEDADES: Novedad[] = [
   {
     fecha: "2026-12-24",
     puntos: [
+      "Una llave con el permiso de crear áreas en un espacio ahora también puede renombrar las áreas de ese espacio y ordenar las que ves; archivarlas sigue siendo solo tuyo.",
+      "En Casa › Súper, quien define la casa puede cambiar «Tus lugares»: añade Costco o el tianguis de tu colonia, quita los que no usas y ordénalos. Un lugar que aún tiene cosas en la lista no se quita.",
       "Apple Salud con tu Apple Watch, desde el iPhone: en Yo › Conectar › Apple Salud armas un atajo que cada mañana manda a Salud los pasos, el sueño, el pulso en reposo, la variabilidad, la energía activa y el VO₂ máx de ayer. Si repite un día, lo corrige; lo que no llegue no se guarda como cero.",
     ],
   },

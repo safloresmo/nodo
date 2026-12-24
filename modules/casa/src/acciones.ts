@@ -236,7 +236,7 @@ export const acciones: ActionDef[] = [
       area,
       cosa: texto.describe("Qué hace falta."),
       cantidad: z.string().trim().max(60).optional().describe("«2 litros», «1 kilo»."),
-      lugar: z.enum(["Súper", "Mercado", "Tianguis", "Farmacia", "Otro"]).optional(),
+      lugar: z.string().trim().min(1).max(40).optional(),
       nota: z.string().trim().max(500).optional(),
       precio: monto.optional().describe("Lo que cuesta el renglón completo, en pesos."),
       lote: id.optional().describe("Junta varias altas para deshacerlas juntas con «deshacer_carga»."),
@@ -325,13 +325,13 @@ export const acciones: ActionDef[] = [
 
   defineAction({
     id: "casa.cambiar_renglon",
-    descripcion: "Cambia el lugar («Súper», «Mercado», «Tianguis», «Farmacia», «Otro») o el precio de un renglón de la lista del súper; con null los quita. El precio es el total del renglón, en pesos, y solo existe en áreas puestas al día con «actualizar_casa».",
+    descripcion: "Cambia el lugar (por omisión «Súper», «Mercado», «Tianguis», «Farmacia» y «Otro»; la casa puede tener los suyos) o el precio de un renglón de la lista del súper; con null los quita. El precio es el total del renglón, en pesos, y solo existe en áreas puestas al día con «actualizar_casa».",
     permiso: "datos",
     prueba: true,
     entrada: z.strictObject({
       area,
       producto: texto.describe("El producto (por su nombre) o el id de su registro."),
-      lugar: z.enum(["Súper", "Mercado", "Tianguis", "Farmacia", "Otro"]).nullable().optional(),
+      lugar: z.string().trim().min(1).max(40).nullable().optional(),
       precio: monto.nullable().optional(),
       foto: z.null().optional().describe("null quita la foto del renglón y no se vuelve a buscar."),
       motivo,

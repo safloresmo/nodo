@@ -11,6 +11,8 @@ export interface FieldDef {
   alta?: boolean;
   /** Los únicos valores de un texto. */
   opciones?: string[];
+  /** La persona puede cambiar la lista de `opciones` (nucleo.cambiar_opciones); el resto del campo sigue siendo del módulo. */
+  opciones_propias?: boolean;
   minimo?: number;
   maximo?: number;
   /** Para dinero: la moneda fija, o el campo del registro que la dice. */

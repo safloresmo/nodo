@@ -116,9 +116,8 @@ export const registros: ActionDef[] = [
 
   defineAction({
     id: "nucleo.ordenar_areas",
-    descripcion: "Guarda el orden en que ves tus áreas, en todos tus dispositivos. Manda los ids en el orden que quieres; los que no ves se ignoran y las que no menciones quedan al final. Repetirlo con la misma lista no cambia nada.",
+    descripcion: "Guarda el orden en que ves tus áreas, en todos tus dispositivos. Manda los ids en el orden que quieres; los que no ves se ignoran y las que no menciones quedan al final. Repetirlo con la misma lista no cambia nada. Con una llave, solo si la persona le dio el permiso de crear áreas en algún espacio.",
     permiso: "leer",
-    agentes: false,
     entrada: z.strictObject({ areas: z.array(id).max(500) }),
     salida: z.object({ areas: z.array(id).describe("El orden que quedó guardado.") }),
     ejemplo: (e) => ({ areas: [e.area] }),

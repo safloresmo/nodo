@@ -47,7 +47,7 @@ export const colecciones: Record<string, ModuleCollection> = {
     campos: {
       cosa: texto("Producto", { requerido: true }),
       cantidad: texto("Cantidad"),
-      lugar: texto("Dónde", { opciones: ["Súper", "Mercado", "Tianguis", "Farmacia", "Otro"] }),
+      lugar: texto("Dónde", { opciones: ["Súper", "Mercado", "Tianguis", "Farmacia", "Otro"], opciones_propias: true }),
       comprado: casilla("Comprado"),
       // quién lo pidió es quien lo creó (el libro lo dice); estos dos dicen quién lo compró y cuándo
       comprado_por: persona("Comprado por"),

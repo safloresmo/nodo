@@ -16,6 +16,7 @@ const campo = z.looseObject({
   requerido: z.boolean().optional().describe("Todo registro debe traerlo. No se admite en un campo que se añade a una colección que ya existe: usa «alta»."),
   alta: z.boolean().optional().describe("Obligatorio solo al crear un registro; los viejos sin el campo se siguen editando."),
   opciones: z.array(z.string()).optional().describe("Los únicos valores permitidos; solo en campos de texto."),
+  opciones_propias: z.boolean().optional().describe("Con «opciones»: la lista se puede cambiar después con «cambiar_opciones»."),
   minimo: z.number().optional(),
   maximo: z.number().optional(),
   moneda: z.string().optional().describe("Moneda fija, «MXN» o «USD»; solo en dinero."),
@@ -102,9 +103,8 @@ export const definicion: ActionDef[] = [
 
   defineAction({
     id: "nucleo.cambiar_area",
-    descripcion: "Cambia el nombre de un área. Exige la versión que leíste. Con «prueba» solo valida.",
+    descripcion: "Cambia el nombre de un área. Exige la versión que leíste. Con una llave, solo si la persona le dio el permiso de crear áreas en ese espacio («permitir_crear_areas_a_llave») y tiene nivel «definicion» en el área. Con «prueba» solo valida.",
     permiso: "definicion",
-    agentes: false,
     prueba: true,
     entrada: z.strictObject({ area: areaRef, nombre, version, motivo, ...ensayo }),
     salida: salidaArea,
@@ -209,6 +209,46 @@ export const definicion: ActionDef[] = [
         schema = candidato as Schema;
       }
       return coleccion(await updateCollection(tx, { collectionId: e.coleccion, version: e.version, reason: e.motivo, name: e.nombre, schema }));
+    },
+  }),
+
+  defineAction({
+    id: "nucleo.cambiar_opciones",
+    descripcion: "Cambia la lista de opciones de un campo de texto que la deja cambiar («opciones_propias»), por ejemplo los lugares del súper de Casa: manda la lista completa y en orden. Una opción que quitas no puede estar en uso en registros vivos (dice cuántos la usan). Con «prueba» solo valida.",
+    permiso: "definicion",
+    prueba: true,
+    entrada: z.strictObject({
+      coleccion: coleccionRef,
+      campo: z.string().min(1).describe("La clave del campo."),
+      opciones: z
+        .array(z.string().trim().min(1).max(40))
+        .min(1)
+        .max(40)
+        .refine((o) => new Set(o.map((x) => x.toLowerCase())).size === o.length, "hay opciones repetidas (sin contar mayúsculas)")
+        .describe("La lista completa, en el orden en que se muestra."),
+      version,
+      motivo,
+      ...ensayo,
+    }),
+    salida: salidaColeccion,
+    area: areaDeColeccion,
+    ejemplo: (e) => ({ coleccion: e.coleccion, campo: "lugar", opciones: ["Súper", "Costco"], version: e.version, motivo: "ejemplo" }),
+    // shortcut: renombrar una opción no pasa los registros a la nueva (solo quitar y añadir), cuando alguien pida renombrar
+    async ejecutar({ tx }, e) {
+      const fila = (await tx.query("select schema from collections where id = $1", [e.coleccion])).rows[0];
+      const actual = fila.schema as Schema;
+      const def = actual.campos[e.campo];
+      if (!def) throw new DomainError("invalido", `la colección no tiene el campo «${e.campo}»`);
+      if (!def.opciones_propias) throw new DomainError("invalido", `la lista de «${e.campo}» es fija: no se puede cambiar`);
+      const quitadas = (def.opciones ?? []).filter((o) => !e.opciones.includes(o));
+      for (const o of quitadas) {
+        const usos = (await tx.query("select count(*)::int as n from records where collection_id = $1 and not archived and data ->> $2 = $3", [e.coleccion, e.campo, o])).rows[0].n as number;
+        if (usos > 0) throw invalidoCon([{ donde: "opciones", mensaje: `«${o}» no se puede quitar: ${usos} ${usos === 1 ? "registro la usa" : "registros la usan"}`, arreglo: `cambia el ${e.campo} de esos registros y vuelve a intentarlo, o deja «${o}» en la lista` }]);
+      }
+      const candidato = { ...actual, campos: { ...actual.campos, [e.campo]: { ...def, opciones: e.opciones } } };
+      const problemas = problemasDeCambio(actual, candidato);
+      if (problemas.length) throw invalidoCon(problemas);
+      return coleccion(await updateCollection(tx, { collectionId: e.coleccion, version: e.version, reason: e.motivo, schema: candidato }));
     },
   }),
 

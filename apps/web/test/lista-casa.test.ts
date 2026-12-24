@@ -31,5 +31,6 @@ test("agrupar: el orden de siempre y lo sin lugar al final", () => {
 });
 
 test("un toque cambia el lugar al siguiente; sin lugar o «Otro» empieza por Súper", () => {
-  assert.deepEqual([null, "Súper", "Mercado", "Tianguis", "Farmacia", "Otro"].map(siguienteLugar), ["Súper", "Mercado", "Tianguis", "Farmacia", "Súper", "Súper"]);
+  assert.deepEqual([null, "Súper", "Mercado", "Tianguis", "Farmacia", "Otro"].map((l) => siguienteLugar(l)), ["Súper", "Mercado", "Tianguis", "Farmacia", "Súper", "Súper"]);
+  assert.equal(siguienteLugar("Súper", ["Súper", "Costco", "Otro"]), "Costco");
 });

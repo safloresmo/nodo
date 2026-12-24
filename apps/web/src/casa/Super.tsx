@@ -6,6 +6,7 @@ import { montoTexto } from "../lib/formato.ts";
 import { useAreas } from "../marco/areas.tsx";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Campo } from "../ui/Campo.tsx";
+import { Dialogo } from "../ui/Dialogo.tsx";
 import { montoInicial } from "./fechas.ts";
 import { Miniatura } from "./Miniatura.tsx";
 import { Canasta } from "./dibujos.tsx";
@@ -24,6 +25,11 @@ export interface FilaSuper {
   pidio?: string;
 }
 export interface DatosSuper {
+  coleccion?: string;
+  version?: number;
+  /** Los lugares de la colección; sin ellos (áreas viejas) valen los de siempre. */
+  lugares?: string[];
+  lugares_propios?: boolean;
   pendientes: FilaSuper[];
   comprados: FilaSuper[];
   frecuentes: string[];
@@ -49,7 +55,7 @@ const leerPasillo = () => {
 };
 
 /** La lista del súper: añadir con texto libre, marcar tachando, lo comprado plegado, vaciarlo y, si la persona quiere, registrar el gasto. */
-export function Super({ areaId, datos, escribe, conGente, alCambiar }: { areaId: string; datos: DatosSuper; escribe: boolean; conGente: boolean; alCambiar: () => void }) {
+export function Super({ areaId, datos, escribe, define, conGente, alCambiar }: { areaId: string; datos: DatosSuper; escribe: boolean; define?: boolean; conGente: boolean; alCambiar: () => void }) {
   const avisar = useAviso();
   const finanzas = useAreas().areas.filter((a) => a.modulo === "finanzas" && a.nivel !== "leer");
   const [texto, setTexto] = useState("");
@@ -184,9 +190,10 @@ export function Super({ areaId, datos, escribe, conGente, alCambiar }: { areaId:
     }
   }
 
+  const lugares = datos.lugares?.length ? datos.lugares : LUGARES;
   const grupos: { lugar: string | null; filas: FilaSuper[] }[] = porPasillo
     ? PASILLOS.map((p) => ({ lugar: p as string, filas: visibles.filter((f) => pasilloDe(f.cosa) === p) })).filter((g) => g.filas.length)
-    : agruparPorLugar(visibles);
+    : agruparPorLugar(visibles, lugares);
   const pendientes = datos.pendientes.length;
   return (
     <div className="hoja casa-bloque casa-super">
@@ -256,7 +263,7 @@ export function Super({ areaId, datos, escribe, conGente, alCambiar }: { areaId:
                           {f.precio ? montoTexto(f.precio) : "Precio"}
                         </button>
                       )}
-                      <button type="button" className="boton super-extra" aria-label={`Lugar de ${f.cosa}: ${f.lugar ?? "sin lugar"}. Cambiar`} onClick={() => void cambiarRenglon(f, { lugar: siguienteLugar(f.lugar) })}>
+                      <button type="button" className="boton super-extra" aria-label={`Lugar de ${f.cosa}: ${f.lugar ?? "sin lugar"}. Cambiar`} onClick={() => void cambiarRenglon(f, { lugar: siguienteLugar(f.lugar, lugares) })}>
                         {f.lugar ?? "Lugar"}
                       </button>
                     </span>
@@ -279,6 +286,7 @@ export function Super({ areaId, datos, escribe, conGente, alCambiar }: { areaId:
           </ul>
         </div>
       ))}
+      {define && datos.lugares_propios && datos.coleccion && <LugaresDelSuper coleccion={datos.coleccion} version={datos.version ?? 1} lugares={lugares} alCambiar={alCambiar} />}
       <DeSiempre areaId={areaId} escribe={escribe} lista={datos.pendientes.map((f) => f.registro).join()} alCambiar={refrescar} />
       {datos.comprados.length > 0 && (
         <details className="super-comprados">
@@ -428,5 +436,79 @@ function GastoDelSuper({ areaId, propuesto, alCerrar, alTerminar }: { areaId: st
         </button>
       </div>
     </div>
+  );
+}
+
+/** «Tus lugares»: un botón que abre una ficha para añadir, quitar y ordenar dónde se compra. Quien define el área; un lugar en uso no se quita. */
+function LugaresDelSuper({ coleccion, version, lugares, alCambiar }: { coleccion: string; version: number; lugares: readonly string[]; alCambiar: () => void }) {
+  const avisar = useAviso();
+  const [abierto, setAbierto] = useState(false);
+  const [lista, setLista] = useState<string[]>([...lugares]);
+  const [nuevo, setNuevo] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const abrir = () => {
+    setLista([...lugares]);
+    setNuevo("");
+    setError(null);
+    setAbierto(true);
+  };
+  const mover = (i: number, d: number) => setLista((l) => {
+    const c = [...l];
+    const [x] = c.splice(i, 1);
+    c.splice(i + d, 0, x!);
+    return c;
+  });
+  const poner = (e?: FormEvent) => {
+    e?.preventDefault();
+    const t = nuevo.replace(/\s+/g, " ").trim().slice(0, 40);
+    if (!t || lista.some((l) => l.toLowerCase() === t.toLowerCase())) return;
+    setLista([...lista, t]);
+    setNuevo("");
+  };
+  const guardar = async () => {
+    setOcupado(true);
+    setError(null);
+    try {
+      await accion("nucleo.cambiar_opciones", { coleccion, campo: "lugar", opciones: lista, version, motivo: "lugares del súper, desde Casa" });
+      avisar("Lugares guardados");
+      setAbierto(false);
+      alCambiar();
+    } catch (e) {
+      setError(mensajeDe(e));
+    } finally {
+      setOcupado(false);
+    }
+  };
+  const igual = lista.join("|") === lugares.join("|");
+  return (
+    <>
+      <div className="casa-acciones">
+        <button type="button" className="boton" onClick={abrir}>Tus lugares</button>
+      </div>
+      <Dialogo abierto={abierto} onCerrar={() => setAbierto(false)} titulo="Tus lugares" area="casa">
+        <ul className="lugares-lista">
+          {lista.map((l, i) => (
+            <li key={l} className="lugar-fila">
+              <span className="lugar-nombre">{l}</span>
+              <div className="lugar-botones">
+                <button type="button" className="boton" disabled={i === 0} aria-label={`Subir ${l}`} onClick={() => mover(i, -1)}>↑</button>
+                <button type="button" className="boton" disabled={i === lista.length - 1} aria-label={`Bajar ${l}`} onClick={() => mover(i, 1)}>↓</button>
+                <button type="button" className="boton" disabled={lista.length === 1} aria-label={`Quitar ${l}`} onClick={() => setLista(lista.filter((x) => x !== l))}>×</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <form className="lugar-nuevo" onSubmit={poner}>
+          <Campo etiqueta="Otro lugar" value={nuevo} onChange={(e) => setNuevo(e.target.value)} maxLength={40} autoComplete="off" />
+          <button type="submit" className="boton" disabled={!nuevo.trim()}>Añadir lugar</button>
+        </form>
+        {error && <p role="alert" className="error">{error}</p>}
+        <div className="casa-acciones">
+          <button type="button" className="boton" onClick={() => setAbierto(false)}>Cancelar</button>
+          <button type="button" className="boton pri" disabled={igual || ocupado} onClick={() => void guardar()}>Guardar lugares</button>
+        </div>
+      </Dialogo>
+    </>
   );
 }

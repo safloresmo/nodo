@@ -248,3 +248,13 @@
 .pago-hecho { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .pago-hecho b { font-weight: 500; font-variant-numeric: tabular-nums; }
 .casa-mapa > .boton { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; }
+
+/* Tus lugares: el nombre a la izquierda y los tres controles en una columna fija a la derecha */
+.lugares-lista { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; }
+.lugar-fila { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--raya); }
+.lugar-fila:first-child { border-top: 0; }
+.lugar-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lugar-botones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.lugar-botones .boton { min-height: 44px; padding: 0; }
+.lugar-nuevo { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--raya); }
+.lugar-nuevo .boton { min-height: 44px; align-self: flex-end; }

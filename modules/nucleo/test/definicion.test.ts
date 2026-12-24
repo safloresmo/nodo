@@ -51,7 +51,7 @@ after(async () => {
 });
 
 test("cada acción de definición tiene un ejemplo válido y las que escriben exigen motivo", () => {
-  assert.equal(definicion.length, 16);
+  assert.equal(definicion.length, 17);
   for (const a of definicion) {
     assert.ok(a.entrada.safeParse(a.ejemplo(ids)).success, `el ejemplo de ${a.id}`);
     if (a.permiso === "leer") continue;
@@ -229,4 +229,22 @@ test("un área en blanco arma un tablero con los doce bloques del catálogo, y l
   await assert.rejects(sin({ id: "m", tipo: "mapa", opciones: { coleccion } }), (e) => falla("invalido")(e) && /campo_fecha.*campo de fecha/.test((e as Error).message));
   await assert.rejects(sin({ id: "m", tipo: "mapa", opciones: { coleccion, campo_fecha: "dia" } }), (e) => falla("invalido")(e) && /campo «dia».*los campos son: .*fecha/.test((e as Error).message));
   await assert.rejects(sin({ id: "p", tipo: "pastel", opciones: {} }), (e) => falla("invalido")(e) && /composicion, comparacion, mapa/.test((e as Error).message));
+});
+
+test("cambiar_opciones: solo en campos de lista propia, sin quitar una opción en uso, con motivo y libro", async () => {
+  const col = await correr(ana, "nucleo.crear_coleccion", { area: ids.area, clave: "lugares", nombre: "Lugares", campos: { cosa: { tipo: "texto", requerido: true }, lugar: { tipo: "texto", opciones: ["Súper", "Otro"], opciones_propias: true }, fija: { tipo: "texto", opciones: ["a", "b"] } }, motivo: "preparo" });
+  const cambio = (extra: object) => ({ coleccion: col.coleccion, campo: "lugar", opciones: ["Súper", "Costco", "Otro"], version: 1, motivo: "añado Costco", ...extra });
+  await assert.rejects(correr(ana, "nucleo.cambiar_opciones", cambio({ campo: "fija" })), (e) => falla("invalido")(e) && /es fija/.test((e as Error).message));
+  await assert.rejects(correr(ana, "nucleo.cambiar_opciones", cambio({ opciones: ["Súper", "súper"] })), falla("invalido"));
+  await assert.rejects(correr(beto, "nucleo.cambiar_opciones", cambio({})), falla("sin_permiso"));
+  const ensayo = await correr(ana, "nucleo.cambiar_opciones", cambio({ prueba: true }));
+  assert.equal(ensayo.prueba, true);
+  assert.equal((await correr(ana, "nucleo.describir_coleccion", { coleccion: col.coleccion })).version, 1);
+  const hecha = await correr(ana, "nucleo.cambiar_opciones", cambio({}));
+  assert.equal(hecha.version, 2);
+  assert.deepEqual(hecha.campos.lugar.opciones, ["Súper", "Costco", "Otro"]);
+  await correr(ana, "nucleo.crear_registro", { coleccion: col.coleccion, datos: { cosa: "Leche", lugar: "Costco" }, motivo: "uso Costco" });
+  await assert.rejects(correr(ana, "nucleo.crear_registro", { coleccion: col.coleccion, datos: { cosa: "Pan", lugar: "Otra" }, motivo: "no existe" }), falla("invalido"));
+  await assert.rejects(correr(ana, "nucleo.cambiar_opciones", cambio({ opciones: ["Súper", "Otro"], version: 2 })), (e) => falla("invalido")(e) && /«Costco».*1 registro/.test((e as Error).message));
+  await assert.rejects(correr(ana, "nucleo.cambiar_opciones", cambio({ version: 1 })), falla("conflicto"));
 });
