@@ -71,6 +71,55 @@ async function pesoAhora(ctx: ActionContext, areaId: string, hoy: string) {
   return { estado: t.estado, tendencia_kg: t.tendencia_kg, cambio_semanal_kg: t.cambio_semanal_kg, nota: t.nota };
 }
 
+const MEDIDAS = {
+  pasos: z.number().int().min(0).max(200000).optional(),
+  sueno_min: z.number().int().min(0).max(1440).optional(),
+  pulso_reposo: z.number().min(25).max(220).optional(),
+  hrv: z.number().min(1).max(500).optional(),
+  energia_activa: z.number().min(0).max(20000).optional(),
+  vo2max: z.number().min(10).max(90).optional(),
+};
+
+/** Un renglón por día y origen: repetir el día lo corrige. Lo comparten «registrar_metricas» y el atajo de Apple Salud. */
+async function guardarMetricas(ctx: ActionContext, e: { area: string; fecha?: string; origen: string; motivo: string; [k: string]: unknown }) {
+  const hoy = await hoyDe(ctx.tx);
+  const dia = e.fecha ?? hoy;
+  const datos = await leer(ctx.tx, e.area, hoy, ["metricas"]);
+  const { area: _a, fecha: _f, motivo: _m, prueba: _p, confirmacion: _c, origen: o, ...medidas } = e;
+  const hay = datos.metricas.find((m) => m.d.fecha === dia && (m.d.origen ?? "manual") === o);
+  if (hay) {
+    const patch = Object.fromEntries(Object.entries(medidas).filter(([, v]) => v !== undefined));
+    const r = await cambio(ctx.tx, datos, "metricas", hay, patch, e.motivo);
+    return { fecha: dia, registro: r.recordId, version: r.record.version, actualizado: true };
+  }
+  const r = await alta(ctx.tx, datos, "metricas", { ...medidas, fecha: dia, origen: o }, e.motivo, { huella: (ORIGENES_DE_SERVICIO as readonly string[]).includes(o) ? `metricas|${dia}|${o}` : undefined });
+  return { fecha: dia, registro: r.recordId, version: r.record.version, actualizado: false };
+}
+
+/** Lo que manda la app Atajos: un número o un texto («8,123», «7.5», «»). Vacío, ilegible o en cero: no se manda. */
+export function numeroDeAtajo(v: unknown): number | undefined {
+  if (typeof v === "number") return Number.isFinite(v) && v > 0 ? v : undefined;
+  if (typeof v !== "string") return undefined;
+  const t = v.trim().replace(/\s/g, "");
+  // «8,123» son miles; «7,5» es un decimal con coma
+  const n = Number(/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t) ? t.replaceAll(",", "") : t.replace(",", "."));
+  return t !== "" && Number.isFinite(n) && n > 0 ? n : undefined;
+}
+
+const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const horasYMin = (min: number) => (min < 60 ? `${min} min` : min % 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${Math.floor(min / 60)} h`);
+
+/** El área de Salud de la persona: la que manda el atajo o, sin ella, la única que tiene. */
+async function areaDeSalud(ctx: ActionContext, dada: string | undefined): Promise<string> {
+  if (dada) return dada;
+  const { rows } = await ctx.tx.query("select a.id from areas a where a.module = 'salud' and not a.archived and app.can(a.id, 'write') limit 2");
+  if (rows.length === 0) throw new DomainError("no_existe", "no hay un área de Salud donde esta llave pueda escribir");
+  if (rows.length > 1) throw new DomainError("invalido", "hay más de un área de Salud: manda «area» en el atajo");
+  return rows[0].id as string;
+}
+
+const medidaDeAtajo = z.union([z.number(), z.string(), z.null()]).optional();
+
 export const acciones: ActionDef[] = [
   defineAction({
     id: "salud.crear_salud",
@@ -382,12 +431,7 @@ export const acciones: ActionDef[] = [
     entrada: z.strictObject({
       area,
       fecha: fecha.optional(),
-      pasos: z.number().int().min(0).max(200000).optional(),
-      sueno_min: z.number().int().min(0).max(1440).optional(),
-      pulso_reposo: z.number().min(25).max(220).optional(),
-      hrv: z.number().min(1).max(500).optional(),
-      energia_activa: z.number().min(0).max(20000).optional(),
-      vo2max: z.number().min(10).max(90).optional(),
+      ...MEDIDAS,
       parcial: z.boolean().optional(),
       confirmado: z.boolean().optional(),
       origen,
@@ -397,19 +441,58 @@ export const acciones: ActionDef[] = [
     salida: z.object({ fecha: z.string(), registro: id, version: z.number().int(), actualizado: z.boolean(), prueba: z.literal(true).optional() }),
     area: delArea,
     ejemplo: (e) => ({ area: e.area, fecha: "2026-12-10", pasos: 8000, sueno_min: 420, motivo: "ejemplo" }),
+    ejecutar: (ctx, e) => guardarMetricas(ctx, e),
+  }),
+
+  defineAction({
+    id: "salud.desde_apple_salud",
+    descripcion: "Para el atajo del iPhone con los datos de Apple Salud y el Apple Watch (por la mañana, los de ayer). Acepta cada medida como número o texto («8,123», «7.5»); la que venga vacía, en cero o fuera de rango no se manda, y el resto sí se guarda. El sueño llega en «sueno_horas» (decimal) o «sueno_min». Sin «fecha», es ayer; sin «area», la única de Salud que tengas. Origen «apple_salud»: repetir el día lo corrige. Responde «frase» con lo que guardó.",
+    permiso: "datos",
+    prueba: true,
+    entrada: z.strictObject({
+      area: area.optional(),
+      fecha: fecha.optional().describe("AAAA-MM-DD. Sin ella, ayer."),
+      pasos: medidaDeAtajo,
+      sueno_horas: medidaDeAtajo.describe("Horas de sueño, con decimales."),
+      sueno_min: medidaDeAtajo,
+      pulso_reposo: medidaDeAtajo,
+      hrv: medidaDeAtajo,
+      energia_activa: medidaDeAtajo,
+      vo2max: medidaDeAtajo,
+      motivo,
+      ...camposDeDinero,
+    }),
+    salida: z.object({ frase: z.string(), fecha: z.string(), registro: id, version: z.number().int(), actualizado: z.boolean(), prueba: z.literal(true).optional() }),
+    area: (ctx, e) => areaDeSalud(ctx, e.area),
+    ejemplo: (e) => ({ area: e.area, fecha: "2026-12-10", pasos: "8,123", sueno_horas: "7.5", motivo: "ejemplo" }),
     async ejecutar(ctx, e) {
-      const hoy = await hoyDe(ctx.tx);
-      const dia = e.fecha ?? hoy;
-      const datos = await leer(ctx.tx, e.area, hoy, ["metricas"]);
-      const { area: _a, fecha: _f, motivo: _m, prueba: _p, confirmacion: _c, origen: o, ...medidas } = e;
-      const hay = datos.metricas.find((m) => m.d.fecha === dia && (m.d.origen ?? "manual") === o);
-      if (hay) {
-        const patch = Object.fromEntries(Object.entries(medidas).filter(([, v]) => v !== undefined));
-        const r = await cambio(ctx.tx, datos, "metricas", hay, patch, e.motivo);
-        return { fecha: dia, registro: r.recordId, version: r.record.version, actualizado: true };
-      }
-      const r = await alta(ctx.tx, datos, "metricas", { ...medidas, fecha: dia, origen: o }, e.motivo, { huella: (ORIGENES_DE_SERVICIO as readonly string[]).includes(o) ? `metricas|${dia}|${o}` : undefined });
-      return { fecha: dia, registro: r.recordId, version: r.record.version, actualizado: false };
+      const dia = e.fecha ?? sumarDias(await hoyDe(ctx.tx), -1);
+      const horas = numeroDeAtajo(e.sueno_horas);
+      // lo fuera de rango se descarta una por una: una muestra mala no pierde las demás
+      const bueno = <K extends keyof typeof MEDIDAS>(k: K, v: number | undefined): number | undefined => {
+        const r = MEDIDAS[k].safeParse(v === undefined ? undefined : k === "pasos" || k === "sueno_min" ? Math.round(v) : v);
+        return r.success ? r.data : undefined;
+      };
+      const medidas = {
+        pasos: bueno("pasos", numeroDeAtajo(e.pasos)),
+        sueno_min: bueno("sueno_min", numeroDeAtajo(e.sueno_min) ?? (horas === undefined ? undefined : horas * 60)),
+        pulso_reposo: bueno("pulso_reposo", numeroDeAtajo(e.pulso_reposo)),
+        hrv: bueno("hrv", numeroDeAtajo(e.hrv)),
+        energia_activa: bueno("energia_activa", numeroDeAtajo(e.energia_activa)),
+        vo2max: bueno("vo2max", numeroDeAtajo(e.vo2max)),
+      };
+      const dicho = [
+        medidas.pasos && `${medidas.pasos.toLocaleString("es-MX")} pasos`,
+        medidas.sueno_min && `${horasYMin(medidas.sueno_min)} de sueño`,
+        medidas.pulso_reposo && `pulso en reposo de ${medidas.pulso_reposo}`,
+        medidas.hrv && `HRV de ${medidas.hrv} ms`,
+        medidas.energia_activa && `${medidas.energia_activa.toLocaleString("es-MX")} kcal de energía activa`,
+        medidas.vo2max && `VO₂ máx de ${medidas.vo2max}`,
+      ].filter((x): x is string => Boolean(x));
+      if (dicho.length === 0) throw new DomainError("invalido", "el atajo no mandó ninguna medida válida: revisa que cada campo lleve su valor");
+      const r = await guardarMetricas(ctx, { ...medidas, area: await areaDeSalud(ctx, e.area), fecha: dia, origen: "apple_salud", motivo: e.motivo });
+      const lista = dicho.length === 1 ? dicho[0]! : `${dicho.slice(0, -1).join(", ")} y ${dicho.at(-1)}`;
+      return { frase: `Guardé ${lista} del ${Number(dia.slice(8))} ${MESES_CORTOS[Number(dia.slice(5, 7)) - 1]}`, ...r };
     },
   }),
 

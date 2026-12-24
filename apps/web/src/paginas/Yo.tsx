@@ -161,6 +161,13 @@ function Perfil() {
             </span>
             <span aria-hidden="true">›</span>
           </Link>
+          <Link href="/apple-salud" className="renglon-enlace">
+            <span>
+              Apple Salud
+              <small className="gris">Manda cada mañana tus pasos, sueño y pulso del Apple Watch, desde el iPhone</small>
+            </span>
+            <span aria-hidden="true">›</span>
+          </Link>
         </section>
         <Avisos />
         <section className="hoja">

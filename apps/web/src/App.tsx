@@ -49,6 +49,7 @@ const PaginaDeSalud = lazy(() => import("./salud/PaginaDeSalud.tsx").then((m) =>
 const RaizDeArea = lazy(() => import("./salud/PaginaDeSalud.tsx").then((m) => ({ default: m.RaizDeArea })));
 const Notas = lazy(() => import("./notas/Notas.tsx").then((m) => ({ default: m.Notas })));
 const Espacio = lazy(() => import("./paginas/Espacio.tsx").then((m) => ({ default: m.Espacio })));
+const AppleSalud = lazy(() => import("./paginas/AppleSalud.tsx").then((m) => ({ default: m.AppleSalud })));
 const Siri = lazy(() => import("./paginas/Siri.tsx").then((m) => ({ default: m.Siri })));
 const Espacios = lazy(() => import("./paginas/Espacios.tsx").then((m) => ({ default: m.Espacios })));
 const Recibir = lazy(() => import("./recibir/Recibir.tsx").then((m) => ({ default: m.Recibir })));
@@ -378,6 +379,11 @@ function Rutas() {
             <Espacio id={espacio} />
           </Privada>
         )}
+      </Route>
+      <Route path="/apple-salud">
+        <Privada>
+          <AppleSalud />
+        </Privada>
       </Route>
       <Route path="/siri">
         <Privada>

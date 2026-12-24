@@ -3,11 +3,13 @@ import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import { validateDashboard } from "@nodo/blocks";
 import { DomainError } from "@nodo/core";
-import { type Actor, type Pool, applyChange, createArea, createPool, undoBatch, updateCollection, withActor } from "@nodo/db";
+import { type Actor, type Pool, applyChange, createArea, createPool, hoyDe, undoBatch, updateCollection, withActor } from "@nodo/db";
 import { type Base, startDatabase } from "@nodo/db/testing";
 import { createRegistry, runAction } from "@nodo/plugin-sdk";
 import { avisosSalud } from "../src/avisos.ts";
+import { sumarDias } from "../src/calculos.ts";
 import { acciones } from "../src/index.ts";
+import { numeroDeAtajo } from "../src/acciones.ts";
 
 // Las reglas de la base (migración 0018) y las acciones de Salud, con base real y cifras inventadas. Las cifras esperadas
 // se sacaron a mano (cada cuenta está en su comentario). Lo que la base impone se prueba también por la vía cruda de
@@ -246,6 +248,34 @@ test("medidas del reloj: un renglón por día y origen, y repetir el día lo cor
   assert.deepEqual([uno.actualizado, dos.actualizado, dos.registro === uno.registro, dos.version], [false, true, true, 2]);
   await assert.rejects(a.crudo("metricas", { fecha: "2026-12-10", pasos: 1, origen: "apple_salud" }, "otra"), falla("invalido", /ya hay medidas de ese día/));
   await assert.rejects(a.crudo("metricas", { fecha: "2026-12-11", pasos: 1, origen: "apple_salud" }), falla("invalido", /lleva huella/));
+});
+
+test("atajo de Apple Salud: números en texto, ceros y vacíos fuera, horas a minutos y fuera de rango descartado", async () => {
+  assert.deepEqual(["8,123", "8123", "7.5", "7,5", "1,234.5", "", " ", "0", "abc", 0, 12, null, undefined].map(numeroDeAtajo), [8123, 8123, 7.5, 7.5, 1234.5, undefined, undefined, undefined, undefined, undefined, 12, undefined, undefined]);
+  const a = await nuevaArea();
+  const r = await correr("desde_apple_salud", { area: a.area, fecha: "2026-12-20", pasos: "8,123", sueno_horas: "7,5", pulso_reposo: "", hrv: "0", energia_activa: "99999", vo2max: "abc", motivo: MOTIVO });
+  assert.equal(r.frase, "Guardé 8,123 pasos y 7 h 30 min de sueño del 20 dic");
+  const fila = (await withActor(pool, ana, (tx) => tx.query("select data from records where collection_id = $1 and not archived", [a.cols.metricas]))).rows[0].data;
+  assert.deepEqual([fila.pasos, fila.sueno_min, fila.origen, fila.pulso_reposo ?? null, fila.hrv ?? null, fila.energia_activa ?? null], [8123, 450, "apple_salud", null, null, null]);
+  // repetir el día lo corrige, no lo duplica
+  const otra = await correr("desde_apple_salud", { area: a.area, fecha: "2026-12-20", pasos: 9000, motivo: MOTIVO });
+  assert.deepEqual([otra.actualizado, otra.registro === r.registro], [true, true]);
+  await assert.rejects(correr("desde_apple_salud", { area: a.area, fecha: "2026-12-20", pasos: "", sueno_horas: "0", motivo: MOTIVO }), falla("invalido", /ninguna medida/));
+});
+
+test("atajo de Apple Salud: sin fecha es ayer y sin área usa la única de Salud (con dos, lo pide)", async () => {
+  const ayer = sumarDias(await withActor(pool, ana, (tx) => hoyDe(tx)), -1);
+  const yo: Actor = { userId: randomUUID() };
+  await withActor(pool, null, (tx) => tx.query("select app.register_user($1, 'bea', 'Bea')", [yo.userId]));
+  const ws = (await withActor(pool, yo, (tx) => tx.query("select id from workspaces limit 1"))).rows[0].id as string;
+  await assert.rejects(correr("desde_apple_salud", { pasos: 100, motivo: MOTIVO }, yo), falla("no_existe", /no hay un área de Salud/));
+  const h = await correr("crear_salud", { espacio: ws, motivo: MOTIVO }, yo);
+  const r = await correr("desde_apple_salud", { pasos: 5000, motivo: MOTIVO }, yo);
+  assert.equal(r.fecha, ayer);
+  assert.equal(r.registro.length > 0, true);
+  await correr("crear_salud", { espacio: ws, nombre: "Otra", motivo: MOTIVO }, yo);
+  await assert.rejects(correr("desde_apple_salud", { pasos: 5000, motivo: MOTIVO }, yo), falla("invalido", /más de un área/));
+  assert.equal((await correr("desde_apple_salud", { area: h.area, pasos: 5001, motivo: MOTIVO }, yo)).actualizado, true);
 });
 
 test("agenda: marcar hecho agenda la siguiente toma cuando se repite, en un lote", async () => {

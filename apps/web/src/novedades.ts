@@ -4,6 +4,12 @@ export type Novedad = { fecha: string; puntos: string[] };
 
 export const NOVEDADES: Novedad[] = [
   {
+    fecha: "2026-12-24",
+    puntos: [
+      "Apple Salud con tu Apple Watch, desde el iPhone: en Yo › Conectar › Apple Salud armas un atajo que cada mañana manda a Salud los pasos, el sueño, el pulso en reposo, la variabilidad, la energía activa y el VO₂ máx de ayer. Si repite un día, lo corrige; lo que no llegue no se guarda como cero.",
+    ],
+  },
+  {
     fecha: "2026-12-23",
     puntos: [
       "Withings ahora trae tus pasos, tu sueño y tu energía activa de cada día a Salud, cada hora y con los últimos 90 días la primera vez. Para que empiece, vuelve a autorizar Withings en Yo › Conectar: pide un permiso nuevo de actividad.",
