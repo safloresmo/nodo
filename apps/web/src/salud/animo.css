@@ -50,6 +50,8 @@
 .segmentos.ancho button { flex: 1; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding-inline: 4px; }
 .segmentos button:disabled { cursor: default; }
 .otro-sintoma { margin-top: 16px; min-height: 44px; }
+.otro-sintoma[aria-expanded="false"] { margin-top: auto; }
+.sintomas { margin-bottom: 16px; }
 .elegir-sintoma { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
 .elegir-sintoma .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .elegir-sintoma .boton, .elegir-sintoma .anadir-linea .boton { min-height: 44px; }
@@ -141,3 +143,6 @@
   .coincide .puntos i { width: 11px; height: 11px; }
   .animo-ajustes .interruptor { min-height: 56px; }
 }
+.elegir-sintoma { flex: 1; }
+.elegir-sintoma > .chica:last-child { margin-top: auto; }
+.elegir-sintoma .chips { flex: none; max-height: none; }

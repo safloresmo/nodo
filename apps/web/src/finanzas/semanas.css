@@ -123,3 +123,11 @@ html[data-oculto="si"] .sem-tejido .sem-anios svg { filter: blur(6px); }
   .sem-piden .anio { font-size: 12px; }
   .sem-piden li:not(.ahora) > span:first-of-type + span { visibility: hidden; }
 }
+
+/* sin nada alto al lado, «Para qué sirve» va en una fila de tres */
+.sem-sirve .sem-renglones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 28px; }
+.sem-sirve .sem-renglones > li { border-top: 0; align-content: start; }
+@media (max-width: 900px) {
+  .sem-sirve .sem-renglones { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .sem-sirve .sem-renglones > li + li { border-top: 1px solid var(--suave); }
+}

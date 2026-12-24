@@ -67,7 +67,7 @@ export default definePlantilla({
       para: "El calendario del hogar, las garantías que vencen primero y lo que hay en la despensa.",
       bloques: [
         { id: "calendario", tipo: "calendario", ancho: 7, opciones: { titulo: "Este mes en casa", coleccion: "vencimientos", campo_fecha: "fecha", campo_titulo: "concepto", vista: "mes" } },
-        { id: "garantias", tipo: "lista", ancho: 5, opciones: { titulo: "Garantías", coleccion: "vencimientos", campos: ["concepto", "fecha"], filtro: [{ campo: "tipo", op: "igual", valor: "Garantía" }, pendiente("hecho")], orden: { campo: "fecha", sentido: "asc" }, limite: 4, vence: "fecha" } },
+        { id: "garantias", tipo: "lista", ancho: 5, opciones: { titulo: "Garantías", coleccion: "vencimientos", campos: ["concepto", "fecha"], filtro: [{ campo: "tipo", op: "igual", valor: "Garantía" }, pendiente("hecho")], orden: { campo: "fecha", sentido: "asc" }, limite: 6, vence: "fecha" } },
         { id: "costo-tipo", tipo: "composicion", ancho: 4, opciones: { titulo: "Lo que costará, por tipo", coleccion: "vencimientos", agrupar_por: { campo: "tipo" }, operacion: "suma", campo_valor: "costo", filtro: [pendiente("hecho"), desdeHoy("fecha")] } },
         { id: "despensa-lugar", tipo: "barras", ancho: 4, opciones: { titulo: "Despensa por lugar", coleccion: "despensa", agrupar_por: { campo: "lugar" }, operacion: "suma", campo_valor: "cantidad", forma: "filas" } },
         { id: "caduca-pronto", tipo: "lista", ancho: 4, opciones: { titulo: "Por caducar", coleccion: "despensa", campos: ["producto", "cantidad", "caduca"], orden: { campo: "caduca", sentido: "asc" }, limite: 6, vence: "caduca" } },

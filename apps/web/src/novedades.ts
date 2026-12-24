@@ -6,6 +6,7 @@ export const NOVEDADES: Novedad[] = [
   {
     fecha: "2026-12-24",
     puntos: [
+      "Las tarjetas junto a una más alta ya no quedan con un hueco en blanco: los síntomas sugeridos se ven desde el principio, «Lo que viene», «Garantías» y «Precios por confirmar» muestran más renglones, y las notas y botones bajan al fondo de su tarjeta.",
       "Una gráfica sin datos dice que no hay nada, en vez de dibujar barras en $0 o un eje con «-$0».",
       "Deslizar entre páginas funciona en todas las áreas: también en Salud, Recetario, Por comprar y «Lo que te toca» de Trabajo, y aunque el dedo empiece sobre un dibujo o una gráfica.",
       "En Ver y jugar, al añadir un título puedes buscar tu serie o anime (TVmaze y AniList, sin llave): elegirlo llena el nombre, los minutos por capítulo, los capítulos en total, la portada y la fecha del próximo capítulo, que sale en su tarjeta. Si no responden, lo añades a mano como siempre. Si ya tenías un área, se pone al día sola. En Integraciones › Conectar hay cuatro servicios más que funcionan en cuanto pegas su llave: TMDB (pósters y dónde verlo en México), OMDb (calificación de IMDb), MyAnimeList y RAWG (portadas de juegos).",

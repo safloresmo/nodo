@@ -234,7 +234,8 @@ function Hoy({ r, dia, setDia, delDia, escribe, ocupado, hacer, hayAlgo }: { r: 
 }
 
 function Sintomas({ r, dia, delDia, escribe, ocupado, hacer }: { r: Animo; dia: string; delDia: Dia; escribe: boolean; ocupado: boolean; hacer: Hacer }) {
-  const [abierto, setAbierto] = useState(false);
+  // sin síntomas elegidos, los sugeridos ya están a la vista: la tarjeta no queda vacía junto al día
+  const [abierto, setAbierto] = useState(r.sintomas.length === 0);
   const [nuevo, setNuevo] = useState("");
   const fuerzaDe = (id: string) => delDia.sintomas.find((s) => s.sintoma === id)?.fuerza;
   const sugeridos = SINTOMAS_INICIALES.filter((n) => !r.sintomas.some((s) => s.nombre.toLowerCase() === n.toLowerCase()));
@@ -272,9 +273,11 @@ function Sintomas({ r, dia, delDia, escribe, ocupado, hacer }: { r: Animo; dia: 
       )}
       {escribe && (
         <>
-          <button type="button" className="boton otro-sintoma" aria-expanded={abierto} onClick={() => setAbierto((a) => !a)}>
-            {r.sintomas.length === 0 ? "Elegir síntomas" : "Otro síntoma"}
-          </button>
+          {r.sintomas.length > 0 && (
+            <button type="button" className="boton otro-sintoma" aria-expanded={abierto} onClick={() => setAbierto((a) => !a)}>
+              Otro síntoma
+            </button>
+          )}
           {abierto && (
             <div className="elegir-sintoma">
               {sugeridos.length > 0 && (

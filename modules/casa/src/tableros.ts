@@ -72,7 +72,7 @@ export function tablerosCasa(ids: Record<string, string>): Tablero[] {
       definicion: {
         bloques: [
           { id: "calendario", tipo: "calendario", ancho: 7, opciones: { titulo: "Este mes en casa", coleccion: ids.vencimientos, campo_fecha: "fecha", campo_titulo: "concepto", vista: "mes" } },
-          { id: "garantias", tipo: "lista", ancho: 5, opciones: { titulo: "Garantías", coleccion: ids.vencimientos, campos: ["concepto", "fecha"], filtro: [{ campo: "tipo", op: "igual", valor: "Garantía" }, pendiente("hecho")], orden: { campo: "fecha", sentido: "asc" }, limite: 4, vence: "fecha" } },
+          { id: "garantias", tipo: "lista", ancho: 5, opciones: { titulo: "Garantías", coleccion: ids.vencimientos, campos: ["concepto", "fecha"], filtro: [{ campo: "tipo", op: "igual", valor: "Garantía" }, pendiente("hecho")], orden: { campo: "fecha", sentido: "asc" }, limite: 6, vence: "fecha" } },
           { id: "costo-tipo", tipo: "composicion", ancho: 4, opciones: { titulo: "Lo que costará, por tipo", coleccion: ids.vencimientos, agrupar_por: { campo: "tipo" }, operacion: "suma", campo_valor: "costo", filtro: [pendiente("hecho"), { campo: "fecha", op: "desde", valor: "hoy" }] } },
           { id: "despensa-lugar", tipo: "barras", ancho: 4, opciones: { titulo: "Despensa por lugar", coleccion: ids.despensa, agrupar_por: { campo: "lugar" }, operacion: "suma", campo_valor: "cantidad", forma: "filas" } },
           { id: "falta-despensa", tipo: "lista", ancho: 4, opciones: { titulo: "Falta", resumen: { clave: "despensa_falta" }, campos: ["producto", "cantidad", "minimo"], limite: 6 } },

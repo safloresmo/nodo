@@ -17,7 +17,7 @@ export function tablerosDeSalud(ids: Record<string, string>): { nombre: string; 
           { id: "metas", tipo: "progreso", ancho: 4, opciones: { titulo: "Hacia tus metas", resumen: { clave: "metas" }, campo_etiqueta: "nombre", campo_valor: "avanzado", campo_meta: "total" } },
           { id: "ru-hoy", tipo: "progreso", ancho: 4, opciones: { titulo: "Hábitos de esta semana", resumen: { clave: "habitos" }, campo_etiqueta: "nombre", campo_valor: "hechos", campo_meta: "meta", forma: "anillo" } },
           { id: "dias", tipo: "mapa", ancho: 8, opciones: { titulo: "Días que entrené (minutos)", resumen: { clave: "entreno_dia" }, semanas: 16, unidad: "min" } },
-          { id: "proximas", tipo: "lista", ancho: 6, opciones: { titulo: "Lo que viene", resumen: { clave: "proximas" }, campos: ["que", "fecha", "hora"], vence: "fecha", limite: 5 } },
+          { id: "proximas", tipo: "lista", ancho: 6, opciones: { titulo: "Lo que viene", resumen: { clave: "proximas" }, campos: ["que", "fecha", "hora"], vence: "fecha", limite: 8 } },
           { id: "cal-hoy", tipo: "linea", ancho: 6, plegado: true, opciones: { titulo: "Calorías por día", resumen: { clave: "calorias_dia" }, referencia: { resumen: { clave: "calorias_objetivo" }, nombre: "Objetivo" }, nombre: "Comido", agrupar: "dia", forma: "barras" } },
         ],
         orden_movil: ["peso", "semana", "ru-hoy", "peso-linea", "metas", "dias", "proximas", "cal-hoy"],

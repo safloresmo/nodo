@@ -133,17 +133,17 @@ function Vacio({ l, area, escribe, alHecho, alAnotar }: { l: Lectura; area: Area
       </section>
       <div className="doce">
         {escribe ? (
-          <section className="hoja" style={{ "--n": 7 } as never} aria-label="Escríbelo a mano">
+          <section className="hoja" style={{ "--n": 12 } as never} aria-label="Escríbelo a mano">
             <h2>O escríbelo a mano</h2>
             <FormularioDeConstancia area={area} l={l} alHecho={alHecho} />
           </section>
         ) : (
-          <section className="hoja" style={{ "--n": 7 } as never}>
+          <section className="hoja" style={{ "--n": 12 } as never}>
             <h2>Todavía no hay nada anotado</h2>
             <p className="gris">Quien administra el área puede anotar las semanas.</p>
           </section>
         )}
-        <section className="hoja" style={{ "--n": 5 } as never} aria-label="Para qué sirve">
+        <section className="hoja sem-sirve" style={{ "--n": 12 } as never} aria-label="Para qué sirve">
           <h2>Para qué sirve</h2>
           <ul className="sem-renglones">
             <li><b>Saber cuántas te faltan</b><small>Y para cuándo las juntarías</small></li>

@@ -17,7 +17,7 @@ export function tablerosDeseados(ids: Record<string, string>): Tablero[] {
       definicion: {
         bloques: [
           { id: "prioridad", tipo: "barras", ancho: 7, opciones: { titulo: "Lo que costaría, por prioridad", resumen: { clave: "por_prioridad" }, campo_etiqueta: "prioridad", campo_valor: "total", forma: "filas" } },
-          { id: "confirmar", tipo: "lista", ancho: 5, plegado: true, opciones: { titulo: "Precios por confirmar", resumen: { clave: "sin_confirmar" }, campos: ["cosa", "dias"], limite: 6 } },
+          { id: "confirmar", tipo: "lista", ancho: 5, plegado: true, opciones: { titulo: "Precios por confirmar", resumen: { clave: "sin_confirmar" }, campos: ["cosa", "dias"], limite: 8 } },
         ],
         orden_movil: ["prioridad", "confirmar"],
       },

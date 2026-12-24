@@ -158,7 +158,6 @@ test("Cómo te sientes: primer día, un día sin anotar se ve vacío y se elige 
   assert.equal(await page.getByRole("group", { name: "Cómo te sientes hoy" }).getByRole("button", { pressed: true }).count(), 0);
   if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/animo-vacio-390-light.png`, fullPage: true });
 
-  await page.getByRole("button", { name: "Elegir síntomas" }).click();
   await page.getByRole("button", { name: "+ Cansancio" }).click();
   const g = page.getByRole("group", { name: "Cansancio", exact: true });
   await g.waitFor();
