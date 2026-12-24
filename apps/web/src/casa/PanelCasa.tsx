@@ -20,6 +20,8 @@ import { Despensa, type Existencia } from "./Despensa.tsx";
 import { MenuSemana } from "./Menu.tsx";
 import { type DatosSuper, Super } from "./Super.tsx";
 import { Casita, type NotaDeCuarto } from "./inventario/Casita.tsx";
+import { PlantasDeCasa } from "./plantas/Bloque.tsx";
+import { type FichaDePlanta, type ListaDePlantas, notaDePlantas } from "./plantas/datos.ts";
 import "./inventario/inventario.css";
 import "./casa.css";
 
@@ -50,6 +52,7 @@ const pesos = (monto: string) => montoTexto(monto);
 /** Lo que se hace con un toque desde el teléfono: añadir al súper, marcar lo comprado y hacer lo que te toca. El resto usa los tableros. */
 export function PanelCasa({ areaId, alCambiar, alFaltar }: { areaId: string; alCambiar: () => void; /** Avisa si el panel no se puede pintar (área de plantilla o lectura fallida): entonces los bloques del tablero no se esconden. */ alFaltar?: (falta: boolean) => void }) {
   const resumen = useAccion<Resumen>("casa.resumen_casa", { area: areaId, campos: ["personas", "anotaciones_sin_cuenta", "te_toca", "quehaceres", "super", "despensa", "saldos", "para_empezar", "armar", "cuidados"] });
+  const plantas = useAccion<ListaDePlantas>("casa.ver_plantas", { area: areaId });
   const nivel = useNivel(areaId);
   const administras = useAreas().areas.find((a) => a.area === areaId)?.administras === true;
   const avisar = useAviso();
@@ -129,7 +132,7 @@ export function PanelCasa({ areaId, alCambiar, alFaltar }: { areaId: string; alC
     <section className="casa-rapida" aria-label="Lo de hoy en casa">
       {datos.armar ? <ArmarCasa areaId={areaId} armado={datos.armar} personas={datos.personas} define={nivel.define} alCambiar={() => { resumen.recargar(); alCambiar(); }} /> : datos.para_empezar.length > 0 && <div className="hoja casa-bloque casa-empezar"><h2>Para empezar entre dos</h2><ul>{datos.para_empezar.map((paso) => <li key={paso}>{paso}</li>)}</ul></div>}
       <div className="casa-hoy" data-calma={enCalma || undefined}>
-        <MapaDeQuehaceres areaId={areaId} quehaceres={datos.quehaceres} teToca={datos.te_toca} elegido={cuarto} enCalma={enCalma} alElegir={(c) => setCuarto((x) => (x === c ? null : c))} />
+        <MapaDeQuehaceres areaId={areaId} plantas={plantas.datos?.plantas ?? []} quehaceres={datos.quehaceres} teToca={datos.te_toca} elegido={cuarto} enCalma={enCalma} alElegir={(c) => setCuarto((x) => (x === c ? null : c))} />
         {!enCalma && <HacerAhora quehaceres={datos.quehaceres} teToca={datos.te_toca} escribe={nivel.escribe} ocupado={ocupado !== null} hecho={(q) => void hecho(q)} cuarto={cuarto} alQuitarCuarto={() => setCuarto(null)} />}
       </div>
       <div className="casa-fichas" data-n={fichas} data-vacias={sinFichas || undefined}>
@@ -148,6 +151,7 @@ export function PanelCasa({ areaId, alCambiar, alFaltar }: { areaId: string; alC
       />
       <div className="casa-pila">
   {datos.cuidados && <MantenimientoCasa areaId={areaId} filas={datos.cuidados.mantenimiento} hoy={hoyLocal()} escribe={nivel.escribe} alCambiar={() => { resumen.recargar(); alCambiar(); }} />}
+        <PlantasDeCasa areaId={areaId} lectura={plantas} escribe={nivel.escribe} alCambiar={() => { resumen.recargar(); alCambiar(); }} />
         <div className="hoja casa-bloque casa-inventario">
           <div>
             <h2>Inventario</h2>
@@ -376,9 +380,9 @@ function Activar({ areaId, alCambiar }: { areaId: string; alCambiar: () => void 
 }
 
 /** La casa dibujada con los quehaceres de cada cuarto: lo que toca ahora y una marca en el que va atrasado. Sin cuartos, la casa entera. */
-function MapaDeQuehaceres({ areaId, quehaceres, teToca, elegido, enCalma, alElegir }: { areaId: string; quehaceres: Quehacer[]; teToca: Resumen["te_toca"]; elegido: string | null; enCalma: boolean; alElegir: (c: string) => void }) {
+function MapaDeQuehaceres({ areaId, plantas, quehaceres, teToca, elegido, enCalma, alElegir }: { areaId: string; plantas: FichaDePlanta[]; quehaceres: Quehacer[]; teToca: Resumen["te_toca"]; elegido: string | null; enCalma: boolean; alElegir: (c: string) => void }) {
   const porId = new Map(quehaceres.map((q) => [q.quehacer, q]));
-  const usados = [...new Set(quehaceres.map((q) => q.cuarto).filter((c): c is string => !!c))];
+  const usados = [...new Set([...quehaceres.map((q) => q.cuarto), ...plantas.map((p) => p.cuarto)].filter((c): c is string => !!c))];
   // una casa que eligió sus cuartos los ve todos, en su orden; «Toda la casa» y «Otro» solo si tienen quehaceres
   const elegidos = useAccion<{ configurado: boolean; cuartos: { nombre: string; tipo: string; fijo: boolean }[] }>("casa.ver_cuartos", { area: areaId }).datos;
   const lista = elegidos?.configurado ? elegidos.cuartos.filter((c) => !c.fijo || usados.includes(c.nombre)) : [];
@@ -391,8 +395,11 @@ function MapaDeQuehaceres({ areaId, quehaceres, teToca, elegido, enCalma, alEleg
   for (const c of cuartos) {
     const mios = teToca.filter((q) => (conCuartos ? porId.get(q.quehacer)?.cuarto === c.cuarto : true));
     const tarde = mios.filter(atrasado).length;
-    const texto = mios.length === 0 ? "Al corriente" : `${mios.length} por hacer${tarde ? `, ${tarde} atrasado${tarde === 1 ? "" : "s"}` : ""}`;
-    notas[c.cuarto] = { texto, etiqueta: texto, atrasado: tarde > 0 };
+    const suyas = plantas.filter((p) => (conCuartos ? p.cuarto === c.cuarto : true));
+    const deQuehaceres = mios.length === 0 ? "Al corriente" : `${mios.length} por hacer${tarde ? `, ${tarde} atrasado${tarde === 1 ? "" : "s"}` : ""}`;
+    const dePlantas = notaDePlantas(suyas);
+    const texto = dePlantas ? `${deQuehaceres} · ${dePlantas}` : deQuehaceres;
+    notas[c.cuarto] = { texto, etiqueta: texto, atrasado: tarde > 0 || suyas.some((p) => p.cuando === "atrasada") };
   }
   return (
     <div className="hoja casa-bloque inventario-pagina casa-mapa">

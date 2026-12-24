@@ -10,6 +10,7 @@ import { Dialogo } from "../ui/Dialogo.tsx";
 import { VistaDeEnlace } from "../ui/VistaDeEnlace.tsx";
 import { FotoDeRegistro } from "../ui/FotoDeRegistro.tsx";
 import type { Pedida } from "./contexto.ts";
+import { useAreas } from "../marco/areas.tsx";
 import { AccionesDeRegistro } from "../finanzas/AccionesDeRegistro.tsx";
 import { ConexionDeRegistro } from "../dinero/Conexion.tsx";
 import { FotoDeTicket } from "../finanzas/FotoDeTicket.tsx";
@@ -111,6 +112,10 @@ export function Ficha({ pedida, escribe, alHecho, alCerrar, alConflicto }: { ped
       .then(() => buscar(pedida.coleccion, pedida.registro).then((h) => h && setHallado(h)))
       .catch(() => {});
   }, [desc, hallado, escribe, pedida]);
+  const { areas } = useAreas();
+  // el aviso por confirmar tiene una acción principal, «Acomodar»: va arriba para verse sin bajar
+  const porConfirmar = areas.some((a) => a.colecciones.some((c) => c.coleccion === pedida.coleccion && c.clave === "por_confirmar"));
+  const acciones = pedida.modo === "editar" && escribe && hallado && <AccionesDeRegistro coleccion={pedida.coleccion} registro={pedida.registro} version={hallado.version} datos={hallado.datos} alHecho={() => (alConflicto(), alCerrar())} />;
   const titulo = (
     <>
       {pedida.modo === "crear" ? "Añadir registro" : escribe ? "Cambiar registro" : "Registro"}
@@ -119,6 +124,7 @@ export function Ficha({ pedida, escribe, alHecho, alCerrar, alConflicto }: { ped
   );
   return (
     <Dialogo abierto onCerrar={alCerrar} titulo={titulo} clase="ficha-registro">
+      {porConfirmar && acciones}
       {descripcion.error ? (
         <div className="estado" role="alert">
           <p>{descripcion.error.message}</p>
@@ -135,7 +141,7 @@ export function Ficha({ pedida, escribe, alHecho, alCerrar, alConflicto }: { ped
       )}
       {pedida.modo === "editar" && escribe && hallado && <ConexionDeRegistro coleccion={pedida.coleccion} registro={pedida.registro} datos={hallado.datos} alHecho={() => (alConflicto(), alCerrar())} />}
       {pedida.modo === "editar" && desc && hallado && <FotoDeTicket coleccion={pedida.coleccion} registro={pedida.registro} />}
-      {pedida.modo === "editar" && escribe && hallado && <AccionesDeRegistro coleccion={pedida.coleccion} registro={pedida.registro} version={hallado.version} datos={hallado.datos} alHecho={() => (alConflicto(), alCerrar())} />}
+      {!porConfirmar && acciones}
       {pedida.modo === "editar" && desc && hallado !== undefined && <Historial registro={pedida.registro} />}
     </Dialogo>
   );

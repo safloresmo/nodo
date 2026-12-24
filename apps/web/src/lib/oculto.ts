@@ -59,7 +59,7 @@ export function suscribirOculto(oyente: () => void): () => void {
 const IMPORTE = /[-−]?\$\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?(?:\s*[A-Z]{3})?/g;
 
 /** Lo que toma la persona, sus documentos, sus regalos y cómo se siente es sensible: con «ocultar datos» no se lee en Hoy ni en Tu día. */
-export const esDeMedicinas = (clave: string | undefined, tipo?: string): boolean => (clave ? /^(salud:(toma|surtir|animo)|documentos|regalos):/.test(clave) : tipo === "toma" || tipo === "surtir" || tipo === "nota_del_dia" || tipo === "documento" || tipo === "regalo");
+export const esDeMedicinas = (clave: string | undefined, tipo?: string): boolean => (clave ? /^(salud:(toma|surtir|animo)|documentos|regalos|personas):/.test(clave) : tipo === "toma" || tipo === "surtir" || tipo === "nota_del_dia" || tipo === "documento" || tipo === "regalo" || tipo === "persona_cumple" || tipo === "persona_saludar");
 export function taparAviso(texto: string, clave: string | undefined, tipo?: string): string {
   return oculto && esDeMedicinas(clave, tipo) ? PALABRA : taparImportes(texto);
 }
@@ -72,7 +72,7 @@ export function taparImportes(texto: string): string {
 /** Kilos escritos dentro de un nombre («Bajar de 80 a 70 kg»). Sin «kg», no se toca. */
 export function taparKilosEnTexto(texto: string): string {
   if (!oculto || !/\bkg\b/i.test(texto)) return texto;
-  return texto.replace(/\d+(?:[.,]\d+)?/g, PALABRA);
+  return texto.replace(/\d+(?:[.,]\d+)?(?:\s*kg\b)?/gi, PALABRA);
 }
 
 export function avisoPendiente(): boolean {

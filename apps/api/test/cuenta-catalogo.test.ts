@@ -81,6 +81,21 @@ const REGISTRO: Record<string, Entrada> = {
     await sql("insert into imagenes (huella, tipo, ancho, alto, tamano, datos) values ($1, 'image/png', 1, 1, 1, '\\x01') on conflict do nothing", ["c".repeat(64)]);
     await sql("insert into gift_photos (ref_id, user_id, huella) values ($1, $2, $3)", [persona, yo, "c".repeat(64)]);
   } },
+  // Personas: solo de quien las escribió; todo cuelga del perfil (y cada apunte de su persona), así que se va en cascada
+  "public.people_settings.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into people_settings (user_id, open_to_keys) values ($1, true)", [yo]) },
+  "public.people.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into people (user_id, name) values ($1, 'Mamá')", [yo]) },
+  "public.people_talks.user_id": { que: "cascada", sembrar: async ({ sql, yo }) => {
+    const persona = (await sql("select id from people where user_id = $1 limit 1", [yo]))[0].id;
+    await sql("insert into people_talks (user_id, person_id, on_day, note) values ($1, $2, '2026-12-01', 'llamada')", [yo, persona]);
+  } },
+  "public.people_notes.user_id": { que: "cascada", sembrar: async ({ sql, yo }) => {
+    const persona = (await sql("select id from people where user_id = $1 limit 1", [yo]))[0].id;
+    await sql("insert into people_notes (user_id, person_id, kind, body) values ($1, $2, 'gusta', 'el café')", [yo, persona]);
+  } },
+  "public.people_links.user_id": { que: "cascada", sembrar: async ({ sql, yo }) => {
+    const persona = (await sql("select id from people where user_id = $1 limit 1", [yo]))[0].id;
+    await sql("insert into people_links (user_id, person_id, kind, ref) values ($1, $2, 'regalos', '{\"id\": \"x\"}')", [yo, persona]);
+  } },
   "public.imagenes_pedidas.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into imagenes_pedidas (user_id) values ($1)", [yo]) },
   "public.instance_invites.created_by": { que: "anonimiza", sembrar: ({ sql, yo }) => sql("insert into instance_invites (code_hash, created_by, expires_at) values ($1, $2, now() + interval '1 day')", [randomUUID(), yo]) },
   "public.invitations.accepted_by": { que: "anonimiza", sembrar: ({ sql, yo, otro, ws }) => sql("insert into invitations (workspace_id, invited_by, accepted_by, accepted_at, role, grants, token_hash, expires_at) values ($1, $2, $3, now(), 'member', '[]', $4, now() + interval '1 day')", [ws, otro, yo, randomUUID()]) },
@@ -158,6 +173,9 @@ const REGISTRO: Record<string, Entrada> = {
 
 /** Lo que apunta a una persona sin ser una columna de ese catálogo, y por qué no cuenta. */
 const EXCEPCIONES: Record<string, string> = {
+  "public.people_talks.person_id": "no es una cuenta: apunta a una fila de people, que cuelga del perfil y se va con él en cascada (people_talks.user_id lo siembra)",
+  "public.people_notes.person_id": "no es una cuenta: apunta a una fila de people, que cuelga del perfil y se va con él en cascada (people_notes.user_id lo siembra)",
+  "public.people_links.person_id": "no es una cuenta: apunta a una fila de people, que cuelga del perfil y se va con él en cascada (people_links.user_id lo siembra)",
   "public.purges.target_id": "la constancia mínima del borrado: solo el id y la fecha, sin ningún dato de la persona, para volver a aplicarlo al restaurar un respaldo",
   "public.ledger.target_id": "no es una referencia: puede ser el id de cualquier cosa; app.purge_person_data lo cambia cuando es el de la persona (lo comprueba la prueba de la base)",
   "auth.verification.identifier": "guarda un correo, no una llave: app.purge_person_data la borra por correo y por valor",

@@ -1,5 +1,6 @@
 import type { FieldDef } from "@nodo/core";
 import type { ModuleCollection } from "@nodo/plugin-sdk";
+import { MAXIMO_DE_DIAS, MINIMO_DE_DIAS, TIERRAS, TIPOS_DE_CUIDADO, TIPOS_DE_PLANTA } from "./plantas-calculos.ts";
 
 // Las colecciones de Casa. Las cuatro primeras son las de la plantilla genérica, con las mismas claves y campos, para que
 // un área creada con la plantilla se convierta en área del módulo sin perder nada; las demás son nuevas. Una persona se
@@ -236,6 +237,50 @@ export const colecciones: Record<string, ModuleCollection> = {
       quehacer: { tipo: "relacion", etiqueta: "Quehacer", coleccion: "quehaceres" },
     },
   },
+  // Plantas (migración 0083): cada una vive en un cuarto de la casa. «cada_dias» es el intervalo de hoy (parte de una sugerencia por tipo
+  // y se ajusta con lo que dice la tierra); «cada_dias_inicial» guarda de dónde partió. Solo las escriben las acciones de Casa.
+  plantas: {
+    nombre: "Plantas",
+    soloModulo: true,
+    campos: {
+      nombre: texto("Planta", { requerido: true }),
+      tipo: texto("Tipo", { opciones: [...TIPOS_DE_PLANTA], requerido: true }),
+      cuarto: texto("Cuarto"),
+      cada_dias: entero("Se riega cada (días)", { minimo: MINIMO_DE_DIAS, maximo: MAXIMO_DE_DIAS, requerido: true }),
+      cada_dias_inicial: entero("Días con que empezó", { minimo: MINIMO_DE_DIAS, maximo: MAXIMO_DE_DIAS }),
+      ultimo_riego: fecha("Último riego"),
+      proximo_riego: fecha("Toca regarla"),
+      tierra_ultima: texto("Cómo estaba la tierra", { opciones: [...TIERRAS] }),
+      abono_cada_dias: entero("Se abona cada (días)", { minimo: 7, maximo: 365 }),
+      nota: texto("Nota"),
+    },
+  },
+  // lo que se le hace a una planta: cada riego, abono, trasplante o foto es un renglón (la foto de un renglón usa el camino de la foto del ticket)
+  cuidados_plantas: {
+    nombre: "Cuidados de las plantas",
+    soloModulo: true,
+    propios: { filaDe: "persona" },
+    campos: {
+      planta: { tipo: "relacion", etiqueta: "Planta", coleccion: "plantas", requerido: true },
+      tipo: texto("Qué se hizo", { opciones: [...TIPOS_DE_CUIDADO], requerido: true }),
+      fecha: fecha("Fecha", { requerido: true }),
+      tierra: texto("Cómo estaba la tierra", { opciones: [...TIERRAS] }),
+      persona: persona("Quién lo hizo"),
+      nota: texto("Nota"),
+    },
+  },
+  // «Voy a salir»: quién se va, hasta cuándo y quién riega mientras tanto (una persona con acceso al área)
+  salidas_plantas: {
+    nombre: "Salidas (quién riega)",
+    soloModulo: true,
+    propios: { filaDe: "persona" },
+    campos: {
+      persona: persona("Quién sale"),
+      desde: fecha("Desde", { requerido: true }),
+      hasta: fecha("Hasta", { requerido: true }),
+      riega: persona("Quién riega"),
+    },
+  },
 };
 
 /**
@@ -247,7 +292,7 @@ export const MIEMBROS: ModuleCollection = { nombre: "Personas de la casa", soloM
 /** Las colecciones donde, con una llave, solo escriben las acciones de Casa (con sesión valen las reglas de persona de la base). */
 export const SOLO_MODULO = Object.entries(colecciones).filter(([, c]) => c.soloModulo).map(([k]) => k);
 /** Colecciones que un área puede no tener (las Casas anteriores): todo lo que lee Casa debe seguir sin ellas. */
-export const OPCIONALES = ["pagos_hechos", "menu", "cosas", "papeles", "arreglos"];
+export const OPCIONALES = ["pagos_hechos", "menu", "cosas", "papeles", "arreglos", "plantas", "cuidados_plantas", "salidas_plantas"];
 export const CLAVES = Object.keys(colecciones).filter((k) => !OPCIONALES.includes(k));
 /** Las reglas de persona de cada colección, tal como las guarda la base (`collections.own_rules`). */
 export const PROPIOS = Object.fromEntries(Object.entries(colecciones).map(([k, c]) => [k, c.propios ?? {}]));

@@ -45,7 +45,7 @@ export function useListado(entrada: Record<string, unknown>) {
 }
 
 /** Las tarjetas y «Cargar más»; guardar una receta cambia solo esa tarjeta. */
-export function Rejilla<T extends Resumen>({ area, listado, vacio }: { area: string; listado: Omit<ReturnType<typeof useListado>, "items" | "setItems"> & { items: T[] | null; setItems: Dispatch<SetStateAction<T[] | null>> }; vacio: React.ReactNode }) {
+export function Rejilla<T extends Resumen>({ area, listado, vacio, propias }: { area: string; /** Una lista de recetas tuyas: no llevan «Guardar». */ propias?: boolean; listado: Omit<ReturnType<typeof useListado>, "items" | "setItems"> & { items: T[] | null; setItems: Dispatch<SetStateAction<T[] | null>> }; vacio: React.ReactNode }) {
   const { items, setItems, siguiente, error, mas, cargarMas } = listado;
   const avisar = useAviso();
   const [ocupadas, setOcupadas] = useState<Set<string>>(new Set());
@@ -78,7 +78,7 @@ export function Rejilla<T extends Resumen>({ area, listado, vacio }: { area: str
     <>
       <ul className="rec-rejilla">
         {items.map((r) => (
-          <Tarjeta key={r.id} r={r} href={rutas(area).ficha(r.id)} ocupada={ocupadas.has(r.id)} alGuardar={() => void guardar(r)} />
+          <Tarjeta key={r.id} r={r} href={rutas(area).ficha(r.id)} ocupada={ocupadas.has(r.id)} alGuardar={propias && r.mia ? null : () => void guardar(r)} />
         ))}
       </ul>
       {siguiente && (

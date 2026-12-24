@@ -1,6 +1,6 @@
 import { type AuthInfo, type CallToolResult, Server, createMcpHandler } from "@modelcontextprotocol/server";
 import { DomainError } from "@nodo/core";
-import type { Actor, Pool } from "@nodo/db";
+import { type Actor, type Pool, withActor } from "@nodo/db";
 import { type ActionDef, type Example, type Registry, entradaCompleta, fits, runAction, shortName, topPermission } from "@nodo/plugin-sdk";
 import { z } from "zod";
 import { compactar } from "./compacto.ts";
@@ -76,7 +76,13 @@ export function crearServidorMcp(config: McpConfig) {
   /** Las herramientas que este actor puede ver: sin las de administración y, con llave, solo hasta su nivel. */
   async function visibles(actor: Actor): Promise<ActionDef[]> {
     const top = await topPermission(pool, actor);
-    return top ? [...registry.values()].filter((a) => (!actor.keyId || a.agentes !== false) && fits(a, top)) : [];
+    if (!top) return [];
+    const lista = [...registry.values()].filter((a) => (!actor.keyId || a.agentes !== false) && fits(a, top));
+    // lo privado que la persona no abrió ni se nombra: se pregunta una vez por cada pregunta distinta
+    const privadas = actor.keyId ? lista.filter((a) => a.paraLlaves) : [];
+    if (!privadas.length) return lista;
+    const abiertas = await withActor(pool, actor, async (tx) => new Set((await Promise.all(privadas.map(async (a) => ((await a.paraLlaves!(tx)) ? a.id : null)))).filter(Boolean)));
+    return lista.filter((a) => !a.paraLlaves || abiertas.has(a.id));
   }
 
   const handler = createMcpHandler(async (ctx) => {

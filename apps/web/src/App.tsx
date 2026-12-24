@@ -49,6 +49,7 @@ const PaginaDeSalud = lazy(() => import("./salud/PaginaDeSalud.tsx").then((m) =>
 const RaizDeArea = lazy(() => import("./salud/PaginaDeSalud.tsx").then((m) => ({ default: m.RaizDeArea })));
 const Notas = lazy(() => import("./notas/Notas.tsx").then((m) => ({ default: m.Notas })));
 const Espacio = lazy(() => import("./paginas/Espacio.tsx").then((m) => ({ default: m.Espacio })));
+const Siri = lazy(() => import("./paginas/Siri.tsx").then((m) => ({ default: m.Siri })));
 const Espacios = lazy(() => import("./paginas/Espacios.tsx").then((m) => ({ default: m.Espacios })));
 const Recibir = lazy(() => import("./recibir/Recibir.tsx").then((m) => ({ default: m.Recibir })));
 const TuAnio = lazy(() => import("./paginas/TuAnio.tsx").then((m) => ({ default: m.TuAnio })));
@@ -56,6 +57,8 @@ const Semana = lazy(() => import("./paginas/Semana.tsx").then((m) => ({ default:
 const TuDia = lazy(() => import("./paginas/TuDia.tsx").then((m) => ({ default: m.TuDia })));
 const PaginaDeDocumentos = lazy(() => import("./documentos/Documentos.tsx").then((m) => ({ default: m.PaginaDeDocumentos })));
 const FichaDeDocumento = lazy(() => import("./documentos/Documentos.tsx").then((m) => ({ default: m.FichaDeDocumento })));
+const PaginaDePersonas = lazy(() => import("./personas/Personas.tsx").then((m) => ({ default: m.PaginaDePersonas })));
+const FichaDePersona = lazy(() => import("./personas/Ficha.tsx").then((m) => ({ default: m.FichaDePersona })));
 const PaginaDeRegalos = lazy(() => import("./regalos/Regalos.tsx").then((m) => ({ default: m.PaginaDeRegalos })));
 const PaginaDePersona = lazy(() => import("./regalos/Regalos.tsx").then((m) => ({ default: m.PaginaDePersona })));
 const IrAPersona = lazy(() => import("./regalos/Regalos.tsx").then((m) => ({ default: m.IrAPersona })));
@@ -68,6 +71,7 @@ const EnlacePublico = lazy(() => import("./publico/EnlacePublico.tsx").then((m) 
 const CuentaPublica = lazy(() => import("./publico/CuentaPublica.tsx").then((m) => ({ default: m.CuentaPublica })));
 const Privacidad = lazy(() => import("./publico/Privacidad.tsx").then((m) => ({ default: m.Privacidad })));
 const PaginaDeCuartos = lazy(() => import("./casa/PaginaDeCuartos.tsx").then((m) => ({ default: m.PaginaDeCuartos })));
+const PaginaDePlantas = lazy(() => import("./casa/plantas/PaginaDePlantas.tsx").then((m) => ({ default: m.PaginaDePlantas })));
 const PaginaDeInventario = lazy(() => import("./casa/inventario/PaginaDeInventario.tsx").then((m) => ({ default: m.PaginaDeInventario })));
 const PaginaDeViaje = lazy(() => import("./viajes/PaginaDeViaje.tsx").then((m) => ({ default: m.PaginaDeViaje })));
 const PaginaDeAuto = lazy(() => import("./auto/PaginaDeAuto.tsx").then((m) => ({ default: m.PaginaDeAuto })));
@@ -293,6 +297,13 @@ function Rutas() {
           </Privada>
         )}
       </Route>
+      <Route path="/a/:area/casa/plantas/:planta?">
+        {({ area, planta }) => (
+          <Privada>
+            <PaginaDePlantas areaId={area} plantaId={planta} />
+          </Privada>
+        )}
+      </Route>
       <Route path="/a/:area/casa/inventario/:cosa?">
         {({ area, cosa }) => (
           <Privada>
@@ -367,6 +378,11 @@ function Rutas() {
             <Espacio id={espacio} />
           </Privada>
         )}
+      </Route>
+      <Route path="/siri">
+        <Privada>
+          <Siri />
+        </Privada>
       </Route>
       <Route path="/espacios">
         <Privada>
@@ -480,6 +496,18 @@ function Rutas() {
         {({ id }) => (
           <Privada>
             <FichaDeDocumento id={id} />
+          </Privada>
+        )}
+      </Route>
+      <Route path="/personas">
+        <Privada>
+          <PaginaDePersonas />
+        </Privada>
+      </Route>
+      <Route path="/personas/:id">
+        {({ id }) => (
+          <Privada>
+            <FichaDePersona id={id} />
           </Privada>
         )}
       </Route>

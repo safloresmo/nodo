@@ -121,7 +121,7 @@ export function planear(actual: CuartoActual[], pedido: Pedido[], pasanA: Record
     const n = usos.get(a.nombre) ?? 0;
     const pedidoDestino = destinos.get(clave(a.nombre));
     if (pedidoDestino === undefined) {
-      if (n > 0) return { error: `«${a.nombre}» tiene ${n} ${n === 1 ? "cosa o quehacer" : "cosas o quehaceres"}: di a dónde pasan con «pasan_a» (por ejemplo { "${a.nombre}": "Toda la casa" }). Los cuartos que quedan: ${plan.lista.map((x) => x.nombre).join(", ")}` };
+      if (n > 0) return { error: `«${a.nombre}» tiene ${n} ${n === 1 ? "cosa, quehacer o planta" : "cosas, quehaceres o plantas"}: di a dónde pasan con «pasan_a» (por ejemplo { "${a.nombre}": "Toda la casa" }). Los cuartos que quedan: ${plan.lista.map((x) => x.nombre).join(", ")}` };
       continue;
     }
     const destino = plan.lista.find((x) => clave(x.nombre) === clave(pedidoDestino))?.nombre ?? lista.find((x) => clave(x.nombre) === clave(pedidoDestino))?.nombre;

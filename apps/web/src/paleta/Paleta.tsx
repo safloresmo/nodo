@@ -51,7 +51,7 @@ export function PaletaProvider({ alGuardar, children }: { alGuardar: () => void;
   const [paleta, setPaleta] = useState(false);
   const [lista, setLista] = useState(false);
   const [captura, setCaptura] = useState<string | null>(null);
-  const [gasto, setGasto] = useState<{ area: string; frase?: string } | null>(null);
+  const [gasto, setGasto] = useState<{ area: string; frase?: string; clase?: "gasto" | "ingreso" } | null>(null);
   const [salud, setSalud] = useState<{ area: string; tipo: TipoDeCaptura } | null>(null);
   const [nuevaArea, setNuevaArea] = useState(false);
   const [, irA] = useLocation();
@@ -88,12 +88,12 @@ export function PaletaProvider({ alGuardar, children }: { alGuardar: () => void;
           setLista(false);
           setCaptura(c);
         }}
-        alGasto={areas.some((a) => a.modulo === "finanzas" && a.nivel !== "leer") ? (a) => (setLista(false), setGasto({ area: a })) : undefined}
+        alGasto={areas.some((a) => a.modulo === "finanzas" && a.nivel !== "leer") ? (a, clase) => (setLista(false), setGasto({ area: a, clase })) : undefined}
         alSalud={areas.some((a) => esSalud(a) && a.nivel !== "leer") ? (area, tipo) => (setLista(false), setSalud({ area, tipo })) : undefined}
         alCerrar={() => setLista(false)}
       />}
       {salud && areas.find((a) => a.area === salud.area) && <CapturaSalud area={areas.find((a) => a.area === salud.area)!} tipo={salud.tipo} alCerrar={() => setSalud(null)} />}
-      {gasto && areas.find((a) => a.area === gasto.area) && <Gasto key={gasto.frase} area={areas.find((a) => a.area === gasto.area)!} frase={gasto.frase} alCerrar={() => setGasto(null)} alGuardar={alGuardar} />}
+      {gasto && areas.find((a) => a.area === gasto.area) && <Gasto key={gasto.frase} area={areas.find((a) => a.area === gasto.area)!} frase={gasto.frase} clase={gasto.clase} alCerrar={() => setGasto(null)} alGuardar={alGuardar} />}
       {captura && <Captura coleccion={captura} alCerrar={() => setCaptura(null)} alGuardar={alGuardar} />}
       {nuevaArea && <CrearArea abierto onCerrar={() => setNuevaArea(false)} alCrear={(a) => irA(`/a/${a}`)} />}
       </Suspense>
@@ -175,6 +175,7 @@ function Paleta({ abierta, cerrar, anadir, gasto, nuevaArea, salud }: { abierta:
       { clave: "planear-dia", titulo: "Planea tu día", tipo: "Acción", ir: () => irA("/tu-dia") },
       { clave: "cerrar-dia", titulo: "Cierra tu día", tipo: "Acción", ir: () => irA("/tu-dia/cierre") },
       { clave: "documentos", titulo: "Mis documentos", tipo: "Acción", ir: () => irA("/documentos") },
+      { clave: "personas", titulo: "Personas: mi gente", tipo: "Acción", ir: () => irA("/personas") },
       // el botón ya sabe cambiarlo, y el de ocultar enseña la nota la primera vez
       { clave: "tema", titulo: "Cambiar tema", tipo: "Acción", ir: () => setTimeout(() => document.querySelector<HTMLButtonElement>("button.tema")?.click(), 0) },
       { clave: "ocultar", titulo: oculto ? "Mostrar datos sensibles" : "Ocultar datos sensibles", tipo: "Acción", ir: () => setTimeout(() => document.querySelector<HTMLButtonElement>("button.ocultar")?.click(), 0) },

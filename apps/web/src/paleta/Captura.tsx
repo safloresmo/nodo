@@ -9,7 +9,7 @@ import { rellenar, type Compartido } from "../recibir/rellenar.ts";
 import { CAPTURAS, type TipoDeCaptura, esSalud } from "../salud/datos.ts";
 import { dejarParaDespues } from "../sinconexion/motor.ts";
 import { useSesion } from "../sesion/SesionProvider.tsx";
-import { anotarUso, masUsados } from "./recientes.ts";
+import { anotarUso, usos } from "./recientes.ts";
 import "./paleta.css";
 
 interface Descripcion {
@@ -180,63 +180,57 @@ function Formulario({ coleccion, desc, inicial, alCerrar, alGuardar }: { colecci
   );
 }
 
-/** La lista de colecciones donde se puede añadir, para el «+» del teléfono. */
-export function ElegirColeccion({ abierto, areas, alElegir, alGasto, alSalud, alCerrar }: { abierto: boolean; areas: { area: string; nombre: string; modulo?: string; nivel?: string; colecciones: { coleccion: string; clave?: string; nombre: string }[] }[]; alElegir: (coleccion: string) => void; alGasto?: (area: string) => void; alSalud?: (area: string, tipo: TipoDeCaptura) => void; alCerrar: () => void }) {
+const POR_AREA = 5;
+
+/** La lista de dónde se puede añadir, para el «+» del teléfono: Gasto e Ingreso arriba y, por área, lo que una persona anota a mano (lo más usado primero); lo demás, tras «Ver todo». */
+export function ElegirColeccion({ abierto, areas, alElegir, alGasto, alSalud, alCerrar }: { abierto: boolean; areas: { area: string; nombre: string; modulo?: string; nivel?: string; colecciones: { coleccion: string; clave?: string; nombre: string; a_mano?: boolean }[] }[]; alElegir: (coleccion: string) => void; alGasto?: (area: string, clase: "gasto" | "ingreso") => void; alSalud?: (area: string, tipo: TipoDeCaptura) => void; alCerrar: () => void }) {
   const conColecciones = areas.filter((a) => a.colecciones.length);
   const { sesion } = useSesion();
   const usuario = sesion.estado === "dentro" ? sesion.yo.usuario : "";
-  // cada destino con su clave de uso, su nombre y lo que hace al elegirlo; los usos se cuentan por usuario
-  const destinos = new Map<string, { texto: string; ir: () => void }>();
-  const fin = areas.filter((a) => a.modulo === "finanzas");
-  if (alGasto) for (const a of fin) destinos.set(`gasto:${a.area}`, { texto: fin.length > 1 ? `Gasto en ${a.nombre}` : "Gasto", ir: () => alGasto(a.area) });
-  if (alSalud) for (const a of areas.filter((x) => esSalud(x) && x.nivel !== "leer")) for (const c of CAPTURAS) destinos.set(`salud:${a.area}:${c.tipo}`, { texto: c.nombre, ir: () => alSalud(a.area, c.tipo) });
-  for (const a of conColecciones) for (const c of a.colecciones) destinos.set(`col:${c.coleccion}`, { texto: c.nombre, ir: () => alElegir(c.coleccion) });
-  const elegir = (clave: string) => {
+  const [todo, setTodo] = useState(false);
+  const fin = areas.filter((a) => a.modulo === "finanzas" && a.nivel !== "leer");
+  const usado = abierto && usuario ? usos(usuario) : {};
+  const uso = (coleccion: string) => usado[`col:${coleccion}`] ?? 0;
+  const elegir = (clave: string, ir: () => void) => {
     if (usuario) anotarUso(usuario, clave);
-    destinos.get(clave)?.ir();
+    ir();
   };
-  const frecuentes = abierto && usuario ? masUsados(usuario).filter((k) => destinos.has(k)) : [];
-  // lo que ya sale en «Lo más usado» no se repite abajo
-  const abajo = (k: string) => !frecuentes.includes(k);
-  const finAbajo = fin.filter((a) => abajo(`gasto:${a.area}`));
+  // lo que solo escribe el módulo (movimientos, cuotas, números, partes) no se llena a mano: los movimientos van por Gasto e Ingreso.
+  // Sin «Ver todo» salen las más usadas de cada área; sin uso, las primeras de su orden.
+  const visibles = (a: (typeof areas)[number]) => {
+    const ordenadas = a.colecciones
+      .filter((c) => todo || c.a_mano !== false)
+      .map((c, i) => ({ c, i }))
+      .sort((x, y) => uso(y.c.coleccion) - uso(x.c.coleccion) || x.i - y.i)
+      .map(({ c }) => c);
+    return todo ? ordenadas : ordenadas.slice(0, POR_AREA);
+  };
+  const conLista = conColecciones.filter((a) => visibles(a).length);
+  const hayOculto = conColecciones.some((a) => a.colecciones.length > visibles(a).length);
+  const varias = fin.length > 1;
   return (
     <Dialogo abierto={abierto} onCerrar={alCerrar} titulo="Añadir a…" clase="captura">
       {conColecciones.length === 0 && <p>Todavía no hay colecciones. Crea una desde el área.</p>}
-      {frecuentes.length > 0 && (
-        <section className="elige-area">
-          <h3>Lo más usado</h3>
-          <ul>
-            {frecuentes.map((k) => (
-              <li key={k}>
-                <button type="button" onClick={() => elegir(k)}>
-                  {destinos.get(k)!.texto}
-                </button>
-              </li>
-            ))}
-          </ul>
+      {alGasto && fin.map((a) => (
+        <section key={a.area} className="elige-area elige-dinero" data-area="finanzas" aria-label={varias ? `Dinero · ${a.nombre}` : "Dinero"}>
+          {varias && <h3>{a.nombre}</h3>}
+          <div>
+            <button type="button" className="boton" onClick={() => elegir(`gasto:${a.area}`, () => alGasto(a.area, "gasto"))}>
+              Gasto
+            </button>
+            <button type="button" className="boton" onClick={() => elegir(`ingreso:${a.area}`, () => alGasto(a.area, "ingreso"))}>
+              Ingreso
+            </button>
+          </div>
         </section>
-      )}
-      {alGasto && finAbajo.length > 0 && (
-        <section className="elige-area">
-          <h3>Dinero</h3>
-          <ul>
-            {finAbajo.map((a) => (
-              <li key={a.area}>
-                <button type="button" onClick={() => elegir(`gasto:${a.area}`)}>
-                  {areas.filter((x) => x.modulo === "finanzas").length > 1 ? `Gasto en ${a.nombre}` : "Gasto"}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {alSalud && areas.filter((a) => esSalud(a) && a.nivel !== "leer" && CAPTURAS.some((c) => abajo(`salud:${a.area}:${c.tipo}`))).map((a) => (
+      ))}
+      {alSalud && areas.filter((a) => esSalud(a) && a.nivel !== "leer").map((a) => (
         <section key={`s-${a.area}`} className="elige-area" data-area="salud">
           <h3>Salud{areas.filter((x) => esSalud(x)).length > 1 ? ` · ${a.nombre}` : ""}</h3>
           <ul>
-            {CAPTURAS.filter((c) => abajo(`salud:${a.area}:${c.tipo}`)).map((c) => (
+            {[...CAPTURAS].sort((x, y) => (usado[`salud:${a.area}:${y.tipo}`] ?? 0) - (usado[`salud:${a.area}:${x.tipo}`] ?? 0)).map((c) => (
               <li key={c.tipo}>
-                <button type="button" onClick={() => elegir(`salud:${a.area}:${c.tipo}`)}>
+                <button type="button" onClick={() => elegir(`salud:${a.area}:${c.tipo}`, () => alSalud(a.area, c.tipo))}>
                   {c.nombre}
                 </button>
               </li>
@@ -244,13 +238,13 @@ export function ElegirColeccion({ abierto, areas, alElegir, alGasto, alSalud, al
           </ul>
         </section>
       ))}
-      {conColecciones.filter((a) => a.colecciones.some((c) => abajo(`col:${c.coleccion}`))).map((a) => (
+      {conLista.map((a) => (
         <section key={a.area} className="elige-area">
           <h3>{a.nombre}</h3>
           <ul>
-            {a.colecciones.filter((c) => abajo(`col:${c.coleccion}`)).map((c) => (
+            {visibles(a).map((c) => (
               <li key={c.coleccion}>
-                <button type="button" onClick={() => elegir(`col:${c.coleccion}`)}>
+                <button type="button" onClick={() => elegir(`col:${c.coleccion}`, () => alElegir(c.coleccion))}>
                   {c.nombre}
                 </button>
               </li>
@@ -258,6 +252,11 @@ export function ElegirColeccion({ abierto, areas, alElegir, alGasto, alSalud, al
           </ul>
         </section>
       ))}
+      {hayOculto && !todo && (
+        <button type="button" className="boton texto ver-todo" onClick={() => setTodo(true)}>
+          Ver todo
+        </button>
+      )}
       <div className="acciones">
         <button type="button" className="boton" onClick={alCerrar}>
           Cancelar

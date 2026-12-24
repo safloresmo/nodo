@@ -203,3 +203,6 @@ dialog.ficha form.am-gasto { display: grid; grid-template-columns: minmax(0, 1fr
 .am-detalle { display: flex; flex-direction: column; gap: var(--hueco); }
 .am .hoja h2 { font-size: 20px; font-weight: 400; letter-spacing: -.01em; }
 .am .am-vacio h2, .am .am-mano h2 { font-size: 26px; font-weight: 500; letter-spacing: -.02em; }
+
+/* una cifra no se parte: si no cabe, baja entera a la línea siguiente */
+.am-monto { white-space: nowrap; }

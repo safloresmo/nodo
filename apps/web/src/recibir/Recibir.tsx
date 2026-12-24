@@ -18,8 +18,8 @@ export function Recibir() {
   const [, ir] = useLocation();
   const [lista, setLista] = useState(false);
   const [captura, setCaptura] = useState<string | null>(null);
-  const [gasto, setGasto] = useState<string | null>(null);
-  const areaGasto = areas.find((a) => a.area === gasto);
+  const [gasto, setGasto] = useState<{ area: string; clase: "gasto" | "ingreso" } | null>(null);
+  const areaGasto = areas.find((a) => a.area === gasto?.area);
   const alGuardar = () => ir("/");
 
   return (
@@ -60,11 +60,11 @@ export function Recibir() {
         abierto={lista}
         areas={areas}
         alElegir={(col) => (setLista(false), setCaptura(col))}
-        alGasto={areas.some((a) => a.modulo === "finanzas" && a.nivel !== "leer") ? (a) => (setLista(false), setGasto(a)) : undefined}
+        alGasto={areas.some((a) => a.modulo === "finanzas" && a.nivel !== "leer") ? (a, clase) => (setLista(false), setGasto({ area: a, clase })) : undefined}
         alCerrar={() => setLista(false)}
       />
       {captura && <Captura coleccion={captura} inicial={c ?? undefined} alCerrar={() => setCaptura(null)} alGuardar={alGuardar} />}
-      {areaGasto && <Gasto area={areaGasto} concepto={c?.texto} alCerrar={() => setGasto(null)} alGuardar={alGuardar} />}
+      {areaGasto && <Gasto area={areaGasto} clase={gasto?.clase} concepto={c?.texto} alCerrar={() => setGasto(null)} alGuardar={alGuardar} />}
     </div>
   );
 }

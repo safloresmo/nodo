@@ -106,6 +106,9 @@ for (const esquema of ["light", "dark"] as const) {
     await lista.getByText("Total estimado $78.50").waitFor();
     await lista.getByText(/sin contar \d+ sin precio/).waitFor();
 
+    // los botones de precio y de lugar miden lo mismo en todos los renglones: quedan alineados
+    const anchos = await lista.locator(".super-extra").evaluateAll((e) => [...new Set(e.map((x) => Math.round(x.getBoundingClientRect().width)))]);
+    assert.equal(anchos.length, 1, `precio y lugar con anchos distintos: ${anchos}`);
     // el lugar cambia con un toque: Pan estaba en Mercado y pasa a Tianguis
     await lista.getByRole("button", { name: /^Lugar de Pan: Mercado/ }).click();
     await lista.getByRole("button", { name: /^Lugar de Pan: Tianguis/ }).waitFor();

@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { Link } from "wouter";
+import { EditarEmpleo } from "./EditarEmpleo.tsx";
 import { Mascara } from "../lib/Mascara.tsx";
 import { montoTexto } from "../lib/formato.ts";
 
@@ -22,7 +22,7 @@ export interface AguinaldoYVacaciones {
 const fecha = (f: string) => new Date(`${f}T12:00:00`).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" });
 const dias = (n: number) => `${n} ${n === 1 ? "día" : "días"}`;
 
-export function TarjetaAguinaldo({ areaId, nombre, moneda, hoy, datos }: { areaId: string; nombre: string; moneda: string; hoy: string; datos: AguinaldoYVacaciones }) {
+export function TarjetaAguinaldo({ areaId, empleo, nombre, moneda, hoy, datos }: { areaId: string; empleo: string; nombre: string; moneda: string; hoy: string; datos: AguinaldoYVacaciones }) {
   const titulo = useId();
   const m = (monto: string | null) => (monto === null ? null : <Mascara texto={montoTexto(monto, moneda)} />);
   const { aguinaldo: a, prima: p, vacaciones: v } = datos;
@@ -31,11 +31,7 @@ export function TarjetaAguinaldo({ areaId, nombre, moneda, hoy, datos }: { areaI
   // en noviembre y diciembre manda el aguinaldo; el resto del año, las vacaciones
   const aguinaldoPrimero = !datos.sin_sueldo && a !== null && (Number(hoy.slice(5, 7)) >= 11 || !verVacaciones);
   const vacacionesPrimero = verVacaciones && !aguinaldoPrimero;
-  const editar = (
-    <Link href={`/a/${areaId}/colecciones`} className="boton">
-      Editar el empleo
-    </Link>
-  );
+  const editar = <EditarEmpleo areaId={areaId} empleo={empleo} />;
 
   if (datos.falta === "ingreso")
     return (

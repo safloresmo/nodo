@@ -367,6 +367,7 @@ export const acciones: ActionDef[] = [
       depende_de: tareaRef.optional().describe("La tarea que debe estar hecha antes (del mismo proyecto)."),
       repite: z.enum(REPETICIONES).optional().describe("Cada cuánto se repite; al hacerla se crea la siguiente. Requiere «vence»."),
       huella,
+      lote: id.optional().describe("Junta esta alta con otras para deshacerlas juntas con «deshacer_carga»."),
       motivo,
       prueba,
     }),
@@ -388,7 +389,7 @@ export const acciones: ActionDef[] = [
       if (e.horas !== undefined) data.horas = e.horas;
       if (e.repite) data.repite = e.repite;
       if (e.depende_de) data.depende_de = tareaDe(datos, e.depende_de, p.id).id;
-      const hecho = await alta(ctx.tx, datos, "tareas", data, e.motivo, { huella: e.huella });
+      const hecho = await alta(ctx.tx, datos, "tareas", data, e.motivo, { huella: e.huella, lote: e.lote });
       return { tarea: hecho.recordId, version: hecho.record.version, repetido: hecho.repeated };
     },
   }),

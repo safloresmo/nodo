@@ -58,6 +58,15 @@
   --pelo-cafe: #8A5A3B;
   --pelo-naranja: #E08A45;
   --pelo-manchado: #C9B79C;
+  /* el lomo de los libros de Estudio: el color se elige o sale del título; el texto va sobre una etiqueta, no sobre el color */
+  --lomo-terracota: #A4472F;
+  --lomo-azul: #2F5F8F;
+  --lomo-verde: #3C6E47;
+  --lomo-mostaza: #8A6414;
+  --lomo-ciruela: #7B3A66;
+  --lomo-grafito: #3F444C;
+  --lomo-arena: #7A6542;
+  --lomo-texto: #FFFFFF;
 }
 
 [data-tema="oscuro"] {
@@ -68,6 +77,14 @@
   --pelo-cafe: #A8714B;
   --pelo-naranja: #E39A58;
   --pelo-manchado: #B3A185;
+  --lomo-terracota: #E39A82;
+  --lomo-azul: #8FB6DD;
+  --lomo-verde: #93C79B;
+  --lomo-mostaza: #E2C06A;
+  --lomo-ciruela: #D49BC0;
+  --lomo-grafito: #A9B0BA;
+  --lomo-arena: #D3BE96;
+  --lomo-texto: #17140F;
   --sol-1: #A396B5;
   --sol-2: #C98BA8;
   --sol-3: #DB7C70;
@@ -110,6 +127,8 @@
 [data-area="recetario"] { --acento: #8E3F29; --suave: #F5E3DC; }
 /* Documentos (en Yo, sin área): azul acero */
 [data-area="documentos"] { --acento: #345C74; --suave: #D9E7EF; }
+/* Personas (en Yo, sin área): ciruela */
+[data-area="personas"] { --acento: #7C3A8C; --suave: #F0E1F4; }
 
 [data-tema="oscuro"] [data-area="finanzas"] { --acento: #67C7D4; --suave: #123D43; }
 [data-tema="oscuro"] [data-area="salud"] { --acento: #EA9BB9; --suave: #4E2A38; }
@@ -123,3 +142,4 @@
 [data-tema="oscuro"] [data-area="mascotas"] { --acento: #E8A0B8; --suave: #4A2634; }
 [data-tema="oscuro"] [data-area="recetario"] { --acento: #ECA089; --suave: #4E2D22; }
 [data-tema="oscuro"] [data-area="documentos"] { --acento: #86BEDF; --suave: #1F3A4A; }
+[data-tema="oscuro"] [data-area="personas"] { --acento: #D9A8E8; --suave: #3F2548; }

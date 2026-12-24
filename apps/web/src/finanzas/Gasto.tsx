@@ -21,13 +21,15 @@ interface Datos {
 const ULTIMA = "nodo.finanzas.cuenta";
 
 /** Captura rápida de un gasto: con el monto y el concepto basta; la cuenta que se usó la última vez va primero. */
-export function Gasto({ area, concepto, frase, desde, alCerrar, alGuardar }: { area: Area; concepto?: string | undefined; frase?: string | undefined; desde?: FraseLeida | undefined; alCerrar: () => void; alGuardar: () => void }) {
+export function Gasto({ area, clase: claseInicial, concepto, frase, desde, alCerrar, alGuardar }: { area: Area; clase?: "gasto" | "ingreso" | undefined; concepto?: string | undefined; frase?: string | undefined; desde?: FraseLeida | undefined; alCerrar: () => void; alGuardar: () => void }) {
   const datos = useAccion<Datos>("finanzas.resumen", { area: area.area, campos: ["cuentas", "categorias_disponibles"] });
   const movimientos = area.colecciones.find((c) => c.clave === "movimientos")?.coleccion;
   // lo último capturado con cada comercio sugiere su categoría (vienen del más nuevo al más viejo)
   const previos = useAccion<{ registros: { datos: { concepto?: string; categoria?: string } }[] }>(movimientos ? "nucleo.leer_registros" : null, { coleccion: movimientos, campos: ["concepto", "categoria"], limite: 100 });
+  // el título sigue a «Es un»: si se cambia a Ingreso, la hoja deja de decir Gasto
+  const [clase, setClase] = useState<"gasto" | "ingreso">(claseInicial ?? desde?.clase ?? "gasto");
   return (
-    <Dialogo abierto onCerrar={alCerrar} titulo="Gasto" clase="captura">
+    <Dialogo abierto onCerrar={alCerrar} titulo={clase === "ingreso" ? "Ingreso" : "Gasto"} clase="captura">
       {datos.error ? (
         <div className="estado" role="alert">
           <p>{datos.error.message}</p>
@@ -38,13 +40,13 @@ export function Gasto({ area, concepto, frase, desde, alCerrar, alGuardar }: { a
       ) : !datos.datos ? (
         <p className="gris">Cargando tus cuentas…</p>
       ) : (
-        <Formulario area={area} datos={datos.datos} concepto={concepto} frase={frase} desde={desde} previos={previos.datos?.registros.map((r) => r.datos) ?? []} alCerrar={alCerrar} alGuardar={alGuardar} />
+        <Formulario area={area} datos={datos.datos} claseInicial={claseInicial} alClase={setClase} concepto={concepto} frase={frase} desde={desde} previos={previos.datos?.registros.map((r) => r.datos) ?? []} alCerrar={alCerrar} alGuardar={alGuardar} />
       )}
     </Dialogo>
   );
 }
 
-function Formulario({ area, datos, concepto: inicial, frase: fraseInicial, desde, previos, alCerrar, alGuardar }: { area: Area; datos: Datos; concepto?: string | undefined; frase?: string | undefined; desde?: FraseLeida | undefined; previos: { concepto?: string; categoria?: string }[]; alCerrar: () => void; alGuardar: () => void }) {
+function Formulario({ area, datos, claseInicial, alClase, concepto: inicial, frase: fraseInicial, desde, previos, alCerrar, alGuardar }: { area: Area; datos: Datos; claseInicial?: "gasto" | "ingreso" | undefined; alClase: (c: "gasto" | "ingreso") => void; concepto?: string | undefined; frase?: string | undefined; desde?: FraseLeida | undefined; previos: { concepto?: string; categoria?: string }[]; alCerrar: () => void; alGuardar: () => void }) {
   const avisar = useAviso();
   const [dinero, dialogo] = useDinero();
   const cuentas = useMemo(() => {
@@ -58,7 +60,8 @@ function Formulario({ area, datos, concepto: inicial, frase: fraseInicial, desde
   const [leida] = useState(() => desde ?? (fraseInicial?.trim() ? leer(fraseInicial) : null));
   const [frase, setFrase] = useState(fraseInicial ?? "");
   const [dudas, setDudas] = useState<string[]>(leida?.dudas ?? []);
-  const [clase, setClase] = useState<"gasto" | "ingreso">(leida?.clase ?? "gasto");
+  const [clase, setClase] = useState<"gasto" | "ingreso">(leida?.clase ?? claseInicial ?? "gasto");
+  useEffect(() => alClase(clase), [clase, alClase]);
   const [monto, setMonto] = useState(leida?.monto ? centsToPesos(leida.monto) : "");
   const [concepto, setConcepto] = useState(leida ? (leida.concepto ?? "") : (inicial ?? ""));
   const [cuenta, setCuenta] = useState(leida ? cuentaDe(leida) : (cuentas[0]?.cuenta ?? ""));
@@ -184,7 +187,7 @@ function Formulario({ area, datos, concepto: inicial, frase: fraseInicial, desde
           {error}
         </p>
       )}
-      <Campo etiqueta="Escribe el gasto, como: súper 350 nu" autoComplete="off" value={frase} onChange={(e) => escribirFrase(e.target.value)} ayuda={frase.trim() ? [...dudas, faltan.length ? `Falta ${faltan.join(", ")}: llénalo abajo.` : ""].filter(Boolean).join(" ") || "Revisa lo de abajo y toca Registrar." : "Se llena la hoja de abajo; tú confirmas."} />
+      <Campo etiqueta={clase === "ingreso" ? "Escribe el ingreso, como: nómina 12000 nu" : "Escribe el gasto, como: súper 350 nu"} autoComplete="off" value={frase} onChange={(e) => escribirFrase(e.target.value)} ayuda={frase.trim() ? [...dudas, faltan.length ? `Falta ${faltan.join(", ")}: llénalo abajo.` : ""].filter(Boolean).join(" ") || "Revisa lo de abajo y toca Registrar." : "Se llena la hoja de abajo; tú confirmas."} />
       <Campo etiqueta={`Monto${monedaDe ? ` (${monedaDe})` : ""}`} inputMode="decimal" autoComplete="off" autoFocus={!fraseInicial || !monto} placeholder="0.00" value={monto} onChange={(e) => setMonto(e.target.value)} className="monto-gasto" />
       <Campo etiqueta="¿En qué fue?" autoComplete="off" value={concepto} onChange={(e) => setConcepto(e.target.value)} />
       <Selector etiqueta="Es un" value={clase} onChange={(e) => setClase(e.target.value as "gasto" | "ingreso")}>

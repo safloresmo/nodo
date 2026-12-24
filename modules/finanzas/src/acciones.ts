@@ -458,6 +458,7 @@ export const acciones: ActionDef[] = [
       moneda: z.enum(["MXN", "USD"]).optional().describe("Sin ella, la del texto o MXN."),
       huella,
       aunque_parecido: id.optional().describe("Solo si de verdad son dos movimientos distintos: el id del movimiento parecido que ya existe"),
+      lote: id.optional().describe("Junta esta alta con otras para deshacerlas juntas con «deshacer_carga»."),
       motivo,
       ...camposDeDinero,
     }),
@@ -496,7 +497,7 @@ export const acciones: ActionDef[] = [
         );
         if (rows[0]) return aviso(rows[0].id, rows[0].version, true);
       }
-      const hecho = await alta(ctx.tx, datos, "por_confirmar", { concepto: comercio, fecha: dia, monto: cents, moneda, terminacion: e.terminacion ?? null, origen: "telefono", nota: e.tarjeta ? `Tarjeta: ${e.tarjeta}` : null }, e.motivo, { huella: e.huella });
+      const hecho = await alta(ctx.tx, datos, "por_confirmar", { concepto: comercio, fecha: dia, monto: cents, moneda, terminacion: e.terminacion ?? null, origen: "telefono", nota: e.tarjeta ? `Tarjeta: ${e.tarjeta}` : null }, e.motivo, { huella: e.huella, lote: e.lote });
       // El reintento de 2 minutos y la misma huella ya respondieron sin escribir: esos caminos no se tocan. Si el agente no señaló este parecido, el error deshace el alta.
       // La Cartera del iPhone avisa una vez por pago y no puede reintentar: dos cafés iguales son dos pagos, y la persona los confirma.
       const deCartera = Boolean(e.tarjeta) && !e.titulo && !e.texto;

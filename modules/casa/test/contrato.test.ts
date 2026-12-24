@@ -55,6 +55,8 @@ before(async () => {
   const plato = await correr(ana, "casa.poner_en_menu", { area, fecha: HOY, nombre: "Crema de calabaza", motivo: "preparo la prueba" });
   const cosa = await correr(ana, "casa.anadir_cosa", { area, nombre: "Licuadora", cuarto: "Cocina", motivo: "preparo la prueba" });
   const papel = await correr(ana, "casa.anadir_papel", { area, cosa: cosa.cosa, tipo: "Manual", motivo: "preparo la prueba" });
+  await correr(ana, "casa.anadir_planta", { area, nombre: "Pothos", tipo: "colgante", cuarto: "Sala", motivo: "preparo la prueba" });
+  const salida = await correr(ana, "casa.voy_a_salir", { area, hasta: sumarDias(HOY, 20), riega: "Beto", motivo: "preparo la prueba" });
   const mov = (await crear(cols.super!, { cosa: "Pan", comprado: false })).recordId;
   const ledger = (await withActor(pool, ana, (tx) => tx.query("select id from ledger where target_id = $1", [mov]))).rows[0].id;
   ids = { espacio, area, coleccion: cols.super!, registro: leche.registro, version: leche.version, renglon: ledger, lote: gasto.lote, tablero, invitacion: randomUUID() };
@@ -77,6 +79,9 @@ before(async () => {
     "casa.quitar_papel": { area, papel: papel.papel, version: papel.version, motivo: "ensayo" },
     "casa.anotar_arreglo": { area, cosa: cosa.cosa, que: "Limpiar", motivo: "ensayo" },
     "casa.ligar_garantia": { area, cosa: cosa.cosa, version: cosa.version, vencimiento: null, motivo: "ensayo" },
+    "casa.voy_a_salir": { area, hasta: sumarDias(new Date().toISOString().slice(0, 10), 5), riega: "Beto", motivo: "ensayo" },
+    "casa.quitar_salida": { area, salida: salida.salida, version: salida.version, motivo: "ensayo" },
+    "casa.quitar_planta": { area, planta: "Pothos", version: 1, motivo: "ensayo" },
     "casa.ligar_quehacer": { area, cosa: cosa.cosa, quehacer: q.quehacer, motivo: "ensayo" },
   });
   lector = await withActor(pool, ana, async (tx) => {
@@ -115,7 +120,7 @@ test("las marcas para agentes: lo que administra no se ofrece; lo cotidiano es d
   assert.deepEqual(sinAgentes, ["casa.actualizar_casa", "casa.buscar_foto", "casa.convertir_area", "casa.crear_casa", "casa.deshacer_conversion", "casa.deshacer_resolucion_miembro"]);
   // lo cotidiano que una invitada con «datos» hace
   const cotidiano = acciones.filter((a) => a.permiso === "datos").map((a) => a.id).sort();
-  assert.deepEqual(cotidiano, ["casa.ajustar_despensa", "casa.anadir_al_super", "casa.anadir_cosa", "casa.anadir_papel", "casa.anotar_arreglo", "casa.anotar_pago", "casa.buscar_foto", "casa.cambiar_cosa", "casa.cambiar_renglon", "casa.cumplir_vencimiento", "casa.hacer_quehacer", "casa.ligar_garantia", "casa.ligar_quehacer", "casa.liquidar", "casa.marcar_comprado", "casa.pasar_a_super", "casa.pasar_turno", "casa.poner_en_menu", "casa.quitar_cosa", "casa.quitar_del_menu", "casa.quitar_papel", "casa.registrar_ausencia", "casa.registrar_gasto", "casa.registrar_vencimiento", "casa.sacar_cosa", "casa.traer_deseado", "casa.vaciar_comprados"]);
+  assert.deepEqual(cotidiano, ["casa.ajustar_despensa", "casa.anadir_al_super", "casa.anadir_cosa", "casa.anadir_papel", "casa.anotar_arreglo", "casa.anotar_pago", "casa.buscar_foto", "casa.cambiar_cosa", "casa.cambiar_renglon", "casa.cumplir_vencimiento", "casa.hacer_quehacer", "casa.ligar_garantia", "casa.ligar_quehacer", "casa.liquidar", "casa.marcar_comprado", "casa.pasar_a_super", "casa.pasar_turno", "casa.poner_en_menu", "casa.quitar_cosa", "casa.quitar_del_menu", "casa.quitar_papel", "casa.registrar_ausencia", "casa.registrar_gasto", "casa.registrar_vencimiento", "casa.sacar_cosa", "casa.traer_deseado", "casa.vaciar_comprados", "casa.abonar_planta", "casa.anadir_planta", "casa.anotar_foto_de_planta", "casa.cambiar_planta", "casa.quitar_planta", "casa.quitar_salida", "casa.regar_planta", "casa.trasplantar_planta", "casa.voy_a_salir"].sort());
   // lo que solo hace quien define el área
   assert.deepEqual(acciones.filter((a) => a.permiso === "definicion").map((a) => a.id).sort(), ["casa.actualizar_casa", "casa.convertir_area", "casa.crear_casa", "casa.definir_cuartos", "casa.definir_quehacer", "casa.deshacer_conversion", "casa.deshacer_resolucion_miembro", "casa.resolver_anotacion_miembro"]);
   for (const a of acciones.filter((x) => x.permiso === "datos")) {

@@ -156,8 +156,8 @@
 .turnos th { font-weight: 400; font-size: 13px; color: var(--gris); text-align: center; }
 .turnos thead th span { display: block; font-size: 12px; }
 .turnos thead th.hoy { color: var(--tinta); font-weight: 600; }
-.turnos .turnos-quien { text-align: left; color: var(--tinta); width: 18%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
-.turno { height: 36px; text-align: center; border-radius: 8px; background: var(--raya); font-size: 14px; font-weight: 500; }
+.turnos .turnos-quien { text-align: left; color: var(--tinta); width: 28%; overflow-wrap: anywhere; line-height: 1.15; font-size: 14px; }
+.turno { height: 36px; min-width: 0; text-align: center; border-radius: 8px; background: var(--raya); font-size: 14px; font-weight: 500; }
 .turno.mio { background: var(--acento); color: var(--sobre-acento); }
 .turno.ajeno { background: var(--suave); color: var(--acento); }
 .turno.hoy:not(.mio):not(.ajeno) { background: color-mix(in srgb, var(--gris) 24%, var(--hoja)); }

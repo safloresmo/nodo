@@ -210,3 +210,4 @@ div.cuarto { cursor: default; }
   .inventario-pagina .cuarto-botones .boton { flex: 1; }
   .inventario-pagina .cuarto-dibujo { grid-column: 1 / -1; }
 }
+.inventario-pagina .boton-primera { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }

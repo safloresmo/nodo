@@ -65,6 +65,7 @@ test("definir los cuartos del dueño renombra lo guardado, cambia los dibujos y 
   await correr(ana, "casa.anadir_cosa", { area, nombre: "Cama", cuarto: "Recámara", ...m });
   await correr(ana, "casa.anadir_cosa", { area, nombre: "Lavadora", cuarto: "Lavandería", ...m });
   await correr(ana, "casa.anadir_cosa", { area, nombre: "Mesa", cuarto: "Comedor", ...m });
+  await correr(ana, "casa.anadir_planta", { area, nombre: "Helecho", tipo: "hoja_grande", cuarto: "Comedor", ...m });
   await correr(ana, "casa.definir_quehacer", { area, tarea: "Cambiar sábanas", cuarto: "Recámara", cada_dias: 14, ...m });
   const antes = await correr(ana, "casa.ver_cuartos", { area });
   const lista = [{ nombre: "Recámara 1", antes: "Recámara" }, { nombre: "Recámara 2" }, { nombre: "Baño" }, { nombre: "Lavado", antes: "Lavandería" }, { nombre: "Cocina" }, { nombre: "Sala-comedor", antes: "Sala" }, { nombre: "Toda la casa" }, { nombre: "Otro" }];
@@ -74,7 +75,8 @@ test("definir los cuartos del dueño renombra lo guardado, cambia los dibujos y 
   assert.equal((await correr(ana, "casa.ver_cuartos", { area })).configurado, false, "el ensayo no guarda");
   const hecho = await correr(ana, "casa.definir_cuartos", { area, cuartos: lista, pasan_a: { Comedor: "Sala-comedor", Patio: "Otro" }, version: antes.version, ...m });
   assert.deepEqual(hecho.cuartos.map((c: any) => [c.nombre, c.tipo]), [["Recámara 1", "recamara"], ["Recámara 2", "recamara"], ["Baño", "bano"], ["Lavado", "lavado"], ["Cocina", "cocina"], ["Sala-comedor", "sala_comedor"], ["Toda la casa", "otro"], ["Otro", "otro"]]);
-  assert.deepEqual(hecho.pasaron, { cosas: 3, quehaceres: 1 });
+  assert.deepEqual(hecho.pasaron, { cosas: 3, quehaceres: 1, plantas: 1 });
+  assert.equal((await q("select data ->> 'cuarto' as c from records where area_id = $1 and data ->> 'nombre' = 'Helecho'", [area]))[0].c, "Sala-comedor", "la planta pasa con su cuarto");
   assert.equal(await cuartoDe("Cama"), "Recámara 1");
   assert.equal(await cuartoDe("Lavadora"), "Lavado");
   assert.equal(await cuartoDe("Mesa"), "Sala-comedor");

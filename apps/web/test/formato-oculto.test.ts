@@ -66,7 +66,7 @@ test("un importe dentro de una frase se sustituye; un nombre, una fecha y un con
   assert.equal(taparImportes("−$540.00"), PALABRA);
   assert.equal(taparImportes("-$1,234.56 MXN"), PALABRA);
   assert.equal(taparImportes("Ana, 12 de marzo, 3 pendientes"), "Ana, 12 de marzo, 3 pendientes");
-  assert.equal(taparKilosEnTexto(meta), "Bajar de oculto a oculto kg");
+  assert.equal(taparKilosEnTexto(meta), "Bajar de oculto a oculto");
   assert.equal(taparKilosEnTexto("3 sesiones"), "3 sesiones");
   ponerOculto(false);
   assert.equal(taparKilosEnTexto(meta), meta);

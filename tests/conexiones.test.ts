@@ -9,6 +9,7 @@ import { type Base, startDatabase } from "@nodo/db/testing";
 import { acciones as accionesDeseados } from "@nodo/deseados";
 import { acciones as accionesFinanzas } from "@nodo/finanzas";
 import { acciones as accionesMascotas } from "@nodo/mascotas";
+import { accionesEstudio } from "@nodo/estudio";
 import { acciones as accionesNucleo } from "@nodo/nucleo";
 import { aprobarSolicitud, createRegistry, runAction } from "@nodo/plugin-sdk";
 import { acciones as accionesSalud } from "@nodo/salud";
@@ -17,7 +18,7 @@ import { acciones as accionesViajes } from "@nodo/viajes";
 // Las conexiones de dinero con Postgres real (docs/plan/conexiones.md): que un gasto no se cuente doble, que los dos lados se sigan, que
 // deshacer revierta los dos, y que nadie se entere de lo que no puede ver. Cifras inventadas.
 
-const registro = createRegistry([...accionesNucleo, ...accionesFinanzas, ...accionesViajes, ...accionesCasa, ...accionesSalud, ...accionesAuto, ...accionesMascotas, ...accionesDeseados]);
+const registro = createRegistry([...accionesNucleo, ...accionesFinanzas, ...accionesViajes, ...accionesCasa, ...accionesSalud, ...accionesAuto, ...accionesMascotas, ...accionesEstudio(accionesDeseados), ...accionesDeseados]);
 const HOY = "2026-12-15";
 const reloj = new Date("2026-12-15T18:00:00Z");
 const motivo = "preparo la prueba";

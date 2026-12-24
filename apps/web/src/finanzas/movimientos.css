@@ -32,5 +32,7 @@ button.movcal-dia { cursor: pointer; }
 @media (max-width: 900px) {
   .mov-cuerpo { grid-template-columns: minmax(0, 1fr); }
   .movcal-hoja { position: static; }
+  /* con una búsqueda o un filtro, lo encontrado va antes que el calendario */
+  .mov-cuerpo.buscando > .mov-hoja-lista { order: -1; }
 }
 @media (prefers-reduced-motion: no-preference) { .movcal-dia { transition: background-color .2s var(--salida), outline-color .2s; } }

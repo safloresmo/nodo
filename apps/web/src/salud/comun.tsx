@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
+import { useOculto } from "../lib/useOculto.ts";
 
 export const PAGINAS = [
   ["hoy", "Hoy"],
@@ -61,12 +62,14 @@ export function Anillo({ valor, total, etiqueta, centro }: { valor: number; tota
 
 /** Una cifra con su etiqueta y una frase corta debajo; `onClick` la vuelve un botón de captura. */
 export function Cifra({ etiqueta, valor, unidad, nota, tono }: { etiqueta: string; valor: ReactNode; unidad?: string; nota?: ReactNode; tono?: "aviso" }) {
+  // con los datos ocultos los kilos no llevan unidad: «oculto kg» se lee raro
+  const sinKilos = useOculto() && unidad === "kg";
   return (
     <div className="sal-cifra" data-tono={tono}>
       <span className="sal-etiqueta">{etiqueta}</span>
       <strong>
         {valor}
-        {unidad && <span className="sal-unidad"> {unidad}</span>}
+        {unidad && !sinKilos && <span className="sal-unidad"> {unidad}</span>}
       </strong>
       {nota && <small>{nota}</small>}
     </div>

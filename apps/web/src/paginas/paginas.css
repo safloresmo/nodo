@@ -41,7 +41,7 @@
 
 /* sobre la mesa, el botón secundario toma la hoja: --suave sin área es del mismo color que la mesa */
 .cab-pagina .boton:not(.pri) { background: var(--hoja); }
-.pagina > .estado .boton, .pagina > .estado .enlace-boton { background: var(--hoja); }
+.pagina > .estado .boton:not(.pri), .pagina > .estado .enlace-boton { background: var(--hoja); }
 
 /* El inicio: «Hoy» junta lo que cada área tiene que decir (una columna por área en computadora) y, debajo, cada área de un vistazo */
 .pagina > .hoy { margin-bottom: 4px; }

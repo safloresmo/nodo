@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { oirAreaAlDia } from "../editor/alActualizarse.ts";
 import { accion, useAccion } from "../lib/api.ts";
 import { diaMes, montoTexto } from "../lib/formato.ts";
 import { useAreas } from "../marco/areas.tsx";
@@ -65,6 +66,10 @@ export function useFinanzas(g: GastoPorAnotar, { omision, categoria: suya }: { o
   const monto = limpio(g.monto);
   const pedido = useCalma({ area: g.area, clave: g.clave, moneda, ...(en ? { en } : {}), ...(g.fecha ? { fecha: g.fecha } : {}), ...(g.concepto?.trim() ? { concepto: g.concepto.trim().slice(0, 200) } : {}), ...(/^\d+(\.\d{1,2})?$/.test(monto) ? { monto } : {}) });
   const lectura = useAccion<DestinoLeido>(hayFinanzas ? "finanzas.destino_de_gasto" : null, pedido);
+  // si la puesta al día automática llega después de la primera lectura (el área aún no guardaba esos gastos), se vuelve a leer
+  const recargarRef = useRef(lectura.recargar);
+  recargarRef.current = lectura.recargar;
+  useEffect(() => oirAreaAlDia(g.area, () => recargarRef.current()), [g.area]);
   // mientras se escribe, lo último que se supo sigue a la vista
   const ultimo = useRef<DestinoLeido | undefined>(undefined);
   if (lectura.datos) ultimo.current = lectura.datos;

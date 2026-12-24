@@ -31,6 +31,7 @@ export function Mias({ area }: { area: string }) {
         <h2 id="rec-subidas">Subidas por mí</h2>
         <Rejilla
           area={area}
+          propias
           listado={sub}
           vacio={
             <div className="rec-vacio">
@@ -46,7 +47,7 @@ export function Mias({ area }: { area: string }) {
         <section aria-labelledby="rec-archivadas" className="rec-seccion">
           <h2 id="rec-archivadas">Archivadas</h2>
           <p className="gris">Nadie más las ve. Ábrelas para restaurarlas.</p>
-          <Rejilla area={area} listado={{ ...subidas, items: archivadas, siguiente: null }} vacio={null} />
+          <Rejilla area={area} propias listado={{ ...subidas, items: archivadas, siguiente: null }} vacio={null} />
         </section>
       )}
     </>

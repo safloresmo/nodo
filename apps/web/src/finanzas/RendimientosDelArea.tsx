@@ -46,7 +46,7 @@ export function RendimientosDelArea({ area }: { area: Area }) {
     <Cargable lectura={lectura} que="los rendimientos">
       {({ analisis: a }) =>
         a.proyeccion.cuentas.length === 0 && a.interes_por_mes.cuentas.length === 0 ? (
-          <Vacio titulo="Todavía ninguna cuenta rinde.">
+          <Vacio titulo="Todavía ninguna cuenta rinde con tasa.">
             <svg className="pil-invita" viewBox="0 0 120 80" aria-hidden="true" focusable="false">
               <rect className="a" x="14" y="34" width="34" height="38" rx="6" />
               <rect className="g" x="14" y="16" width="34" height="14" rx="6" />

@@ -10,7 +10,7 @@ export function openapi(registry: Registry, origin: string): object {
   const respuestaDeError = (descripcion: string) => ({ description: descripcion, content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } } });
   const paths: Record<string, unknown> = {};
   for (const a of registry.values()) {
-    if (a.agentes === false) continue;
+    if (a.agentes === false || a.paraLlaves) continue;
     paths[`/api/v1/acciones/${a.id}`] = {
       post: {
         operationId: shortName(a.id),

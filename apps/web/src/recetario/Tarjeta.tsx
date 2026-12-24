@@ -35,7 +35,7 @@ export function textoDeCosto(c: Resumen["costo"]): string | null {
   return c.completo ? base : `${base}, ${c.faltan === 1 ? "falta 1 precio" : `faltan ${c.faltan} precios`}`;
 }
 
-export function Tarjeta({ r, href, ocupada, alGuardar }: { r: Resumen; href: string; ocupada: boolean; alGuardar: () => void }) {
+export function Tarjeta({ r, href, ocupada, alGuardar }: { r: Resumen; href: string; ocupada: boolean; alGuardar: (() => void) | null }) {
   const [rota, setRota] = useState(false);
   const foto = r.con_foto && !rota;
   useOculto();
@@ -58,9 +58,9 @@ export function Tarjeta({ r, href, ocupada, alGuardar }: { r: Resumen; href: str
           ))}
         </span>
       </Link>
-      <button type="button" className="rec-guardar" aria-pressed={r.guardada} disabled={ocupada} aria-label={r.guardada ? `Quitar «${r.nombre}» de guardadas` : `Guardar «${r.nombre}»`} onClick={alGuardar}>
+      {alGuardar && <button type="button" className="rec-guardar" aria-pressed={r.guardada} disabled={ocupada} aria-label={r.guardada ? `Quitar «${r.nombre}» de guardadas` : `Guardar «${r.nombre}»`} onClick={alGuardar}>
         {r.guardada ? "Guardada" : "Guardar"}
-      </button>
+      </button>}
     </li>
   );
 }

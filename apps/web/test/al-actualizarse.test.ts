@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { marcarHecha, pendientesDe, versionDeLaApp, versionHecha } from "../src/editor/alActualizarse.ts";
+import { EVENTO_AREA_AL_DIA, marcarHecha, oirAreaAlDia, pendientesDe, versionDeLaApp, versionHecha } from "../src/editor/alActualizarse.ts";
 
 const almacen = () => {
   const datos = new Map<string, string>();
@@ -27,4 +27,17 @@ test("lo hecho se recuerda por cuenta y por área, y una versión nueva vuelve a
   assert.deepEqual(pendientesDe(areas, "ana", "index-1.js", a).map((x) => x.area), ["cuatro"]);
   assert.deepEqual(pendientesDe(areas, "beto", "index-1.js", a).map((x) => x.area), ["uno", "cuatro"]);
   assert.deepEqual(pendientesDe(areas, "ana", "index-2.js", a).map((x) => x.area), ["uno", "cuatro"]);
+});
+
+test("oirAreaAlDia avisa solo de su área y deja de oír al soltarse", () => {
+  const destino = new EventTarget();
+  let veces = 0;
+  const soltar = oirAreaAlDia("casa-1", () => veces++, destino);
+  destino.dispatchEvent(new CustomEvent(EVENTO_AREA_AL_DIA, { detail: "otra" }));
+  assert.equal(veces, 0);
+  destino.dispatchEvent(new CustomEvent(EVENTO_AREA_AL_DIA, { detail: "casa-1" }));
+  assert.equal(veces, 1);
+  soltar();
+  destino.dispatchEvent(new CustomEvent(EVENTO_AREA_AL_DIA, { detail: "casa-1" }));
+  assert.equal(veces, 1);
 });

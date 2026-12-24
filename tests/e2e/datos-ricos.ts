@@ -178,7 +178,11 @@ export async function sembrarTodo(page: Page, hoy = new Intl.DateTimeFormat("en-
   await crear(proyC.ideas!, [["Newsletter semanal", "Mucho"], ["App de hábitos", "Algo"], ["Zine de fotografía", "Mucho"], ["Canal de cocina", "Poco"], ["Taller de bordado", "Algo"]].map(([idea, interes]) => ({ idea, interes })));
   await crear(proyC.bitacora!, Array.from({ length: 34 }, (_, i) => ({ fecha: d(-90 + Math.floor(i * 2.6)), proyecto: pp[i % pp.length], entrada: uno(["Avancé el prototipo", "Corregí un bug", "Escribí el guion", "Probé con usuarios"]), horas: Number((1 + rnd() * 4).toFixed(1)) })).filter((e) => e.fecha <= hoy));
 
-  const estC = await desde("estudio", "Estudio");
+  // Estudio es un módulo: su propia acción crea el área y sus tableros
+  const estudioNueva = await accion(page, "estudio.crear_estudio", { espacio, nombre: "Estudio", motivo: "datos de muestra" });
+  areas.estudio = estudioNueva.area;
+  tableros.estudio = (await accion<{ tableros: { tablero: string; nombre: string }[] }>(page, "nucleo.listar_tableros", { area: estudioNueva.area })).tableros;
+  const estC = estudioNueva.colecciones as Record<string, string>;
   const mat = await crear(estC.materias!, [["Cálculo", "Prof. Ramírez", 40, 85], ["Historia de México", "Prof. Soto", 60, 92], ["Programación", "Plataforma", 75, 96], ["Inglés", "Academia", 55, 88], ["Estadística", "Prof. Luna", 25, 78]].map(([materia, profesor, avance, calificacion]) => ({ materia, profesor, avance, calificacion })));
   await crear(estC.entregas!, Array.from({ length: 8 }, (_, i) => ({ entrega: ["Tarea de derivadas", "Examen parcial", "Ensayo de la Reforma", "Proyecto final", "Lectura del capítulo 4", "Quiz", "Práctica de laboratorio", "Examen de inglés"][i], materia: mat[i % mat.length], fecha: d(entre(1, 24)), tipo: ["Tarea", "Examen", "Proyecto", "Proyecto", "Lectura", "Tarea", "Tarea", "Examen"][i], hecha: false })));
   await crear(estC.apuntes!, [["Límites y continuidad", 0], ["La Reforma", 3], ["Funciones en Python", 5], ["Present perfect", 8]].map(([titulo, n], i) => ({ titulo, materia: mat[i % mat.length], fecha: d(-(n as number)), resumen: "Resumen corto de la clase" })));

@@ -52,7 +52,7 @@ const ESPERADO: [string, string, number, number][] = [
   ["trabajo", "Semana", 1, 2],
   ["proyectos", "Mis proyectos", 3, 1],
   ["proyectos", "Bitácora e ideas", 2, 2],
-  ["estudio", "Semestre", 1, 1],
+  ["estudio", "Semestre", 0, 1], // el avance por materia lo dibuja el panel de Estudio
   ["estudio", "Estudio y apuntes", 3, 1],
   ["viajes", "Viajes", 0, 2],
   ["viajes", "Maleta y gastos", 0, 2],
@@ -252,10 +252,10 @@ test("el inicio muestra cada área de un vistazo y cabe en teléfono y en comput
     await page.locator(".vistazo").first().waitFor();
     await page.locator(".vistazo-hojas").nth(7).waitFor();
     await page.locator(".vistazo-hojas .hoja .cifra-valor, .vistazo-hojas .hoja .grafica, .vistazo-hojas .hoja .progreso").nth(7).waitFor({ state: "attached" });
-    await page.waitForFunction(() => [...document.querySelectorAll(".vistazo")].filter((v) => v.querySelector(".hoja .grafica, .hoja .cifra-valor, .hoja .progreso, .vj-pase")).length >= 7);
+    await page.waitForFunction(() => [...document.querySelectorAll(".vistazo")].filter((v) => v.querySelector(".hoja") && !v.querySelector(".hoja > [role=status], .hoja > [role=alert]")).length >= 7);
     const m = await page.evaluate(() => ({
       areas: document.querySelectorAll(".vistazo").length,
-      conHoja: [...document.querySelectorAll(".vistazo")].filter((v) => v.querySelector(".hoja .grafica, .hoja .cifra-valor, .hoja .progreso, .vj-pase")).length,
+      conHoja: [...document.querySelectorAll(".vistazo")].filter((v) => v.querySelector(".hoja") && !v.querySelector(".hoja > [role=status], .hoja > [role=alert]")).length,
       ancho: document.documentElement.scrollWidth - innerWidth,
     }));
     assert.equal(m.areas, 8);

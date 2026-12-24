@@ -95,6 +95,7 @@ test("precio en horas: la línea bajo el precio, la hoja que explica, el interru
   const nota = page.getByRole("status").filter({ hasText: "Solo se ocultan en esta pantalla" });
   if (await nota.count()) await nota.getByRole("button", { name: "Entendido" }).click();
   await panel.locator(".des-horas").first().waitFor();
+  for (const chip of await panel.locator(".des-horas").all()) assert.ok((await chip.boundingBox())!.height >= 44, "«horas de tu trabajo» mide menos de 44 px");
   const visible = await panel.innerText();
   assert.doesNotMatch(visible, /20 horas|80 horas|24 minutos|\$125/);
   assert.match(visible, /de tu trabajo/);

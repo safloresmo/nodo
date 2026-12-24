@@ -102,6 +102,8 @@ export interface Datos {
   miembros: Reg<{ persona: string | null; apodo: string | null; nombre_anotado: string | null }>[];
   /** El nombre de cada persona que aparece en los datos, aunque ya no esté. */
   nombres: Map<string, string>;
+  /** Las filas de las plantas, tal como salieron de la lectura: quien las arma no repite la consulta. */
+  filasDePlantas: { id: string; collection_id: string; version: number; data: Record<string, unknown>; created_at: Date }[];
 }
 
 /** Las colecciones del módulo en un área, por clave. Sin ellas, el área no es de Casa (o falta convertirla). */
@@ -123,7 +125,7 @@ export async function leer(tx: Tx, area: string): Promise<Datos> {
   const colecciones = await coleccionesDe(tx, area);
   const { rows } = await tx.query("select id, collection_id, version, data, created_by, created_at from records where area_id = $1 and not archived and collection_id = any($2::uuid[]) order by id", [area, Object.values(colecciones)]);
   const clave = new Map(Object.entries(colecciones).map(([k, id]) => [id, k]));
-  const datos: Datos = { area, colecciones, super: [], superArchivados: [], conPrecio: false, conSumado: false, conFoto: false, conPagos: false, conGarantias: false, conMenu: Boolean(colecciones.menu), menu: [], conCuarto: false, quehaceres: [], vencimientos: [], despensa: [], gastos: [], partes: [], liquidaciones: [], hechos: [], ausencias: [], pagos: [], notas: [], personas: [], miembros: [], nombres: new Map() };
+  const datos: Datos = { filasDePlantas: rows.filter((r) => /plantas$/.test(clave.get(r.collection_id) ?? "")), area, colecciones, super: [], superArchivados: [], conPrecio: false, conSumado: false, conFoto: false, conPagos: false, conGarantias: false, conMenu: Boolean(colecciones.menu), menu: [], conCuarto: false, quehaceres: [], vencimientos: [], despensa: [], gastos: [], partes: [], liquidaciones: [], hechos: [], ausencias: [], pagos: [], notas: [], personas: [], miembros: [], nombres: new Map() };
   const campos = (await tx.query("select schema->'campos' ? 'precio' as precio, schema->'campos' ? 'en_despensa' as sumado, schema->'campos' ? 'imagen' as foto from collections where id = $1", [colecciones.super])).rows[0];
   datos.conPrecio = campos?.precio === true;
   datos.conSumado = campos?.sumado === true;

@@ -5,6 +5,13 @@ import { ponerAlDiaElArea } from "./ponerAlDia.ts";
 /** Se emite con el id del área cuando la puesta al día automática cambió algo en ella. */
 export const EVENTO_AREA_AL_DIA = "nodo:area-al-dia";
 
+/** Avisa cuando la puesta al día automática cambia algo en esa área; devuelve cómo dejar de oír. */
+export function oirAreaAlDia(area: string, alDia: () => void, destino: EventTarget = window): () => void {
+  const oye = (e: Event) => (e as CustomEvent<string>).detail === area && alDia();
+  destino.addEventListener(EVENTO_AREA_AL_DIA, oye);
+  return () => destino.removeEventListener(EVENTO_AREA_AL_DIA, oye);
+}
+
 /** La versión de la app que corre: el nombre con hash del script de entrada (`index-*.js`). Null en desarrollo, donde no hay hash. */
 export function versionDeLaApp(scripts: Iterable<{ src: string }> = document.scripts): string | null {
   for (const s of scripts) {

@@ -1,7 +1,7 @@
 import { ErrorDeAccion, accion } from "../lib/api.ts";
 
 /** Qué acción pone al día los tableros de cada módulo; los demás usan la de la plantilla. Proyectos y Casa suman antes sus campos nuevos. */
-const PROPIA: Record<string, string> = { salud: "salud.actualizar_salud", finanzas: "finanzas.actualizar_area", trabajo: "trabajo.actualizar_trabajo", impuestos: "impuestos.actualizar_impuestos", auto: "auto.actualizar_auto", mascotas: "mascotas.actualizar_mascotas" };
+const PROPIA: Record<string, string> = { salud: "salud.actualizar_salud", finanzas: "finanzas.actualizar_area", trabajo: "trabajo.actualizar_trabajo", impuestos: "impuestos.actualizar_impuestos", auto: "auto.actualizar_auto", mascotas: "mascotas.actualizar_mascotas", estudio: "estudio.actualizar_estudio" };
 const ANTES: Record<string, string> = { proyectos: "proyectos.actualizar_proyectos", casa: "casa.actualizar_casa" };
 
 type Resultado = { tableros_cambiados?: string[]; reemplazados?: string[]; anadidos?: string[]; creadas?: string[]; campos_anadidos?: Record<string, string[]> };
@@ -30,6 +30,12 @@ export async function ponerAlDiaElArea(modulo: string, area: string, { automatic
         if (e instanceof ErrorDeAccion && e.codigo === "invalido") return accion<Resultado>("nucleo.actualizar_tableros_de_plantilla", entrada);
         throw e;
       })
+    : modulo === "estudio"
+      ? // el área de la plantilla de antes no tiene tableros que poner al día hasta que se active el librero
+        accion<Resultado>("estudio.actualizar_estudio", entrada).catch((e) => {
+          if (e instanceof ErrorDeAccion && e.codigo === "invalido") return {} as Resultado;
+          throw e;
+        })
     : accion<Resultado>(PROPIA[modulo] ?? "nucleo.actualizar_tableros_de_plantilla", entrada));
   const tableros = contar(r);
   return { tableros, algo: algo || tableros > 0 || (r.creadas?.length ?? 0) > 0 || Object.keys(r.campos_anadidos ?? {}).length > 0 };

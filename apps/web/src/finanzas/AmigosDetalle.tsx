@@ -750,7 +750,7 @@ function DialogoDeGasto({ x, q, gasto, propias, categorias, acc, alCerrar }: { x
                     <Per nombre={p.nombre} color={q.color(p.persona)} tam={40} />
                     <span className="crece">
                       <b>{q.nombre(p.persona)}</b>
-                      <small>{parte !== undefined ? <Mascara texto={`más ${m(parte - c(limpio(pedidos[p.persona] ?? "") || "0"))} de lo compartido`} /> : "Lo que pidió"}</small>
+                      <small>{parte !== undefined ? <>más <span className="am-monto"><Mascara texto={m(parte - c(limpio(pedidos[p.persona] ?? "") || "0"))} /></span> de lo compartido</> : "Lo que pidió"}</small>
                     </span>
                     <input className="am-pedido" inputMode="decimal" aria-label={`Lo que pidió ${q.nombre(p.persona)}`} placeholder="0" value={pedidos[p.persona] ?? ""} onChange={(e) => setPedidos({ ...pedidos, [p.persona]: e.target.value })} />
                     {importe}

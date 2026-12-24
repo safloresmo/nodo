@@ -105,6 +105,8 @@ for (const esquema of ["light", "dark"] as const) {
       assert.equal(await plan.locator("svg circle").count(), 6, "tres pistas y tres anillos llenos");
       const centro = await texto(plan.locator(".fin-anillos-centro"));
       assert.match(centro, /^Te pasaste \$2,400$/);
+      // la cifra del centro no se parte en dos renglones
+      assert.ok((await plan.locator(".fin-anillos-centro b").boundingBox())!.height < 24, "la cifra del anillo se parte");
       assert.match(await texto(plan), /Gustos · 30 % Te quedan \$400 \$2,600 de \$3,000/);
       await sinDesborde(page, "anillos");
       if (nombre === "390") assert.deepEqual(await chicos(page, ".fin-plan .boton, .fin-plan .segmentos button"), []);

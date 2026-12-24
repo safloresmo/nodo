@@ -19,7 +19,7 @@ export interface Area {
   administras: boolean;
   /** Más de una persona tiene acceso. */
   compartida: boolean;
-  colecciones: { coleccion: string; clave: string; nombre: string }[];
+  colecciones: { coleccion: string; clave: string; nombre: string; a_mano?: boolean }[];
 }
 export interface Espacio {
   espacio: string;
@@ -45,7 +45,7 @@ interface Valor {
 
 const Contexto = createContext<Valor | null>(null);
 
-const MODULOS_CON_ACENTO = ["finanzas", "salud", "trabajo", "casa", "proyectos", "estudio", "viajes", "deseados", "auto", "documentos", "recetario", "mascotas"];
+const MODULOS_CON_ACENTO = ["finanzas", "salud", "trabajo", "casa", "proyectos", "estudio", "viajes", "deseados", "auto", "documentos", "recetario", "mascotas", "personas"];
 /** El módulo que da acento al contenedor; otro valor no lleva `data-area`. */
 export const acentoDe = (modulo: string | undefined): string | undefined => (modulo && MODULOS_CON_ACENTO.includes(modulo) ? modulo : undefined);
 

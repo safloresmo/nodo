@@ -41,6 +41,7 @@ const PRIMER_PASO: Record<string, string> = {
   auto: "Agrega tu auto y anota la primera carga.",
   viajes: "Añade un viaje: a dónde vas y, si ya lo sabes, cuándo.",
   mascotas: "Agrega a tu mascota y anota su primera vacuna o su alimento.",
+  estudio: "Añade un libro con sus páginas o un curso con sus lecciones.",
 };
 const PASO_GENERICO = "Agrega el primer dato que quieras consultar aquí.";
 
@@ -605,6 +606,39 @@ function DeMascotas({ area }: { area: Area }) {
   );
 }
 
+// Estudio -------------------------------------------------------------------------------------------------------------
+
+interface ResEstudio {
+  libros: { id: string; titulo: string; porcentaje: number; estado: string; color: string; leidas: number; paginas: number; ritmo: { frase: string | null } | null }[];
+  materias: { id: string; materia: string; avance: number | null }[];
+  entregas: { entrega: string; cuando: string; dias: number }[];
+  estudio: { semana_min: number; semana_texto: string };
+}
+
+function DeEstudio({ area }: { area: Area }) {
+  const lectura = useAccion<ResEstudio>("estudio.resumen_estudio", { area: area.area });
+  return (
+    <Lee lectura={lectura} area={area}>
+      {(r) => {
+        const leyendo = r.libros.find((l) => l.estado === "Leyendo");
+        if (!leyendo && r.materias.length === 0 && r.libros.length === 0) return <PrimerPaso area={area} texto={PRIMER_PASO.estudio!} boton="Añadir libro" />;
+        const sigue = r.entregas[0];
+        return (
+          <>
+            {leyendo && (
+              <>
+                <p className="vz-principal">{leyendo.titulo}</p>
+                <p className="gris">{leyendo.porcentaje}% leído · {leyendo.leidas} de {leyendo.paginas} páginas</p>
+              </>
+            )}
+            <Filas filas={[leyendo?.ritmo?.frase ? ["Ritmo", leyendo.ritmo.frase] : null, sigue ? ["Viene", `${sigue.entrega}: ${sigue.cuando}`] : null, r.estudio.semana_min > 0 ? ["Estudio", `${r.estudio.semana_texto} esta semana`] : null, !leyendo ? ["Libros", `${r.libros.length}`] : null]} />
+          </>
+        );
+      }}
+    </Lee>
+  );
+}
+
 // Cualquier otra área, y las de un módulo que todavía no lo son --------------------------------------------------------
 
 interface Vista {
@@ -720,6 +754,7 @@ const PIEZAS: Record<string, (p: { area: Area }) => ReactNode> = {
   auto: DeAuto,
   viajes: DeViajes,
   mascotas: DeMascotas,
+  estudio: DeEstudio,
 };
 
 /** La tarjeta de un área en el Inicio: el título la lleva al área y cada módulo pone lo suyo debajo. */

@@ -4,7 +4,9 @@ import { requireMcpAuth } from "@better-auth/mcp";
 import { conActor, crearServidorMcp } from "@nodo/mcp";
 import { guiaAuto } from "@nodo/auto";
 import { guiaViajes } from "@nodo/viajes";
+import { guiaEstudio } from "@nodo/estudio";
 import { guiaMascotas } from "@nodo/mascotas";
+import { guiaPersonas } from "@nodo/personas";
 import { guiaCasa } from "@nodo/casa";
 import { guiaDeseados } from "@nodo/deseados";
 import { guiaRecetario } from "@nodo/recetario";
@@ -37,6 +39,7 @@ import { montarTickets } from "./tickets.ts";
 import { montarSolicitudes } from "./solicitudes.ts";
 import { politicaDeContenido } from "./politica.ts";
 import { openapi } from "./openapi.ts";
+import { decirDeError, esRutaDeVoz } from "./voz.ts";
 import { montarWidgets } from "./widgets.ts";
 
 export interface AppConfig {
@@ -176,7 +179,7 @@ export function createApp(config: AppConfig): Hono {
     return { userId: found.userId, keyId: found.keyId };
   };
   const ipDe = (c: { req: { header: (n: string) => string | undefined } }) => (config.ipHeader ? c.req.header(config.ipHeader) : undefined);
-  const mcp = crearServidorMcp({ pool: config.pool, registry: config.registry, instrucciones, temas: { ...temas, finanzas: guiaFinanzas, salud: guiaSalud, casa: guiaCasa, trabajo: guiaTrabajo, proyectos: guiaProyectos, deseados: guiaDeseados, recetario: guiaRecetario, impuestos: guiaImpuestos, auto: guiaAuto, viajes: guiaViajes, mascotas: guiaMascotas }, limitar });
+  const mcp = crearServidorMcp({ pool: config.pool, registry: config.registry, instrucciones, temas: { ...temas, finanzas: guiaFinanzas, salud: guiaSalud, casa: guiaCasa, trabajo: guiaTrabajo, proyectos: guiaProyectos, deseados: guiaDeseados, recetario: guiaRecetario, impuestos: guiaImpuestos, auto: guiaAuto, viajes: guiaViajes, mascotas: guiaMascotas, estudio: guiaEstudio, personas: guiaPersonas }, limitar });
 
   if (config.registro) {
     app.use(async (c, next) => {
@@ -243,7 +246,7 @@ export function createApp(config: AppConfig): Hono {
   for (const ruta of ["/mcp", "/mcp/"]) app.use(ruta, corsMcp);
 
   const tope = (maxSize: number) =>
-    bodyLimit({ maxSize, onError: (c) => c.json({ error: "invalido", mensaje: "la petición es demasiado grande" }, 413) });
+    bodyLimit({ maxSize, onError: (c) => c.json({ error: "invalido", mensaje: "la petición es demasiado grande", ...(esRutaDeVoz(c.req.path) ? { decir: decirDeError("invalido") } : {}) }, 413) });
   app.use("/api/auth/*", tope(TOPE_AUTH));
   app.use("/api/v1/acciones/*", tope(TOPE_CUERPO));
   for (const ruta of ["/mcp", "/mcp/"]) app.use(ruta, tope(TOPE_CUERPO));
@@ -470,13 +473,13 @@ export function createApp(config: AppConfig): Hono {
     if (error instanceof DomainError) {
       // Un `limite` que no es la ventana de un minuto (por ejemplo, 50 000 registros) no conoce los segundos: 60, como antes.
       const segundos = error.code === "limite" ? (esperaDeTope.get(error) ?? 60) : undefined;
-      return c.json({ error: error.code, mensaje: error.message, ...(error.detail === undefined ? {} : { detalle: error.detail }) }, STATUS[error.code], segundos === undefined ? undefined : { "retry-after": String(segundos) });
+      return c.json({ error: error.code, mensaje: error.message, ...(esRutaDeVoz(c.req.path) ? { decir: decirDeError(error.code) } : {}), ...(error.detail === undefined ? {} : { detalle: error.detail }) }, STATUS[error.code], segundos === undefined ? undefined : { "retry-after": String(segundos) });
     }
     // lo que rechaza el propio servidor web: aquí, una petición de otro origen
-    if (error instanceof HTTPException) return c.json({ error: "sin_permiso", mensaje: "petición rechazada" }, error.status);
+    if (error instanceof HTTPException) return c.json({ error: "sin_permiso", mensaje: "petición rechazada", ...(esRutaDeVoz(c.req.path) ? { decir: decirDeError(error.status === 413 ? "invalido" : "sin_permiso") } : {}) }, error.status);
     // el detalle se queda en el registro del servidor: puede traer datos internos
     console.error(error);
-    return c.json({ error: "no_disponible", mensaje: "algo falló de nuestro lado" }, 500);
+    return c.json({ error: "no_disponible", mensaje: "algo falló de nuestro lado", ...(esRutaDeVoz(c.req.path) ? { decir: decirDeError("no_disponible") } : {}) }, 500);
   });
 
   return app;

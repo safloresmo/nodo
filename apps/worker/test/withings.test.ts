@@ -150,7 +150,7 @@ test("la dirección de autorización de Withings, el canje con `action=requestto
   const c = await conectar(a, `Withings ${a.n}`);
   const u = new URL(c.url);
   assert.equal(`${u.origin}${u.pathname}`, "https://account.withings.com/oauth2_user/authorize2");
-  assert.deepEqual([u.searchParams.get("response_type"), u.searchParams.get("scope"), u.searchParams.get("client_id"), u.searchParams.get("redirect_uri")], ["code", "user.metrics", ID, `${ORIGEN}/api/conexiones/oauth/retorno`]);
+  assert.deepEqual([u.searchParams.get("response_type"), u.searchParams.get("scope"), u.searchParams.get("client_id"), u.searchParams.get("redirect_uri")], ["code", "user.metrics,user.activity", ID, `${ORIGEN}/api/conexiones/oauth/retorno`]);
   const canje = peticiones.filter((p) => p.ruta === "/v2/oauth2").at(-1)!.cuerpo;
   assert.deepEqual([canje.get("action"), canje.get("grant_type"), canje.get("client_secret"), canje.get("redirect_uri")], ["requesttoken", "authorization_code", SECRETO, `${ORIGEN}/api/conexiones/oauth/retorno`]);
   const [f] = await sql("select credential, external_id, status from connections where id = $1", [c.conexion]);

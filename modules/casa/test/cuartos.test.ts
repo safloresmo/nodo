@@ -45,7 +45,7 @@ test("definir la lista de siempre por primera vez: renombrar arrastra lo guardad
 
 test("quitar un cuarto con cosas sin decir a dónde pasan se rechaza y dice los que quedan; sin cosas se quita solo", () => {
   const r = planear(deFabrica, deFabrica.filter((c) => c.nombre !== "Patio").map((c) => ({ nombre: c.nombre })), {}, new Map([["Patio", 4]]));
-  assert.ok("error" in r && /Patio.*4 cosas o quehaceres.*pasan_a/.test(r.error) && /Cocina/.test(r.error));
+  assert.ok("error" in r && /Patio.*4 cosas, quehaceres o plantas.*pasan_a/.test(r.error) && /Cocina/.test(r.error));
   ok(planear(deFabrica, deFabrica.filter((c) => c.nombre !== "Patio").map((c) => ({ nombre: c.nombre })), {}, new Map()));
 });
 

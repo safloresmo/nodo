@@ -171,9 +171,9 @@ details.fin-eventos summary { cursor: pointer; min-height: 36px; display: flex; 
 .fin-anillos circle { fill: none; }
 .fin-anillo-pista { stroke: var(--suave); }
 .fin-anillo.pasado { stroke: var(--rojo); }
-.fin-anillos-centro { position: absolute; inset: 27%; display: grid; place-content: center; text-align: center; line-height: 1.2; margin: 0; }
+.fin-anillos-centro { container-type: inline-size; position: absolute; inset: 27%; display: grid; place-content: center; text-align: center; line-height: 1.2; margin: 0; }
 .fin-anillos-centro span { font-size: 12px; color: var(--gris); }
-.fin-anillos-centro b { font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.fin-anillos-centro b { font-size: clamp(11px, 13cqi, 17px); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fin-leyenda { flex: 1 1 240px; min-width: 0; list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 .fin-leyenda > li { display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 10px; align-items: start; }
 .fin-leyenda .fin-marca { margin-top: 4px; }
@@ -438,3 +438,4 @@ a.mes-fila:hover .mes-nombre { text-decoration: underline; }
   .mf a { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 8px; }
   .mf-dibujo svg { width: 56px; height: 56px; }
 }
+.ficha-registro .acomodar { margin-bottom: 18px; }

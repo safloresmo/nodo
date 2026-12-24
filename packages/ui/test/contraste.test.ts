@@ -12,7 +12,7 @@ for (const [, selector, cuerpo] of css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll
   reglas.set(selector!.trim(), vars);
 }
 
-const AREAS = ["sin módulo", "finanzas", "salud", "trabajo", "casa", "proyectos", "estudio", "viajes", "deseados", "auto", "documentos", "mascotas"];
+const AREAS = ["sin módulo", "finanzas", "salud", "trabajo", "casa", "proyectos", "estudio", "viajes", "deseados", "auto", "documentos", "mascotas", "personas"];
 /** Las variables que valen en un tema y un área, aplicadas en el orden de la cascada. */
 function vars(tema: "claro" | "oscuro", area: string): Vars {
   const capas = [reglas.get(":root"), tema === "oscuro" && reglas.get('[data-tema="oscuro"]'), reglas.get(`[data-area="${area}"]`), tema === "oscuro" && reglas.get(`[data-tema="oscuro"] [data-area="${area}"]`)];
@@ -50,6 +50,8 @@ const PARES: [string, string, number][] = [
   ["acento", "suave", 4.5],
   ["acento", "hoja", 3],
   ["tinta", "suave", 4.5],
+  // los lomos de Estudio: cada color se ve contra la hoja y lleva su texto
+  ...["terracota", "azul", "verde", "mostaza", "ciruela", "grafito", "arena"].flatMap((c): [string, string, number][] => [["lomo-texto", `lomo-${c}`, 4.5], [`lomo-${c}`, "hoja", 3]]),
 ];
 
 for (const tema of ["claro", "oscuro"] as const) {

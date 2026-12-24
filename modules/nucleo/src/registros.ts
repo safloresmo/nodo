@@ -40,7 +40,7 @@ async function areasVisibles(tx: Tx) {
            case when app.can(a.id, 'define') then 'define' when app.can(a.id, 'write') then 'write' else 'read' end as level,
            case when w.kind = 'personal' and w.owner_id <> app.user_id() then 'Personal de ' || o.name else w.name end as workspace, w.id as workspace_id,
            w.kind = 'personal' and w.owner_id = app.user_id() as own_personal, app.is_admin(w.id) as admin, app.area_shared(a.id) as shared,
-           coalesce(json_agg(json_build_object('coleccion', c.id, 'clave', c.key, 'nombre', c.name) order by c.key)
+           coalesce(json_agg(json_build_object('coleccion', c.id, 'clave', c.key, 'nombre', c.name, 'a_mano', not c.module_writes_only) order by c.key)
                     filter (where c.id is not null), '[]') as collections
     from areas a
     join workspaces w on w.id = a.workspace_id
@@ -49,7 +49,7 @@ async function areasVisibles(tx: Tx) {
     where not a.archived
     group by a.id, w.id, o.name
     order by w.name, a.position, a.name`);
-  return rows.map((r) => ({ area: r.id as string, nombre: r.name as string, modulo: r.module as string, version: r.version as number, nivel: NIVEL[r.level as keyof typeof NIVEL], espacio: r.workspace as string, espacio_id: r.workspace_id as string, personal: r.own_personal as boolean, administras: r.admin as boolean, compartida: r.shared as boolean, colecciones: r.collections as { coleccion: string; clave: string; nombre: string }[] }));
+  return rows.map((r) => ({ area: r.id as string, nombre: r.name as string, modulo: r.module as string, version: r.version as number, nivel: NIVEL[r.level as keyof typeof NIVEL], espacio: r.workspace as string, espacio_id: r.workspace_id as string, personal: r.own_personal as boolean, administras: r.admin as boolean, compartida: r.shared as boolean, colecciones: r.collections as { coleccion: string; clave: string; nombre: string; a_mano: boolean }[] }));
 }
 
 /** Sin orden propio: primero las del espacio personal, luego las de módulo (por su importancia) antes que las libres, y por fecha de alta. */
@@ -106,7 +106,7 @@ export const registros: ActionDef[] = [
     permiso: "leer",
     entrada: z.strictObject({}),
     salida: z.object({
-      areas: z.array(z.object({ area: id, nombre: z.string(), modulo: z.string(), version: z.number().int(), nivel: z.enum(["leer", "datos", "definicion"]).describe("Lo más que puedes hacer en esta área."), espacio: z.string().describe("Nombre del espacio."), espacio_id: id, personal: z.boolean().describe("true si es tu espacio personal."), administras: z.boolean().describe("true si administras el espacio del área: puedes compartirla y moverla."), compartida: z.boolean().describe("true si más de una persona tiene acceso."), colecciones: z.array(z.object({ coleccion: id, clave: z.string(), nombre: z.string() })) })),
+      areas: z.array(z.object({ area: id, nombre: z.string(), modulo: z.string(), version: z.number().int(), nivel: z.enum(["leer", "datos", "definicion"]).describe("Lo más que puedes hacer en esta área."), espacio: z.string().describe("Nombre del espacio."), espacio_id: id, personal: z.boolean().describe("true si es tu espacio personal."), administras: z.boolean().describe("true si administras el espacio del área: puedes compartirla y moverla."), compartida: z.boolean().describe("true si más de una persona tiene acceso."), colecciones: z.array(z.object({ coleccion: id, clave: z.string(), nombre: z.string(), a_mano: z.boolean().describe("false si solo la escribe el módulo (cálculos, números, partes): una persona no las llena a mano.") })) })),
     }),
     ejemplo: () => ({}),
     async ejecutar({ tx }) {

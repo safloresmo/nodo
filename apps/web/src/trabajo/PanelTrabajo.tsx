@@ -306,7 +306,7 @@ export function PanelTrabajo({ areaId, alCambiar, alCambiarTableros }: { areaId:
       </div>
 
       {empleo.aguinaldo_y_vacaciones && (fijo || empleo.aguinaldo_y_vacaciones.falta === null) && (
-        <TarjetaAguinaldo areaId={areaId} nombre={empleo.nombre} moneda={empleo.moneda} hoy={datos.hoy} datos={empleo.aguinaldo_y_vacaciones} />
+        <TarjetaAguinaldo areaId={areaId} empleo={empleo.empleo} nombre={empleo.nombre} moneda={empleo.moneda} hoy={datos.hoy} datos={empleo.aguinaldo_y_vacaciones} />
       )}
 
       {aFinanzas && <AFinanzas pago={aFinanzas} finanzas={areas.areas.filter((a) => a.modulo === "finanzas" && (a.nivel === "datos" || a.nivel === "definicion"))} alCerrar={() => setAFinanzas(null)} />}

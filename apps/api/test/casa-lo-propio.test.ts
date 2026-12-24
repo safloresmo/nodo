@@ -308,6 +308,8 @@ test("hacer el quehacer de otra persona pasa el turno por la acción, y quien lo
 
 // el Inventario es de la casa y no de cada quien: sin reglas de persona, pero con llave solo lo escriben las acciones de Casa
 const INVENTARIO = ["cosas", "papeles", "arreglos"];
+// las plantas son de la casa y solo las escriben sus acciones, igual que el Inventario
+const PLANTAS = ["plantas", "cuidados_plantas", "salidas_plantas"];
 test("el Inventario: ninguna llave lo escribe por la vía genérica, y quien no es de la casa tampoco con sesión", async () => {
   const cosa = await correr(ana, "casa.anadir_cosa", { area, nombre: "Estufa", cuarto: "Cocina", motivo: "recorrido" });
   const datos: Record<string, object> = { cosas: { nombre: "Otra", cuarto: "Sala" }, papeles: { cosa: cosa.cosa, tipo: "Recibo" }, arreglos: { cosa: cosa.cosa, fecha: "2026-12-01", que: "Limpiar" } };
@@ -325,7 +327,7 @@ test("el Inventario: ninguna llave lo escribe por la vía genérica, y quien no 
 
 test("las reglas de persona de la base son las que declara el módulo, colección por colección", async () => {
   const filas = await sql("select key, own_rules, module_writes_only from collections where area_id = $1 and owner_module = 'casa'", [area]);
-  assert.deepEqual(filas.map((f) => f.key).sort(), [...COLECCIONES, ...INVENTARIO, "pagos_hechos"].sort());
+  assert.deepEqual(filas.map((f) => f.key).sort(), [...COLECCIONES, ...INVENTARIO, ...PLANTAS, "pagos_hechos"].sort());
   for (const f of filas) {
     assert.deepEqual(f.own_rules, PROPIOS[f.key], `own_rules de ${f.key}`);
     assert.deepEqual((await sql("select app.casa_own_rules($1) as r", [f.key]))[0].r, PROPIOS[f.key], `casa_own_rules de ${f.key}`);

@@ -355,7 +355,7 @@ function Contenido({ areaId, r, elegido, alElegir, escribe, alAnadir, alCambiar,
               {faltas.map((f) => (
                 <li key={f.clave}>
                   <span className="crece"><b>{f.texto(f.n.length)}</b><small>{f.pie && f.clave !== "recibo" && f.n.length > 3 ? f.pie : nombres(f.n)}</small></span>
-                  {escribe && <span className="der"><button type="button" className="boton" aria-label={`Añadir ${f.clave}: ${nombres(f.n)}`} onClick={() => irACosa(f.n[0]!.cosa, f.extra)}>Añadir</button></span>}
+                  {escribe && <span className="der"><button type="button" className="boton boton-primera" aria-label={`Añadir ${f.clave} a ${f.n[0]!.nombre}`} onClick={() => irACosa(f.n[0]!.cosa, f.extra)}>{f.n.length > 1 ? `Añadir a ${f.n[0]!.nombre}` : "Añadir"}</button></span>}
                 </li>
               ))}
             </ul>

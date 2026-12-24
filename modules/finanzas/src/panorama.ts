@@ -6,7 +6,7 @@ import type { Datos } from "./leer.ts";
 const PARTES: [string, string, string[]][] = [
   ["efectivo", "Efectivo", ["efectivo"]],
   ["cuentas", "Cuentas", ["corriente"]],
-  ["ahorro", "Ahorro que rinde", ["ahorro"]],
+  ["ahorro", "Ahorro", ["ahorro"]],
   ["inversiones", "Inversiones", ["inversion"]],
   ["retiro", "Retiro", ["retiro"]],
 ];

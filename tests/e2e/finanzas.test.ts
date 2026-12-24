@@ -124,6 +124,9 @@ test("en escritorio: acomodar un aviso del teléfono desde su hoja y deshacer su
   await porConfirmar.getByRole("button", { name: "OXXO" }).click();
   const ficha = page.getByRole("dialog");
   await ficha.getByText("Sugerida por tu tarjeta: Azul").waitFor();
+  // la acción principal va antes que los campos: se ve sin bajar
+  const [yAcomodar, yComercio] = await Promise.all([ficha.getByRole("button", { name: "Acomodar como gasto" }), ficha.getByLabel("Comercio")].map(async (l) => (await l.boundingBox())!.y));
+  assert.ok(yAcomodar! < yComercio!, "Acomodar queda bajo los campos");
   await ficha.getByRole("button", { name: "Acomodar como gasto" }).click();
   await page.locator(".aviso.ver").getByText("Aviso acomodado como gasto").waitFor();
   assert.equal(await saldo(), "-45.00");
@@ -250,4 +253,27 @@ test("en un teléfono: un PPR con una aportación deducible desde su ficha, y un
   const a = (await retiro({ cuenta: "Mi Afore" })).cuentas[0];
   assert.deepEqual([a.valor, a.aportado.todo, a.aportado.propio, a.rendimiento], ["1200.00", "1000.00", "0.00", "200.00"]);
   assert.equal(await ancho(), true);
+});
+
+test("el ＋ separa Gasto e Ingreso y deja las colecciones técnicas tras «Ver todo»", async () => {
+  const contexto = await entorno.contexto({ viewport: { width: 390, height: 844 } });
+  const page = await contexto.newPage();
+  await registrarse(page, usuarioNuevo("mas"));
+  await page.getByRole("heading", { name: "Inicio" }).waitFor();
+  await accion(page, "finanzas.crear_finanzas", { espacio: await espacioPersonal(page), motivo: "mis cuentas" });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Captura rápida" }).click();
+  const lista = page.getByRole("dialog", { name: "Añadir a…" });
+  await lista.getByRole("button", { name: "Gasto", exact: true }).waitFor();
+  await lista.getByRole("button", { name: "Cuentas", exact: true }).waitFor();
+  for (const tecnica of ["Números de las tandas", "Partes de las cuentas entre amigos", "Condiciones de rendimiento"]) assert.equal(await lista.getByRole("button", { name: tecnica }).count(), 0, `${tecnica} sale sin pedirlo`);
+  await lista.getByRole("button", { name: "Ver todo" }).click();
+  await lista.getByRole("button", { name: "Condiciones de rendimiento" }).waitFor();
+  await lista.getByRole("button", { name: "Ingreso", exact: true }).click();
+  const hoja = page.getByRole("dialog", { name: "Ingreso" });
+  await hoja.getByRole("combobox", { name: "Es un" }).waitFor();
+  assert.equal(await hoja.getByRole("combobox", { name: "Es un" }).inputValue(), "ingreso");
+  await hoja.getByRole("combobox", { name: "Es un" }).selectOption("gasto");
+  await page.getByRole("dialog", { name: "Gasto" }).waitFor();
+  await contexto.close();
 });

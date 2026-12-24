@@ -232,6 +232,7 @@ export const avisos: ActionDef[] = [
             or (c.owner_module = 'deseados' and c.key = 'deseados' and r.data->>'comprado_el' between $2 and $3)
             or (c.owner_module = 'auto' and c.key in ('cargas', 'gastos') and r.data->>'fecha' between $2 and $3)
             or (c.owner_module = 'mascotas' and c.key = 'cuidados' and r.data->>'fecha' between $2 and $3)
+            or (c.owner_module = 'estudio' and c.key in ('lecturas', 'sesiones') and r.data->>'fecha' between $2 and $3)
             or (c.owner_module = 'proyectos' and c.key = 'proyectos' and r.data->>'etapa_desde' between $2 and $3))) as hay`,
         [userId, ini, fin],
       );

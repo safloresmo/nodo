@@ -61,7 +61,7 @@
 .super-fila { flex-wrap: wrap; }
 .super-fila .super-marca { flex: 1 1 0; min-width: 0; }
 .super-extras { display: flex; gap: 6px; flex: none; }
-.super-extra { min-height: 44px; min-width: 44px; padding: 0 10px; font-size: 13px; background: var(--suave); color: var(--acento); }
+.super-extra { min-height: 44px; width: 92px; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; background: var(--suave); color: var(--acento); }
 .super-precio { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; width: 100%; padding-bottom: 8px; }
 .super-total { margin: 0 0 8px; }
 .super-sugerido small { color: var(--gris); font-size: 12px; }

@@ -34,7 +34,7 @@ test("en un teléfono: lo que tienes, el patrimonio y una Afore sin valor que pi
   await page.goto(`/a/${area}/finanzas/inversiones`);
   await page.getByRole("heading", { name: "Lo que tienes", level: 2 }).waitFor();
   await page.getByRole("heading", { name: "Patrimonio mes a mes" }).waitFor();
-  await page.getByText("Ahorro que rinde").first().waitFor();
+  await page.getByText("Ahorro", { exact: true }).first().waitFor();
   await page.getByText("Copia de tu estado de cuenta").waitFor();
   await page.getByText("El retiro va por lo aportado (estimado)").waitFor();
   const ancho = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);

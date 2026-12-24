@@ -56,6 +56,11 @@ export interface ActionDef<I extends z.ZodType = z.ZodType, O extends z.ZodType 
    * `sin_permiso`. Va en todo lo que administra (espacios, miembros, áreas, llaves, operador).
    */
   agentes?: false;
+  /**
+   * Lo que es de la persona y solo ella abre a sus llaves y conexiones (Personas): una llave solo la ve y la ejecuta si esto responde
+   * que sí; la persona con sesión siempre. Sin llave no se pregunta.
+   */
+  paraLlaves?(tx: Tx): Promise<boolean>;
   /** Anota, corrige o quita un gasto: a su entrada se le suman los campos de la conexión con Finanzas (`entradaCompleta`). */
   dinero?: true;
   /** Tope propio de llamadas por minuto y llave, además del general. */
@@ -259,6 +264,7 @@ export async function runAction(pool: Pool, registry: Registry, actor: Actor | n
   try {
     const primera = await withActor(pool, actor, async (tx) => {
       await delModulo(tx, action.id);
+      if (actor.keyId && action.paraLlaves && !(await action.paraLlaves(tx))) throw new DomainError("sin_permiso", "esto es privado: su dueña o dueño debe abrirlo a sus llaves y conexiones");
       pedirDinero(tx, { destino: finanzas, ligado, llave: actor.keyId !== undefined });
       // un operador con soporte abierto deja contada cada acción (migración 0019); para los demás no hace nada
       if (!actor.keyId) await tx.query("select app.support_note($1)", [action.id]);

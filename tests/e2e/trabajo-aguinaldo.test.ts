@@ -91,7 +91,7 @@ test("sin fecha de ingreso la tarjeta dice qué falta y lleva a editar el empleo
   await t.getByText("Para estimarlo falta la fecha de ingreso de «Planta».").waitFor();
   assert.equal(await t.getByText(/\$\d/).count(), 0);
   await t.getByRole("link", { name: "Editar el empleo" }).click();
-  await page.waitForURL(`**/a/${area}/colecciones`);
+  await page.getByRole("dialog").locator("input[value=Planta]").waitFor();
 
   // por hora y con ingreso: solo los días, sin importes
   await accion(page, "trabajo.definir_empleo", { area, empleo: "Planta", ingreso: "2020-03-15", sueldo_periodo: null, motivo: "prueba" });

@@ -136,11 +136,28 @@ function Perfil() {
           </Link>
         </section>
         <section className="hoja">
+          <h2>Personas</h2>
+          <Link href="/personas" className="renglon-enlace">
+            <span>
+              La gente que te importa
+              <small className="gris">A quién quieres hablarle y cada cuánto, sus cumpleaños y lo que no quieres olvidar. Solo tú lo ves.</small>
+            </span>
+            <span aria-hidden="true">›</span>
+          </Link>
+        </section>
+        <section className="hoja">
           <h2>Conectar</h2>
           <Link href="/integraciones" className="renglon-enlace">
             <span>
               Integraciones
               <small className="gris">Llaves, asistentes, widgets y otras apps</small>
+            </span>
+            <span aria-hidden="true">›</span>
+          </Link>
+          <Link href="/siri" className="renglon-enlace">
+            <span>
+              Siri
+              <small className="gris">Anota y escucha tu día con la voz, desde el iPhone</small>
             </span>
             <span aria-hidden="true">›</span>
           </Link>

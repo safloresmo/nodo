@@ -1,0 +1,7 @@
+.siri { display: flex; flex-direction: column; gap: 14px; max-width: 640px; }
+.siri-frases { padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.siri-areas { display: flex; flex-direction: column; gap: 10px; border: 0; padding: 0; margin: 0 0 12px; }
+.siri-areas legend { font-weight: 600; margin-bottom: 6px; }
+.siri-fila { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; }
+.siri-fila input { margin-top: 4px; flex: none; }
+.siri-fila small { display: block; }

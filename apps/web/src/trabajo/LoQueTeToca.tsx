@@ -11,6 +11,7 @@ import { Campo, Selector } from "../ui/Campo.tsx";
 import { Dialogo } from "../ui/Dialogo.tsx";
 import { Cargando, ErrorCarga } from "../ui/Estados.tsx";
 import { DibujoDeBloques, DibujoDeMitades, DibujoDeReparto } from "./TocaDibujos.tsx";
+import { EditarEmpleo } from "./EditarEmpleo.tsx";
 import { type AguinaldoYVacaciones, TarjetaAguinaldo } from "./TarjetaAguinaldo.tsx";
 import "./toca.css";
 
@@ -273,7 +274,7 @@ function Aguinaldo({ areaId, lectura, empleo }: { areaId: string; lectura: Retur
   if (!e?.aguinaldo_y_vacaciones) return <p className="estado">Aún no hay un empleo en esta área. Créalo desde «Editar el empleo».</p>;
   return (
     <div className="toca-aguinaldo">
-      <TarjetaAguinaldo areaId={areaId} nombre={e.nombre} moneda={e.moneda} hoy={r.hoy} datos={e.aguinaldo_y_vacaciones} />
+      <TarjetaAguinaldo areaId={areaId} empleo={e.empleo} nombre={e.nombre} moneda={e.moneda} hoy={r.hoy} datos={e.aguinaldo_y_vacaciones} />
     </div>
   );
 }
@@ -496,11 +497,7 @@ function SiTeVas({ d, areaId, motivo, setMotivo, ultimoDia, setUltimoDia, ingres
   const m = (x: string | null) => (x === null ? null : <Mascara texto={exactos(x, d.moneda)} />);
   const entero = (x: string | null) => (x === null ? null : <Mascara texto={pesosCortos(x, d.moneda)} />);
   const despido = motivo === "despido";
-  const completar = (
-    <Link href={`/a/${areaId}/colecciones`} className="boton pri">
-      Editar el empleo
-    </Link>
-  );
+  const completar = <EditarEmpleo areaId={areaId} empleo={d.empleo} principal />;
   const anioSalida = Number(ultimoDia.slice(0, 4));
   const faltas: Record<string, string> = { falta_ingreso: `Para calcularlo falta la fecha de ingreso de «${d.nombre}».`, falta_sueldo: `Para calcularlo falta el sueldo por periodo de «${d.nombre}». Un empleo que se paga por hora o por turno no tiene un sueldo fijo del que sacar lo que toca.`, fechas_mal: "El último día no puede ser antes de la fecha en que entraste." };
   const grupo = (g: Renglon["grupo"]) => s.renglones.filter((r) => r.grupo === g);

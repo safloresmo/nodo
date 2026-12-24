@@ -2,6 +2,8 @@ import { createPool } from "@nodo/db";
 import { acciones as accionesAuto } from "@nodo/auto";
 import { acciones as accionesViajes } from "@nodo/viajes";
 import { acciones as accionesMascotas } from "@nodo/mascotas";
+import { accionesEstudio } from "@nodo/estudio";
+import { accionesPersonas } from "@nodo/personas";
 import { acciones as accionesCasa } from "@nodo/casa";
 import { acciones as accionesDeseados } from "@nodo/deseados";
 import { accionesRecetario } from "@nodo/recetario";
@@ -12,6 +14,7 @@ import { acciones as accionesSalud } from "@nodo/salud";
 import { acciones as accionesTrabajo } from "@nodo/trabajo";
 import { acciones } from "@nodo/nucleo";
 import { createRegistry, runAction } from "@nodo/plugin-sdk";
+import { conVoz } from "./src/voz.ts";
 
 // Una acción a nombre de una persona, como si la pidiera desde su sesión: las mismas acciones y la misma seguridad por filas
 // que la API, con la base de la aplicación (DATABASE_URL_APP), nunca con el superusuario. Imprime la respuesta en JSON.
@@ -31,7 +34,7 @@ if (!usuario || !id || !process.env.DATABASE_URL_APP) {
 
 const pool = createPool(process.env.DATABASE_URL_APP, 2, 0);
 try {
-  const registro = createRegistry([...acciones, ...accionesFinanzas, ...accionesSalud, ...accionesCasa, ...accionesTrabajo, ...accionesProyectos, ...accionesDeseados, ...accionesRecetario(accionesCasa), ...accionesImpuestos, ...accionesAuto, ...accionesViajes, ...accionesMascotas]);
+  const registro = createRegistry(conVoz([...acciones, ...accionesFinanzas, ...accionesSalud, ...accionesCasa, ...accionesTrabajo, ...accionesProyectos, ...accionesDeseados, ...accionesRecetario(accionesCasa), ...accionesImpuestos, ...accionesAuto, ...accionesViajes, ...accionesMascotas, ...accionesEstudio(accionesDeseados), ...accionesPersonas([...acciones, ...accionesCasa, ...accionesFinanzas])]));
   console.log(JSON.stringify(await runAction(pool, registro, { userId: usuario }, id, JSON.parse(entrada)), null, 2));
 } catch (e) {
   const err = e as { code?: string; message?: string; detail?: unknown };

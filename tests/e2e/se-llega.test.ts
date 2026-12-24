@@ -22,16 +22,19 @@ const ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
 async function sembrar(page: Page) {
   const espacio = await espacioPersonal(page);
   const areas: Record<string, string> = {};
-  for (const [clave, id, extra] of [["finanzas", "finanzas.crear_finanzas", {}], ["trabajo", "trabajo.crear_trabajo", { partes: ["turnos", "tareas", "nomina"] }], ["salud", "salud.crear_salud", {}], ["casa", "casa.crear_casa", {}], ["proyectos", "proyectos.crear_proyectos", {}], ["deseados", "deseados.crear_deseados", {}], ["impuestos", "impuestos.crear_impuestos", {}], ["auto", "auto.crear_auto", {}], ["viajes", "viajes.crear_viajes", {}], ["mascotas", "mascotas.crear_mascotas", {}], ["recetario", "recetario.agregar_recetario", { sinNombre: true }]] as const) {
+  for (const [clave, id, extra] of [["finanzas", "finanzas.crear_finanzas", {}], ["trabajo", "trabajo.crear_trabajo", { partes: ["turnos", "tareas", "nomina"] }], ["salud", "salud.crear_salud", {}], ["casa", "casa.crear_casa", {}], ["proyectos", "proyectos.crear_proyectos", {}], ["deseados", "deseados.crear_deseados", {}], ["impuestos", "impuestos.crear_impuestos", {}], ["auto", "auto.crear_auto", {}], ["viajes", "viajes.crear_viajes", {}], ["mascotas", "mascotas.crear_mascotas", {}], ["estudio", "estudio.crear_estudio", {}], ["recetario", "recetario.agregar_recetario", { sinNombre: true }]] as const) {
     const r = await accion<{ area: string }>(page, id, { espacio, ...("sinNombre" in extra ? {} : { nombre: clave[0]!.toUpperCase() + clave.slice(1), motivo }), ...("partes" in extra ? extra : {}) });
     areas[clave] = r.area;
   }
   await accion(page, "auto.definir_auto", { area: areas.auto, nombre: "Norvia", marca: "Norvia", anio: 2021, tipo: "Sedán", motor: "Gasolina", moneda: "MXN", motivo });
   await accion(page, "trabajo.definir_empleo", { area: areas.trabajo, nombre: "Taller", moneda: "MXN", periodo_pago: "Semanal", motivo });
   await accion(page, "mascotas.definir_mascota", { area: areas.mascotas, nombre: "Luna", especie: "Perro", motivo });
+  await accion(page, "estudio.definir_libro", { area: areas.estudio, titulo: "Pedro Páramo", autor: "Juan Rulfo", paginas: 144, estado: "Leyendo", motivo });
   await accion(page, "viajes.definir_viaje", { area: areas.viajes, destino: "Oaxaca", salida: "2027-02-10", regreso: "2027-02-15", moneda: "MXN", motivo });
   await accion(page, "nucleo.guardar_documento", { tipo: "ine", vence: "2030-01-01" });
+  await accion(page, "personas.guardar_persona", { nombre: "Marta", circulo: 1 });
   await accion(page, "casa.anadir_cosa", { area: areas.casa, nombre: "Cafetera", cuarto: "Cocina", motivo });
+  await accion(page, "casa.anadir_planta", { area: areas.casa, nombre: "Pothos", tipo: "colgante", cuarto: "Sala", motivo });
   return areas;
 }
 
@@ -41,14 +44,14 @@ function importantes(a: Record<string, string>): [string, string][] {
   return [
     ["Cierra tu día", "/tu-dia/cierre"], ["Tu semana", "/semana"], ["Tu año", "/anio"],
     ["Yo", "/yo"], ["Yo: seguridad", "/yo/seguridad"], ["Yo: mis datos", "/yo/datos"],
-    ["Documentos", "/documentos"], ["Un documento", "/documentos/:id"], ["Espacios", "/espacios"],
+    ["Documentos", "/documentos"], ["Un documento", "/documentos/:id"], ["Personas", "/personas"], ["Una persona", "/personas/:id"], ["Espacios", "/espacios"],
     ["Integraciones", "/integraciones"], ...["asistentes", "programacion", "widgets", "enlaces", "webhooks", "extensiones", "servicios", "api", "llaves"].map((x): [string, string] => [`Integraciones: ${x}`, `/integraciones/${x}`]),
     ...en("finanzas", "", "movimientos", "vence", "mes", "tarjeta", "notas", ...["proyecciones", "deudas", "ingresos", "suscripciones", "inversiones", "rendimientos", "tandas", "amigos", "semanas", "telefono"].map((x) => `finanzas/${x}`)),
     ...en("trabajo", "", "trabajo/toca", "notas"),
     ...en("salud", "", ...["hoy", "peso", "entrenos", "alimentacion", "habitos", "agenda", "meta-de-comida", "animo", "medicinas", "botiquin"].map((x) => `salud/${x}`), "resumen-cita", "notas"),
-    ...en("casa", "", "casa/inventario", "casa/inventario/:id", "notas"),
+    ...en("casa", "", "casa/inventario", "casa/inventario/:id", "casa/plantas", "casa/plantas/:id", "notas"),
     ...en("proyectos", "", "notas"), ...en("deseados", "", "regalar", "notas"), ...en("impuestos", ""),
-    ...en("auto", "", "auto/:id"), ...en("viajes", "", "viajes/:id"), ...en("mascotas", "", "mascota/:id"),
+    ...en("auto", "", "auto/:id"), ...en("viajes", "", "viajes/:id"), ...en("mascotas", "", "mascota/:id"), ...en("estudio", ""),
     ...en("recetario", "", "recetario/recetas", "recetario/mias", "recetario/crear"),
   ];
 }

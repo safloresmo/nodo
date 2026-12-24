@@ -219,3 +219,19 @@ for (const [pantalla, opciones] of [["390", MOVIL], ["1440", ESCRITORIO]] as con
     await contexto.close();
   });
 }
+
+test("Movimientos en teléfono: con una búsqueda, la lista queda antes que el calendario", async () => {
+  const contexto = await entorno.contexto({ ...MOVIL });
+  const page = await contexto.newPage();
+  const { f } = await persona(page, "movbusca");
+  await page.goto(`/a/${f.area}/movimientos`);
+  await resumen(page, "5 movimientos");
+  const y = async (sel: string) => (await page.locator(sel).boundingBox())!.y;
+  // sin búsqueda, el calendario va primero; al buscar, la lista sube
+  assert.ok((await y(".movcal-hoja")) < (await y(".mov-hoja-lista")), "sin búsqueda el calendario debía ir primero");
+  await page.getByPlaceholder("Concepto, nota, categoría o cuenta").fill("Súper");
+  await resumen(page, "1 movimiento");
+  assert.ok((await y(".mov-hoja-lista")) < (await y(".movcal-hoja")), "con búsqueda la lista debía subir");
+  if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/movimientos-buscando-390.png` });
+  await contexto.close();
+});

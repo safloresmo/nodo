@@ -330,7 +330,7 @@ function Cuerpo({ area }: { area: Area }) {
         </details>
       </section>
 
-      <div className="mov-cuerpo">
+      <div className={`mov-cuerpo${filtros.q.trim() || activos > 0 ? " buscando" : ""}`}>
       <Calendario filtros={filtros} hoy={hoy} gasto={gasto} dia={dia} alElegir={setDia} />
       <section className="hoja mov-resultado mov-hoja-lista" data-area="finanzas" aria-label="Resultado">
         {lectura.error && !cabecera ? (

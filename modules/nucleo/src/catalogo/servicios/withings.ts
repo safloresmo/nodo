@@ -32,11 +32,12 @@ function leerWithings(json: unknown, estadoHttp: number) {
 }
 
 const respuesta = z.looseObject({ status: z.number(), body: z.looseObject({}).optional() });
+const fechaYmd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 export default defineConnector({
   id: "withings",
   nombre: "Withings",
-  descripcion: "Pesajes y composición corporal de tu báscula Withings.",
+  descripcion: "Pesajes y composición corporal de tu báscula Withings. También lee actividad y sueño para probar qué llega.",
   autorizacion: "oauth",
   alcance: "persona",
   sitio: "https://developer.withings.com",
@@ -47,8 +48,8 @@ export default defineConnector({
   oauth2: {
     autorizar: "https://account.withings.com/oauth2_user/authorize2",
     token: "https://wbsapi.withings.net/v2/oauth2",
-    // solo medidas corporales (peso y composición); la actividad y el sueño no se usan
-    alcances: ["user.metrics"],
+    // medidas corporales (peso y composición) y actividad: la actividad y el sueño solo se leen para ver qué llega, no se guardan aún
+    alcances: ["user.metrics", "user.activity"],
     separadorDeAlcances: ",",
     parametrosDeAutorizar: { response_type: "code" },
     cliente: "cuerpo",
@@ -90,7 +91,7 @@ export default defineConnector({
       },
     },
   ],
-  verificacion: "Construido contra la documentación oficial y un Withings falso, sin probar con la aplicación real. Por confirmar: si http o localhost se admiten como dirección de retorno, cómo señala getmeas lo borrado (no se propaga) y la firma de la revocación (no se revoca; se borran los tokens de Nodo).",
+  verificacion: "Construido contra la documentación oficial y un Withings falso, sin probar con la aplicación real. Por confirmar: si http o localhost se admiten como dirección de retorno, cómo señala getmeas lo borrado (no se propaga) y la firma de la revocación (no se revoca; se borran los tokens de Nodo). La actividad, el sueño y otras medidas solo se leen para probar, sin guardarse.",
   operaciones: {
     medidas: {
       descripcion: "Medidas corporales (peso, grasa, músculo, agua y hueso) creadas o cambiadas desde una fecha (segundos Unix; 0 para todo el historial).",
@@ -100,6 +101,42 @@ export default defineConnector({
       ruta: "/measure",
       formato: "formulario",
       cuerpoFijo: { action: "getmeas", meastypes: "1,6,8,76,77,88", category: "1" },
+      entrada: z.strictObject({ lastupdate: z.number().int().min(0), offset: z.number().int().min(0).default(0) }),
+      respuesta,
+    },
+    // solo para probar: resumen diario de actividad (pasos, distancia, calorías, pulso y minutos por intensidad)
+    actividad: {
+      descripcion: "Actividad diaria (pasos, distancia, calorías, pulso y minutos) entre dos fechas. Solo para probar.",
+      efecto: "lee",
+      lecturaPorPost: true,
+      metodo: "POST",
+      ruta: "/v2/measure",
+      formato: "formulario",
+      cuerpoFijo: { action: "getactivity", data_fields: "steps,distance,calories,totalcalories,hr_average,hr_min,hr_max,active,intense,moderate,soft" },
+      entrada: z.strictObject({ startdateymd: fechaYmd, enddateymd: fechaYmd }),
+      respuesta,
+    },
+    // solo para probar: resumen de sueño de la noche (puntuación, fases, despertares, pulso y ronquido)
+    sueno: {
+      descripcion: "Resumen de sueño (fases, despertares, pulso y ronquido) entre dos fechas. Solo para probar.",
+      efecto: "lee",
+      lecturaPorPost: true,
+      metodo: "POST",
+      ruta: "/v2/sleep",
+      formato: "formulario",
+      cuerpoFijo: { action: "getsummary", data_fields: "sleep_score,deepsleepduration,lightsleepduration,remsleepduration,wakeupcount,wakeupduration,hr_average,hr_min,rr_average,snoring,total_sleep_time,sleep_efficiency" },
+      entrada: z.strictObject({ startdateymd: fechaYmd, enddateymd: fechaYmd }),
+      respuesta,
+    },
+    // solo para probar: SpO2, VO2 máximo, temperatura, presión y pulso que llegan de otros aparatos
+    otras_medidas: {
+      descripcion: "Otras medidas (oxígeno en sangre, VO2 máximo, temperatura, presión y pulso) creadas o cambiadas desde una fecha. Solo para probar.",
+      efecto: "lee",
+      lecturaPorPost: true,
+      metodo: "POST",
+      ruta: "/measure",
+      formato: "formulario",
+      cuerpoFijo: { action: "getmeas", meastypes: "54,123,71,9,10,11", category: "1" },
       entrada: z.strictObject({ lastupdate: z.number().int().min(0), offset: z.number().int().min(0).default(0) }),
       respuesta,
     },

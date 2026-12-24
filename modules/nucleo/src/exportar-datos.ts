@@ -173,7 +173,7 @@ Todo está en formatos abiertos que cualquier programa lee: JSON, JSON Lines (un
 
 ## Qué hay
 
-- \`perfil.json\`, \`preferencias.json\`, \`dispositivos.json\`, \`llaves.json\`, \`conexiones.json\`: tu cuenta. \`dia_a_dia.json\`: tus planes de «Tu día», uno por día. \`gastos_conectados.json\`: qué gasto de un área es cuál movimiento de Finanzas. \`documentos.json\`: tus documentos de «Yo», sin números completos. \`regalos.json\`: tu lista de «Para regalar». \`animo.json\`: lo que anotaste de cómo te sientes (solo tuyo, con tus notas). \`recetas.json\`: tus recetas (con ingredientes, pasos, fuente y licencia), tus favoritas (nombre y autor), los precios que anotaste y los ingredientes que no cuentas. \`enlaces.json\`: tus widgets, enlaces públicos, avisos a otras direcciones y enlaces de cuentas entre amigos, sin sus códigos. Las llaves y las conexiones van solo como datos de referencia (nombre, permisos, fechas): nunca sus secretos ni sus huellas.
+- \`perfil.json\`, \`preferencias.json\`, \`dispositivos.json\`, \`llaves.json\`, \`conexiones.json\`: tu cuenta. \`dia_a_dia.json\`: tus planes de «Tu día», uno por día. \`gastos_conectados.json\`: qué gasto de un área es cuál movimiento de Finanzas. \`documentos.json\`: tus documentos de «Yo», sin números completos. \`regalos.json\`: tu lista de «Para regalar». \`personas.json\`: tu gente de «Personas», con lo que anotaste de cada una. \`animo.json\`: lo que anotaste de cómo te sientes (solo tuyo, con tus notas). \`recetas.json\`: tus recetas (con ingredientes, pasos, fuente y licencia), tus favoritas (nombre y autor), los precios que anotaste y los ingredientes que no cuentas. \`enlaces.json\`: tus widgets, enlaces públicos, avisos a otras direcciones y enlaces de cuentas entre amigos, sin sus códigos. Las llaves y las conexiones van solo como datos de referencia (nombre, permisos, fechas): nunca sus secretos ni sus huellas.
 - Las fotos que ya están en Nodo, con sus bytes: \`foto_de_perfil.<extensión>\`, \`regalos/<id>.<extensión>\` (el id es el de la persona o la idea en \`regalos.json\`), \`recetas/fotos/<id de la receta>.<extensión>\` y, dentro de cada área, \`imagenes/<id del registro>-<campo>.<extensión>\` (las de los campos de foto) y \`tickets/\` (más abajo).
 - \`espacios.json\`: tus espacios y con quién los compartes (solo lo que tú ya ves de las demás personas).
 - \`espacios/<espacio>/areas/<área>/\`: cada área que puedes leer, con
@@ -244,6 +244,22 @@ export async function exportarDatos(tx: Tx, salida: SalidaDeExportacion, identid
       fechas: fechasDeRegalo.filter((f) => f.recipient_id === p.id).map((f) => ({ tipo: f.kind, etiqueta: f.label, mes: f.month, dia: f.day, anio: f.year })),
       presupuestos: presupuestosDeRegalo.filter((b) => b.recipient_id === p.id).map((b) => ({ desde_el_anio: b.year, centavos: Number(b.amount_cents) })),
       ideas: ideasDeRegalo.filter((i) => i.recipient_id === p.id).map((i) => ({ id: i.id, foto: fotoDeRegalo.get(i.id) ?? null, nombre: i.name, nota: i.note, tienda: i.store, enlace: i.link, precio_centavos: i.price_cents === null ? null : Number(i.price_cents), objetivo_centavos: i.target_cents === null ? null : Number(i.target_cents), precios_vistos: i.prices, estado: i.status, ocasion: i.occasion, ocasion_anio: i.occasion_year, comprado_el: i.bought_on, pagado_centavos: i.paid_cents === null ? null : Number(i.paid_cents), regalado_el: i.given_on, nota_del_regalo: i.given_note, quitada: i.archived })),
+    })),
+  });
+  const gentePersonas = (await tx.query("select id, name, relation, circle, birth_month, birth_day, birth_year, archived from people where user_id = $1 order by created_at, id", [yo])).rows;
+  const charlasPersonas = (await tx.query("select person_id, to_char(on_day, 'YYYY-MM-DD') as on_day, note from people_talks where user_id = $1 order by person_id, on_day, created_at", [yo])).rows;
+  const recuerdosPersonas = (await tx.query("select person_id, kind, body from people_notes where user_id = $1 order by person_id, created_at, id", [yo])).rows;
+  const ligasPersonas = (await tx.query("select person_id, kind, ref from people_links where user_id = $1 order by person_id, kind", [yo])).rows;
+  const ajustePersonas = (await tx.query("select open_to_keys from people_settings where user_id = $1", [yo])).rows[0];
+  await documento("personas.json", {
+    nota: "Tu gente de «Personas»: su círculo (0 cada semana, 1 cada mes, 2 cada tres meses, 3 un par de veces al año, 4 sin ritmo), su cumpleaños, cada vez que hablaron, lo que anotaste para recordar de cada una y a qué ligaste cada persona (los ids son los de «Para regalar», un área de Casa o una cuenta entre amigos). Solo es tuyo: nadie más lo ve, y tus llaves solo si lo abriste.",
+    abierta_a_llaves: ajustePersonas?.open_to_keys ?? false,
+    personas: gentePersonas.map((p) => ({
+      id: p.id, nombre: p.name, relacion: p.relation, circulo: p.circle, quitada: p.archived,
+      cumple: p.birth_month === null ? null : { mes: p.birth_month, dia: p.birth_day, anio: p.birth_year },
+      charlas: charlasPersonas.filter((c) => c.person_id === p.id).map((c) => ({ dia: c.on_day, nota: c.note })),
+      recuerdos: recuerdosPersonas.filter((r) => r.person_id === p.id).map((r) => ({ tipo: r.kind, texto: r.body })),
+      ligas: ligasPersonas.filter((l) => l.person_id === p.id).map((l) => ({ tipo: l.kind, ref: l.ref })),
     })),
   });
   const sentir = (await tx.query("select a.name as area, to_char(d.day, 'YYYY-MM-DD') as day, d.mood, d.note from mood_days d join areas a on a.id = d.area_id where d.user_id = $1 order by a.name, d.day", [yo])).rows;
