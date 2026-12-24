@@ -319,11 +319,15 @@ test("«Finanzas» e «Inversiones» de antes de repartir las hojas y de quitar 
 test("«Inversiones» de antes de partir las barras, sin editar, pasa al de ahora con lo que rinde al mes", async () => {
   const { area, colecciones } = await crearArea();
   const inv = (await tableros(area)).find((t) => t.nombre === "Inversiones")!;
-  await guardarComoEditor(inv.tablero, inv.version, inversionesSinTitulosAnterior(colecciones));
+  // la persona eligió ver las barras en columnas: sigue contando como sin editar y la forma se conserva
+  const conColumnas = inversionesSinTitulosAnterior(colecciones);
+  (conColumnas.bloques.find((b) => b.id === "rend-barras")!.opciones as Record<string, unknown>).forma = "columnas";
+  await guardarComoEditor(inv.tablero, inv.version, conColumnas);
   const r = await correr("finanzas.actualizar_area", { area, motivo: "pongo al día" });
   assert.deepEqual(r.tableros_cambiados, ["Inversiones"]);
   const ids = (await ver(inv.tablero)).definicion.bloques.map((b: any) => b.id);
   assert.ok(ids.includes("rend-al-mes") && !ids.includes("rend-mes"));
+  assert.equal((await ver(inv.tablero)).definicion.bloques.find((b: any) => b.id === "rend-barras").opciones.forma, "columnas");
 });
 
 test("«Deudas» ya no repite las cantidades: el de antes, sin editar, se reemplaza; uno editado se deja como está", async () => {

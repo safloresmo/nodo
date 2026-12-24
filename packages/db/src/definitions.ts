@@ -167,8 +167,19 @@ export function createDashboard(tx: Tx, input: { areaId: string; name: string; d
 }
 
 /** `visible: false` archiva el tablero (nada se borra); `true` lo restaura. */
-export const updateDashboard = (tx: Tx, input: { dashboardId: string; version: number; reason: string; name?: string; definition?: unknown; visible?: boolean; batch?: string; /** El cambio es de la puesta al día del módulo: el tablero sigue contando como sin editar. */ deFabrica?: boolean }) =>
-  update<DashboardSnapshot>(tx, "dashboard", input.dashboardId, input.version, input.reason, { ...(input.name !== undefined && { name: input.name }), ...(input.definition !== undefined && { definition: input.definition }), ...(input.visible !== undefined && { visible: input.visible }) }, "el tablero", { batch: input.batch }, input.deFabrica === true);
+export const updateDashboard = async (tx: Tx, input: { dashboardId: string; version: number; reason: string; name?: string; definition?: unknown; visible?: boolean; batch?: string; /** El cambio es de la puesta al día del módulo: el tablero sigue contando como sin editar. */ deFabrica?: boolean }) => {
+  // la puesta al día del módulo conserva la forma que la persona eligió para cada gráfica que sigue en el tablero
+  const definition = input.deFabrica && input.definition !== undefined ? conFormasElegidas((await tx.query("select definition from dashboards where id = $1", [input.dashboardId])).rows[0]?.definition, input.definition) : input.definition;
+  return update<DashboardSnapshot>(tx, "dashboard", input.dashboardId, input.version, input.reason, { ...(input.name !== undefined && { name: input.name }), ...(definition !== undefined && { definition }), ...(input.visible !== undefined && { visible: input.visible }) }, "el tablero", { batch: input.batch }, input.deFabrica === true);
+};
+
+/** La definición nueva con la «forma» que tenía cada bloque del mismo id y tipo en la de antes. */
+export function conFormasElegidas(antes: any, nueva: any): unknown {
+  if (!Array.isArray(antes?.bloques) || !Array.isArray(nueva?.bloques)) return nueva;
+  const formas = new Map<string, { tipo: string; forma: unknown }>();
+  for (const b of antes.bloques) if (b?.opciones?.forma !== undefined) formas.set(b.id, { tipo: b.tipo, forma: b.opciones.forma });
+  return { ...nueva, bloques: nueva.bloques.map((b: any) => { const f = formas.get(b.id); return f && f.tipo === b.tipo ? { ...b, opciones: { ...b.opciones, forma: f.forma } } : b; }) };
+}
 
 const NOMBRES: Record<DefinitionTarget, string> = { area: "el área", collection: "la colección", dashboard: "el tablero" };
 

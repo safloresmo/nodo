@@ -234,9 +234,11 @@ const canonico = (v: unknown): string => JSON.stringify(v, (_, x) => (x && typeo
  * de claves; por eso las dos pasan por el mismo validador antes de compararse (una que no valida se compara tal cual).
  */
 export function mismoTablero(a: unknown, b: unknown): boolean {
+  // «forma» (filas o columnas, línea o área) es cómo la persona prefiere ver la gráfica, no un cambio del tablero
+  const sinForma = (def: any) => (def && Array.isArray(def.bloques) ? { ...def, bloques: def.bloques.map((b: any) => (b?.opciones && "forma" in b.opciones ? { ...b, opciones: { ...b.opciones, forma: undefined } } : b)) } : def);
   const normal = (def: unknown) => {
     const r = revisarTablero(def);
-    return r.problemas.length || !r.tablero ? def : r.tablero;
+    return sinForma(r.problemas.length || !r.tablero ? def : r.tablero);
   };
   return canonico(normal(a)) === canonico(normal(b));
 }

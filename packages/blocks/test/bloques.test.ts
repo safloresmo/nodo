@@ -161,6 +161,9 @@ test("mismoTablero ignora los valores por omisión y el orden de las claves, per
   assert.equal(mismoTablero(guardado, { bloques: [{ ...plantilla.bloques[0]!, opciones: { ...plantilla.bloques[0]!.opciones, titulo: "Otro" } }, plantilla.bloques[1]!] }), false);
   assert.equal(mismoTablero(guardado, { bloques: [plantilla.bloques[0]!] }), false);
   assert.equal(mismoTablero({ bloques: "roto" }, { bloques: "roto" }), true);
+  // ver una gráfica en columnas en vez de filas no cuenta como editar el tablero
+  const barras = { bloques: [{ id: "b", tipo: "barras", ancho: 6, opciones: { ...ejemplo("barras"), forma: "filas" } }] };
+  assert.equal(mismoTablero(barras, { bloques: [{ ...barras.bloques[0]!, opciones: { ...barras.bloques[0]!.opciones, forma: "columnas" } }] }), true);
 });
 
 test("galería: pide un campo de imagen, un título y como mucho dos datos; el enlace y el texto alternativo son opcionales", () => {
