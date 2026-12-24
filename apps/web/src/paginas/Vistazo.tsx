@@ -42,6 +42,7 @@ const PRIMER_PASO: Record<string, string> = {
   viajes: "Añade un viaje: a dónde vas y, si ya lo sabes, cuándo.",
   mascotas: "Agrega a tu mascota y anota su primera vacuna o su alimento.",
   estudio: "Añade un libro con sus páginas o un curso con sus lecciones.",
+  ver: "Anota una serie, una película o un juego y toca cada vez que veas o juegues.",
 };
 const PASO_GENERICO = "Agrega el primer dato que quieras consultar aquí.";
 
@@ -639,6 +640,34 @@ function DeEstudio({ area }: { area: Area }) {
   );
 }
 
+// Ver y jugar ---------------------------------------------------------------------------------------------------------
+
+interface ResVer {
+  frase: string;
+  titulos: unknown[];
+  seguir_viendo: { id: string; nombre: string; tipo: string; plataforma: string | null; avance: string | null; hace: string | null }[];
+  mes: { vistos: number; jugados: number };
+}
+
+function DeVer({ area }: { area: Area }) {
+  const lectura = useAccion<ResVer>("ver.resumen_ver", { area: area.area });
+  return (
+    <Lee lectura={lectura} area={area}>
+      {(r) => {
+        if (r.titulos.length === 0) return <PrimerPaso area={area} texto={PRIMER_PASO.ver!} boton="Añadir título" />;
+        const sigue = r.seguir_viendo[0];
+        return (
+          <>
+            <p className="vz-principal">{sigue ? sigue.nombre : r.frase}</p>
+            {sigue && <p className="gris">{[sigue.plataforma, sigue.avance, sigue.hace ? `último ${sigue.hace}` : null].filter(Boolean).join(" · ")}</p>}
+            <Filas filas={[r.seguir_viendo.length > 1 ? ["Sigues con", `${r.seguir_viendo.length} títulos`] : null, r.mes.vistos + r.mes.jugados > 0 ? ["Este mes", `${Math.round(((r.mes.vistos + r.mes.jugados) / 60) * 10) / 10} horas`] : null]} />
+          </>
+        );
+      }}
+    </Lee>
+  );
+}
+
 // Cualquier otra área, y las de un módulo que todavía no lo son --------------------------------------------------------
 
 interface Vista {
@@ -755,6 +784,7 @@ const PIEZAS: Record<string, (p: { area: Area }) => ReactNode> = {
   viajes: DeViajes,
   mascotas: DeMascotas,
   estudio: DeEstudio,
+  ver: DeVer,
 };
 
 /** La tarjeta de un área en el Inicio: el título la lleva al área y cada módulo pone lo suyo debajo. */

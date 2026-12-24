@@ -22,12 +22,13 @@ const ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
 async function sembrar(page: Page) {
   const espacio = await espacioPersonal(page);
   const areas: Record<string, string> = {};
-  for (const [clave, id, extra] of [["finanzas", "finanzas.crear_finanzas", {}], ["trabajo", "trabajo.crear_trabajo", { partes: ["turnos", "tareas", "nomina"] }], ["salud", "salud.crear_salud", {}], ["casa", "casa.crear_casa", {}], ["proyectos", "proyectos.crear_proyectos", {}], ["deseados", "deseados.crear_deseados", {}], ["impuestos", "impuestos.crear_impuestos", {}], ["auto", "auto.crear_auto", {}], ["viajes", "viajes.crear_viajes", {}], ["mascotas", "mascotas.crear_mascotas", {}], ["estudio", "estudio.crear_estudio", {}], ["recetario", "recetario.agregar_recetario", { sinNombre: true }]] as const) {
+  for (const [clave, id, extra] of [["finanzas", "finanzas.crear_finanzas", {}], ["trabajo", "trabajo.crear_trabajo", { partes: ["turnos", "tareas", "nomina"] }], ["salud", "salud.crear_salud", {}], ["casa", "casa.crear_casa", {}], ["proyectos", "proyectos.crear_proyectos", {}], ["deseados", "deseados.crear_deseados", {}], ["impuestos", "impuestos.crear_impuestos", {}], ["ver", "ver.crear_ver", {}], ["auto", "auto.crear_auto", {}], ["viajes", "viajes.crear_viajes", {}], ["mascotas", "mascotas.crear_mascotas", {}], ["estudio", "estudio.crear_estudio", {}], ["recetario", "recetario.agregar_recetario", { sinNombre: true }]] as const) {
     const r = await accion<{ area: string }>(page, id, { espacio, ...("sinNombre" in extra ? {} : { nombre: clave[0]!.toUpperCase() + clave.slice(1), motivo }), ...("partes" in extra ? extra : {}) });
     areas[clave] = r.area;
   }
   await accion(page, "auto.definir_auto", { area: areas.auto, nombre: "Norvia", marca: "Norvia", anio: 2021, tipo: "Sedán", motor: "Gasolina", moneda: "MXN", motivo });
   await accion(page, "trabajo.definir_empleo", { area: areas.trabajo, nombre: "Taller", moneda: "MXN", periodo_pago: "Semanal", motivo });
+  await accion(page, "ver.definir_titulo", { area: areas.ver, nombre: "Dark", tipo: "Serie", plataforma: "Netflix", estado: "Viendo", motivo });
   await accion(page, "mascotas.definir_mascota", { area: areas.mascotas, nombre: "Luna", especie: "Perro", motivo });
   await accion(page, "estudio.definir_libro", { area: areas.estudio, titulo: "Pedro Páramo", autor: "Juan Rulfo", paginas: 144, estado: "Leyendo", motivo });
   await accion(page, "viajes.definir_viaje", { area: areas.viajes, destino: "Oaxaca", salida: "2027-02-10", regreso: "2027-02-15", moneda: "MXN", motivo });
@@ -51,7 +52,7 @@ function importantes(a: Record<string, string>): [string, string][] {
     ...en("salud", "", ...["hoy", "peso", "entrenos", "alimentacion", "habitos", "agenda", "meta-de-comida", "animo", "medicinas", "botiquin"].map((x) => `salud/${x}`), "resumen-cita", "notas"),
     ...en("casa", "", "casa/inventario", "casa/inventario/:id", "casa/plantas", "casa/plantas/:id", "notas"),
     ...en("proyectos", "", "notas"), ...en("deseados", "", "regalar", "notas"), ...en("impuestos", ""),
-    ...en("auto", "", "auto/:id"), ...en("viajes", "", "viajes/:id"), ...en("mascotas", "", "mascota/:id"), ...en("estudio", ""),
+    ...en("auto", "", "auto/:id"), ...en("viajes", "", "viajes/:id"), ...en("mascotas", "", "mascota/:id"), ...en("estudio", ""), ...en("ver", ""),
     ...en("recetario", "", "recetario/recetas", "recetario/mias", "recetario/crear"),
   ];
 }
@@ -64,7 +65,7 @@ const llave = (ruta: string) => {
   return m ? `/a/${m[1]}${(m[2] ?? "").replace(ID, ":id")}` : sinId.replace(ID, ":id");
 };
 
-test("desde Inicio, a 390 y con toques, cada ruta importante se alcanza en tres toques o menos", { timeout: 85_000 }, async (t) => {
+test("desde Inicio, a 390 y con toques, cada ruta importante se alcanza en tres toques o menos", { timeout: 120_000 }, async (t) => {
   const contexto = await entorno.contexto({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: "dark" });
   const page = await contexto.newPage();
   await registrarse(page, usuarioNuevo("llega"));

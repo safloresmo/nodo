@@ -27,3 +27,10 @@ dialog.ficha.ficha-ancha { width: min(560px, calc(100vw - 24px)); }
 
 .sub-hoja { font-size: 14px; font-weight: 600; margin: 18px 0 6px; }
 .lista-plantillas .fila { align-items: flex-start; }
+
+.plantilla-publica { display: flex; flex-direction: column; gap: 18px; max-width: 640px; margin: 0 auto; padding: 8px 0 24px; }
+.plantilla-publica .vista-previa h2 { font-size: 14px; font-weight: 600; margin: 14px 0 6px; }
+.plantilla-publica .vista-previa h2:first-child { margin-top: 0; }
+.plantilla-publica .vista-previa small { display: block; color: var(--gris); font-size: 13px; overflow-wrap: anywhere; }
+
+.compartidas .fila .reportes { color: var(--rojo); }

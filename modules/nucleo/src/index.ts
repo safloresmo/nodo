@@ -21,6 +21,7 @@ import { leerEnlace } from "./leer-enlace.ts";
 import { logos } from "./logos.ts";
 import { notas } from "./notas.ts";
 import { operador } from "./operador.ts";
+import { plantillaEnlace } from "./plantilla-enlace.ts";
 import { plantillas } from "./plantillas/acciones.ts";
 import { registros } from "./registros.ts";
 import { webhooks } from "./webhooks.ts";
@@ -28,7 +29,7 @@ import { widgets } from "./widgets.ts";
 
 // Las operaciones genéricas del núcleo, en el vocabulario de quien usa Nodo.
 // Un archivo por tema; aquí solo se juntan.
-export const acciones: ActionDef[] = [...registros, ...definicion, ...espacios, ...acceso, ...operador, ...busqueda, ...llaves, ...llavesEditar, ...libro, ...notas, ...integraciones, ...conexiones, ...aplicaciones, ...widgets, ...plantillas, ...eliminar, ...avisos, ...dias, ...documentos, ...regalos, ...armado, ...cuenta, ...enlaces, ...webhooks, ...logos, ...leerEnlace];
+export const acciones: ActionDef[] = [...registros, ...definicion, ...espacios, ...acceso, ...operador, ...busqueda, ...llaves, ...llavesEditar, ...libro, ...notas, ...integraciones, ...conexiones, ...aplicaciones, ...widgets, ...plantillas, ...eliminar, ...avisos, ...dias, ...documentos, ...regalos, ...armado, ...cuenta, ...enlaces, ...plantillaEnlace, ...webhooks, ...logos, ...leerEnlace];
 
 export { instrucciones, temas } from "./guia.ts";
 export { DIAS_DE_GRACIA, fraseDeBorrado } from "./cuenta.ts";

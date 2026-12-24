@@ -1,5 +1,6 @@
 import type { FieldDef } from "@nodo/core";
 import type { ModuleCollection } from "@nodo/plugin-sdk";
+import { SERVICIOS, UNIDADES } from "./energia-calculos.ts";
 import { MAXIMO_DE_DIAS, MINIMO_DE_DIAS, TIERRAS, TIPOS_DE_CUIDADO, TIPOS_DE_PLANTA } from "./plantas-calculos.ts";
 
 // Las colecciones de Casa. Las cuatro primeras son las de la plantilla genérica, con las mismas claves y campos, para que
@@ -98,6 +99,9 @@ export const colecciones: Record<string, ModuleCollection> = {
       compra_el: fecha("Fecha de compra"),
       garantia_meses: entero("Meses de garantía", { minimo: 1, maximo: 240 }),
       pago_anterior: { tipo: "dinero", etiqueta: "Lo que se pagó antes", moneda: "MXN" },
+      // luz, agua o gas: con él, cada pago guarda su consumo y el panel «Energía» lo compara. Los demás pagos no lo llevan.
+      servicio: texto("Servicio", { opciones: [...SERVICIOS] }),
+      unidad: texto("Unidad del consumo", { opciones: [...UNIDADES] }),
     },
   },
   despensa: {
@@ -179,6 +183,9 @@ export const colecciones: Record<string, ModuleCollection> = {
       monto: dinero("Monto", { requerido: true, minimo: 1 }),
       moneda,
       vencimiento: { tipo: "relacion", etiqueta: "Pago que se cumplió", coleccion: "vencimientos" },
+      servicio: texto("Servicio", { opciones: [...SERVICIOS] }),
+      consumo: { tipo: "numero", etiqueta: "Consumo", minimo: 0 },
+      unidad: texto("Unidad del consumo", { opciones: [...UNIDADES] }),
     },
   },
   // el menú no es de las Casas anteriores: «actualizar_casa» lo crea. La receta es el id de una del Recetario (compartido, no es relación).

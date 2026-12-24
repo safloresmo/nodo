@@ -4,6 +4,7 @@
 // ---------- fechas ----------
 
 import { diasEntre, sumarDias } from "@nodo/core";
+import type { Servicio } from "./energia-calculos.ts";
 
 const dia = (f: string) => Date.parse(`${f}T00:00:00Z`);
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -183,6 +184,9 @@ export interface Vencimiento {
   pago_anterior?: number | null;
   compra_el?: string | null;
   garantia_meses?: number | null;
+  /** Luz, agua o gas: con él, el pago guarda su consumo. */
+  servicio?: Servicio | null;
+  unidad?: string | null;
 }
 export type NivelDeVencimiento = "vencido" | "hoy" | "pronto" | "despues";
 export interface VencimientoClasificado {

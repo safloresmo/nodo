@@ -206,6 +206,14 @@ export interface RenglonDelDia {
   ir?: string;
 }
 
+/** Lo que cuesta al mes un cargo fijo o una suscripción, para que otro módulo («Ver y jugar») lo reparta sin copiarlo. */
+export interface CargoMensual {
+  /** Como lo nombró la persona: «Netflix». */
+  nombre: string;
+  /** Centavos al mes, en pesos. */
+  mes: number;
+}
+
 export interface AvisosDeModulo {
   tipos: TipoDeAviso[];
   /**
@@ -231,6 +239,8 @@ export interface AvisosDeModulo {
    * muestre solo leyendo. Solo registros que creó `userId`: en un espacio compartido, lo de otra persona no es suyo. Solo lee.
    */
   delDia?(ctx: { tx: Tx; userId: string; area: string; desde: string; hasta: string }): Promise<RenglonDelDia[]>;
+  /** Los cargos fijos vigentes de un área de este módulo, en pesos y al mes, para repartirlos en otro módulo. Solo lee. */
+  cargosMensuales?(ctx: { tx: Tx; area: string; hoy: string }): Promise<CargoMensual[]>;
 }
 
 /** Los servicios de push de los navegadores: el servidor visitará la dirección de la suscripción, así que no puede ser cualquiera. */

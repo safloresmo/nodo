@@ -21,9 +21,12 @@ export interface FilaCuidado {
   tipo?: string | null;
   compra_el?: string | null;
   garantia_meses?: number | null;
+  servicio?: string | null;
+  unidad?: string | null;
 }
 export interface Cuidados {
   con_pagos: boolean;
+  con_energia?: boolean;
   con_garantias?: boolean;
   pagos: FilaCuidado[];
   /** Lo ya pagado, lo más nuevo primero. */
@@ -33,6 +36,9 @@ export interface Cuidados {
 }
 
 const MOTIVO = "pagos de la casa, desde Casa";
+const SERVICIOS = ["Luz", "Agua", "Gas"] as const;
+/** Lo que sugiere el nombre del pago; solo se propone, la persona lo confirma. */
+const servicioDe = (concepto: string): string => SERVICIOS.find((s) => new RegExp(`\\b${s}\\b`, "i").test(concepto)) ?? "";
 const SUGERIDOS = ["Luz", "Agua", "Gas", "Internet", "Renta", "Mantenimiento del edificio"];
 const CADA = [{ meses: 1, texto: "Cada mes" }, { meses: 2, texto: "Cada 2 meses" }, { meses: 3, texto: "Cada 3 meses" }, { meses: 6, texto: "Cada 6 meses" }, { meses: 12, texto: "Cada año" }, { meses: 0, texto: "No se repite" }];
 const mensajeDe = (e: unknown) => (e instanceof ErrorDeAccion ? e.message : "No se pudo. Inténtalo otra vez.");
@@ -47,14 +53,16 @@ export function PagosCasa({ areaId, cuidados, hoy, escribe, conGente, alCambiar 
   const [fecha, setFecha] = useState("");
   const [cada, setCada] = useState(1);
   const [suele, setSuele] = useState("");
+  const [servicio, setServicio] = useState("");
+  const [unidad, setUnidad] = useState("litros");
   const [ocupado, setOcupado] = useState(false);
   const [repartir, setRepartir] = useState<{ concepto: string; monto: string; codigo?: string; texto?: string } | null>(null);
   if (!cuidados.con_pagos) return null;
 
-  async function pagado(f: FilaCuidado, monto: string, finanzas: ReturnType<Finanzas["campo"]>) {
+  async function pagado(f: FilaCuidado, monto: string, finanzas: ReturnType<Finanzas["campo"]>, energia: Record<string, unknown>) {
     setOcupado(true);
     try {
-      const r = await accion<{ ya_estaba: boolean; pagado: string | null; diferencia: string | null; siguiente: string | null; lote: string | null; en_finanzas?: EnFinanzas | null }>("casa.cumplir_vencimiento", { area: areaId, vencimiento: f.registro, monto: monto.trim(), vence: f.fecha, motivo: MOTIVO, ...finanzas });
+      const r = await accion<{ ya_estaba: boolean; pagado: string | null; diferencia: string | null; siguiente: string | null; lote: string | null; en_finanzas?: EnFinanzas | null }>("casa.cumplir_vencimiento", { area: areaId, vencimiento: f.registro, monto: monto.trim(), vence: f.fecha, motivo: MOTIVO, ...energia, ...finanzas });
       if (r.ya_estaba) {
         // otra persona lo pagó antes o la pantalla estaba vieja: no se escribió nada ni se ofrece repartir
         avisar(`«${f.concepto}»: ya estaba registrado`);
@@ -91,12 +99,13 @@ export function PagosCasa({ areaId, cuidados, hoy, escribe, conGente, alCambiar 
     if (!concepto.trim() || !fecha) return;
     setOcupado(true);
     try {
-      await accion("casa.registrar_vencimiento", { area: areaId, concepto: concepto.trim(), fecha, pago: true, tipo: "Servicio", ...(cada ? { cada_meses: cada } : {}), ...(suele.trim() ? { costo: suele.trim() } : {}), motivo: MOTIVO });
+      await accion("casa.registrar_vencimiento", { area: areaId, concepto: concepto.trim(), fecha, pago: true, tipo: "Servicio", ...(servicio ? { servicio, ...(servicio === "Gas" ? { unidad } : {}) } : {}), ...(cada ? { cada_meses: cada } : {}), ...(suele.trim() ? { costo: suele.trim() } : {}), motivo: MOTIVO });
       avisar(`«${concepto.trim()}» añadido a los pagos`);
       setNuevo(false);
       setConcepto("");
       setFecha("");
       setSuele("");
+      setServicio("");
     } catch (e) {
       avisar(mensajeDe(e));
     } finally {
@@ -144,7 +153,7 @@ export function PagosCasa({ areaId, cuidados, hoy, escribe, conGente, alCambiar 
                 </button>
               )}
               {pagando === f.registro && (
-                <FormaDePago areaId={areaId} fila={f} normal={montoInicial(normal)} hoy={hoy} ocupado={ocupado} alPagar={(monto, finanzas) => void pagado(f, monto, finanzas)} />
+                <FormaDePago areaId={areaId} fila={f} normal={montoInicial(normal)} hoy={hoy} ocupado={ocupado} conEnergia={cuidados.con_energia === true} alPagar={(monto, finanzas, energia) => void pagado(f, monto, finanzas, energia)} />
               )}
             </li>
           );
@@ -186,9 +195,21 @@ export function PagosCasa({ areaId, cuidados, hoy, escribe, conGente, alCambiar 
       {escribe && nuevo && (
         <form className="pago-nuevo" onSubmit={(ev) => void anadir(ev)}>
           <div className="super-sugeridos" role="group" aria-label="Pagos comunes">
-            {SUGERIDOS.map((s) => <button key={s} type="button" className="boton super-sugerido" onClick={() => setConcepto(s)}>{s}</button>)}
+            {SUGERIDOS.map((s) => <button key={s} type="button" className="boton super-sugerido" onClick={() => { setConcepto(s); setServicio(cuidados.con_energia ? servicioDe(s) : ""); }}>{s}</button>)}
           </div>
           <Campo etiqueta="Qué se paga" value={concepto} onChange={(e) => setConcepto(e.target.value)} maxLength={200} />
+          {cuidados.con_energia && (
+            <Selector etiqueta="Es de" value={servicio} onChange={(e) => setServicio(e.target.value)}>
+              <option value="">Otro pago</option>
+              {SERVICIOS.map((x) => <option key={x} value={x}>{x}</option>)}
+            </Selector>
+          )}
+          {servicio === "Gas" && (
+            <Selector etiqueta="El gas se mide en" value={unidad} onChange={(e) => setUnidad(e.target.value)}>
+              <option value="litros">Litros</option>
+              <option value="m³">m³</option>
+            </Selector>
+          )}
           <Campo etiqueta="Próxima fecha de pago" type="date" value={fecha} min={hoyLocal()} onChange={(e) => setFecha(e.target.value)} />
           <Selector etiqueta="Cada cuánto" value={cada} onChange={(e) => setCada(Number(e.target.value))}>
             {CADA.map((c) => <option key={c.meses} value={c.meses}>{c.texto}</option>)}
@@ -205,20 +226,38 @@ export function PagosCasa({ areaId, cuidados, hoy, escribe, conGente, alCambiar 
 }
 
 /** Cuánto fue de verdad, y si va también a Finanzas. */
-function FormaDePago({ areaId, fila, normal, hoy, ocupado, alPagar }: { areaId: string; fila: FilaCuidado; normal: string; hoy: string; ocupado: boolean; alPagar: (monto: string, finanzas: ReturnType<Finanzas["campo"]>) => void }) {
+function FormaDePago({ areaId, fila, normal, hoy, ocupado, conEnergia, alPagar }: { areaId: string; fila: FilaCuidado; normal: string; hoy: string; ocupado: boolean; conEnergia: boolean; alPagar: (monto: string, finanzas: ReturnType<Finanzas["campo"]>, energia: Record<string, unknown>) => void }) {
   const [monto, setMonto] = useState(normal);
+  const [servicio, setServicio] = useState(fila.servicio ?? servicioDe(fila.concepto));
+  const [unidad, setUnidad] = useState(fila.unidad ?? "litros");
+  const [consumo, setConsumo] = useState("");
+  const medida = servicio === "Luz" ? "kWh" : servicio === "Agua" ? "m³" : unidad;
+  const kilos = Number(consumo.replace(",", "."));
   const f = useFinanzas({ area: areaId, clave: "pagos_hechos", concepto: fila.concepto, monto, fecha: hoy });
   return (
     <form
       className="pago-form"
       onSubmit={(ev) => {
         ev.preventDefault();
-        if (monto.trim()) alPagar(monto.trim(), f.campo());
+        if (monto.trim()) alPagar(monto.trim(), f.campo(), conEnergia && servicio ? { ...(fila.servicio ? {} : { servicio }), ...(servicio === "Gas" ? { unidad } : {}), ...(consumo.trim() && kilos > 0 ? { consumo: kilos } : {}) } : {});
       }}
     >
       <Campo etiqueta={`Cuánto fue de ${fila.concepto}`} value={monto} onChange={(e) => setMonto(e.target.value)} placeholder="450.00" inputMode="decimal" autoFocus />
+      {conEnergia && !fila.servicio && (
+        <Selector etiqueta="Es de" value={servicio} onChange={(e) => setServicio(e.target.value)}>
+          <option value="">Otro pago</option>
+          {SERVICIOS.map((x) => <option key={x} value={x}>{x}</option>)}
+        </Selector>
+      )}
+      {conEnergia && servicio === "Gas" && !fila.unidad && (
+        <Selector etiqueta="El gas se mide en" value={unidad} onChange={(e) => setUnidad(e.target.value)}>
+          <option value="litros">Litros</option>
+          <option value="m³">m³</option>
+        </Selector>
+      )}
+      {conEnergia && servicio && <Campo etiqueta={`Cuánto consumiste (${medida}), opcional`} value={consumo} onChange={(e) => setConsumo(e.target.value)} placeholder="230" inputMode="decimal" />}
       <CasillaDeFinanzas f={f} area={areaId} />
-      <button type="submit" className="boton pri" disabled={!monto.trim() || ocupado}>
+      <button type="submit" className="boton pri" disabled={!monto.trim() || ocupado || (consumo.trim() !== "" && !(kilos > 0))}>
         Guardar pago
       </button>
     </form>

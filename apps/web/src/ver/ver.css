@@ -1,0 +1,93 @@
+/* Ver y jugar: la portada del área (la tira del mes, lo que sigues, tus títulos, lo que cuesta cada hora) y sus hojas. Todo se pinta con
+   variables de diseño: ningún color se escribe aquí. */
+
+.v-portada { display: flex; flex-direction: column; gap: var(--hueco); }
+.v-pie { color: var(--gris); font-size: 14px; padding: 0 4px; margin: 0; }
+.v-nota { color: var(--gris); font-size: 13px; margin: 8px 0 0; }
+
+/* ---------- la apertura ---------- */
+.v-apertura { display: flex; flex-direction: column; gap: 14px; }
+.v-frase { margin: 0; font-size: 22px; line-height: 1.25; letter-spacing: -.02em; font-weight: 500; overflow-wrap: anywhere; }
+.v-cifras { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+.v-cifra { margin: 0; display: flex; flex-direction: column; }
+.v-cifra b { font-size: 34px; font-weight: 500; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--acento); }
+.v-cifra span { font-size: 13px; color: var(--gris); }
+.v-tira { display: block; width: 100%; height: auto; max-height: 110px; }
+.v-cinta { fill: var(--tinta); opacity: .9; }
+.v-hoyo { fill: var(--hoja); }
+.v-cuadro { fill: color-mix(in srgb, var(--hoja) 92%, var(--acento)); }
+.v-cuadro.v-hoy { stroke: var(--acento); stroke-width: 1.4; }
+.v-relleno { fill: var(--acento); }
+
+/* ---------- seguir viendo ---------- */
+.v-seguir h2, .v-lista h2, .v-plataformas h2 { margin: 0 0 12px; }
+.v-tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--hueco); }
+.v-tarjeta { display: flex; flex-direction: column; gap: 10px; border-left: 6px solid var(--acento); min-width: 0; }
+.v-titulo-boton { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; background: none; border: 0; padding: 0; min-height: 44px; justify-content: center; color: inherit; text-align: left; cursor: pointer; font: inherit; max-width: 100%; }
+.v-titulo-boton:focus-visible { outline: 3px solid var(--foco); outline-offset: 3px; border-radius: 6px; }
+.v-titulo-boton h3 { font-size: 20px; font-weight: 500; letter-spacing: -.02em; line-height: 1.15; margin: 0; overflow-wrap: anywhere; }
+.v-sub { font-size: 14px; color: var(--gris); overflow-wrap: anywhere; }
+.v-detalle { margin: 0; font-size: 14px; color: var(--gris); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.v-botones { display: flex; flex-wrap: wrap; gap: 8px; }
+.v-botones .boton { min-height: 44px; }
+.v-regla { display: block; width: 100%; height: 14px; }
+.v-marca { fill: color-mix(in srgb, var(--acento) 20%, var(--hoja)); }
+.v-marca.v-vista { fill: var(--acento); }
+
+/* ---------- la lista y las plataformas ---------- */
+.v-grupo + .v-grupo { margin-top: 14px; }
+.v-grupo h3 { margin: 0 0 4px; font-size: 15px; font-weight: 500; color: var(--gris); }
+.v-n { font-variant-numeric: tabular-nums; margin-left: 4px; }
+.v-renglones { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.v-renglones > li { border-top: 1px solid var(--raya); }
+.v-renglones > li:first-child { border-top: 0; }
+.v-renglon { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 6px 0; background: none; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; box-sizing: border-box; }
+.v-renglon.v-sin-boton { cursor: default; }
+button.v-renglon:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; border-radius: 6px; }
+.v-renglon .crece { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.v-renglon b { font-weight: 500; overflow-wrap: anywhere; }
+.v-renglon small { font-size: 13px; color: var(--gris); overflow-wrap: anywhere; }
+.v-renglon .der { flex: none; text-align: right; font-variant-numeric: tabular-nums; max-width: 45%; }
+.v-chico { min-height: 44px; flex: none; }
+.v-reparto { display: block; width: 100%; height: 14px; margin-bottom: 8px; }
+.v-tramo { fill: var(--acento); }
+.v-t1 { fill: color-mix(in srgb, var(--acento) 70%, var(--hoja)); }
+.v-t2 { fill: color-mix(in srgb, var(--acento) 48%, var(--hoja)); }
+.v-t3 { fill: color-mix(in srgb, var(--acento) 32%, var(--hoja)); }
+.v-t4 { fill: color-mix(in srgb, var(--acento) 18%, var(--hoja)); }
+.v-plataformas > .boton { margin-top: 12px; min-height: 44px; }
+.v-vacio { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.v-vacio h2 { margin: 0; }
+.v-vacio p { margin: 0; }
+.v-vacio .boton { min-height: 44px; }
+.v-comprados summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+
+/* ---------- las hojas ---------- */
+.v-error { color: var(--rojo); font-size: 14px; }
+.v-formulario { display: grid; gap: 12px; }
+.v-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.v-rapidos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.v-rapidos .boton { min-height: 44px; padding: 0; }
+.v-casilla { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.v-casilla input { width: 22px; height: 22px; }
+.v-archivar { margin-right: auto; }
+dialog.v-hoja:has(.acciones) { padding-bottom: 0; }
+dialog.v-hoja .acciones { position: sticky; bottom: 0; z-index: 1; margin: auto -22px 0; padding: 10px 22px calc(10px + env(safe-area-inset-bottom)); background: var(--hoja); border-top: 1px solid var(--raya); }
+dialog.v-hoja form { flex: 1 0 auto; }
+.v-lugares { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; }
+.v-lugar { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--raya); }
+.v-lugar:first-child { border-top: 0; }
+.v-lugar-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v-lugar-botones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.v-lugar-botones .boton { min-height: 44px; padding: 0; }
+.v-nueva { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--raya); margin-bottom: 12px; }
+.v-nueva .boton { min-height: 44px; align-self: flex-end; }
+
+@media (max-width: 520px) {
+  .v-dos { grid-template-columns: minmax(0, 1fr); }
+  .v-frase { font-size: 20px; }
+  .v-renglon { flex-wrap: wrap; row-gap: 2px; }
+  .v-renglon .der { max-width: none; flex: 1 1 100%; text-align: left; }
+}
+.v-botones-fila { display: flex; gap: 8px; margin-bottom: var(--hueco); }
+.v-botones-fila .boton { flex: 1; min-height: 44px; }

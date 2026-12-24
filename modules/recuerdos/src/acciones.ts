@@ -28,7 +28,7 @@ export function accionesRecuerdos(): ActionDef[] {
   return [
     defineAction({
       id: "recuerdos.ver_recuerdos",
-      descripcion: "Tus recuerdos de un mes (por omisión, el actual): cada día con su línea y cuántas cosas de otras áreas pasaron ese día, lo escrito esta misma fecha en años anteriores («como_hoy», lo primero que se muestra) y cuántos días llevas escritos. Lo de otras áreas (un viaje en curso, un entrenamiento) solo se lee con tu sesión y no se copia aquí. Es solo tuyo; una llave lo ve únicamente si tú abriste Recuerdos a tus llaves y conexiones.",
+      descripcion: "Tus recuerdos de un mes (por omisión, el actual): cada día con su línea y cuántas cosas de otras áreas pasaron ese día, lo escrito esta misma fecha en años anteriores («como_hoy», lo primero que se muestra) y cuántos días llevas escritos. Lo de otras áreas (un viaje en curso, un entrenamiento, un hito cumplido, un libro terminado) solo se lee con tu sesión y no se copia aquí. Es solo tuyo; una llave lo ve únicamente si tú abriste Recuerdos a tus llaves y conexiones.",
       permiso: "leer",
       paraLlaves,
       entrada: z.strictObject({ mes: z.string().refine(esMes, "debe ser AAAA-MM").optional().describe("El mes, AAAA-MM; sin él, el actual.") }),
@@ -81,7 +81,7 @@ export function accionesRecuerdos(): ActionDef[] {
 
     defineAction({
       id: "recuerdos.ver_dia",
-      descripcion: "Un día: su línea (con su versión) y lo que pasó ese día en otras áreas tuyas (un viaje en curso, un entrenamiento), con su enlace. Lo de otras áreas solo se lee con tu sesión; una llave abierta a Recuerdos ve la línea y no lo demás.",
+      descripcion: "Un día: su línea (con su versión) y lo que pasó ese día en otras áreas tuyas (un viaje en curso, un entrenamiento, un hito cumplido, un libro terminado), con su enlace. Lo de otras áreas solo se lee con tu sesión; una llave abierta a Recuerdos ve la línea y no lo demás.",
       permiso: "leer",
       paraLlaves,
       entrada: z.strictObject({ dia }),

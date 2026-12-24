@@ -233,6 +233,16 @@ const EJEMPLO_DE_DEFINICION = {
   tableros: [{ nombre: "Inicio", bloques: [{ id: "gasto", tipo: "cifra", opciones: { coleccion: "servicios", operacion: "suma", campo: "costo", titulo: "Gastado" } }] }],
 };
 
+/** Crea un área nueva con todo lo que trae la definición; la comparten armar_area y la instalación de una plantilla compartida. */
+export async function armarArea(tx: Tx, e: { espacio: string; nombre: string; definicion: unknown; conRegistros: boolean; motivo: string }) {
+  const { problemas, armado: plan } = problemasDeDefinicion(e.definicion, new Map(), new Set());
+  if (problemas.length || !plan) throw invalidoCon(problemas);
+  const lote = randomUUID();
+  const area = await createArea(tx, { workspaceId: e.espacio, name: e.nombre, module: "libre", reason: e.motivo, batch: lote });
+  const r = await colocar(tx, area.id, { ...plan, nombre: e.nombre, descripcion: e.nombre }, new Map(), { motivo: e.motivo, ejemplos: e.conRegistros, hoy: todayIn(new Date(), await zonaDe(tx)), lote });
+  return { area: area.id, nombre: area.snapshot.name, version: area.snapshot.version, colecciones: r.colecciones, tableros: r.tableros, notas: r.notas, registros: r.ejemplos, lote, renglon: area.ledgerId };
+}
+
 export const armado: ActionDef[] = [
   defineAction({
     id: "nucleo.armar_area",
@@ -244,14 +254,7 @@ export const armado: ActionDef[] = [
     espacio: async (_, e) => e.espacio,
     creaAreas: true,
     ejemplo: (e) => ({ espacio: e.espacio, nombre: "Coche", definicion: EJEMPLO_DE_DEFINICION, motivo: "ejemplo" }),
-    async ejecutar({ tx }, e) {
-      const { problemas, armado: plan } = problemasDeDefinicion(e.definicion, new Map(), new Set());
-      if (problemas.length || !plan) throw invalidoCon(problemas);
-      const lote = randomUUID();
-      const area = await createArea(tx, { workspaceId: e.espacio, name: e.nombre, module: "libre", reason: e.motivo, batch: lote });
-      const r = await colocar(tx, area.id, { ...plan, nombre: e.nombre, descripcion: e.nombre }, new Map(), { motivo: e.motivo, ejemplos: e.con_registros, hoy: todayIn(new Date(), await zonaDe(tx)), lote });
-      return { area: area.id, nombre: area.snapshot.name, version: area.snapshot.version, colecciones: r.colecciones, tableros: r.tableros, notas: r.notas, registros: r.ejemplos, lote, renglon: area.ledgerId };
-    },
+    ejecutar: ({ tx }, e) => armarArea(tx, { espacio: e.espacio, nombre: e.nombre, definicion: e.definicion, conRegistros: e.con_registros, motivo: e.motivo }),
   }),
 
   defineAction({

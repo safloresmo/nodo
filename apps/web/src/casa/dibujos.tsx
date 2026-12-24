@@ -53,3 +53,18 @@ export function Balanza({ a, b }: { a: number; b: number }) {
     </svg>
   );
 }
+
+/** Un medidor con su aguja: `nivel` de 0 a 1 es cuánto marca el último periodo contra el mayor que se ve. */
+export function Medidor({ nivel }: { nivel: number }) {
+  const n = Math.max(0, Math.min(1, nivel));
+  return (
+    <svg className="casa-medidor" viewBox="0 0 120 80" aria-hidden="true" focusable="false">
+      <path className="cm-arco" d="M14 68A46 46 0 0 1 106 68" />
+      <path className="cm-marcas" d="M14 68H22M106 68H98M60 22V30M27 35L33 41M93 35L87 41" />
+      <g className="cm-aguja" style={{ transform: `rotate(${-80 + n * 160}deg)`, transformOrigin: "60px 68px" }}>
+        <path d="M60 68V30" />
+      </g>
+      <circle className="cm-eje" cx="60" cy="68" r="5" />
+    </svg>
+  );
+}

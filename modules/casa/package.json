@@ -7,7 +7,8 @@
     "./pasillo": "./src/pasillo.ts",
     "./cuartos": "./src/cuartos.ts",
     "./inventario": "./src/inventario-calculos.ts",
-    "./plantas": "./src/plantas-calculos.ts"
+    "./plantas": "./src/plantas-calculos.ts",
+    "./energia": "./src/energia-calculos.ts"
   },
   "dependencies": {
     "@nodo/blocks": "*",

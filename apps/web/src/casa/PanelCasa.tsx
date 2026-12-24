@@ -14,6 +14,7 @@ import { DialogoCompartir } from "../compartir/Compartir.tsx";
 import { ArmarCasa, type Armado } from "./Armar.tsx";
 import { GarantiasCasa } from "./Garantias.tsx";
 import { MantenimientoCasa } from "./Mantenimiento.tsx";
+import { EnergiaDeCasa, type LecturaDeEnergia } from "./Energia.tsx";
 import { PagosCasa, type Cuidados } from "./Pagos.tsx";
 import { fechaCorta, hoyLocal } from "./fechas.ts";
 import { Despensa, type Existencia } from "./Despensa.tsx";
@@ -32,6 +33,7 @@ interface Resumen {
   para_empezar: string[];
   armar?: Armado;
   cuidados?: Cuidados;
+  energia?: LecturaDeEnergia;
   te_toca: { quehacer: string; version: number; tarea: string; dias: number | null }[];
   quehaceres: { quehacer: string; tarea: string; cada_dias: number | null; proxima: string | null; dias_desde: number | null; urgencia: number | null; cuarto?: string | null }[];
   super: DatosSuper;
@@ -51,7 +53,7 @@ const pesos = (monto: string) => montoTexto(monto);
 
 /** Lo que se hace con un toque desde el teléfono: añadir al súper, marcar lo comprado y hacer lo que te toca. El resto usa los tableros. */
 export function PanelCasa({ areaId, alCambiar, alFaltar }: { areaId: string; alCambiar: () => void; /** Avisa si el panel no se puede pintar (área de plantilla o lectura fallida): entonces los bloques del tablero no se esconden. */ alFaltar?: (falta: boolean) => void }) {
-  const resumen = useAccion<Resumen>("casa.resumen_casa", { area: areaId, campos: ["personas", "anotaciones_sin_cuenta", "te_toca", "quehaceres", "super", "despensa", "saldos", "para_empezar", "armar", "cuidados"] });
+  const resumen = useAccion<Resumen>("casa.resumen_casa", { area: areaId, campos: ["personas", "anotaciones_sin_cuenta", "te_toca", "quehaceres", "super", "despensa", "saldos", "para_empezar", "armar", "cuidados", "energia"] });
   const plantas = useAccion<ListaDePlantas>("casa.ver_plantas", { area: areaId });
   const nivel = useNivel(areaId);
   const administras = useAreas().areas.find((a) => a.area === areaId)?.administras === true;
@@ -162,6 +164,7 @@ export function PanelCasa({ areaId, alCambiar, alFaltar }: { areaId: string; alC
       </div>
       {datos.cuidados && <GarantiasCasa areaId={areaId} filas={datos.cuidados.garantias} hoy={hoyLocal()} puedeAnadir={datos.cuidados.con_garantias === true} escribe={nivel.escribe} alCambiar={() => { resumen.recargar(); alCambiar(); }} />}
       </div>
+      <EnergiaDeCasa energia={datos.energia} />
       <MenuSemana areaId={areaId} escribe={nivel.escribe} define={nivel.define} alCambiar={() => { resumen.recargar(); alCambiar(); }} />
       <Super areaId={areaId} datos={datos.super} escribe={nivel.escribe} define={nivel.define} conGente={conGente} alCambiar={() => { resumen.recargar(); alCambiar(); }} />
       {(conGente || pagos.length > 0) && (

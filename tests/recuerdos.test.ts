@@ -5,16 +5,18 @@ import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/cli
 import { type Actor, type Pool, createPool, withActor } from "@nodo/db";
 import { type Base, startDatabase } from "@nodo/db/testing";
 import { conActor, crearServidorMcp } from "@nodo/mcp";
+import { accionesEstudio } from "@nodo/estudio";
 import { acciones as accionesNucleo, instrucciones, temas } from "@nodo/nucleo";
 import { createRegistry, runAction, tiposDeAviso } from "@nodo/plugin-sdk";
 import { accionesRecuerdos } from "@nodo/recuerdos";
+import { acciones as accionesProyectos } from "@nodo/proyectos";
 import { acciones as accionesSalud } from "@nodo/salud";
 import { acciones as accionesViajes } from "@nodo/viajes";
 
 // Recuerdos con Postgres real: es solo de quien lo escribe y se abre a las llaves únicamente si su dueño lo pide; lo de otras áreas
 // solo se lee y solo lo propio; «Tu año» y «Hoy» no lo cuentan a quien no puede verlo.
 
-const registro = createRegistry([...accionesNucleo, ...accionesSalud, ...accionesViajes, ...accionesRecuerdos()]);
+const registro = createRegistry([...accionesNucleo, ...accionesSalud, ...accionesViajes, ...accionesProyectos, ...accionesEstudio(), ...accionesRecuerdos()]);
 const NOCHE = new Date("2026-12-22T21:00:00Z");
 const MANANA = new Date("2026-12-22T10:00:00Z");
 const SECRETO = "Secreto-del-dia-9923";
@@ -25,6 +27,8 @@ const beto: Actor = { userId: randomUUID() };
 let espacio = "";
 let salud = "";
 let viajes = "";
+let proyectos = "";
+let estudio = "";
 let llave: Actor;
 let llaveWidget: Actor;
 
@@ -68,6 +72,8 @@ before(async () => {
   await sql("update profiles set timezone = 'UTC'");
   salud = (await correr(ana, "salud.crear_salud", { espacio, nombre: "Salud", motivo: "preparo la prueba" })).area;
   viajes = (await correr(ana, "viajes.crear_viajes", { espacio, nombre: "Viajes", motivo: "preparo la prueba" })).area;
+  proyectos = (await correr(ana, "proyectos.crear_proyectos", { espacio, nombre: "Proyectos", motivo: "preparo la prueba" })).area;
+  estudio = (await correr(ana, "estudio.crear_estudio", { espacio, nombre: "Estudio", motivo: "preparo la prueba" })).area;
   await sql("insert into memberships (workspace_id, user_id, role) values ($1, $2, 'member')", [espacio, beto.userId]);
   await sql("insert into area_grants (area_id, workspace_id, user_id, level) values ($1, $2, $3, 'write')", [salud, espacio, beto.userId]);
   llave = await nuevaLlave("llave");
@@ -136,15 +142,21 @@ test("se completa sola con lo propio de otras áreas, solo leyendo, y lo de otra
   await correr(ana, "viajes.definir_viaje", { area: viajes, destino: "Soñado", salida: "2026-12-20", regreso: "2026-12-24", estado: "Soñado", moneda: "MXN", motivo: "prueba" });
   await correr(ana, "salud.registrar_entreno", { area: salud, fecha: "2026-12-22", actividad: "Correr", minutos: 40, motivo: "prueba" });
   await correr(beto, "salud.registrar_entreno", { area: salud, fecha: "2026-12-22", actividad: "Natación de Beto", minutos: 30, motivo: "prueba" });
+  await correr(ana, "proyectos.nuevo_proyecto", { area: proyectos, nombre: "App de recetas", motivo: "prueba" });
+  await correr(ana, "proyectos.anadir_hito", { area: proyectos, proyecto: "App de recetas", hito: "Primera versión", fecha: "2026-12-22", motivo: "prueba" });
+  await correr(ana, "proyectos.anadir_hito", { area: proyectos, proyecto: "App de recetas", hito: "Sin cumplir", fecha: "2026-12-22", motivo: "prueba" });
+  await correr(ana, "proyectos.cumplir_hito", { area: proyectos, hito: "Primera versión", fecha: "2026-12-22", motivo: "prueba" });
+  await correr(ana, "estudio.definir_libro", { area: estudio, titulo: "Pedro Páramo", paginas: 144, estado: "Leído", terminado: "2026-12-22", motivo: "prueba" });
+  await correr(ana, "estudio.definir_libro", { area: estudio, titulo: "Sin terminar", paginas: 100, estado: "Leyendo", motivo: "prueba" });
   const antes = (await sql("select count(*)::int as n from records"))[0].n;
   const d = await correr(ana, "recuerdos.ver_dia", { dia: "2026-12-22" });
-  assert.deepEqual(d.de_otras_areas.map((o: any) => o.texto).sort(), ["Entrenaste: Correr, 40 min", "Estabas de viaje: Oaxaca"]);
-  assert.deepEqual(d.de_otras_areas.map((o: any) => o.ir).sort(), [`/a/${salud}/salud/entrenos`, `/a/${viajes}`].sort());
+  assert.deepEqual(d.de_otras_areas.map((o: any) => o.texto).sort(), ["Cumpliste un hito: Primera versión (App de recetas)", "Entrenaste: Correr, 40 min", "Estabas de viaje: Oaxaca", "Terminaste de leer: Pedro Páramo"]);
+  assert.deepEqual(d.de_otras_areas.map((o: any) => o.ir).sort(), [`/a/${salud}/salud/entrenos`, `/a/${viajes}`, `/a/${proyectos}`, `/a/${estudio}`].sort());
   assert.equal(d.recuerdo, null, "no se copia como línea");
   assert.equal((await sql("select count(*)::int as n from records"))[0].n, antes, "no escribe nada en otras áreas");
   const mes = await correr(ana, "recuerdos.ver_recuerdos", { mes: "2026-12" });
   const por = Object.fromEntries(mes.dias.map((x: any) => [x.dia, x.otras]));
-  assert.deepEqual([por["2026-12-20"], por["2026-12-22"], por["2026-12-24"], por["2026-12-25"]], [1, 2, 1, undefined]);
+  assert.deepEqual([por["2026-12-20"], por["2026-12-22"], por["2026-12-24"], por["2026-12-25"]], [1, 4, 1, undefined]);
   assert.equal(mes.dias.find((x: any) => x.dia === "2026-12-21").recuerdo.texto, SECRETO);
   assert.deepEqual((await correr(beto, "recuerdos.ver_dia", { dia: "2026-12-22" })).de_otras_areas.map((o: any) => o.texto), ["Entrenaste: Natación de Beto, 30 min"], "Beto solo ve lo suyo");
 });

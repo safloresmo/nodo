@@ -6,6 +6,7 @@ import { ordenadas, usePlantillas } from "../paginas/Plantillas.tsx";
 import { Selector } from "../ui/Campo.tsx";
 import { Cargable, Vacio } from "../ui/Estados.tsx";
 import { Pagina } from "../integraciones/Pagina.tsx";
+import { PlantillasCompartidas } from "./CompartirPlantilla.tsx";
 import { GuardarPlantilla } from "./GuardarPlantilla.tsx";
 import { useInstaladas } from "./plantilla.ts";
 import "../paginas/paginas.css";
@@ -87,6 +88,10 @@ export function Extensiones() {
           </div>
         </div>
       )}
+
+      <h3 className="sub-hoja">Compartir un área como plantilla</h3>
+      <p className="gris">Un enlace público a la estructura del área de arriba: colecciones, campos, listas de opciones y tableros. Nunca registros ni notas. Quien lo abre ve de qué se arma y, con su cuenta, lo instala en su Nodo.</p>
+      <PlantillasCompartidas areaId={area} />
 
       <CrearArea abierto={instalando} onCerrar={() => setInstalando(false)} plantilla={PLANTILLA_ARCHIVO} alCrear={(a) => irA(`/a/${a}`)} />
       {guardando && <GuardarPlantilla areaId={area} abierto onCerrar={() => setGuardando(false)} />}

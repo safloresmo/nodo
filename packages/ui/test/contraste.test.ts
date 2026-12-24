@@ -12,7 +12,7 @@ for (const [, selector, cuerpo] of css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll
   reglas.set(selector!.trim(), vars);
 }
 
-const AREAS = ["sin módulo", "finanzas", "salud", "trabajo", "casa", "proyectos", "estudio", "viajes", "deseados", "auto", "documentos", "mascotas", "personas", "recuerdos"];
+const AREAS = ["sin módulo", "finanzas", "salud", "trabajo", "casa", "proyectos", "estudio", "viajes", "deseados", "auto", "documentos", "mascotas", "personas", "recuerdos", "ver"];
 /** Las variables que valen en un tema y un área, aplicadas en el orden de la cascada. */
 function vars(tema: "claro" | "oscuro", area: string): Vars {
   const capas = [reglas.get(":root"), tema === "oscuro" && reglas.get('[data-tema="oscuro"]'), reglas.get(`[data-area="${area}"]`), tema === "oscuro" && reglas.get(`[data-tema="oscuro"] [data-area="${area}"]`)];

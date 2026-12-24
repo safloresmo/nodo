@@ -69,6 +69,7 @@ const Entrar = lazy(() => import("./sesion/Entrar.tsx").then((m) => ({ default: 
 const SolicitarAcceso = lazy(() => import("./sesion/SolicitarAcceso.tsx").then((m) => ({ default: m.SolicitarAcceso })));
 const Invitacion = lazy(() => import("./sesion/Invitacion.tsx").then((m) => ({ default: m.Invitacion })));
 const Registro = lazy(() => import("./sesion/Registro.tsx").then((m) => ({ default: m.Registro })));
+const PlantillaEnlazada = lazy(() => import("./publico/PlantillaEnlazada.tsx").then((m) => ({ default: m.PlantillaEnlazada })));
 const EnlacePublico = lazy(() => import("./publico/EnlacePublico.tsx").then((m) => ({ default: m.EnlacePublico })));
 const CuentaPublica = lazy(() => import("./publico/CuentaPublica.tsx").then((m) => ({ default: m.CuentaPublica })));
 const Privacidad = lazy(() => import("./publico/Privacidad.tsx").then((m) => ({ default: m.Privacidad })));
@@ -565,11 +566,17 @@ export function App() {
   // un enlace público se abre sin sesión: ni se pregunta por ella ni se pone ninguna cookie
   const [esEnlace, enlace] = useRoute("/e/:token");
   const [esCuenta, cuenta] = useRoute("/c/:token");
+  const [esPlantilla, plantilla] = useRoute("/p/:token");
   // antes del return: si no, al tapar no se vuelven a pintar las cifras
   useOculto();
   if (esEnlace && enlace) return (
       <Suspense fallback={<Cargando que="el enlace" />}>
         <EnlacePublico token={enlace.token} />
+      </Suspense>
+    );
+  if (esPlantilla && plantilla) return (
+      <Suspense fallback={<Cargando que="la plantilla" />}>
+        <PlantillaEnlazada token={plantilla.token} />
       </Suspense>
     );
   if (esCuenta && cuenta) return (

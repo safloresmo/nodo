@@ -1,6 +1,7 @@
 import { DomainError, normalizeConcept } from "@nodo/core";
 import type { Tx } from "@nodo/db";
 import type { Ausencia, Existencia, Hecho, Persona, Quehacer, Vencimiento } from "./calculos.ts";
+import { type Servicio, esServicio } from "./energia-calculos.ts";
 import { CLAVES } from "./esquema.ts";
 
 // Leer lo vivo de un área de Casa. Todo pasa por la transacción de quien llama: la seguridad por filas decide qué se ve,
@@ -83,6 +84,8 @@ export interface Datos {
   versionSuper: number;
   /** ¿Los vencimientos ya guardan pagos (campo «pago»)? */
   conPagos: boolean;
+  /** ¿Los pagos ya guardan el servicio y su consumo (luz, agua, gas)? Las Casas anteriores lo ganan con «actualizar_casa». */
+  conEnergia: boolean;
   /** ¿Los vencimientos ya guardan la compra y los meses de garantía? */
   conGarantias: boolean;
   /** ¿El área tiene la colección «menu»? Las Casas anteriores la ganan con «actualizar_casa». */
@@ -99,7 +102,7 @@ export interface Datos {
   hechos: Reg<Hecho & { para: string | null }>[];
   ausencias: Reg<Ausencia & { motivo: string | null }>[];
   /** Lo que se pagó cada vez, del más viejo al más nuevo. Las Casas anteriores lo guardan desde que se ponen al día. */
-  pagos: Reg<{ concepto: string; fecha: string; monto: number; moneda: string; vencimiento: string | null }>[];
+  pagos: Reg<{ concepto: string; fecha: string; monto: number; moneda: string; vencimiento: string | null; servicio: Servicio | null; consumo: number | null; unidad: string | null }>[];
   notas: Reg<Nota>[];
   /** Quién tiene acceso al área hoy. */
   personas: Persona[];
@@ -129,7 +132,7 @@ export async function leer(tx: Tx, area: string): Promise<Datos> {
   const colecciones = await coleccionesDe(tx, area);
   const { rows } = await tx.query("select id, collection_id, version, data, created_by, created_at from records where area_id = $1 and not archived and collection_id = any($2::uuid[]) order by id", [area, Object.values(colecciones)]);
   const clave = new Map(Object.entries(colecciones).map(([k, id]) => [id, k]));
-  const datos: Datos = { filasDePlantas: rows.filter((r) => /plantas$/.test(clave.get(r.collection_id) ?? "")), area, colecciones, super: [], superArchivados: [], conPrecio: false, conSumado: false, conFoto: false, lugares: [], lugaresPropios: false, versionSuper: 0, conPagos: false, conGarantias: false, conMenu: Boolean(colecciones.menu), menu: [], conCuarto: false, quehaceres: [], vencimientos: [], despensa: [], gastos: [], partes: [], liquidaciones: [], hechos: [], ausencias: [], pagos: [], notas: [], personas: [], miembros: [], nombres: new Map() };
+  const datos: Datos = { filasDePlantas: rows.filter((r) => /plantas$/.test(clave.get(r.collection_id) ?? "")), area, colecciones, super: [], superArchivados: [], conPrecio: false, conSumado: false, conFoto: false, lugares: [], lugaresPropios: false, versionSuper: 0, conPagos: false, conEnergia: false, conGarantias: false, conMenu: Boolean(colecciones.menu), menu: [], conCuarto: false, quehaceres: [], vencimientos: [], despensa: [], gastos: [], partes: [], liquidaciones: [], hechos: [], ausencias: [], pagos: [], notas: [], personas: [], miembros: [], nombres: new Map() };
   const campos = (await tx.query("select schema->'campos' ? 'precio' as precio, schema->'campos' ? 'en_despensa' as sumado, schema->'campos' ? 'imagen' as foto, schema->'campos'->'lugar'->'opciones' as lugares, coalesce((schema->'campos'->'lugar'->>'opciones_propias')::boolean, false) as propios, version from collections where id = $1", [colecciones.super])).rows[0];
   datos.conPrecio = campos?.precio === true;
   datos.conSumado = campos?.sumado === true;
@@ -139,7 +142,8 @@ export async function leer(tx: Tx, area: string): Promise<Datos> {
   datos.versionSuper = campos?.version ?? 0;
   const { rows: viejos } = await tx.query("select id, version, data from records where collection_id = $1 and archived order by created_at desc limit 500", [colecciones.super]);
   datos.superArchivados = viejos.filter((r) => r.data?.comprado === true).map((r) => ({ id: r.id as string, version: r.version as number, cosa: String(r.data.cosa ?? ""), precio: n(r.data.precio), comprado_el: t(r.data.comprado_el), imagen: t(r.data.imagen), foto_buscada: r.data.foto_buscada === true }));
-  const venc = (await tx.query("select v.schema->'campos' ? 'pago' as pagos, v.schema->'campos' ? 'compra_el' as garantias, (select q.schema->'campos' ? 'cuarto' from collections q where q.id = $2) as cuarto from collections v where v.id = $1", [colecciones.vencimientos, colecciones.quehaceres])).rows[0];
+  const venc = (await tx.query("select v.schema->'campos' ? 'pago' as pagos, v.schema->'campos' ? 'compra_el' as garantias, (select q.schema->'campos' ? 'cuarto' from collections q where q.id = $2) as cuarto, v.schema->'campos' ? 'servicio' and coalesce((select p.schema->'campos' ? 'consumo' from collections p where p.id = $3), false) as energia from collections v where v.id = $1", [colecciones.vencimientos, colecciones.quehaceres, colecciones.pagos_hechos ?? null])).rows[0];
+  datos.conEnergia = venc?.energia === true;
   datos.conPagos = venc?.pagos === true;
   datos.conCuarto = venc?.cuarto === true;
   datos.conGarantias = venc?.garantias === true;
@@ -164,7 +168,7 @@ export async function leer(tx: Tx, area: string): Promise<Datos> {
         datos.quehaceres.push(reg({ id: r.id, tarea: String(d.tarea ?? ""), cada_dias: n(d.cada_dias), proxima: t(d.proxima), hecho: d.hecho === true, pausada: d.pausada === true, responsable_id: t(d.responsable_id), rotacion: lista(d.rotacion), ultima_vez: t(d.ultima_vez), ultimo_por: t(d.ultimo_por), responsable_texto: t(d.responsable), cuarto: t(d.cuarto) }));
         break;
       case "vencimientos":
-        datos.vencimientos.push(reg({ id: r.id, concepto: String(d.concepto ?? ""), fecha: FECHA(d.fecha), tipo: t(d.tipo), costo: n(d.costo), hecho: d.hecho === true, cada_meses: n(d.cada_meses), aviso_dias: n(d.aviso_dias), pago: d.pago === true, ultimo_pago: n(d.ultimo_pago), pago_anterior: n(d.pago_anterior), compra_el: t(d.compra_el), garantia_meses: n(d.garantia_meses) }));
+        datos.vencimientos.push(reg({ id: r.id, concepto: String(d.concepto ?? ""), fecha: FECHA(d.fecha), tipo: t(d.tipo), costo: n(d.costo), hecho: d.hecho === true, cada_meses: n(d.cada_meses), aviso_dias: n(d.aviso_dias), pago: d.pago === true, ultimo_pago: n(d.ultimo_pago), pago_anterior: n(d.pago_anterior), compra_el: t(d.compra_el), garantia_meses: n(d.garantia_meses), servicio: esServicio(d.servicio) ? d.servicio : null, unidad: t(d.unidad) }));
         break;
       case "despensa":
         datos.despensa.push(reg({ id: r.id, producto: String(d.producto ?? ""), cantidad: n(d.cantidad), minimo: n(d.minimo), lugar: t(d.lugar), caduca: t(d.caduca) }));
@@ -191,7 +195,7 @@ export async function leer(tx: Tx, area: string): Promise<Datos> {
         datos.ausencias.push(reg({ persona: String(d.persona ?? ""), desde: FECHA(d.desde), hasta: FECHA(d.hasta), motivo: t(d.motivo) }));
         break;
       case "pagos_hechos":
-        datos.pagos.push(reg({ concepto: String(d.concepto ?? ""), fecha: FECHA(d.fecha), monto: n(d.monto) ?? 0, moneda: String(d.moneda ?? "MXN"), vencimiento: t(d.vencimiento) }));
+        datos.pagos.push(reg({ concepto: String(d.concepto ?? ""), fecha: FECHA(d.fecha), monto: n(d.monto) ?? 0, moneda: String(d.moneda ?? "MXN"), vencimiento: t(d.vencimiento), servicio: esServicio(d.servicio) ? d.servicio : null, consumo: n(d.consumo), unidad: t(d.unidad) }));
         break;
       case "menu":
         datos.menu.push(reg({ fecha: FECHA(d.fecha), momento: String(d.momento ?? "comida"), nombre: String(d.nombre ?? ""), receta: t(d.receta), porciones: n(d.porciones) }));

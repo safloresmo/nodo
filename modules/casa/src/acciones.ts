@@ -4,6 +4,7 @@ import { DomainError, type Schema, normalizeConcept } from "@nodo/core";
 import { applyChange, createArea, createCollection, createDashboard, puestoPorElModulo, updateCollection, updateDashboard } from "@nodo/db";
 import { type ActionContext, type ActionDef, CON_FINANZAS, automatico, camposDeDinero, defineAction } from "@nodo/plugin-sdk";
 import { z } from "zod";
+import { SERVICIOS, UNIDADES_DE, unidadPorOmision } from "./energia-calculos.ts";
 import { FRECUENCIAS, MOMENTOS, OPCIONALES, colecciones as definicion } from "./esquema.ts";
 import { type Pago, sumarDias, despuesDeHacer, diferenciaConElAnterior, vencimientoDeGarantia, piezasDeCantidad, elegirDeLaRotacion, estadoDeQuehacer, quienToca, repartir, siguienteVencimiento, transferencias } from "./calculos.ts";
 import { alta, area, bloquear, cambia, centavos, centavosOCero, delArea, fecha, huella, id, moneda, monto, motivo, persona as personaEntrada, pesos, puedeDefinir } from "./comun.ts";
@@ -13,7 +14,7 @@ import { accionesDeAnotaciones } from "./anotaciones.ts";
 import { accionesDeInventario } from "./inventario.ts";
 import { accionesDeCuartos, elegirCuarto } from "./cuartos-acciones.ts";
 import { accionesDePlantas } from "./plantas.ts";
-import { calcularResumen, enPesos, gastosConPartes, menuDelRango, paraBloques, saldosDe } from "./resumen.ts";
+import { calcularResumen, energiaDeCasa, enPesos, gastosConPartes, menuDelRango, paraBloques, saldosDe } from "./resumen.ts";
 import { SIN_QUEHACERES, hoyEnCasa, hoyEnCasaAnterior, tablerosCasa } from "./tableros.ts";
 import { buscarFoto, limpiar } from "./fotos.ts";
 import { VENTANA_DIAS, loDeSiempre } from "./siempre.ts";
@@ -29,6 +30,17 @@ const texto = z.string().trim().min(1).max(200);
 const sinPagos = () => new DomainError("invalido", "esta área todavía no guarda pagos: quien la administra la pone al día («actualizar_casa»)");
 const sinMenu = () => new DomainError("invalido", "esta área todavía no guarda el menú: quien la administra la pone al día («actualizar_casa»)");
 const sinCuarto = () => new DomainError("invalido", "esta área todavía no guarda el cuarto de los quehaceres: quien la administra la pone al día («actualizar_casa»)");
+/** Luz, agua o gas se guardan solo en un pago y en un área puesta al día; devuelve la unidad (la pedida o la de siempre del servicio). */
+function definirServicio(datos: { conEnergia: boolean }, servicio: (typeof SERVICIOS)[number] | undefined, unidad: string | undefined, pago: boolean | undefined): string | null {
+  if (!servicio) {
+    if (unidad) throw new DomainError("invalido", "la «unidad» va con un «servicio» (luz, agua o gas)");
+    return null;
+  }
+  if (!pago) throw new DomainError("invalido", "el «servicio» es de un pago de la casa: pon «pago»: true");
+  if (!datos.conEnergia) throw new DomainError("invalido", "esta área todavía no guarda luz, agua y gas: quien la administra la pone al día («actualizar_casa»)");
+  if (unidad && !UNIDADES_DE[servicio].includes(unidad)) throw new DomainError("invalido", `la unidad de ${servicio.toLowerCase()} es ${UNIDADES_DE[servicio].join(" o ")}`);
+  return unidad ?? unidadPorOmision(servicio);
+}
 const sinPrecios = () => new DomainError("invalido", "esta área todavía no guarda precios: quien la administra la pone al día («actualizar_casa»)");
 
 /** Siembra las colecciones (del módulo, con sus reglas en la base) y los tableros de Casa en un área. */
@@ -127,7 +139,7 @@ export const acciones: ActionDef[] = [
     permiso: "leer",
     entrada: z.strictObject({
       area,
-      campos: z.array(z.enum(["personas", "anotaciones_sin_cuenta", "para_empezar", "armar", "cuidados", "te_toca", "toca_hoy", "quehaceres", "semana", "hechos_30_dias", "super", "vence", "vencidos", "despensa", "saldos", "gastos_recientes", "menu"])).optional().describe("Solo estas partes: cuesta menos."),
+      campos: z.array(z.enum(["personas", "anotaciones_sin_cuenta", "para_empezar", "armar", "cuidados", "te_toca", "toca_hoy", "quehaceres", "semana", "hechos_30_dias", "super", "vence", "vencidos", "despensa", "saldos", "gastos_recientes", "menu", "energia"])).optional().describe("Solo estas partes: cuesta menos."),
       hoy: fecha.optional().describe("Ver el resumen como si hoy fuera esta fecha."),
       menu_dias: z.number().int().min(1).max(31).optional().describe("Con «menu» en «campos»: cuántos días del menú, desde hoy (por omisión 7)."),
     }),
@@ -137,7 +149,9 @@ export const acciones: ActionDef[] = [
     async ejecutar(ctx, e) {
       const { datos, hoy } = await ahora(ctx, e.area, e.hoy);
       const r = calcularResumen(datos, hoy, yoDe(ctx)) as unknown as Record<string, unknown>;
-      const pedido = e.campos ? Object.fromEntries([["hoy", r.hoy], ["yo", r.yo], ...e.campos.filter((k) => k !== "menu").map((k) => [k, r[k]])]) : r;
+      const pedido = e.campos ? Object.fromEntries([["hoy", r.hoy], ["yo", r.yo], ...e.campos.filter((k) => k !== "menu" && k !== "energia").map((k) => [k, r[k]])]) : r;
+      // la energía, como el menú, solo sale si se pide
+      if (e.campos?.includes("energia")) Object.assign(pedido, { energia: energiaDeCasa(datos, hoy) });
       // el menú solo sale si se pide: así el resumen de siempre no cambia
       if (e.campos?.includes("menu")) Object.assign(pedido, { menu: datos.conMenu ? menuDelRango(datos, hoy, e.menu_dias ?? 7) : [], menu_disponible: datos.conMenu });
       return enPesos(pedido) as Record<string, unknown>;
@@ -442,7 +456,7 @@ export const acciones: ActionDef[] = [
 
   defineAction({
     id: "casa.actualizar_casa",
-    descripcion: "Pone al día un área de Casa hecha con una versión anterior: crea las colecciones «pagos_hechos» (lo que se paga cada vez), «menu» (menú de la semana), las del Inventario (cosas, papeles y arreglos) y las de las plantas (plantas, cuidados y salidas) si faltan, añade a las colecciones los campos que faltan (precio, foto y pagos del súper y los vencimientos, cuarto de los quehaceres) y cambia el tablero «Hoy en casa» de fábrica por el de ahora (que ya no repite lo que muestra el panel) si nadie lo editó; uno editado se conserva. No borra ni cambia datos. Solo quien administra el área; repetirla no hace nada.",
+    descripcion: "Pone al día un área de Casa hecha con una versión anterior: crea las colecciones «pagos_hechos» (lo que se paga cada vez), «menu» (menú de la semana), las del Inventario (cosas, papeles y arreglos) y las de las plantas (plantas, cuidados y salidas) si faltan, añade a las colecciones los campos que faltan (precio, foto y pagos del súper y los vencimientos, cuarto de los quehaceres, servicio y consumo de luz, agua y gas) y cambia el tablero «Hoy en casa» de fábrica por el de ahora (que ya no repite lo que muestra el panel) si nadie lo editó; uno editado se conserva. No borra ni cambia datos. Solo quien administra el área; repetirla no hace nada.",
     permiso: "definicion",
     agentes: false,
     entrada: z.strictObject({ area, motivo, automatico }),
@@ -658,6 +672,8 @@ export const acciones: ActionDef[] = [
       cada_meses: z.number().int().min(1).max(120).optional(),
       avisar_con_dias: z.number().int().min(0).max(365).optional(),
       pago: z.boolean().optional().describe("true: es un pago de la casa (luz, agua, renta…): al cumplirlo se pide lo que costó y se compara con el anterior."),
+      servicio: z.enum(SERVICIOS).optional().describe("Luz, Agua o Gas: un pago de ese servicio guarda además su consumo y alimenta el panel «Energía». Pide «pago»: true."),
+      unidad: z.enum(["kWh", "m³", "litros"]).optional().describe("La unidad del consumo: kWh (luz), m³ (agua) y litros o m³ (gas). Sin ella, la de siempre del servicio."),
       motivo,
       prueba: camposDeDinero.prueba,
     }),
@@ -667,11 +683,12 @@ export const acciones: ActionDef[] = [
     async ejecutar(ctx, e) {
       const datos = await leer(ctx.tx, e.area);
       if (e.pago && !datos.conPagos) throw sinPagos();
+      const unidad = definirServicio(datos, e.servicio, e.unidad, e.pago);
       if ((e.compra_el || e.garantia_meses) && !datos.conGarantias) throw new DomainError("invalido", "esta área todavía no guarda garantías: quien la administra la pone al día («actualizar_casa»)");
       if ((e.compra_el === undefined) !== (e.garantia_meses === undefined)) throw new DomainError("invalido", "una garantía lleva «compra_el» y «garantia_meses», las dos");
       const vence = e.fecha ?? (e.compra_el && e.garantia_meses ? vencimientoDeGarantia(e.compra_el, e.garantia_meses) : undefined);
       if (!vence) throw new DomainError("invalido", "falta «fecha» (o «compra_el» y «garantia_meses» para calcularla)");
-      const hecho = await alta(ctx.tx, datos, "vencimientos", { concepto: e.concepto, fecha: vence, tipo: e.tipo ?? (e.garantia_meses ? "Garantía" : null), costo: e.costo !== undefined ? centavos(e.costo, "costo") : null, hecho: false, cada_meses: e.cada_meses ?? null, aviso_dias: e.avisar_con_dias ?? null, ...(datos.conPagos ? { pago: e.pago === true } : {}), ...(e.compra_el ? { compra_el: e.compra_el, garantia_meses: e.garantia_meses } : {}) }, e.motivo);
+      const hecho = await alta(ctx.tx, datos, "vencimientos", { concepto: e.concepto, fecha: vence, tipo: e.tipo ?? (e.garantia_meses ? "Garantía" : null), costo: e.costo !== undefined ? centavos(e.costo, "costo") : null, hecho: false, cada_meses: e.cada_meses ?? null, aviso_dias: e.avisar_con_dias ?? null, ...(datos.conPagos ? { pago: e.pago === true } : {}), ...(e.servicio ? { servicio: e.servicio, unidad } : {}), ...(e.compra_el ? { compra_el: e.compra_el, garantia_meses: e.garantia_meses } : {}) }, e.motivo);
       return { vencimiento: hecho.recordId, version: hecho.record.version };
     },
   }),
@@ -682,7 +699,10 @@ export const acciones: ActionDef[] = [
     permiso: "datos",
     prueba: true,
     dinero: true,
-    entrada: z.strictObject({ area, vencimiento: texto.describe("El vencimiento (por su nombre) o su id."), fecha: fecha.optional().describe("El día en que se hizo; por omisión, hoy."), monto: monto.optional().describe("Lo que costó de verdad, en pesos (un pago de la casa): se guarda y se compara con el anterior."), vence: fecha.optional().describe("La fecha de vencimiento que se veía al tocar «Pagado» o «Hecho». Si ya no es la del registro (otra persona lo cumplió antes, o la pantalla estaba vieja), no escribe nada y responde «ya_estaba»."), motivo, prueba: camposDeDinero.prueba }),
+    entrada: z.strictObject({ area, vencimiento: texto.describe("El vencimiento (por su nombre) o su id."), fecha: fecha.optional().describe("El día en que se hizo; por omisión, hoy."), monto: monto.optional().describe("Lo que costó de verdad, en pesos (un pago de la casa): se guarda y se compara con el anterior."), consumo: z.number().positive().max(1_000_000).optional().describe("Lo que se consumió en el periodo, en la unidad del servicio (kWh, m³, litros). Solo con «monto» y en un pago de luz, agua o gas."),
+      servicio: z.enum(SERVICIOS).optional().describe("Marca este pago como luz, agua o gas si aún no lo es; un pago que ya tiene servicio no lo cambia."),
+      unidad: z.enum(["kWh", "m³", "litros"]).optional().describe("La unidad del consumo, si no es la de siempre del servicio (el gas puede ser litros o m³)."),
+      vence: fecha.optional().describe("La fecha de vencimiento que se veía al tocar «Pagado» o «Hecho». Si ya no es la del registro (otra persona lo cumplió antes, o la pantalla estaba vieja), no escribe nada y responde «ya_estaba»."), motivo, prueba: camposDeDinero.prueba }),
     salida: z.object({ vencimiento: id, version: z.number().int(), concepto: z.string(), ya_estaba: z.boolean(), siguiente: z.string().nullable().describe("La nueva fecha si se repite."), lote: id.nullable().describe("Con él, «deshacer_carga» regresa la fecha y los pagos como estaban."), pago: id.nullable().optional().describe("El pago que quedó guardado, si se dijo cuánto fue."), pagado: z.string().nullable(), anterior: z.string().nullable(), diferencia: z.string().nullable().describe("Cuánto más (positivo) o menos (negativo) que el pago anterior, en pesos."), prueba: z.literal(true).optional() }),
     area: delArea,
     ejemplo: (e) => ({ area: e.area, vencimiento: "Servicio del boiler", motivo: "ejemplo" }),
@@ -697,14 +717,18 @@ export const acciones: ActionDef[] = [
       // con el candado ya se ve lo que hizo la otra persona: si la fecha cambió, quien toca ve una pantalla vieja y no se avanza dos veces
       if (e.vence !== undefined && e.vence !== v.d.fecha) return { vencimiento: v.id, version: v.version, concepto: v.d.concepto, ya_estaba: true, siguiente: null, lote: null, pagado: null, anterior: null, diferencia: null };
       if (e.monto !== undefined && !datos.conPagos) throw sinPagos();
+      const servicio = v.d.servicio ?? e.servicio ?? null;
+      if (e.consumo !== undefined && (e.monto === undefined || !servicio)) throw new DomainError("invalido", "el consumo va con el «monto» de un pago de luz, agua o gas (elige el «servicio»)");
+      const unidad = servicio ? definirServicio(datos, servicio, e.unidad ?? v.d.unidad ?? undefined, true) : null;
       const real = e.monto !== undefined ? centavos(e.monto) : null;
       const siguiente = v.d.cada_meses ? siguienteVencimiento(v.d.fecha, v.d.cada_meses, dia) : null;
       const base = siguiente ? { fecha: siguiente, hecho: false, hecho_el: dia } : { hecho: true, hecho_el: dia };
       // el pago de ahora pasa a «último» y el que era último, a «anterior»: con eso se compara el siguiente recibo
-      const patch = real === null ? base : { ...base, ultimo_pago: real, pago_anterior: v.d.ultimo_pago ?? null };
+      const marca = !v.d.servicio && servicio ? { servicio, unidad } : {};
+      const patch = real === null ? { ...base, ...marca } : { ...base, ...marca, ultimo_pago: real, pago_anterior: v.d.ultimo_pago ?? null };
       const lote = randomUUID();
       const hecho = await cambia(ctx.tx, datos, "vencimientos", v.id, v.version, patch, e.motivo, lote);
-      const pago = real !== null && datos.colecciones.pagos_hechos ? await alta(ctx.tx, datos, "pagos_hechos", { concepto: v.d.concepto, fecha: dia, monto: real, moneda: "MXN", vencimiento: v.id }, e.motivo, { lote }) : null;
+      const pago = real !== null && datos.colecciones.pagos_hechos ? await alta(ctx.tx, datos, "pagos_hechos", { concepto: v.d.concepto, fecha: dia, monto: real, moneda: "MXN", vencimiento: v.id, ...(servicio && datos.conEnergia ? { servicio, unidad, consumo: e.consumo ?? null } : {}) }, e.motivo, { lote }) : null;
       const dif = real === null ? null : diferenciaConElAnterior(real, v.d.ultimo_pago);
       return { vencimiento: v.id, version: hecho.record.version, concepto: v.d.concepto, ya_estaba: false, siguiente, lote, pago: pago?.recordId ?? null, pagado: real === null ? null : pesos(real), anterior: v.d.ultimo_pago == null ? null : pesos(v.d.ultimo_pago), diferencia: dif === null ? null : pesos(dif) };
     },

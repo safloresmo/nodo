@@ -36,4 +36,19 @@ export const avisosProyectos: AvisosDeModulo = {
     }
     return pendientes;
   },
+
+  // «Recuerdos»: los hitos que la persona marcó como cumplidos ese día, con su proyecto. Solo los que creó ella; solo lee.
+  async delDia({ tx, userId, area, desde, hasta }) {
+    const { rows } = await tx.query(
+      `select r.data->>'cumplido_el' as dia, r.data->>'hito' as hito, p.data->>'nombre' as proyecto
+         from records r join collections c on c.id = r.collection_id
+         left join records p on p.id::text = r.data->>'proyecto' and p.area_id = $1 and not p.archived
+        where r.area_id = $1 and c.area_id = $1 and c.owner_module = 'proyectos' and c.key = 'hitos' and not r.archived and not c.archived
+          and r.created_by = $2 and r.data->>'cumplido' = 'true'
+          and r.data->>'cumplido_el' ~ '^\\d{4}-\\d{2}-\\d{2}$' and r.data->>'cumplido_el' between $3 and $4
+        order by 1, r.id limit 200`,
+      [area, userId, desde, hasta],
+    );
+    return rows.map((r) => ({ dia: r.dia as string, texto: r.proyecto ? `Cumpliste un hito: ${r.hito} (${r.proyecto})` : `Cumpliste un hito: ${r.hito}`, ir: `/a/${area}` }));
+  },
 };

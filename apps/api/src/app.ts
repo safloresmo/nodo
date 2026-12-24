@@ -8,6 +8,7 @@ import { guiaEstudio } from "@nodo/estudio";
 import { guiaMascotas } from "@nodo/mascotas";
 import { guiaPersonas } from "@nodo/personas";
 import { guiaRecuerdos } from "@nodo/recuerdos";
+import { guiaVer } from "@nodo/ver";
 import { guiaCasa } from "@nodo/casa";
 import { guiaDeseados } from "@nodo/deseados";
 import { guiaRecetario } from "@nodo/recetario";
@@ -180,7 +181,7 @@ export function createApp(config: AppConfig): Hono {
     return { userId: found.userId, keyId: found.keyId };
   };
   const ipDe = (c: { req: { header: (n: string) => string | undefined } }) => (config.ipHeader ? c.req.header(config.ipHeader) : undefined);
-  const mcp = crearServidorMcp({ pool: config.pool, registry: config.registry, instrucciones, temas: { ...temas, finanzas: guiaFinanzas, salud: guiaSalud, casa: guiaCasa, trabajo: guiaTrabajo, proyectos: guiaProyectos, deseados: guiaDeseados, recetario: guiaRecetario, impuestos: guiaImpuestos, auto: guiaAuto, viajes: guiaViajes, mascotas: guiaMascotas, estudio: guiaEstudio, personas: guiaPersonas, recuerdos: guiaRecuerdos }, limitar });
+  const mcp = crearServidorMcp({ pool: config.pool, registry: config.registry, instrucciones, temas: { ...temas, finanzas: guiaFinanzas, salud: guiaSalud, casa: guiaCasa, trabajo: guiaTrabajo, proyectos: guiaProyectos, deseados: guiaDeseados, recetario: guiaRecetario, impuestos: guiaImpuestos, auto: guiaAuto, viajes: guiaViajes, mascotas: guiaMascotas, estudio: guiaEstudio, personas: guiaPersonas, recuerdos: guiaRecuerdos, ver: guiaVer }, limitar });
 
   if (config.registro) {
     app.use(async (c, next) => {
@@ -188,7 +189,7 @@ export function createApp(config: AppConfig): Hono {
       await next();
       // el token de un widget va en la ruta (y alguien puede pegar una llave tras /mcp/): no se escribe
       const etiqueta = /^\/api\/auth\/(sign-in|sign-up|sign-out)/.test(c.req.path) ? "sesion: " : "";
-      console.log(`${etiqueta}${c.req.method} ${c.req.path.startsWith("/w/") ? "/w/…" : c.req.path.startsWith("/e/") ? "/e/…" : c.req.path.startsWith("/c/") ? "/c/…" : c.req.path.startsWith("/mcp/") ? "/mcp/…" : c.req.path} ${c.res.status} ${Date.now() - inicio}ms`);
+      console.log(`${etiqueta}${c.req.method} ${c.req.path.startsWith("/w/") ? "/w/…" : c.req.path.startsWith("/e/") ? "/e/…" : c.req.path.startsWith("/p/") ? "/p/…" : c.req.path.startsWith("/c/") ? "/c/…" : c.req.path.startsWith("/mcp/") ? "/mcp/…" : c.req.path} ${c.res.status} ${Date.now() - inicio}ms`);
     });
   }
 
@@ -199,11 +200,12 @@ export function createApp(config: AppConfig): Hono {
     c.res.headers.set("referrer-policy", "no-referrer");
   });
   // lo mismo para los enlaces públicos y su página: el token va en la ruta, ningún buscador la guarda y no hay cookies
-  app.use("/e/*", async (c, next) => {
-    await next();
-    c.res.headers.set("referrer-policy", "no-referrer");
-    c.res.headers.set("x-robots-tag", "noindex, nofollow, noarchive");
-  });
+  for (const ruta of ["/e/*", "/p/*"])
+    app.use(ruta, async (c, next) => {
+      await next();
+      c.res.headers.set("referrer-policy", "no-referrer");
+      c.res.headers.set("x-robots-tag", "noindex, nofollow, noarchive");
+    });
   // lo mismo para la página de una cuenta entre amigos, con el token en la ruta
   app.use("/c/*", async (c, next) => {
     await next();

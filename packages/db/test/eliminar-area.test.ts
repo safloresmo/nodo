@@ -56,6 +56,7 @@ async function sembrar(area: string, ws: string, dueno: Actor, conAccesos: boole
   const tablero = (await sql("insert into dashboards (workspace_id, area_id, name, definition) values ($1, $2, 'Súper', '{\"bloques\":[]}') returning id", [ws, area]))[0].id as string;
   const enlaceKey = (await sql("insert into agent_keys (user_id, name, kind, token_hash, prefix) values ($1, $2, 'enlace', $2, 'nodo_enlace') returning id", [dueno.userId, randomUUID()]))[0].id as string;
   const enlace = (await sql("insert into public_links (workspace_id, area_id, owner_id, dashboard_id, key_id, titulo, blocks) values ($1, $2, $3, $4, $5, 'Público', array['b']) returning id", [ws, area, dueno.userId, tablero, enlaceKey]))[0].id as string;
+  await sql("insert into plantilla_enlaces (owner_id, workspace_id, area_id, token_hash, prefix, titulo, definicion, vista) values ($1, $2, $3, encode(sha256(gen_random_uuid()::text::bytea), 'hex'), 'nodo_p_xxxxx', 'Plantilla', '{}', '{}')", [dueno.userId, ws, area]);
   // el enlace de una cuenta entre amigos y un aviso pendiente (cuelgan del registro del grupo y del área)
   const grupo = (await sql("select id from records where collection_id = $1 limit 1", [col]))[0].id as string;
   const enlaceAmigos = (await sql("insert into friend_links (workspace_id, area_id, owner_id, group_id, token_hash, prefix) values ($1, $2, $3, $4, encode(sha256(gen_random_uuid()::text::bytea), 'hex'), 'nodo_c_xxxxx') returning id", [ws, area, dueno.userId, grupo]))[0].id as string;
@@ -191,6 +192,7 @@ test("eliminar borra el área y todo lo suyo, y nada de otras áreas ni de otras
 
   for (const t of tablas) assert.equal(await n(`${t} where area_id = $1`, [ids.casa]), 0, `«${t}» conserva filas del área eliminada`);
   assert.equal(await n("public_links where area_id = $1", [ids.casa]), 0, "el enlace público se borra con el área");
+  assert.equal(await n("plantilla_enlaces where area_id = $1", [ids.casa]), 0, "la plantilla compartida se borra con el área");
   assert.equal(await n("webhook_endpoints where area_id = $1", [ids.casa]), 0, "el webhook se borra con el área");
   assert.equal(await n("webhook_deliveries where id = any($1)", [entregas]), 0, "las entregas se borran con el webhook");
   assert.equal(await n("areas where id = $1", [ids.casa]), 0);
@@ -291,5 +293,5 @@ test("lo que cuelga de un área tiene que caer con ella: toda llave foránea hac
     order by 1`);
   assert.deepEqual(sinCascada.map((r) => r.fk), ["widgets -> areas", "widgets -> dashboards"], "una tabla nueva que cuelga de un área debe declarar «on delete cascade» (0012) o borrarla en app.delete_area");
   // y toda tabla con area_id es del conjunto que la prueba de eliminación comprueba una por una
-  assert.deepEqual(await tablasConArea(), ["access_invites", "approval_requests", "area_grants", "collections", "connections", "dashboards", "friend_links", "friend_notices", "imported_ledger", "key_grants", "ledger", "money_links", "money_preferences", "mood_days", "mood_settings", "oauth_requests", "public_links", "records", "support_grants", "support_sessions", "symptom_days", "symptoms", "webhook_endpoints", "widgets"]);
+  assert.deepEqual(await tablasConArea(), ["access_invites", "approval_requests", "area_grants", "collections", "connections", "dashboards", "friend_links", "friend_notices", "imported_ledger", "key_grants", "ledger", "money_links", "money_preferences", "mood_days", "mood_settings", "oauth_requests", "plantilla_enlaces", "public_links", "records", "support_grants", "support_sessions", "symptom_days", "symptoms", "webhook_endpoints", "widgets"]);
 });

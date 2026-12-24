@@ -56,6 +56,8 @@ const PanelMascotas = lazy(() => import("../mascotas/Portada.tsx").then((m) => (
 const BotonesDeMascotas = lazy(() => import("../mascotas/Portada.tsx").then((m) => ({ default: m.BotonesDeMascotas })));
 const PanelEstudio = lazy(() => import("../estudio/Portada.tsx").then((m) => ({ default: m.PanelEstudio })));
 const BotonesDeEstudio = lazy(() => import("../estudio/Portada.tsx").then((m) => ({ default: m.BotonesDeEstudio })));
+const PanelVer = lazy(() => import("../ver/Portada.tsx").then((m) => ({ default: m.PanelVer })));
+const BotonesDeVer = lazy(() => import("../ver/Portada.tsx").then((m) => ({ default: m.BotonesDeVer })));
 import "./tablero.css";
 
 void Ficha.precargar().catch(() => {});
@@ -126,6 +128,7 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
   // las áreas de Estudio de la plantilla de antes siguen con sus tableros y ofrecen activar el librero; las del módulo abren con su portada
   const estudioPropio = useEstudioPropio(areaId, area?.modulo);
   const conPanelDeEstudio = area?.modulo === "estudio" && actual === lista?.[0]?.tablero;
+  const conPanelDeVer = area?.modulo === "ver" && actual === lista?.[0]?.tablero;
   const nombreActual = lista?.find((t) => t.tablero === actual)?.nombre ?? "";
   const nivel = useNivel(areaId);
   const puedeDefinir = nivel.define && !sinPermiso;
@@ -167,6 +170,11 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
             {conPanelDeEstudio && ancha && (
               <Suspense fallback={null}>
                 <BotonesDeEstudio areaId={areaId} />
+              </Suspense>
+            )}
+            {conPanelDeVer && ancha && (
+              <Suspense fallback={null}>
+                <BotonesDeVer areaId={areaId} />
               </Suspense>
             )}
             {conBotonesDeAuto && ancha && (
@@ -302,6 +310,13 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
               </Suspense>
             </div>
           )}
+          {conPanelDeVer && !ancha && (
+            <div className="v-botones-fila">
+              <Suspense fallback={null}>
+                <BotonesDeVer areaId={areaId} />
+              </Suspense>
+            </div>
+          )}
           {conPanelDeEstudio && estudioPropio === true && !ancha && (
             <div className="e-botones-fila">
               <Suspense fallback={null}>
@@ -343,6 +358,11 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
               <PanelEstudio areaId={areaId} />
             </Suspense>
           )}
+          {conPanelDeVer && (
+            <Suspense fallback={<Cargando que="tus títulos" />}>
+              <PanelVer areaId={areaId} />
+            </Suspense>
+          )}
           {!conPatrimonio && panelFinanzas}
           {area?.modulo === "impuestos" && actual === lista?.[0]?.tablero && <PanelImpuestos areaId={areaId} alCambiar={vista.recargar} />}
           {area?.modulo === "impuestos" && nombreActual === "Cotejo" && <Cotejo areaId={areaId} alCambiar={vista.recargar} alDeclaracion={() => { const d = lista?.find((t) => t.nombre === "Declaración"); if (d) irA(`/a/${areaId}/${d.tablero}`); }} />}
@@ -351,7 +371,7 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
           <ProveedorDeFormas tablero={vista.datos.tablero} version={vista.datos.version} puedeDefinir={puedeDefinir} recargar={vista.recargar}>
             {area?.modulo === "finanzas" && sinInversiones(vista.datos) ? (
               <SinInversiones areaId={areaId} />
-            ) : (area?.modulo === "proyectos" && actual === lista?.[0]?.tablero && proySinTrabajo) || (area?.modulo === "casa" && nombreActual === "Dinero de la casa" && dineroVacio) || (area?.modulo === "impuestos" && nombreActual === "Cotejo") || (conPanelDeViajes && sinLoDelPanelDeViajes(vista.datos).definicion.bloques.length === 0) || (area?.modulo === "auto" && actual === lista?.[0]?.tablero && sinAutoRestante(vista.datos)) || (conPanelDeMascotas && sinMascotasRestante(vista.datos)) ? null : (
+            ) : (area?.modulo === "proyectos" && actual === lista?.[0]?.tablero && proySinTrabajo) || (area?.modulo === "casa" && nombreActual === "Dinero de la casa" && dineroVacio) || (area?.modulo === "impuestos" && nombreActual === "Cotejo") || (conPanelDeViajes && sinLoDelPanelDeViajes(vista.datos).definicion.bloques.length === 0) || (area?.modulo === "auto" && actual === lista?.[0]?.tablero && sinAutoRestante(vista.datos)) || (conPanelDeMascotas && sinMascotasRestante(vista.datos)) || (conPanelDeVer && !(vista.datos.datos.ratos as { filas?: unknown[] } | undefined)?.filas?.length) ? null : (
               <ProveedorDeCalendarios accion={accionDeVista} tablero={vista.datos.tablero} abrirEn={conPanelDeViajes ? proximaSalida : null}>
                 <Rejilla key={vista.datos.tablero} vista={conPanelDeViajes ? sinLoDelPanelDeViajes(vista.datos) : conPanelDeMascotas ? sinLoDelPanel(vista.datos, DEL_PANEL_DE_MASCOTAS) : conPanelDeEstudio && estudioPropio === true ? sinLoDelPanel(vista.datos, DEL_PANEL_DE_ESTUDIO) : area?.modulo === "auto" && actual === lista?.[0]?.tablero ? sinLoDelPanel(vista.datos) : area?.modulo === "casa" && actual === lista?.[0]?.tablero && !sinPanel ? sinLoDelPanelDeCasa(vista.datos) : area?.modulo === "casa" && nombreActual === "Vencimientos y despensa" && conRepisa ? sinLoDelPanelDeCasa(vista.datos, { "caduca-pronto": "Por caducar" }) : area?.modulo === "proyectos" && nombreActual === "Por etapas" && !sinPanel ? sinLoDelPanel(vista.datos, DEL_PANEL_DE_ETAPAS) : vista.datos} alAnadir={!puedeDefinir ? undefined : () => setEditando("anadir")} secciones={area?.modulo === "finanzas" && esTableroUnido(vista.datos.definicion) ? seccionesDeInversiones(areaId) : undefined} trasPatrimonio={conPatrimonio ? panelFinanzas : undefined} ocultos={area?.modulo === "proyectos" && actual === lista?.[0]?.tablero && !sinPanel ? DEL_PANEL_DE_PROYECTOS : undefined} />
               </ProveedorDeCalendarios>

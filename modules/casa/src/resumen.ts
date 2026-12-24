@@ -1,5 +1,6 @@
 import type { Summaries, SummarySource } from "@nodo/blocks";
 import { centsToPesos } from "@nodo/core";
+import { type PagoDeServicio, SERVICIOS, type Servicio, lecturaDeServicio, unidadPorOmision } from "./energia-calculos.ts";
 import {
   type GastoCalc,
   type Pago,
@@ -78,6 +79,9 @@ export interface FilaDeCuidado {
   tipo: string | null;
   compra_el: string | null;
   garantia_meses: number | null;
+  /** Luz, agua o gas, si el pago lo dice. */
+  servicio?: string | null;
+  unidad?: string | null;
 }
 export interface Resumen {
   hoy: string;
@@ -87,7 +91,7 @@ export interface Resumen {
   para_empezar: string[];
   /** Lo que ya está armado: quehaceres, despensa y vencimientos. */
   /** Pagos, mantenimiento y garantías, del más próximo al más lejano. */
-  cuidados: { con_pagos: boolean; con_garantias: boolean; pagos: FilaDeCuidado[]; pagados: { registro: string; concepto: string; fecha: string; monto: number }[]; mantenimiento: FilaDeCuidado[]; garantias: FilaDeCuidado[] };
+  cuidados: { con_pagos: boolean; con_energia: boolean; con_garantias: boolean; pagos: FilaDeCuidado[]; pagados: { registro: string; concepto: string; fecha: string; monto: number }[]; mantenimiento: FilaDeCuidado[]; garantias: FilaDeCuidado[] };
   armar: { quehaceres: boolean; despensa: boolean; vencimientos: boolean; con_cuarto: boolean };
   /** Lo que te toca a ti, hoy o vencido. */
   te_toca: FilaDeQuehacer[];
@@ -193,10 +197,10 @@ export function calcularResumen(datos: Datos, hoy: string, yo: string): Resumen 
     cuidados: (() => {
       const filas = clasificarVencimientos(datos.vencimientos.map((v) => v.d), hoy, 100_000).map((c) => {
         const v = datos.vencimientos.find((x) => x.id === c.id)!;
-        return { registro: c.id, version: v.version, concepto: c.concepto, fecha: c.fecha, dias: c.dias, nivel: c.nivel, costo: c.costo, ultimo_pago: v.d.ultimo_pago ?? null, pago_anterior: v.d.pago_anterior ?? null, cada_meses: v.d.cada_meses, tipo: c.tipo, compra_el: v.d.compra_el ?? null, garantia_meses: v.d.garantia_meses ?? null, pago: v.d.pago === true };
+        return { registro: c.id, version: v.version, concepto: c.concepto, fecha: c.fecha, dias: c.dias, nivel: c.nivel, costo: c.costo, ultimo_pago: v.d.ultimo_pago ?? null, pago_anterior: v.d.pago_anterior ?? null, cada_meses: v.d.cada_meses, tipo: c.tipo, compra_el: v.d.compra_el ?? null, garantia_meses: v.d.garantia_meses ?? null, pago: v.d.pago === true, servicio: v.d.servicio ?? null, unidad: v.d.unidad ?? null };
       });
       const sin = ({ pago: _p, ...f }: (typeof filas)[number]) => f;
-      return { con_pagos: datos.conPagos, con_garantias: datos.conGarantias, pagos: filas.filter((f) => f.pago).map(sin), pagados: datos.pagos.slice(-12).reverse().map((p) => ({ registro: p.id, concepto: p.d.concepto, fecha: p.d.fecha, monto: p.d.monto })), mantenimiento: filas.filter((f) => !f.pago && f.tipo === "Mantenimiento").map(sin), garantias: filas.filter((f) => !f.pago && f.tipo === "Garantía").map(sin) };
+      return { con_pagos: datos.conPagos, con_energia: datos.conEnergia, con_garantias: datos.conGarantias, pagos: filas.filter((f) => f.pago).map(sin), pagados: datos.pagos.slice(-12).reverse().map((p) => ({ registro: p.id, concepto: p.d.concepto, fecha: p.d.fecha, monto: p.d.monto })), mantenimiento: filas.filter((f) => !f.pago && f.tipo === "Mantenimiento").map(sin), garantias: filas.filter((f) => !f.pago && f.tipo === "Garantía").map(sin) };
     })(),
     armar: { quehaceres: datos.quehaceres.some((q) => !q.d.pausada), despensa: datos.despensa.length > 0, vencimientos: datos.vencimientos.length > 0, con_cuarto: datos.conCuarto },
     te_toca: tocaHoy.filter((f) => f.persona === yo),
@@ -218,7 +222,7 @@ export function calcularResumen(datos: Datos, hoy: string, yo: string): Resumen 
   };
 }
 
-const DINERO = new Set(["saldo", "monto", "costo", "precio", "ultimo_pago", "pago_anterior", "total_estimado", "total_comprado"]);
+const DINERO = new Set(["saldo", "monto", "costo", "precio", "por_unidad", "ultimo_pago", "pago_anterior", "total_estimado", "total_comprado"]);
 /** Los centavos de un resumen pasan a pesos exactos, como los reciben y devuelven las acciones. */
 export function enPesos(valor: unknown, clave = ""): unknown {
   if (Array.isArray(valor)) return valor.map((v) => enPesos(v, clave));
@@ -292,6 +296,30 @@ export const cuandoEs = (fecha: string, hoy: string): string => {
   const d = diasEntre(hoy, fecha);
   return d === 0 ? "hoy" : d === 1 ? "mañana" : d === -1 ? "ayer" : d > 0 ? `en ${d} días` : `hace ${-d} días`;
 };
+
+/** Luz, agua y gas: lo pagado cada periodo con su consumo, y cómo cambió. Sin el campo en el área, «disponible» es false. */
+export function energiaDeCasa(datos: Datos, hoy: string) {
+  if (!datos.conEnergia) return { disponible: false, hoy, definidos: [], servicios: [], frase: null };
+  const deVencimiento = new Map(datos.vencimientos.map((v) => [v.id, v.d.servicio ?? null]));
+  const pagos = new Map<Servicio, PagoDeServicio[]>();
+  for (const p of datos.pagos) {
+    // shortcut: solo pesos; un recibo en otra moneda no se mezcla, cuando haga falta se compara aparte
+    if (p.d.moneda !== "MXN") continue;
+    const s = p.d.servicio ?? (p.d.vencimiento ? deVencimiento.get(p.d.vencimiento) : null);
+    if (!s) continue;
+    pagos.set(s, [...(pagos.get(s) ?? []), { fecha: p.d.fecha, monto: p.d.monto, consumo: p.d.consumo, unidad: p.d.unidad }]);
+  }
+  const servicios = SERVICIOS.flatMap((s) => {
+    const defs = datos.vencimientos.filter((v) => v.d.servicio === s);
+    const cada = defs.map((v) => v.d.cada_meses).filter((c): c is number => c !== null).sort((a, b) => a - b)[0] ?? null;
+    const lista = pagos.get(s) ?? [];
+    const l = lecturaDeServicio(s, lista, cada, hoy, defs.find((v) => v.d.unidad)?.d.unidad ?? lista.findLast((p) => p.unidad)?.unidad ?? null);
+    return l ? [l] : [];
+  });
+  const definidos = datos.vencimientos.filter((v) => v.d.servicio).map((v) => ({ registro: v.id, concepto: v.d.concepto, servicio: v.d.servicio, unidad: v.d.unidad ?? unidadPorOmision(v.d.servicio!), cada_meses: v.d.cada_meses }));
+  const reciente = servicios.reduce<(typeof servicios)[number] | undefined>((a, x) => (!a || x.ultimo.fecha > a.ultimo.fecha ? x : a), undefined);
+  return { disponible: true, hoy, definidos, servicios, frase: reciente?.frase ?? null };
+}
 
 const ORDEN_MOMENTO: Record<string, number> = { desayuno: 0, comida: 1, cena: 2 };
 /** Lo planeado de `desde` a `dias` días después (el primer día cuenta). */

@@ -1,6 +1,6 @@
 import { type BlockData, type DashboardDef, type VistaPublica, vistaPublica } from "@nodo/blocks";
 import { DomainError } from "@nodo/core";
-import { type Pool, type PublicLink, claveDeEnlaceValida, findPublicLinkByToken, openPublicLink, withActor } from "@nodo/db";
+import { type Pool, type PublicLink, claveDeEnlaceValida, findPlantillaByToken, findPublicLinkByToken, looksLikePlantillaLink, openPublicLink, withActor } from "@nodo/db";
 import { type Registry, runAction } from "@nodo/plugin-sdk";
 import type { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -81,5 +81,20 @@ export function montarEnlaces(app: Hono, { pool, registry, limite, ip }: Opcione
     }
     if (cuerpo.abierta === true) await openPublicLink(pool, l.linkId);
     return json(e.vista);
+  });
+
+  // La vista previa de una plantilla compartida (/p/<token>): solo nombres y tipos de la estructura, congelada al crear el
+  // enlace. Sin llave, sin sesión y sin leer el área; la fila trae la vista ya recortada.
+  app.post("/p/:token/datos", bodyLimit({ maxSize: 512, onError: () => noExiste() }), async (c) => {
+    const quien = ip(c);
+    const token = c.req.param("token");
+    if (!limite(`p-ip:${quien ?? "sin-ip"}`, POR_MINUTO_E_IP)) return json({ error: "limite", mensaje: "demasiadas lecturas: espera un momento" }, 429, { "retry-after": "60" });
+    const cuerpo = (await c.req.json().catch(() => ({}))) as { abierta?: unknown };
+    const p = looksLikePlantillaLink(token) ? await findPlantillaByToken(pool, token, cuerpo.abierta === true) : null;
+    if (!p) {
+      if (!limite(`p-falla:${quien ?? "sin-ip"}`, FALLOS_POR_MINUTO)) return json({ error: "limite", mensaje: "demasiados intentos: espera un momento" }, 429, { "retry-after": "60" });
+      return noExiste();
+    }
+    return json({ titulo: p.titulo, vista: p.vista, instalaciones: p.instalaciones, creado: p.creado });
   });
 }

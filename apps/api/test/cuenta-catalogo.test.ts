@@ -152,6 +152,11 @@ const REGISTRO: Record<string, Entrada> = {
     const clave = (await sql("insert into agent_keys (user_id, name, kind, token_hash, prefix) values ($1, 'enlace-x', 'enlace', $2, 'nodo_e_aaaa') returning id", [yo, randomUUID()]))[0].id;
     await sql("insert into public_links (workspace_id, area_id, owner_id, dashboard_id, key_id, titulo, blocks) values ($1, $2, $3, $4, $5, 'E', '{b}')", [ws, area, yo, tablero, clave]);
   } },
+  "public.plantilla_enlaces.owner_id": { que: "cascada", sembrar: ({ sql, yo, ws, area }) => sql("insert into plantilla_enlaces (owner_id, workspace_id, area_id, token_hash, prefix, titulo, definicion, vista) values ($1, $2, $3, $4, 'nodo_p_aaaaa', 'P', '{}', '{\"colecciones\":[],\"tableros\":[],\"avisos\":[]}')", [yo, ws, area, randomUUID()]) },
+  "public.plantilla_enlace_reportes.user_id": { que: "cascada", sembrar: async ({ sql, yo, otro, ws, area }) => {
+    const enlace = (await sql("insert into plantilla_enlaces (owner_id, workspace_id, area_id, token_hash, prefix, titulo, definicion, vista) values ($1, $2, $3, $4, 'nodo_p_bbbbb', 'R', '{}', '{\"colecciones\":[],\"tableros\":[],\"avisos\":[]}') returning id", [otro, ws, area, randomUUID()]))[0].id;
+    await sql("insert into plantilla_enlace_reportes (enlace_id, user_id, motivo) values ($1, $2, 'spam')", [enlace, yo]);
+  } },
   "public.webhook_endpoints.user_id": { que: "cascada", sembrar: async ({ sql, yo, ws, area }) => {
     const clave = (await sql("insert into agent_keys (user_id, name, kind) values ($1, 'hook-x', 'webhook') returning id", [yo]))[0].id;
     await sql("insert into webhook_endpoints (workspace_id, area_id, user_id, key_id, nombre, url, eventos) values ($1, $2, $3, $4, 'W', 'https://ejemplo.com/x', '{creado}')", [ws, area, yo, clave]);

@@ -13,8 +13,6 @@ export interface DeOtraArea extends RenglonDelDia {
 /**
  * Lo que la persona hizo entre `desde` y `hasta` en sus otras áreas, solo leyendo: cada módulo que declara `delDia` lo cuenta de lo suyo
  * (los módulos no se importan entre sí) y aquí no se copia nada. Un área que falla no calla a las demás.
- * shortcut: solo Viajes y entrenos de Salud; los hitos cumplidos de Proyectos y los libros terminados de Estudio aún no declaran `delDia`,
- * súmalo en su avisos.ts cuando se pidan.
  */
 export async function deOtrasAreas(tx: Tx, userId: string, desde: string, hasta: string): Promise<DeOtraArea[]> {
   const porModulo = new Map(avisosRegistrados().filter(([, a]) => a.delDia));

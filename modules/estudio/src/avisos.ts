@@ -39,4 +39,18 @@ export const avisosEstudio: AvisosDeModulo = {
   },
 
   semana: async ({ tx, area, hoy }) => semanaDeEstudio(await leer(tx, area), hoy),
+
+  // «Recuerdos»: los libros que la persona terminó cada día (estado «Leído» con su fecha). Solo los que creó ella; solo lee.
+  async delDia({ tx, userId, area, desde, hasta }) {
+    const { rows } = await tx.query(
+      `select r.data->>'terminado' as dia, r.data->>'titulo' as titulo
+         from records r join collections c on c.id = r.collection_id
+        where r.area_id = $1 and c.area_id = $1 and c.owner_module = 'estudio' and c.key = 'libros' and not r.archived and not c.archived
+          and r.created_by = $2 and r.data->>'estado' = 'Leído'
+          and r.data->>'terminado' ~ '^\\d{4}-\\d{2}-\\d{2}$' and r.data->>'terminado' between $3 and $4
+        order by 1, r.id limit 200`,
+      [area, userId, desde, hasta],
+    );
+    return rows.map((r) => ({ dia: r.dia as string, texto: `Terminaste de leer: ${r.titulo}`, ir: `/a/${area}` }));
+  },
 };

@@ -30,6 +30,7 @@
     "@nodo/recuerdos": "*",
     "@nodo/salud": "*",
     "@nodo/trabajo": "*",
+    "@nodo/ver": "*",
     "@nodo/viajes": "*",
     "@nodo/worker": "*",
     "better-auth": "1.7.30",

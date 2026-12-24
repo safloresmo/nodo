@@ -16,7 +16,7 @@ export interface Plantilla {
 /** Las plantillas con las que se puede crear un área; `activo` en false no pide nada. */
 export const usePlantillas = (activo: boolean): Lectura<{ plantillas: Plantilla[] }> => useAccion<{ plantillas: Plantilla[] }>(activo ? "nucleo.listar_plantillas" : null);
 
-const ORDEN = ["finanzas", "casa", "salud", "trabajo", "proyectos", "estudio", "viajes", "deseados", "auto", "mascotas"];
+const ORDEN = ["finanzas", "casa", "salud", "trabajo", "proyectos", "estudio", "viajes", "deseados", "auto", "mascotas", "ver"];
 /** Las conocidas en su orden, las que aporte otro módulo después y «En blanco» al final. */
 export const ordenadas = (lista: Plantilla[]): Plantilla[] => {
   const peso = (x: Plantilla) => (x.plantilla === "blanco" ? 1000 : ORDEN.includes(x.plantilla) ? ORDEN.indexOf(x.plantilla) : 500);

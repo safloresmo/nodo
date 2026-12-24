@@ -116,3 +116,28 @@ export async function claveDeEnlaceValida(clave: string, guardado: string): Prom
   const calculado = await derivar(clave, Buffer.from(sal, "base64url"));
   return esperado.length === calculado.length && timingSafeEqual(esperado, calculado);
 }
+
+/** `nodo_p_` y 40 letras o cifras: el enlace a una plantilla compartida. No es una llave: solo abre su propia página. */
+export function newPlantillaLinkToken(): { token: string; hash: string; prefix: string } {
+  const token = `nodo_p_${Array.from({ length: 40 }, () => ALFABETO[randomInt(ALFABETO.length)]).join("")}`;
+  return { token, hash: hashKeyToken(token), prefix: token.slice(0, 12) };
+}
+
+export const looksLikePlantillaLink = (token: string): boolean => /^nodo_p_[A-Za-z0-9]{40}$/.test(token);
+
+export interface PlantillaEnlazada {
+  id: string;
+  titulo: string;
+  definicion: Record<string, unknown>;
+  vista: unknown;
+  instalaciones: number;
+  creado: string;
+}
+
+/** La plantilla compartida de ese texto; null si no existe o se revocó. `abierta` anota una apertura. */
+export async function findPlantillaByToken(pool: Pool, token: string, abierta = false): Promise<PlantillaEnlazada | null> {
+  if (!looksLikePlantillaLink(token)) return null;
+  const { rows } = await withActor(pool, null, (tx) => tx.query("select * from app.plantilla_enlace_por_token($1, $2)", [hashKeyToken(token), abierta]));
+  const r = rows[0];
+  return r ? { id: r.out_id, titulo: r.out_titulo, definicion: r.out_definicion, vista: r.out_vista, instalaciones: r.out_instalaciones, creado: r.out_creado.toISOString() } : null;
+}
