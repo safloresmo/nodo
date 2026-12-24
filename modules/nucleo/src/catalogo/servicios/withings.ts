@@ -124,7 +124,7 @@ export default defineConnector({
       ruta: "/v2/measure",
       formato: "formulario",
       cuerpoFijo: { action: "getactivity", data_fields: "steps,distance,calories,totalcalories,hr_average,hr_min,hr_max,active,intense,moderate,soft" },
-      entrada: z.strictObject({ startdateymd: fechaYmd, enddateymd: fechaYmd }),
+      entrada: z.strictObject({ startdateymd: fechaYmd, enddateymd: fechaYmd, offset: z.number().int().min(0).optional() }),
       respuesta,
     },
     // resumen de sueño de la noche (puntuación, fases, despertares, pulso y ronquido)
@@ -136,7 +136,7 @@ export default defineConnector({
       ruta: "/v2/sleep",
       formato: "formulario",
       cuerpoFijo: { action: "getsummary", data_fields: "sleep_score,deepsleepduration,lightsleepduration,remsleepduration,wakeupcount,wakeupduration,hr_average,hr_min,rr_average,snoring,total_sleep_time,sleep_efficiency" },
-      entrada: z.strictObject({ startdateymd: fechaYmd, enddateymd: fechaYmd }),
+      entrada: z.strictObject({ startdateymd: fechaYmd, enddateymd: fechaYmd, offset: z.number().int().min(0).optional() }),
       respuesta,
     },
     // solo para probar: SpO2, VO2 máximo, temperatura, presión y pulso que llegan de otros aparatos

@@ -13,21 +13,31 @@ const restarDias = (dia: string, n: number): string => new Date(Date.parse(`${di
 
 interface Respuesta {
   status?: number;
-  body?: { activities?: DiaDeActividadDeWithings[]; series?: ResumenDeSuenoDeWithings[] };
+  body?: { activities?: DiaDeActividadDeWithings[]; series?: ResumenDeSuenoDeWithings[]; more?: boolean | number; offset?: number };
 }
 
 export async function traerRelojDeWithings(ctx: ContextoSync): Promise<ResultadoSync> {
   const hoy = diaDe(ctx.ahora, ctx.zona);
   const entrada = { startdateymd: restarDias(hoy, (ctx.posicion ? DIAS_DESPUES : DIAS_LA_PRIMERA_VEZ) - 1), enddateymd: hoy };
-  const leer = async (operacion: string): Promise<NonNullable<Respuesta["body"]> | null> => {
-    const r = (await ctx.llamar(operacion, entrada)) as Respuesta;
-    return r.status === 0 ? (r.body ?? {}) : null;
+  // tope de páginas: un `more` que no se apaga no debe dejar la sincronización dando vueltas
+  const leer = async (operacion: string): Promise<{ activities: DiaDeActividadDeWithings[]; series: ResumenDeSuenoDeWithings[] } | null> => {
+    const activities: DiaDeActividadDeWithings[] = [];
+    const series: ResumenDeSuenoDeWithings[] = [];
+    let offset: number | undefined;
+    for (let pagina = 0; pagina < 10; pagina++) {
+      const r = (await ctx.llamar(operacion, offset === undefined ? entrada : { ...entrada, offset })) as Respuesta;
+      if (r.status !== 0) return null;
+      activities.push(...(r.body?.activities ?? []));
+      series.push(...(r.body?.series ?? []));
+      if (!r.body?.more || typeof r.body.offset !== "number") break;
+      offset = r.body.offset;
+    }
+    return { activities, series };
   };
-  // shortcut: no sigue `more`/`offset`; si Withings parte los 90 días de la primera vez, lo más viejo no llega
   const actividad = await leer("actividad");
   const sueno = await leer("sueno");
   // una conexión autorizada antes del permiso de actividad recibe un rechazo: no se trae nada y la posición no avanza, para no
   // tumbar los pesajes, que corren en la misma sincronización; al volver a autorizar llegan los 90 días
   if (!actividad || !sueno) return { registros: [] };
-  return { registros: convertirRelojDeWithings(actividad.activities ?? [], sueno.series ?? [], hoy), posicion: { hasta: hoy } };
+  return { registros: convertirRelojDeWithings(actividad.activities, sueno.series, hoy), posicion: { hasta: hoy } };
 }

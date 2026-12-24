@@ -107,3 +107,20 @@ test("Reloj de Withings: la primera vez pide 90 días, después 7; un rechazo no
   assert.equal(llamadas[0]![1].startdateymd, "2026-12-08");
   assert.deepEqual(await traerRelojDeWithings(ctx({ hasta: "2026-12-13" }, 293)), { registros: [] });
 });
+
+test("Reloj de Withings: sigue more/offset hasta la última página y junta los días de todas", async () => {
+  const llamadas: [string, any][] = [];
+  const ctx: ContextoSync = {
+    ajustes: {} as any, posicion: null, ahora: new Date("2026-12-14T18:00:00Z"), zona: "America/Mexico_City",
+    llamar: async (op, entrada: any) => {
+      llamadas.push([op, entrada]);
+      if (op === "sueno") return { status: 0, body: { series: [] } };
+      return entrada.offset === 7
+        ? { status: 0, body: { activities: [{ date: "2026-12-13", steps: 200, calories: 5 }], more: false } }
+        : { status: 0, body: { activities: [{ date: "2026-12-12", steps: 100, calories: 5 }], more: 1, offset: 7 } };
+    },
+  };
+  const r = await traerRelojDeWithings(ctx);
+  assert.deepEqual(r.registros.map((x) => x.id), ["2026-12-12", "2026-12-13"]);
+  assert.deepEqual(llamadas.filter((l) => l[0] === "actividad").map((l) => l[1].offset), [undefined, 7]);
+});
