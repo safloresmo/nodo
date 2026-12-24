@@ -127,7 +127,7 @@ test("entregas y estudio: salen en «Tu día» desde un día antes, se marcan y 
   assert.equal((await correr(ana, "anotar_entrega", { materia: "Cálculo", entrega: "tarea de derivadas", fecha: "2026-12-24", motivo })).repetido, true);
   await correr(ana, "anotar_entrega", { materia: "Cálculo", entrega: "Parcial", fecha: "2026-12-30", tipo: "Examen", motivo });
   await correr(ana, "anotar_estudio", { materia: "Cálculo", minutos: 90, fecha: "2026-12-22", motivo });
-  await correr(ana, "anotar_estudio", { materia: "Cálculo", minutos: 45, motivo });
+  await correr(ana, "anotar_estudio", { materia: "Cálculo", minutos: 45, fecha: HOY, motivo });
   const datos = await withActor(pool, ana, (tx) => leer(tx, area));
   const hoy = pendientesDe(datos, HOY, false, true);
   assert.deepEqual(hoy.map((p) => p.texto), ["Tarea: Tarea de derivadas"]);

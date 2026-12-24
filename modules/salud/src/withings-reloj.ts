@@ -19,13 +19,15 @@ interface Respuesta {
 export async function traerRelojDeWithings(ctx: ContextoSync): Promise<ResultadoSync> {
   const hoy = diaDe(ctx.ahora, ctx.zona);
   const entrada = { startdateymd: restarDias(hoy, (ctx.posicion ? DIAS_DESPUES : DIAS_LA_PRIMERA_VEZ) - 1), enddateymd: hoy };
-  const leer = async (operacion: string): Promise<NonNullable<Respuesta["body"]>> => {
+  const leer = async (operacion: string): Promise<NonNullable<Respuesta["body"]> | null> => {
     const r = (await ctx.llamar(operacion, entrada)) as Respuesta;
-    if (r.status !== 0) throw new Error(`Withings respondió el estado ${r.status ?? "desconocido"}; si falta el permiso de actividad o sueño, vuelve a autorizar Withings`);
-    return r.body ?? {};
+    return r.status === 0 ? (r.body ?? {}) : null;
   };
   // shortcut: no sigue `more`/`offset`; si Withings parte los 90 días de la primera vez, lo más viejo no llega
   const actividad = await leer("actividad");
   const sueno = await leer("sueno");
+  // una conexión autorizada antes del permiso de actividad recibe un rechazo: no se trae nada y la posición no avanza, para no
+  // tumbar los pesajes, que corren en la misma sincronización; al volver a autorizar llegan los 90 días
+  if (!actividad || !sueno) return { registros: [] };
   return { registros: convertirRelojDeWithings(actividad.activities ?? [], sueno.series ?? [], hoy), posicion: { hasta: hoy } };
 }
