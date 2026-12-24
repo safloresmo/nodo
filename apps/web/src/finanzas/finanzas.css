@@ -272,7 +272,7 @@ details.fin-eventos summary { cursor: pointer; min-height: 36px; display: flex; 
 .mov-lista li:last-child { border-bottom: 0; }
 .mov-fila { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .mov-fila:disabled { cursor: default; }
-.mov-texto { display: grid; min-width: 0; }
+.mov-texto { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .mov-concepto, .mov-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mov-sub { color: var(--gris); font-size: 13px; }
 .mov-importe { font-variant-numeric: tabular-nums; font-weight: 500; white-space: nowrap; }

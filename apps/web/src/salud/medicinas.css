@@ -18,7 +18,7 @@
 .toma-fila + .toma-fila { margin-top: 8px; }
 .toma { width: 100%; border: 0; font: inherit; color: inherit; text-align: left; }
 .toma .pastilla { width: 44px; height: 34px; flex: none; }
-.toma .sal-casilla-texto { flex: 1; font-size: 16px; }
+.toma .sal-casilla-texto { flex: 1; font-size: 16px; overflow-wrap: break-word; }
 .toma .hora { flex: none; font-size: 14px; color: var(--gris); font-variant-numeric: tabular-nums; }
 .toma[aria-pressed="true"], .toma[data-omitida] { background: var(--suave); }
 .toma[aria-pressed="true"] .sal-tilde { background: var(--acento); border-color: var(--acento); }
@@ -29,6 +29,12 @@
 .toma:disabled { opacity: 1; cursor: default; }
 .omitir { position: absolute; right: 56px; top: 50%; transform: translateY(-50%); min-height: 44px; padding: 0 10px; font-size: 14px; }
 .toma-fila:has(.omitir) .toma { padding-right: 140px; }
+/* en pantallas angostas «La omití» baja bajo la toma: el nombre conserva el ancho y no se parte a media palabra */
+@media (max-width: 900px) {
+  .toma-fila:has(.omitir) { display: flex; flex-direction: column; gap: 6px; }
+  .toma-fila:has(.omitir) .toma { padding-right: 14px; }
+  .omitir { position: static; transform: none; align-self: flex-end; }
+}
 
 .surtir { gap: 16px; }
 .surtir-foto { border-radius: 14px; background: color-mix(in srgb, white 88%, tan); display: grid; place-items: center; padding: 18px; flex: 1; min-height: 190px; overflow: hidden; }

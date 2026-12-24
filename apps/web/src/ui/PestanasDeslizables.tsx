@@ -22,7 +22,7 @@ export function PestanasDeslizables({ etiqueta, clase, actual, children }: { eti
   }, [actual]);
   return (
     <div className="pestanas-caja" data-izq={bordes.izq || undefined} data-der={bordes.der || undefined}>
-      <nav className={clase} aria-label={etiqueta} ref={nav}>
+      <nav className={clase} aria-label={etiqueta} data-pestanas ref={nav}>
         {children}
       </nav>
     </div>

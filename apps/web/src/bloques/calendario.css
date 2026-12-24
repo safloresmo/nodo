@@ -8,7 +8,7 @@
 .cal-titulo { flex: 1 1 140px; min-width: 0; margin: 0; font-size: 16px; font-weight: 600; }
 .cal-rotulo { border: 0; background: none; color: inherit; font: inherit; padding: 6px 4px; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: var(--radio-control); }
 .cal-rotulo:disabled { cursor: default; }
-.cal-vistas { display: inline-flex; border: 1px solid var(--raya); border-radius: 9px; padding: 2px; gap: 2px; }
+.cal-vistas { display: inline-flex; border: 1px solid var(--raya); border-radius: 9px; padding: 3px; gap: 4px; }
 .cal-vista { border: 0; background: none; color: var(--gris); font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 7px; cursor: pointer; }
 .cal-vista[aria-pressed="true"] { background: var(--suave); color: var(--acento); font-weight: 600; }
 .cal-error { color: var(--rojo); }
@@ -97,7 +97,7 @@ button.cal-evento { cursor: pointer; }
 .cal-sel-meses { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .cal-sel-meses .boton[aria-pressed="true"] { background: var(--suave); color: var(--acento); font-weight: 600; }
 
-@media (pointer: coarse) {
+@media (pointer: coarse), (max-width: 700px) {
   .cal-flecha, .cal .boton, .cal-vista, .cal-rotulo { min-height: 44px; }
   .cal-vista { padding-inline: 12px; }
 }

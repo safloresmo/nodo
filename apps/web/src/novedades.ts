@@ -6,6 +6,8 @@ export const NOVEDADES: Novedad[] = [
   {
     fecha: "2026-12-24",
     puntos: [
+      "En el teléfono, el título de la barra queda centrado y cabe en pantallas chicas, «Ocultar datos» y «Tema» se separan para no tocar uno por otro, el atrás del borde funciona también sobre carruseles, y las hojas (Áreas, Buscar, Cocinar, Crear tablero) se cierran al bajarlas; deslizar entre pestañas ya sirve en Impuestos y los campos ya no acercan la pantalla.",
+      "Las listas y cifras acomodan mejor su contenido: los nombres largos ya no tapan el importe, las cantidades grandes se encogen en vez de partirse, «La omití» baja bajo la toma en Medicinas, y las cuentas nuevas de Finanzas traen su «Añadir» en «Todavía sin datos».",
       "Las cifras dicen de qué cuentan: en Finanzas, «Lo que tienes» aclara si incluye inversiones, Ingresos › «Por mes» explica que solo cuenta los cobros ligados a un ingreso recurrente, y las inversiones muestran lo que valen (no lo aportado) en la lista de cuentas. «Aportar» ya no elige sola una cuenta que esté en negativo, y el aviso de Proyecciones dice cuando una cuenta ya está en negativo hoy. En Inicio, «Proyectos» cuenta activos de todos y «Recetario» ya no sugiere un total que no es; en Yo, «Cerrar sesión» va aparte.",
       "Lo que cambia desde otro lado se ve sin recargar: si un agente anota algo, lo cambias desde otro aparato o alguien de un espacio compartido escribe, la pantalla abierta se pone al día en unos segundos, sin tocar lo que estás escribiendo.",
       "Finanzas ya viene lista en tu cuenta: la primera vez que entras se crea el área de Finanzas en tu espacio personal, sin pasar por «Nueva área». Si ya tenías una, no se toca; y si algún día la archivas, no vuelve a aparecer sola.",

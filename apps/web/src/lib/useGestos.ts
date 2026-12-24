@@ -46,8 +46,10 @@ export function useGestos(ruta: string) {
       if (!e.isPrimary || !(e.target instanceof HTMLElement)) return;
       const cadena: HTMLElement[] = [];
       for (let n: HTMLElement | null = e.target; n; n = n.parentElement) cadena.push(n);
-      if (e.pointerType !== "touch" || bloqueado(cadena.map(pieza))) return;
-      const hoja = e.target.closest<HTMLElement>("dialog.ficha[open]");
+      // en el borde izquierdo el atrás gana a cualquier carrusel que llegue hasta ahí
+      const piezas = cadena.map(pieza).map((p) => (e.clientX <= 24 ? { ...p, desplazaEnX: false } : p));
+      if (e.pointerType !== "touch" || bloqueado(piezas)) return;
+      const hoja = e.target.closest<HTMLElement>("dialog[open]");
       const base = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId, eje: null };
       if (hoja) {
         if (matchMedia("(max-width: 700px)").matches && !document.documentElement.hasAttribute("data-teclado")) g = { ...base, tipo: "hoja", el: hoja };
@@ -58,7 +60,7 @@ export function useGestos(ruta: string) {
       if (e.clientX <= 24) {
         // en el navegador, su propio gesto del borde ya vuelve atrás: el nuestro solo hace falta instalada
         if (instalada() && arranca(e.pointerType, e.clientX, true) && hayAtras()) g = { ...base, tipo: "atras", el: contenido };
-      } else if (document.querySelector('nav[aria-label="Tableros"] [aria-current="page"]')) g = { ...base, tipo: "tableros", el: contenido };
+      } else if (document.querySelector("nav[data-pestanas] [aria-current='page']")) g = { ...base, tipo: "tableros", el: contenido };
     };
 
     const mover = (e: PointerEvent) => {
@@ -86,9 +88,12 @@ export function useGestos(ruta: string) {
       soltar(el, !quieto());
       if (!eje) return;
       if (tipo === "atras" && pasa(dx, innerWidth, ms)) history.back();
-      else if (tipo === "hoja" && pasa(dy, el.offsetHeight, ms)) el.dispatchEvent(new Event("cancel", { cancelable: true }));
+      else if (tipo === "hoja" && pasa(dy, el.offsetHeight, ms)) {
+        // las hojas con su propio «cancel» lo atienden; las que no, se cierran aquí
+        if (el.dispatchEvent(new Event("cancel", { cancelable: true }))) (el as HTMLDialogElement).close();
+      }
       else if (tipo === "tableros" && pasa(Math.abs(dx), innerWidth / 2, ms)) {
-        const enlaces = [...document.querySelectorAll<HTMLAnchorElement>('nav[aria-label="Tableros"] a')];
+        const enlaces = [...(document.querySelector("nav[data-pestanas] [aria-current='page']")?.closest("nav")?.querySelectorAll<HTMLAnchorElement>("a") ?? [])];
         const actual = enlaces.find((a) => a.getAttribute("aria-current") === "page");
         const destino = actual && vecino(enlaces.map((a) => a.href), actual.href, dx);
         enlaces.find((a) => a.href === destino)?.click();
@@ -99,8 +104,8 @@ export function useGestos(ruta: string) {
       if (g) soltar(g.el, false);
       g = null;
     };
-    // bajar una hoja es vertical: sin esto el navegador se queda el gesto como scroll y cancela el puntero
-    const tocar = (e: TouchEvent) => g?.tipo === "hoja" && g.eje === "y" && e.cancelable && e.preventDefault();
+    // bajar una hoja (o el atrás sobre un carrusel) tiene dueño: sin esto el navegador se queda el gesto como scroll y cancela el puntero
+    const tocar = (e: TouchEvent) => g && ((g.tipo === "hoja" && g.eje === "y") || (g.tipo === "atras" && g.eje === "x")) && e.cancelable && e.preventDefault();
 
     document.addEventListener("pointerdown", abajo);
     document.addEventListener("pointermove", mover);

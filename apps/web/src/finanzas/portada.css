@@ -1,8 +1,8 @@
 /* La portada de Finanzas: patrimonio con dos columnas apiladas y una llave. Solo variables de @nodo/ui. */
 .pat { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px 40px; align-items: stretch; }
-.pat-texto { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pat-texto { container-type: inline-size; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .pat-titulo { margin: 0; font-size: 17px; }
-.pat-cifra { margin: 0; font-size: clamp(44px, 6vw, 76px); font-weight: 500; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.pat-cifra { margin: 0; font-size: clamp(44px, 6vw, 76px); font-weight: 500; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
 .pat-cifra.negativo { color: var(--rojo); }
 .pat-cifra .moneda { font-size: 16px; letter-spacing: 0; margin-left: 6px; }
 .pat-frase { margin: 0; font-size: 17px; text-wrap: balance; max-width: 30ch; }

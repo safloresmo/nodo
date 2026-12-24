@@ -1,10 +1,17 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { type FormatoCifra, cambioDeSerie, cifraTexto, dinero, fechaCorta, numero } from "../lib/formato.ts";
 import { PALABRA } from "../lib/oculto.ts";
 import { Mascara } from "../lib/Mascara.tsx";
 import type { Ok } from "./tipos.ts";
 import { Mini } from "./Mini.tsx";
 import { Riel } from "./Riel.tsx";
+
+/** Un número que nunca se parte: si no cabe, se encoge según sus dígitos (cada hoja da el ancho con `cqi`). */
+const Cuerpo = ({ texto }: { texto: string }) => (
+  <span className="num" style={{ "--dig": texto.length } as CSSProperties}>
+    {texto}
+  </span>
+);
 
 /** Un número con su unidad: la moneda va más chica, al lado. */
 export function Numero({ valor, formato, moneda }: { valor: number | null; formato: FormatoCifra; moneda?: string | undefined }) {
@@ -16,12 +23,13 @@ export function Numero({ valor, formato, moneda }: { valor: number | null; forma
     if (d.monto === PALABRA) return <Mascara texto={PALABRA} />;
     return (
       <>
-        {d.monto}
+        <Cuerpo texto={d.monto} />
+        <wbr />
         <small className="moneda">{d.moneda}</small>
       </>
     );
   }
-  return <>{numero(valor)}</>;
+  return <Cuerpo texto={numero(valor)} />;
 }
 
 /** La frase por omisión de una hoja principal sin la suya: la tendencia dicha en una línea (la meta ya la dice su barra). */

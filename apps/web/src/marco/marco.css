@@ -8,8 +8,6 @@
 .barra-superior a, .barra-superior summary { color: var(--tinta); text-decoration: none; padding: 7px 12px; border-radius: var(--radio-control); min-height: 36px; display: inline-flex; align-items: center; }
 .barra-superior [aria-current] { background: var(--hoja); font-weight: 600; }
 .barra-superior .marca { font-weight: 600; font-size: 21px; letter-spacing: -0.02em; margin-right: 18px; gap: 7px; padding: 0; background: none; position: relative; }
-/* estar en el inicio se marca con un trazo bajo el nombre, sin fondo: el logotipo no es un botón más de la barra */
-.barra-superior .marca[aria-current="page"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 1px; height: 2px; border-radius: 1px; background: var(--acento); }
 .marca svg { width: 24px; height: 24px; flex: none; }
 
 .areas { display: flex; align-items: center; gap: 6px; flex: 1 1 0; min-width: 0; position: relative; }
@@ -92,10 +90,11 @@
   .barra-superior.titulo-fuera { border-bottom-color: var(--raya); }
   .barra-superior.con-titulo .marca { margin: 0; min-height: 44px; padding: 0 8px; }
   .barra-superior.con-titulo .marca-texto { display: none; }
-  .barra-superior.con-titulo .atras { min-height: 44px; padding: 0 12px 0 4px; align-self: center; }
+  .barra-superior.con-titulo .atras { display: block; line-height: 44px; max-width: 104px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 8px 0 4px; align-self: center; }
   .barra-superior.con-titulo .atras + .marca { display: none; }
-  .barra-superior.con-titulo .derecha { margin-left: auto; gap: 0; position: relative; z-index: 1; }
-  .titulo-compacto { position: absolute; left: 136px; right: 96px; top: env(safe-area-inset-top); height: 44px; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 0.18s ease, visibility 0.18s; }
+  .tema, .ocultar { min-width: 44px; min-height: 44px; }
+  .barra-superior.con-titulo .derecha { margin-left: auto; gap: 8px; position: relative; z-index: 1; }
+  .titulo-compacto { position: absolute; left: 112px; right: 112px; top: env(safe-area-inset-top); height: 44px; line-height: 44px; text-align: center; font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 0.18s ease, visibility 0.18s; }
   .titulo-fuera .titulo-compacto { opacity: 1; visibility: visible; }
 
   .contenido .atras { display: none; }

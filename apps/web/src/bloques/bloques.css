@@ -13,10 +13,13 @@
 
 /* cifra y progreso */
 .cifra-caja { container-type: inline-size; display: flex; flex-direction: column; gap: 14px; flex: 1; }
-.cifra-valor { font-size: clamp(34px, 15cqi, 80px); font-weight: 500; letter-spacing: -0.04em; line-height: 1; }
+.cifra-valor { overflow-wrap: normal; font-size: clamp(34px, 15cqi, 80px); font-weight: 500; letter-spacing: -0.04em; line-height: 1; }
 .progreso .cifra-valor { font-size: clamp(34px, 10cqi, 56px); }
 .cifra-valor .sin-registrar { font-size: 24px; letter-spacing: 0; }
-.moneda { font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--gris); margin-left: 8px; }
+.moneda { font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--gris); margin-left: 8px; white-space: nowrap; }
+/* un número no se parte nunca (ni «MXN» ni sus dígitos): si no cabe, se encoge; ~0.56em por carácter con tabulares */
+.num { white-space: nowrap; font-size: min(1em, calc(170cqi / (var(--dig, 1) + 3))); }
+.tira-valor .num { font-size: min(1em, calc(150cqi / var(--n, 1) / (var(--dig, 1) + 3))); }
 .avance { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
 .avance-texto { display: flex; justify-content: space-between; gap: 12px; color: var(--gris); font-size: 14px; font-variant-numeric: tabular-nums; }
 .avance-pasado { font-size: 14px; font-weight: 500; }
@@ -51,8 +54,13 @@
 /* con tres renglones o menos, en una hoja alta, cada uno crece más para no dejar un hueco al final */
 .hoja:not(.nota) .lista-filas:not(.lista-urgencia):not(:has(> :nth-child(4))) > .fila-lista { max-height: 132px; }
 .fila-lista { position: relative; min-height: 44px; padding: 8px 0; transition: background-color 0.15s ease; }
-.abrir-fila { background: none; border: 0; padding: 0; font: inherit; line-height: 28px; color: inherit; text-align: left; cursor: pointer; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 28px; }
-.fila-lista .crece { display: flex; align-items: center; gap: 10px; min-width: 0; }
+/* el nombre ocupa lo que sobra (hasta dos renglones) y la fecha y el importe conservan su ancho: si no caben juntos, bajan a otro renglón en vez de aplastar el nombre */
+.abrir-fila { background: none; border: 0; padding: 0; font: inherit; line-height: 1.35; color: inherit; text-align: left; cursor: pointer; width: 100%; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: break-word; min-height: 28px; padding: 3px 0 0; max-height: calc(3px + 2.7em); }
+.fila-lista { flex-wrap: wrap; row-gap: 2px; }
+.fila-lista .crece { display: flex; align-items: center; gap: 10px; flex: 1 1 11em; min-width: min(11em, 100%); }
+.fila-lista > .celda, .fila-lista .celdas > .celda { flex: none; }
+/* un texto largo (la cuenta de un movimiento) se recorta con «…»; fechas e importes no se recortan nunca */
+.fila-lista .celda.celda-texto { flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .fila-lista .crece .logo-marca { pointer-events: none; }
 .abrir-fila::after { content: ""; position: absolute; inset: 0; }
 .abrir-fila:focus-visible { outline: none; }
@@ -61,7 +69,7 @@
 .casilla-fila { position: relative; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; margin: -10px 0 -10px -12px; cursor: pointer; flex: none; }
 .casilla-fila input { width: 20px; height: 20px; accent-color: var(--acento); cursor: pointer; }
 .celda { color: var(--gris); white-space: nowrap; font-size: 14px; }
-.celda-dinero { color: var(--tinta); text-align: right; min-width: 96px; font-weight: 500; font-size: 15px; }
+.celda-dinero { color: var(--tinta); text-align: right; min-width: 96px; margin-left: auto; font-weight: 500; font-size: 15px; }
 .celdas { display: contents; }
 .celdas .celda + .celda::before { content: "·"; margin-right: 8px; color: var(--gris); }
 .celda-booleano { min-width: 3em; }
@@ -89,13 +97,15 @@
   .cifra-valor { font-size: clamp(34px, 15cqi, 64px); }
   .tira { grid-template-columns: minmax(0, 1fr); }
   .tira-valor { font-size: 34px; }
+  .tira-valor .num { font-size: min(1em, calc(170cqi / (var(--dig, 1) + 3))); }
   .tira-cifra, .tira-cifra:first-child { padding: 12px 0 0; }
   .tira-cifra + .tira-cifra { border-left: 0; border-top: 1px solid var(--raya); margin-top: 12px; }
   .tira-cifra:first-child { padding-top: 0; }
-  .fila-lista { flex-wrap: wrap; row-gap: 2px; }
-  .fila-lista .crece { flex: 1 1 0; }
+  .fila-lista { padding-block: 0; }
+  .fila-lista .crece { flex: 1 1 0; min-width: 8em; }
+  .abrir-fila { min-height: 44px; padding: 10px 0 0; max-height: calc(10px + 2.7em); }
   .celda-dinero { min-width: 0; order: 2; }
-  .celdas { display: flex; gap: 12px; order: 3; flex: 1 0 100%; }
+  .celdas { display: flex; gap: 12px; order: 3; flex: 1 0 100%; min-width: 0; max-width: 100%; }
   .celdas:empty { display: none; }
   .celda { font-size: 13px; }
 }

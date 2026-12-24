@@ -122,9 +122,10 @@
   .menu-fecha { min-width: 0; }
   .menu-nada { flex: none; font-size: 13px; }
   .menu-platos { order: 1; flex: 1 1 auto; padding: 0; }
-  .menu-platos li { min-height: 0; flex-wrap: wrap; justify-content: flex-start; gap: 0 6px; padding-bottom: 6px; }
+  .menu-platos li { min-height: 0; flex-wrap: wrap; justify-content: flex-start; gap: 4px 6px; padding-bottom: 6px; }
+  .menu-platos li + li { margin-top: 8px; }
   .menu-platos .casa-texto { flex: 1 1 100%; }
-  .menu-platos .boton { min-height: 28px; }
+  .menu-platos .boton { min-height: 44px; }
   .casa-menu .casa-filas > li > .boton { order: 2; margin-top: auto; align-self: flex-start; min-height: 32px; font-size: 13px; }
   .menu-super { width: auto; }
   .casa-menu .casa-filas > .menu-plegado { display: flex; }

@@ -190,7 +190,6 @@ function Formulario({ pedida, area, campos, hallado, alHecho, alConflicto, cerra
   const [{ arriba, mas, abrir }] = useState(() => repartir(visibles, inicial, editando));
   const [version, setVersion] = useState(hallado?.version ?? (pedida.modo === "editar" ? pedida.version : 0));
   const porDefecto = editando ? "cambiado desde la web" : "añadido desde la web";
-  const [motivo, setMotivo] = useState(porDefecto);
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [general, setGeneral] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -211,7 +210,7 @@ function Formulario({ pedida, area, campos, hallado, alHecho, alConflicto, cerra
     setErrores({});
     setGeneral(null);
     try {
-      const r = await accion<{ renglon: string | null }>(accionId, { coleccion: pedida.coleccion, ...entrada, motivo: motivo.trim() || porDefecto });
+      const r = await accion<{ renglon: string | null }>(accionId, { coleccion: pedida.coleccion, ...entrada, motivo: porDefecto });
       alHecho({ texto, renglon: r.renglon });
     } catch (e) {
       setEnviando(false);
@@ -263,14 +262,6 @@ function Formulario({ pedida, area, campos, hallado, alHecho, alConflicto, cerra
   // el campo de enlace del producto, si la colección lo tiene: de ahí sale la foto
   const claveDeEnlace = (visibles.find(([k, d]) => k === "enlace" && d.tipo === "enlace") ?? visibles.find(([, d]) => d.tipo === "enlace"))?.[0];
   const campo = ([k, d]: [string, FieldDef]) => <CampoDeFicha key={k} area={area} enlace={claveDeEnlace ? String(valores[claveDeEnlace] ?? "") : null} coleccion={pedida.coleccion} clave={k} def={d} registro={editando ? (pedida as { registro: string }).registro : undefined} version={version} original={String(inicial[k] ?? "")} valor={valores[k] ?? ""} nombre={String(valores.nombre ?? valores.concepto ?? "")} error={errores[k]} alCambiar={(v) => poner(k, v)} />;
-  const motivoCampo = (
-    <label className="campo">
-      <span>Motivo</span>
-      <input value={motivo} onChange={(e) => setMotivo(e.target.value)} autoComplete="off" enterKeyHint="done" />
-      <small>Queda anotado en el historial del registro.</small>
-    </label>
-  );
-
   return (
     <form ref={forma} onSubmit={guardar} noValidate>
       {general && (
@@ -284,12 +275,9 @@ function Formulario({ pedida, area, campos, hallado, alHecho, alConflicto, cerra
           <summary>Más detalles</summary>
           <div className="campos-ficha">
             {mas.map(campo)}
-            {motivoCampo}
           </div>
         </details>
-      ) : (
-        motivoCampo
-      )}
+      ) : null}
       <div className="acciones">
         {editando && (
           <button type="button" className="boton archivar" disabled={enviando} onClick={archivar}>

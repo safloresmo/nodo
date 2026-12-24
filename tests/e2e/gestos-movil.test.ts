@@ -52,3 +52,71 @@ test("en el teléfono se desliza entre tableros y desde el borde se vuelve atrá
   await page.waitForURL((u) => !u.pathname.startsWith(`/a/${area}`));
   await contexto.close();
 });
+
+test("en el teléfono la hoja de Áreas se cierra al bajarla, el título de la barra queda centrado y los botones de la barra se tocan bien", async () => {
+  const contexto = await entorno.contexto({ viewport: { width: 375, height: 553 }, isMobile: true, hasTouch: true });
+  const page = await contexto.newPage();
+  await registrarse(page, usuarioNuevo("hojas"));
+  await page.waitForURL("**/");
+  await page.goto("/yo");
+  await page.getByRole("heading", { name: "Yo" }).waitFor();
+  await page.evaluate(() => { document.body.style.minHeight = "3000px"; scrollTo(0, 400); });
+  await page.waitForFunction(() => getComputedStyle(document.querySelector(".titulo-compacto")!).visibility === "visible");
+  const t = (await page.locator(".titulo-compacto").evaluate((e) => {
+    const r = document.createRange();
+    r.selectNodeContents(e);
+    const b = r.getBoundingClientRect();
+    return { centro: b.left + b.width / 2, ancho: e.scrollWidth, caja: e.clientWidth };
+  }));
+  assert.ok(Math.abs(t.centro - 375 / 2) <= 2, `título descentrado: ${t.centro}`);
+  assert.ok(t.ancho <= t.caja, "el título se corta");
+  const ocultar = (await page.locator(".barra-superior .ocultar").boundingBox())!;
+  const tema = (await page.locator(".barra-superior .tema").boundingBox())!;
+  assert.ok(ocultar.width >= 44 && ocultar.height >= 44 && tema.width >= 44 && tema.height >= 44);
+  assert.ok(tema.x - (ocultar.x + ocultar.width) >= 8, "los botones se tocan");
+  assert.equal(await page.locator(".marca").evaluate((e) => getComputedStyle(e, "::after").content), "none");
+
+  await page.locator("nav.abajo").getByRole("button", { name: "Áreas" }).click();
+  const hoja = page.getByRole("dialog", { name: "Áreas" });
+  await hoja.waitFor();
+  await deslizar(page, [200, 300], [205, 520]);
+  await hoja.waitFor({ state: "hidden" });
+  await contexto.close();
+});
+
+test("en el teléfono «Crear tablero» se cierra al bajar la hoja y el borde izquierdo vuelve atrás aun sobre un carrusel", async () => {
+  const contexto = await entorno.contexto({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await contexto.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+  const page = await contexto.newPage();
+  await registrarse(page, usuarioNuevo("crear"));
+  await page.waitForURL("**/");
+  const espacio = await espacioPersonal(page);
+  const { area } = await accion(page, "nucleo.crear_area", { espacio, nombre: "Hojas", motivo: "prueba" });
+  const { tablero } = await accion(page, "nucleo.crear_tablero", { area, nombre: "Uno", definicion: { bloques: [] }, motivo: "prueba" });
+  await page.goto("/yo");
+  await page.goto(`/a/${area}/${tablero}`);
+  await page.getByRole("navigation", { name: "Tableros" }).waitFor();
+  assert.notEqual(await page.getByRole("navigation", { name: "Tableros" }).getAttribute("data-pestanas"), null);
+
+  // un carrusel pegado al borde no se come el gesto de atrás
+  await page.evaluate(() => {
+    const c = document.createElement("div");
+    c.style.cssText = "overflow-x:auto;width:100%;height:120px;display:flex";
+    c.innerHTML = '<div style="flex:none;width:1200px;height:100px;background:#ccc"></div>';
+    document.getElementById("contenido")!.prepend(c);
+  });
+  await deslizar(page, [10, 150], [300, 155]);
+  await page.waitForURL((u) => !u.pathname.startsWith(`/a/${area}`));
+  await page.goBack();
+  await page.goto(`/a/${area}/${tablero}`);
+
+  const { area: vacia } = await accion(page, "nucleo.crear_area", { espacio, nombre: "Vacía", motivo: "prueba" });
+  await page.goto(`/a/${vacia}`);
+  await page.getByRole("button", { name: "Crear tablero en blanco" }).click();
+  const hoja = page.getByRole("dialog", { name: "Crear tablero" });
+  await hoja.waitFor();
+  const caja = (await hoja.boundingBox())!;
+  await deslizar(page, [caja.x + caja.width / 2, caja.y + 12], [caja.x + caja.width / 2 + 3, caja.y + caja.height + 80]);
+  await hoja.waitFor({ state: "hidden" });
+  await contexto.close();
+});

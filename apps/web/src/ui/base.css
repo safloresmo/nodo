@@ -49,8 +49,8 @@ a.boton { display: inline-flex; align-items: center; justify-content: center; te
 .hoja.foco .fila, .hoja.nota .fila { border-color: color-mix(in srgb, currentColor 18%, transparent); }
 
 /* Selector de segmentos (por ejemplo, la forma de una gráfica) */
-.segmentos { display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: 2px; background: var(--mesa); border-radius: var(--radio-control); padding: 2px; }
-.segmentos button { white-space: nowrap; border: 0; background: none; color: var(--gris); padding: 6px 11px; border-radius: var(--radio-segmento); font-size: 13px; cursor: pointer; }
+.segmentos { display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: 4px; background: var(--mesa); border-radius: var(--radio-control); padding: 3px; }
+.segmentos button { white-space: nowrap; border: 0; background: none; color: var(--gris); padding: 6px 12px; border-radius: var(--radio-segmento); font-size: 13px; cursor: pointer; }
 .segmentos button[aria-pressed="true"] { background: var(--tinta); color: var(--hoja); }
 
 /* Aviso flotante: lo único con elevación */
@@ -95,6 +95,11 @@ dialog.ficha .acciones { display: flex; gap: 8px; justify-content: flex-end; mar
 /* Con la página abierta como aplicación (pantalla táctil) */
 .abajo a, .abajo button, .barra-superior a, .barra-superior summary, .tema, .ocultar, .buscar, .boton, .segmentos button, .pestanas a, .lista-areas a, .menu-mas a { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 
+/* en el teléfono, con o sin pantalla táctil, un control se toca con el dedo */
+@media (max-width: 700px) {
+  .forma-boton { min-height: 44px; margin-block: -12px; display: inline-flex; align-items: center; }
+  .segmentos button { min-height: 44px; }
+}
 @media (pointer: coarse) {
   /* iOS amplía la página al enfocar un campo con letra menor de 16 px */
   input, select, textarea, .campo input, .campo select, .campo textarea, .paleta-campo input, .ancho-selector select { font-size: 16px; }

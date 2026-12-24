@@ -373,7 +373,7 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
               <SinInversiones areaId={areaId} />
             ) : (area?.modulo === "proyectos" && actual === lista?.[0]?.tablero && proySinTrabajo) || (area?.modulo === "casa" && nombreActual === "Dinero de la casa" && dineroVacio) || (area?.modulo === "impuestos" && nombreActual === "Cotejo") || (conPanelDeViajes && sinLoDelPanelDeViajes(vista.datos).definicion.bloques.length === 0) || (area?.modulo === "auto" && actual === lista?.[0]?.tablero && sinAutoRestante(vista.datos)) || (conPanelDeMascotas && sinMascotasRestante(vista.datos)) || (conPanelDeVer && !(vista.datos.datos.ratos as { filas?: unknown[] } | undefined)?.filas?.length) ? null : (
               <ProveedorDeCalendarios accion={accionDeVista} tablero={vista.datos.tablero} abrirEn={conPanelDeViajes ? proximaSalida : null}>
-                <Rejilla key={vista.datos.tablero} vista={conPanelDeViajes ? sinLoDelPanelDeViajes(vista.datos) : conPanelDeMascotas ? sinLoDelPanel(vista.datos, DEL_PANEL_DE_MASCOTAS) : conPanelDeEstudio && estudioPropio === true ? sinLoDelPanel(vista.datos, DEL_PANEL_DE_ESTUDIO) : area?.modulo === "auto" && actual === lista?.[0]?.tablero ? sinLoDelPanel(vista.datos) : area?.modulo === "casa" && actual === lista?.[0]?.tablero && !sinPanel ? sinLoDelPanelDeCasa(vista.datos) : area?.modulo === "casa" && nombreActual === "Vencimientos y despensa" && conRepisa ? sinLoDelPanelDeCasa(vista.datos, { "caduca-pronto": "Por caducar" }) : area?.modulo === "proyectos" && nombreActual === "Por etapas" && !sinPanel ? sinLoDelPanel(vista.datos, DEL_PANEL_DE_ETAPAS) : vista.datos} alAnadir={!puedeDefinir ? undefined : () => setEditando("anadir")} secciones={area?.modulo === "finanzas" && esTableroUnido(vista.datos.definicion) ? seccionesDeInversiones(areaId) : undefined} trasPatrimonio={conPatrimonio ? panelFinanzas : undefined} ocultos={area?.modulo === "proyectos" && actual === lista?.[0]?.tablero && !sinPanel ? DEL_PANEL_DE_PROYECTOS : undefined} />
+                <Rejilla key={vista.datos.tablero} vista={conPanelDeViajes ? sinLoDelPanelDeViajes(vista.datos) : conPanelDeMascotas ? sinLoDelPanel(vista.datos, DEL_PANEL_DE_MASCOTAS) : conPanelDeEstudio && estudioPropio === true ? sinLoDelPanel(vista.datos, DEL_PANEL_DE_ESTUDIO) : area?.modulo === "auto" && actual === lista?.[0]?.tablero ? sinLoDelPanel(vista.datos) : area?.modulo === "casa" && actual === lista?.[0]?.tablero && !sinPanel ? sinLoDelPanelDeCasa(vista.datos) : area?.modulo === "casa" && nombreActual === "Vencimientos y despensa" && conRepisa ? sinLoDelPanelDeCasa(vista.datos, { "caduca-pronto": "Por caducar" }) : area?.modulo === "proyectos" && nombreActual === "Por etapas" && !sinPanel ? sinLoDelPanel(vista.datos, DEL_PANEL_DE_ETAPAS) : vista.datos} alAnadir={!puedeDefinir ? undefined : () => setEditando("anadir")} secciones={area?.modulo === "finanzas" && esTableroUnido(vista.datos.definicion) ? seccionesDeInversiones(areaId) : undefined} trasPatrimonio={conPatrimonio ? panelFinanzas : undefined} ocultos={area?.modulo === "proyectos" && actual === lista?.[0]?.tablero && !sinPanel ? DEL_PANEL_DE_PROYECTOS : undefined} colecciones={area?.colecciones} />
               </ProveedorDeCalendarios>
             )}
           </ProveedorDeFormas>
@@ -469,7 +469,7 @@ function llevarA(caja: HTMLElement | null, titulo: string) {
 }
 
 /** `ocultos`: bloques que el panel de la página ya dice; siguen en el tablero (otros bloques leen sus datos) pero no se pintan. */
-export function Rejilla({ vista, alAnadir, secciones = [], trasPatrimonio, ocultos = [] }: { vista: Vista; alAnadir?: () => void; secciones?: Seccion[]; trasPatrimonio?: ReactNode; ocultos?: string[] }) {
+export function Rejilla({ vista, alAnadir, secciones = [], trasPatrimonio, ocultos = [], colecciones = [] }: { vista: Vista; alAnadir?: () => void; secciones?: Seccion[]; trasPatrimonio?: ReactNode; ocultos?: string[]; colecciones?: { coleccion: string; nombre: string }[] }) {
   const { bloques, orden_movil: orden = [] } = vista.definicion;
   const [abierto, setAbierto] = useState(false);
   const escritorio = useEscritorio();
@@ -565,7 +565,8 @@ export function Rejilla({ vista, alAnadir, secciones = [], trasPatrimonio, ocult
               <li key={v.clave}>
                 <b>{v.titulo}</b>
                 <span className="gris">{v.texto}</span>
-                {v.coleccion && <BotonAnadir coleccion={v.coleccion} />}
+                {/* un bloque que lee un resumen («Cuentas») no trae su colección: se busca la que se llama igual */}
+                {(() => { const id = v.coleccion || colecciones.find((c) => c.nombre.toLowerCase() === v.titulo.toLowerCase())?.coleccion; return id ? <BotonAnadir coleccion={id} /> : null; })()}
               </li>
             ))}
           </ul>
