@@ -9,6 +9,7 @@ import { MINUTOS_CAPITULO, MINUTOS_PELICULA, siguienteAvance } from "./calculos.
 import { alta, archiva, area, cambia, delArea, fecha, huella, id, motivo } from "./comun.ts";
 import { cargosDeLaPersona } from "./cargos.ts";
 import { ESTADOS, TIPOS, colecciones as definicion } from "./esquema.ts";
+import { buscarTitulo } from "./buscar.ts";
 import { hoyDe, leer, tituloDe } from "./leer.ts";
 import { calcularResumen } from "./resumen.ts";
 import { tablerosVer } from "./tableros.ts";
@@ -83,6 +84,21 @@ export const acciones: ActionDef[] = [
   }),
 
   defineAction({
+    id: "ver.buscar_titulo",
+    descripcion:
+      "Busca una serie o un anime por su nombre en TVmaze y AniList (sin llave) y responde hasta ocho candidatos con nombre, tipo, portada (https), capítulos en total y minutos por capítulo (null si no se saben), la fecha del próximo capítulo si ya está anunciado, año, fuente y enlace. No guarda nada: la persona elige y se guarda con «definir_titulo» (nombre, tipo, minutos_capitulo, total_capitulos, proximo y portada). Las fuentes reciben solo lo que se buscó. Si una no responde lo dice en «sin_respuesta»; si ninguna, «no_disponible» y el título se añade a mano. Las películas y los juegos no se buscan aquí: para ellos, TMDB y RAWG por «usar_api» cuando estén conectados.",
+    permiso: "datos",
+    entrada: z.strictObject({ area, consulta: z.string().trim().min(2).max(120).describe("Parte del nombre.") }),
+    salida: z.object({
+      candidatos: z.array(z.object({ nombre: z.string(), tipo: z.enum(["Serie", "Película"]), fuente: z.enum(["TVmaze", "AniList"]), portada: z.string().nullable(), total_capitulos: z.number().int().nullable(), minutos_capitulo: z.number().int().nullable(), proximo: z.string().nullable(), anio: z.number().int().nullable(), enlace: z.string().nullable() })),
+      sin_respuesta: z.array(z.string()),
+    }),
+    area: delArea,
+    ejemplo: (e) => ({ area: e.area, consulta: "Dark" }),
+    ejecutar: async (_, e) => buscarTitulo(e.consulta),
+  }),
+
+  defineAction({
     id: "ver.definir_titulo",
     descripcion:
       "Crea un título o cambia uno: nombre, tipo (Serie, Película o Juego), plataforma (la lista es de la persona: por omisión Netflix, Prime Video, Disney+, Max, Crunchyroll, YouTube, Steam, PlayStation, Nintendo, Xbox y Otra), estado (Quiero ver, Viendo, En pausa, Terminado o Lo dejé), temporada, capítulo, minutos por capítulo y nota. Sin «titulo» crea uno (pide nombre y tipo; si ya hay uno con ese nombre, no lo repite). Con «titulo» cambia solo lo que mandas; con null quitas lo que no necesita.",
@@ -99,6 +115,9 @@ export const acciones: ActionDef[] = [
       capitulo: z.number().int().min(0).max(10000).nullable().optional(),
       minutos_capitulo: z.number().int().min(1).max(600).nullable().optional(),
       nota: z.string().trim().min(1).max(2000).nullable().optional(),
+      portada: z.string().trim().max(2000).regex(/^https:\/\//, "la portada debe ser una dirección https").nullable().optional().describe("La dirección https de la imagen (la da «buscar_titulo»): Nodo la baja una vez. Con null la quitas."),
+      total_capitulos: z.number().int().min(1).max(5000).nullable().optional(),
+      proximo: fecha.nullable().optional().describe("Cuándo sale el próximo capítulo, si ya se sabe."),
       version: z.number().int().positive().optional().describe("La versión que leíste: si cambió, responde «conflicto»."),
       motivo,
       huella,

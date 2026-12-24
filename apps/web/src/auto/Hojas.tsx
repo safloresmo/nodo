@@ -7,6 +7,7 @@ import { Dialogo } from "../ui/Dialogo.tsx";
 import { MOTIVO, aEntero, aKm, aNumero, escribir, huboCambioDeAuto, mensajeDe } from "./cambios.ts";
 import { type FichaDeServicio, type FichaDeTramite, type FilaDeAuto, MOTORES, QUE_GASTOS, TIPOS, TIPOS_DE_TRAMITE, usaCombustible, usaElectricidad } from "./datos.ts";
 import { accion } from "../lib/api.ts";
+import { BuscadorDeVin } from "./Vin.tsx";
 
 // Las hojas de Auto que cambian datos: el auto, un servicio y lo que se hizo, un trámite y su renovación, y un gasto. Todas escriben
 // con las acciones del módulo; con «prueba» el servidor comprueba lo mismo antes, así que aquí no se repite ninguna regla.
@@ -144,6 +145,13 @@ function FormularioDeAuto({ areaId, auto, onCerrar, alArchivar }: { areaId: stri
   return (
     <form className="auto-form" onSubmit={(e) => void guardar(e)}>
       <Campo etiqueta="Nombre o apodo" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={200} required />
+      <BuscadorDeVin
+        alLlenar={(v) => {
+          if (v.marca) setMarca(v.marca);
+          if (v.modelo) setModelo(v.modelo);
+          if (v.anio) setAnio(String(v.anio));
+        }}
+      />
       <div className="auto-dos-campos">
         <Campo etiqueta="Marca" value={marca} onChange={(e) => setMarca(e.target.value)} maxLength={200} />
         <Campo etiqueta="Modelo" value={modelo} onChange={(e) => setModelo(e.target.value)} maxLength={200} />

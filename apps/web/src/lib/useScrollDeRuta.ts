@@ -26,9 +26,11 @@ export function useScrollDeRuta(ruta: string) {
     if (primera.current) return void (primera.current = false);
     const atras = rutaAtras === location.pathname;
     rutaAtras = null;
-    // el scroll de un toque justo antes de navegar aún no emitió su evento: se guarda aquí, con la pantalla ya cambiada pero sin mover
-    if (!atras && anterior.current !== ruta) guardadas.current.set(anterior.current, scrollY);
+    // aquí la pantalla nueva ya está en el DOM y el navegador pudo recortar scrollY a 0 al encoger la página: solo se usa si esa ruta no guardó nada
+    if (!atras && anterior.current !== ruta && !guardadas.current.has(anterior.current)) guardadas.current.set(anterior.current, scrollY);
     anterior.current = ruta;
+    // una pantalla a la que se llega de frente empieza arriba: lo guardado de una visita anterior ya no vale
+    if (!atras) guardadas.current.delete(location.pathname);
     const destino = atras ? (guardadas.current.get(location.pathname) ?? 0) : 0;
     scrollTo(0, destino);
     if (!destino) return;

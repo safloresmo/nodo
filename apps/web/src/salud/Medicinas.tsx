@@ -18,6 +18,7 @@ import { Dialogo } from "../ui/Dialogo.tsx";
 import { Cargable } from "../ui/Estados.tsx";
 import { avisarCambioDeSalud, coleccionDe, esSalud, useCambiosDeSalud, useResumen, type ItemDeAgenda, type ResumenSalud } from "./datos.ts";
 import { COLORES, Pastilla, cantidadTexto, colorDe, estiloDeBlister, piezasTexto, tono } from "./MedicinasDibujos.tsx";
+import { SugerirGenerico } from "./Generico.tsx";
 import "./salud.css";
 import "./medicinas.css";
 
@@ -708,6 +709,7 @@ function Editor({ area, medicina, inicial, deAgenda, enfocar, alCerrar }: { area
               </fieldset>
             )}
             <Campo etiqueta="Nombre" value={oculto ? "" : b.nombre} placeholder={oculto ? PALABRA : "Presionil 50 mg"} onChange={(e) => poner("nombre", e.target.value)} maxLength={80} autoFocus={!enfocar} />
+            {!oculto && <SugerirGenerico nombre={b.nombre} alAnotar={(linea) => poner("nota", b.nota ? `${b.nota}\n${linea}` : linea)} />}
             <div className="dos-campos">
               <Campo etiqueta="Trae la caja (piezas)" inputMode="decimal" value={b.trae} onChange={(e) => poner("trae", e.target.value)} />
               <Campo etiqueta="Piezas por toma" inputMode="decimal" value={b.por_toma} onChange={(e) => poner("por_toma", e.target.value)} ayuda="Admite medias: 0.5" />

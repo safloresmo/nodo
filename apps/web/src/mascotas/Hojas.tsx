@@ -1,6 +1,9 @@
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { CasillaDeFinanzas, type EnFinanzas, type Finanzas, dicho, useFinanzas } from "../dinero/Casilla.tsx";
+import { fotoCambio, useFotoDeAuto } from "../auto/Dibujo.tsx";
+import { subirTicket, reducirFoto } from "../lib/fotoDeTicket.ts";
 import { hoyLocal } from "../lib/formato.ts";
+import { CampoDeFoto } from "../ui/CampoDeFoto.tsx";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
 import { Dialogo } from "../ui/Dialogo.tsx";
@@ -89,6 +92,8 @@ function FormularioDeMascota({ areaId, mascota, onCerrar, alArchivar }: { areaId
   const [sexo, setSexo] = useState(mascota?.sexo ?? "");
   const [meses, setMeses] = useState("");
   const [activa, setActiva] = useState(mascota?.activa ?? true);
+  const [foto, setFoto] = useState<File | null>(null);
+  const propia = useFotoDeAuto(mascota?.id ?? "00000000-0000-0000-0000-000000000000", false);
   const { ocupado, error, enviar } = useEnvio(onCerrar);
   return (
     <form
@@ -96,7 +101,7 @@ function FormularioDeMascota({ areaId, mascota, onCerrar, alArchivar }: { areaId
       onSubmit={(e) =>
         enviar(e, async () => {
           const m = aNumero(meses);
-          await escribir("mascotas.definir_mascota", {
+          const r = await escribir<{ mascota: string }>("mascotas.definir_mascota", {
             area: areaId,
             ...(mascota ? { mascota: mascota.id, version: mascota.version, activa } : {}),
             nombre: nombre.trim(),
@@ -106,11 +111,20 @@ function FormularioDeMascota({ areaId, mascota, onCerrar, alArchivar }: { areaId
             sexo: sexo || null,
             ...(m !== undefined ? { edad_meses: Math.round(m * 12) } : {}),
           });
+          if (foto) {
+            try {
+              await subirTicket(r.mascota, await reducirFoto(foto));
+              fotoCambio(r.mascota);
+            } catch (x) {
+              throw new Error(`Se guardó a ${nombre.trim()}, pero no la foto: ${mensajeDe(x)}`);
+            }
+          }
           return mascota ? "Guardado" : `${nombre.trim()} ya está aquí`;
         })
       }
     >
       <Campo etiqueta="Nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} required maxLength={60} />
+      <CampoDeFoto etiqueta="Su foto (cámara o galería)" archivo={foto} alElegir={setFoto} actual={propia} />
       <Selector etiqueta="Especie" value={especie} onChange={(e) => setEspecie(e.target.value)}>
         {ESPECIES.map((x) => (
           <option key={x}>{x}</option>

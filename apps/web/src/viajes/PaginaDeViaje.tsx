@@ -13,6 +13,7 @@ import { Cartera, Maleta } from "./Dibujos.tsx";
 import { HojaDeCosa, HojaDeGasto, HojaDeParada, HojaDeViaje } from "./Hojas.tsx";
 import { escribir, huboCambioDeViajes, mensajeDe, useFicha } from "./cambios.ts";
 import { type Cosa, type Ficha, type Parada, cuando, dineroCorto, mayuscula, rangoDeFechas } from "./datos.ts";
+import { AlrededorDelDestino } from "./Alrededor.tsx";
 import "./viajes.css";
 
 type Abierta = { k: "viaje" } | { k: "parada"; parada?: Parada } | { k: "cosa" } | { k: "gasto"; id?: string };
@@ -290,6 +291,7 @@ function Contenidos({ areaId, f, escribe }: { areaId: string; f: Ficha; escribe:
       <div className="vj-cuerpo">
         <Camino f={f} escribe={escribe} abrir={setAbierta} />
         <ElPresupuesto f={f} escribe={escribe} abrir={setAbierta} />
+        <AlrededorDelDestino destino={v.destino} pais={v.pais} salida={v.salida} regreso={v.regreso} />
         <LaMaleta f={f} escribe={escribe} abrir={setAbierta} areaId={areaId} />
         {(f.nota || enlaces.length > 0) && (
           <section className="hoja vj-notas" aria-labelledby="vj-notas-titulo">

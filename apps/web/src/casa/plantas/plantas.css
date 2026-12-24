@@ -52,6 +52,7 @@
 /* ---------- la ficha ---------- */
 .pl-ficha-cabeza { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 8px 24px; align-items: center; }
 .pl-grande { width: 148px; }
+.pl-foto-principal { aspect-ratio: 1; height: auto; object-fit: cover; border-radius: var(--radio-control); display: block; }
 .pl-ficha-datos { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .pl-ficha-nombre { margin: 0; overflow-wrap: anywhere; }
 .pl-ficha-datos p { margin: 0; }

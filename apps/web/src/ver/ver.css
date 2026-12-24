@@ -91,3 +91,11 @@ dialog.v-hoja form { flex: 1 0 auto; }
 }
 .v-botones-fila { display: flex; gap: 8px; margin-bottom: var(--hueco); }
 .v-botones-fila .boton { flex: 1; min-height: 44px; }
+
+.v-busca { display: flex; gap: 8px; align-items: flex-end; }
+.v-busca .campo { flex: 1; min-width: 0; }
+.v-busca .boton { flex: none; min-height: 44px; }
+.v-aviso { margin: 0; font-size: 0.85rem; opacity: 0.8; }
+.v-candidatos { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.v-candidatos button { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 2px; min-height: 52px; padding: 8px 12px; border: 1.5px dashed var(--borde); border-radius: 12px; background: var(--hoja); color: inherit; font: inherit; cursor: pointer; overflow-wrap: anywhere; }
+.v-candidatos small { opacity: 0.75; }

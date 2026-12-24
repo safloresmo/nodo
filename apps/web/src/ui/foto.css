@@ -13,3 +13,7 @@
 .des-foto .foto-aviso, .foto-mini .foto-aviso { align-items: center; padding: 4px; }
 .des-foto .foto-aviso .boton, .foto-mini .foto-aviso .boton { padding: 0 4px; font-size: 11px; }
 .foto-aviso .boton { position: relative; z-index: 2; background: color-mix(in srgb, var(--acento) 16%, transparent); }
+
+.campo-foto { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.campo-foto-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.campo-foto-fila img { width: 96px; height: 64px; object-fit: cover; border-radius: 8px; }

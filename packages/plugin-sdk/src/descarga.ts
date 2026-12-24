@@ -60,7 +60,7 @@ function buscarSeguro(red: Red) {
   };
 }
 
-function unSalto(url: URL, red: Red, hasta: number, maxBytes: number, parcial: boolean, cabecera: { agente: string; aceptar: string }): Promise<{ estado: number; cabeceras: http.IncomingHttpHeaders; cuerpo: Buffer }> {
+function unSalto(url: URL, red: Red, hasta: number, maxBytes: number, parcial: boolean, cabecera: { agente: string; aceptar: string }, cuerpo?: string): Promise<{ estado: number; cabeceras: http.IncomingHttpHeaders; cuerpo: Buffer }> {
   return new Promise((resolve, reject) => {
     const restante = hasta - Date.now();
     if (restante <= 0) return reject(new ErrorDeDescarga("tiempo agotado"));
@@ -76,7 +76,7 @@ function unSalto(url: URL, red: Red, hasta: number, maxBytes: number, parcial: b
     };
     // sin cookies, sin referencia y sin nada de quien pidió: solo lo necesario para que el sitio responda
     const salida = lib.request(
-      { method: "GET", hostname: url.hostname, port: url.port || undefined, path: url.pathname + url.search, headers: { "user-agent": cabecera.agente, accept: cabecera.aceptar, "accept-encoding": "identity" }, lookup: buscarSeguro(red) as never, agent: false },
+      { method: cuerpo === undefined ? "GET" : "POST", hostname: url.hostname, port: url.port || undefined, path: url.pathname + url.search, headers: { "user-agent": cabecera.agente, accept: cabecera.aceptar, "accept-encoding": "identity", ...(cuerpo === undefined ? {} : { "content-type": "application/json", "content-length": Buffer.byteLength(cuerpo) }) }, lookup: buscarSeguro(red) as never, agent: false },
       (res) => {
         const largo = Number(res.headers["content-length"]);
         if (!parcial && largo > maxBytes) return salida.destroy(new ErrorDeDescarga("respuesta demasiado grande"));
@@ -102,7 +102,7 @@ function unSalto(url: URL, red: Red, hasta: number, maxBytes: number, parcial: b
       clearTimeout(reloj);
       if (!listo) reject(e);
     });
-    salida.end();
+    salida.end(cuerpo);
   });
 }
 
@@ -113,6 +113,8 @@ export interface TopeDeDescarga {
   /** Qué cabeceras se mandan: solo estas dos; el agente es genérico y nunca hay referencia ni cookies. */
   agente?: string;
   aceptar?: string;
+  /** Un cuerpo JSON: la petición pasa a ser POST (para consultas GraphQL). */
+  cuerpo?: string;
 }
 export async function descargar(direccion: string | URL, opciones?: OpcionesDeRed, tope: TopeDeDescarga = { maxBytes: 300_000, parcial: false }): Promise<Descarga> {
   const red = conDefectos(opciones);
@@ -120,7 +122,7 @@ export async function descargar(direccion: string | URL, opciones?: OpcionesDeRe
   let url = new URL(direccion);
   for (let salto = 0; ; salto++) {
     comprobar(url, red);
-    const r = await unSalto(url, red, hasta, tope.maxBytes, tope.parcial, { agente: tope.agente ?? "Nodo/1.0 (logotipos)", aceptar: tope.aceptar ?? "image/*,text/html;q=0.8" });
+    const r = await unSalto(url, red, hasta, tope.maxBytes, tope.parcial, { agente: tope.agente ?? "Nodo/1.0 (logotipos)", aceptar: tope.aceptar ?? "image/*,text/html;q=0.8" }, tope.cuerpo);
     const lugar = r.cabeceras.location;
     if (REDIRECCIONES.has(r.estado) && lugar) {
       if (salto >= red.maxRedirecciones) throw new ErrorDeDescarga("demasiadas redirecciones");

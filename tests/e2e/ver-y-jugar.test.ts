@@ -122,3 +122,19 @@ test("se crea desde el teléfono con «Nueva área» y se cambia la lista de pla
   assert.ok((await page.getByRole("combobox", { name: "Plataforma" }).locator("option").allInnerTexts()).includes("Mubi"));
   await contexto.close();
 });
+
+test("un título con lo que trae la búsqueda: capítulos en total y próximo capítulo se ven en su tarjeta, sin salirse en el teléfono", async () => {
+  const contexto = await entorno.contexto({ ...TELEFONO });
+  const page = await contexto.newPage();
+  const a = await area(page);
+  await accion(page, "ver.definir_titulo", { area: a, nombre: "Dark", tipo: "Serie", estado: "Viendo", total_capitulos: 26, proximo: "2099-01-05", portada: "https://static.tvmaze.com/uploads/images/medium_portrait/401/1003345.jpg", motivo });
+  await accion(page, "ver.anotar_rato", { area: a, titulo: "Dark", fecha: "2026-12-20", motivo });
+  await page.goto(`/a/${a}`);
+  await page.getByText(/de 26/).first().waitFor();
+  await page.getByText("próximo capítulo 2099-01-05").first().waitFor();
+  assert.deepEqual(await revisarPantalla(page, { telefono: true }), []);
+  // la hoja de búsqueda está al añadir, no al editar
+  await page.getByRole("button", { name: "Añadir título" }).click();
+  await page.getByLabel("Buscar serie o anime").waitFor();
+  await contexto.close();
+});

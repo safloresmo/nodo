@@ -20,6 +20,9 @@ export interface FilaDeTitulo {
   ultimo: string | null;
   hace: string | null;
   nota: string | null;
+  portada: string | null;
+  total_capitulos: number | null;
+  proximo: string | null;
 }
 
 function fila(t: Reg<TituloD>, minutos: number, hoy: string): FilaDeTitulo {
@@ -40,6 +43,9 @@ function fila(t: Reg<TituloD>, minutos: number, hoy: string): FilaDeTitulo {
     ultimo: d.tocado,
     hace: d.tocado ? haceDias(diasHasta(d.tocado, hoy)) : null,
     nota: d.nota,
+    portada: d.portada,
+    total_capitulos: d.total_capitulos,
+    proximo: d.proximo,
   };
 }
 

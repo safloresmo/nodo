@@ -12,6 +12,7 @@ import { DibujoDeReparto } from "./TocaDibujos.tsx";
 import { ActivarNomina } from "./PanelNomina.tsx";
 import { BarraDeJornada, type Jornada, TarjetaDeDia, horaTexto } from "./dibujos.tsx";
 import { type AguinaldoYVacaciones, TarjetaAguinaldo } from "./TarjetaAguinaldo.tsx";
+import { FestivosOficiales } from "./Festivos.tsx";
 import "./toca.css";
 import "./trabajo.css";
 
@@ -308,6 +309,8 @@ export function PanelTrabajo({ areaId, alCambiar, alCambiarTableros }: { areaId:
       {empleo.aguinaldo_y_vacaciones && (fijo || empleo.aguinaldo_y_vacaciones.falta === null) && (
         <TarjetaAguinaldo areaId={areaId} empleo={empleo.empleo} nombre={empleo.nombre} moneda={empleo.moneda} hoy={datos.hoy} datos={empleo.aguinaldo_y_vacaciones} />
       )}
+
+      {nivel.escribe && <FestivosOficiales areaId={areaId} alCambiar={() => { resumen.recargar(); alCambiar(); }} />}
 
       {aFinanzas && <AFinanzas pago={aFinanzas} finanzas={areas.areas.filter((a) => a.modulo === "finanzas" && (a.nivel === "datos" || a.nivel === "definicion"))} alCerrar={() => setAFinanzas(null)} />}
     </section>

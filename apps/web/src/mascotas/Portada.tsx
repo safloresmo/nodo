@@ -1,5 +1,6 @@
 import { type CSSProperties, useState } from "react";
 import { Link } from "wouter";
+import { useFotoDeAuto } from "../auto/Dibujo.tsx";
 import { Mascara } from "../lib/Mascara.tsx";
 import { useNivel } from "../tablero/nivel.ts";
 import { Cargando, ErrorCarga } from "../ui/Estados.tsx";
@@ -34,6 +35,13 @@ export function BotonesDeMascotas({ areaId }: { areaId: string }) {
 
 const platoDe = (m: FilaDeMascota) => (m.alimento ? { plato: "con" as const, resta: m.alimento.resta } : { plato: "sin" as const, resta: 0 });
 
+/** Su foto propia (la que se sube), si no la de su dirección y, si no hay, su escena dibujada. */
+export function FotoOEscena({ m, cargar = "lazy" }: { m: FilaDeMascota; cargar?: "lazy" | "eager" }) {
+  const propia = useFotoDeAuto(m.id, false);
+  const foto = propia ?? m.foto;
+  return foto ? <img src={foto} alt={`Foto de ${m.nombre}`} loading={cargar} /> : <EscenaDeMascota m={m} />;
+}
+
 /** La escena de una mascota: su foto si la tiene (y, si no, su dibujo), su cama y su plato con lo que queda. */
 export function EscenaDeMascota({ m, className = "" }: { m: FilaDeMascota; className?: string }) {
   return <Escena especie={m.especie} color={m.color} {...platoDe(m)} className={className} />;
@@ -52,7 +60,7 @@ function Tarjeta({ areaId, m, ancho }: { areaId: string; m: FilaDeMascota; ancho
   return (
     <article className={`hoja m-tarjeta${ancho === 12 ? " horizontal" : ""}`} style={{ "--n": ancho } as CSSProperties} data-mascota={m.id}>
       <div className="m-lienzo">
-        {m.foto ? <img src={m.foto} alt="" loading="lazy" /> : <EscenaDeMascota m={m} />}
+        <FotoOEscena m={m} />
       </div>
       <div className="m-cuerpo">
         <div>

@@ -20,6 +20,9 @@ export interface TituloD {
   capitulo: number | null;
   minutos_capitulo: number | null;
   tocado: string | null;
+  portada: string | null;
+  total_capitulos: number | null;
+  proximo: string | null;
   deseado: string | null;
   nota: string | null;
 }
@@ -68,7 +71,7 @@ export function desdeFilas(area: string, colecciones: Record<string, string>, ro
     const d = r.data;
     switch (clave.get(r.collection_id)) {
       case "titulos":
-        datos.titulos.push({ id: r.id, version: r.version, d: { id: r.id, nombre: String(d.nombre ?? ""), tipo: String(d.tipo ?? "Serie"), plataforma: t(d.plataforma), estado: String(d.estado ?? "Quiero ver"), temporada: n(d.temporada), capitulo: n(d.capitulo), minutos_capitulo: n(d.minutos_capitulo), tocado: t(d.tocado), deseado: t(d.deseado), nota: t(d.nota) } });
+        datos.titulos.push({ id: r.id, version: r.version, d: { id: r.id, nombre: String(d.nombre ?? ""), tipo: String(d.tipo ?? "Serie"), plataforma: t(d.plataforma), estado: String(d.estado ?? "Quiero ver"), temporada: n(d.temporada), capitulo: n(d.capitulo), minutos_capitulo: n(d.minutos_capitulo), tocado: t(d.tocado), portada: t(d.portada), total_capitulos: n(d.total_capitulos), proximo: t(d.proximo), deseado: t(d.deseado), nota: t(d.nota) } });
         break;
       case "ratos":
         datos.ratos.push({ id: r.id, version: r.version, d: { id: r.id, titulo: String(d.titulo ?? ""), fecha: String(d.fecha ?? ""), minutos: n(d.minutos) ?? 0, temporada: n(d.temporada), capitulo: n(d.capitulo) } });

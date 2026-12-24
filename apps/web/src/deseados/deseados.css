@@ -105,3 +105,4 @@ span.des-sin-foto.dibujo { cursor: default; }
 .des-anadir > .campo > input { grid-column: 1; grid-row: 2; }
 .des-anadir > .campo > small { grid-column: 1; grid-row: 3; }
 .des-anadir > .boton { grid-column: 2; grid-row: 2; align-self: stretch; }
+.des-foto-propia { width: 100%; height: 100%; object-fit: cover; border-radius: var(--radio-control); display: block; }

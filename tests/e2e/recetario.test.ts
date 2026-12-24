@@ -408,7 +408,7 @@ for (const esquema of ["light", "dark"] as const) {
     assert.ok(Math.abs(recetas.y - crear.y) < 8 && Math.abs(crear.y - mias.y) < 8, "las tres pestañas van en una fila");
     assert.ok(Math.abs((await page.getByRole("searchbox", { name: "Buscar" }).boundingBox())!.y - filtros.y) < 12, "el buscador y «Filtros» van en una fila");
     for (const c of [recetas, crear, mias, filtros, todas]) assert.ok(c.height >= 44, `controles de 44 px o más (${c.height})`);
-    assert.ok((await tarjeta.boundingBox())!.y <= 360, "la primera tarjeta empieza arriba");
+    { const y = (await tarjeta.boundingBox())!.y; assert.ok(y <= 360, `la primera tarjeta empieza arriba (${y})`); }
     const chips = (await page.locator(".rec-chips-fila").boundingBox())!;
     assert.ok(chips.x + chips.width <= 390, "los chips deslizan dentro de su fila");
     assert.equal(await page.getByLabel("Orden").count(), 0, "el orden está dentro de Filtros");

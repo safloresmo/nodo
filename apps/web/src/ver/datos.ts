@@ -20,6 +20,20 @@ export interface Titulo {
   ultimo: string | null;
   hace: string | null;
   nota: string | null;
+  portada: string | null;
+  total_capitulos: number | null;
+  proximo: string | null;
+}
+export interface Candidato {
+  nombre: string;
+  tipo: "Serie" | "Película";
+  fuente: "TVmaze" | "AniList";
+  portada: string | null;
+  total_capitulos: number | null;
+  minutos_capitulo: number | null;
+  proximo: string | null;
+  anio: number | null;
+  enlace: string | null;
 }
 export interface DePlataforma {
   plataforma: string;

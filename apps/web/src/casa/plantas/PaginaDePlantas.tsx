@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
+import { fotoCambio, useFotoDeAuto } from "../../auto/Dibujo.tsx";
 import { accion, useAccion } from "../../lib/api.ts";
 import { reducirFoto, subirTicket } from "../../lib/fotoDeTicket.ts";
 import { useAreas } from "../../marco/areas.tsx";
@@ -9,6 +10,7 @@ import { useAviso } from "../../ui/Aviso.tsx";
 import { Cargable } from "../../ui/Estados.tsx";
 import { fotoCambiada, urlDeFoto } from "../inventario/datos.ts";
 import "../inventario/inventario.css";
+import { CuidadoSugerido } from "./CuidadoSugerido.tsx";
 import { DialogoDePlanta, DialogoDeRiego, DialogoDeSalida, mensajeDe } from "./Dialogos.tsx";
 import { type FichaDePlanta, type Historia, type ListaDePlantas, MOTIVO, type SalidaDePlantas, diaCorto, hace, plantasTexto } from "./datos.ts";
 import { PlantaDibujo } from "./Dibujo.tsx";
@@ -172,7 +174,24 @@ function Ficha({ areaId, plantaId }: { areaId: string; plantaId: string }) {
   const [quitando, setQuitando] = useState(false);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const entrada = useRef<HTMLInputElement>(null);
+  const entradaPrincipal = useRef<HTMLInputElement>(null);
+  const principal = useFotoDeAuto(plantaId, false);
   const recargar = () => { lectura.recargar(); lista.recargar(); };
+
+  async function subirPrincipal(f: File | undefined) {
+    if (!f) return;
+    setOcupado("principal");
+    try {
+      await subirTicket(plantaId, await reducirFoto(f));
+      fotoCambio(plantaId);
+      avisar("Foto guardada");
+    } catch (e) {
+      avisar(`No se pudo guardar la foto: ${mensajeDe(e)}`);
+    } finally {
+      setOcupado(null);
+      if (entradaPrincipal.current) entradaPrincipal.current.value = "";
+    }
+  }
 
   async function anotar(clave: "abonar" | "trasplantar", dicho: string) {
     setOcupado(clave);
@@ -224,7 +243,7 @@ function Ficha({ areaId, plantaId }: { areaId: string; plantaId: string }) {
         {(p) => (
           <>
             <section className="hoja pl-ficha-cabeza">
-              <PlantaDibujo tipo={p.tipo} postura={p.postura} nombre={p.nombre} clase="pl-grande" />
+              {principal ? <img src={principal} alt={p.nombre} className="pl-grande pl-foto-principal" decoding="async" /> : <PlantaDibujo tipo={p.tipo} postura={p.postura} nombre={p.nombre} clase="pl-grande" />}
               <div className="pl-ficha-datos">
                 <h1 className="titulo-pagina pl-ficha-nombre">{p.nombre}</h1>
                 <p className="gris">{p.dibujo}{p.cuarto ? `, en ${p.cuarto}` : ""}</p>
@@ -234,6 +253,8 @@ function Ficha({ areaId, plantaId }: { areaId: string; plantaId: string }) {
                     <button type="button" className="boton pri" onClick={() => setRegando(true)}>Regar</button>
                     <button type="button" className="boton" disabled={ocupado !== null} onClick={() => void anotar("abonar", "Abono anotado")}>Abonar</button>
                     <button type="button" className="boton" disabled={ocupado !== null} onClick={() => void anotar("trasplantar", "Trasplante anotado")}>Trasplantar</button>
+                    <button type="button" className="boton" disabled={ocupado !== null} onClick={() => entradaPrincipal.current?.click()}>{ocupado === "principal" ? "Guardando…" : principal ? "Cambiar su foto" : "Poner su foto"}</button>
+                    <input ref={entradaPrincipal} type="file" accept="image/*" hidden onChange={(e) => void subirPrincipal(e.currentTarget.files?.[0])} />
                     <button type="button" className="boton" onClick={() => setEditando(true)}>Cambiar datos</button>
                   </div>
                 )}
@@ -249,6 +270,7 @@ function Ficha({ areaId, plantaId }: { areaId: string; plantaId: string }) {
               </dl>
               {p.nota && <p className="pl-nota">{p.nota}</p>}
             </section>
+            <CuidadoSugerido nombre={p.nombre} />
             <section className="hoja pl-fotos" aria-label="Antes y ahora">
               <h2>Antes y ahora</h2>
               {p.foto_ahora ? (

@@ -1,10 +1,13 @@
 import { resolverMarca } from "@nodo/core";
 import { type FormEvent, useState } from "react";
+import { fotoCambio, useFotoDeAuto } from "../auto/Dibujo.tsx";
 import "../regalos/regalos.css";
 import { DibujoDeIdea } from "../regalos/dibujos.tsx";
 import { Campo } from "../ui/Campo.tsx";
+import { CampoDeFoto } from "../ui/CampoDeFoto.tsx";
 import { FotoDeRegistro } from "../ui/FotoDeRegistro.tsx";
 import { LogoDeMarca } from "../ui/LogoDeMarca.tsx";
+import { reducirFoto, subirTicket } from "../lib/fotoDeTicket.ts";
 import { montoTexto } from "../lib/formato.ts";
 import { Mascara } from "../lib/Mascara.tsx";
 import { PALABRA } from "../lib/oculto.ts";
@@ -58,10 +61,25 @@ export function FilaDeseado({ d, bajo, escribe, ocupado, editando, alPrioridad, 
   const oculto = useOculto();
   const [pidiendoFoto, setPidiendoFoto] = useState(false);
   const [foto2, setFoto] = useState("");
+  const [archivo, setArchivo] = useState<File | null>(null);
+  const [falloFoto, setFalloFoto] = useState<string | null>(null);
+  const propia = useFotoDeAuto(d.deseado, false);
   const marca = resolverMarca(null, d.tienda, d.enlace && https(d.enlace) ? new URL(d.enlace).hostname : null);
 
   async function guardarFoto(ev: FormEvent) {
     ev.preventDefault();
+    setFalloFoto(null);
+    if (archivo) {
+      try {
+        await subirTicket(d.deseado, await reducirFoto(archivo));
+        fotoCambio(d.deseado);
+        setPidiendoFoto(false);
+        setArchivo(null);
+      } catch (x) {
+        setFalloFoto(x instanceof Error ? x.message : "No se pudo guardar la foto.");
+      }
+      return;
+    }
     if (foto2.trim() && (await alFoto(foto2.trim()))) {
       setPidiendoFoto(false);
       setFoto("");
@@ -69,7 +87,9 @@ export function FilaDeseado({ d, bajo, escribe, ocupado, editando, alPrioridad, 
   }
 
   const abrir = https(d.enlace) ? d.enlace : null;
-  const foto = d.con_foto ? (
+  const foto = propia ? (
+    <img src={propia} alt={d.cosa} className="des-foto-propia" loading="lazy" />
+  ) : d.con_foto ? (
     <FotoDeRegistro registro={d.deseado} campo="foto" alt={d.cosa} version={d.version} puedeReintentar={escribe} proporcion="1 / 1" ajuste="contain" />
   ) : null;
 
@@ -126,9 +146,11 @@ export function FilaDeseado({ d, bajo, escribe, ocupado, editando, alPrioridad, 
         </span>
       {pidiendoFoto && (
         <form className="des-editor" onSubmit={(ev) => void guardarFoto(ev)}>
-          <Campo etiqueta="Dirección de la foto" type="url" inputMode="url" autoCapitalize="none" value={foto2} onChange={(e) => setFoto(e.target.value)} placeholder="https://…/foto.jpg" maxLength={2000} ayuda="Mantén pulsada la foto en la tienda y copia su dirección." />
+          <CampoDeFoto etiqueta="Tu foto (cámara o galería)" archivo={archivo} alElegir={setArchivo} />
+          {falloFoto && <p role="alert" className="gris">{falloFoto}</p>}
+          <Campo etiqueta="O la dirección de una foto" type="url" inputMode="url" autoCapitalize="none" value={foto2} onChange={(e) => setFoto(e.target.value)} placeholder="https://…/foto.jpg" maxLength={2000} ayuda="Mantén pulsada la foto en la tienda y copia su dirección." />
           <div className="des-acciones">
-            <button type="submit" className="boton pri" disabled={!foto2.trim() || ocupado}>
+            <button type="submit" className="boton pri" disabled={(!foto2.trim() && !archivo) || ocupado}>
               Guardar foto
             </button>
             <button type="button" className="boton" onClick={() => setPidiendoFoto(false)}>
@@ -139,6 +161,11 @@ export function FilaDeseado({ d, bajo, escribe, ocupado, editando, alPrioridad, 
       )}
       {escribe && (
         <div className="des-acciones">
+          {foto && (
+            <button type="button" className="boton" onClick={() => setPidiendoFoto((v) => !v)} aria-expanded={pidiendoFoto} aria-label={`Cambiar foto: ${d.cosa}`}>
+              Cambiar foto
+            </button>
+          )}
           <button type="button" className="boton pri" disabled={ocupado} onClick={alComprado} aria-label={`Lo compré: ${d.cosa}`}>
             Lo compré
           </button>

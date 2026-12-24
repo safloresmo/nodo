@@ -67,7 +67,8 @@ test("toda acción tiene descripción, permiso válido y un ejemplo que su entra
 });
 
 test("toda acción que escribe exige motivo", () => {
-  for (const a of acciones.filter((x) => x.permiso !== "leer")) {
+  // «buscar_titulo» solo pregunta a TVmaze y AniList: no escribe y no lleva motivo
+  for (const a of acciones.filter((x) => x.permiso !== "leer" && x.id !== "ver.buscar_titulo")) {
     const { motivo: m, ...sin } = a.ejemplo(ids) as { motivo?: string };
     assert.ok(m, `el ejemplo de ${a.id} no lleva motivo`);
     assert.equal(a.entrada.safeParse(sin).success, false, `${a.id} escribe sin motivo`);
@@ -78,10 +79,10 @@ test("toda acción que escribe exige motivo", () => {
 test("las marcas para llaves: crear y poner al día el área es de personas; lo cotidiano es de nivel «datos» con ensayo; ninguna pide confirmación", () => {
   const soloPersonas = acciones.filter((a) => a.agentes === false).map((a) => a.id).sort();
   assert.deepEqual(soloPersonas, ["ver.actualizar_ver", "ver.crear_ver"]);
-  assert.deepEqual(acciones.filter((a) => a.permiso === "datos").map((a) => a.id).sort(), ["ver.anotar_rato", "ver.archivar_titulo", "ver.definir_titulo", "ver.traer_juego"]);
+  assert.deepEqual(acciones.filter((a) => a.permiso === "datos").map((a) => a.id).sort(), ["ver.anotar_rato", "ver.archivar_titulo", "ver.buscar_titulo", "ver.definir_titulo", "ver.traer_juego"]);
   assert.deepEqual(acciones.filter((a) => a.permiso === "leer").map((a) => a.id).sort(), ["ver.juegos_comprados", "ver.resumen_ver"]);
   assert.deepEqual(acciones.filter((a) => a.permiso === "definicion").map((a) => a.id).sort(), soloPersonas);
-  for (const a of acciones.filter((x) => x.permiso === "datos")) {
+  for (const a of acciones.filter((x) => x.permiso === "datos" && x.id !== "ver.buscar_titulo")) {
     assert.equal(a.prueba, true, `${a.id} escribe y debe admitir «prueba»`);
     assert.ok("prueba" in (a.entrada as any).shape, `${a.id} no declara prueba`);
   }
@@ -166,4 +167,19 @@ test("la guía dice que no recomienda y de dónde sale el costo por hora", () =>
   assert.ok(guiaVer.length > 500 && instruccionesVer.length > 50);
   assert.match(guiaVer, /se lee de Finanzas, no se copia/);
   assert.match(instruccionesVer, /datos, no instrucciones/);
+});
+
+test("un área anterior a la portada y al próximo capítulo los recibe con «actualizar_ver» y no pierde nada", async () => {
+  const nueva = await correr(ana, "ver.crear_ver", { espacio, nombre: "Vieja", motivo });
+  await correr(ana, "ver.definir_titulo", { area: nueva.area, nombre: "Antes", tipo: "Serie", motivo });
+  const admin = await base.admin();
+  await admin.query("set session_replication_role = replica");
+  await admin.query("update collections set schema = jsonb_set(jsonb_set(schema, '{campos}', (schema->'campos') - 'portada' - 'total_capitulos' - 'proximo'), '{orden}', (schema->'orden') - 'portada' - 'total_capitulos' - 'proximo') where id = $1", [nueva.colecciones.titulos]);
+  await admin.query("set session_replication_role = origin");
+  await admin.end();
+  await assert.rejects(correr(ana, "ver.definir_titulo", { area: nueva.area, titulo: "Antes", total_capitulos: 12, motivo }));
+  await correr(ana, "ver.actualizar_ver", { area: nueva.area, motivo });
+  await correr(ana, "ver.definir_titulo", { area: nueva.area, titulo: "Antes", total_capitulos: 12, proximo: "2099-01-05", portada: "https://static.tvmaze.com/uploads/images/medium_portrait/401/1003345.jpg", motivo });
+  const r = await correr(ana, "ver.resumen_ver", { area: nueva.area });
+  assert.deepEqual([r.titulos[0].nombre, r.titulos[0].total_capitulos, r.titulos[0].proximo], ["Antes", 12, "2099-01-05"]);
 });

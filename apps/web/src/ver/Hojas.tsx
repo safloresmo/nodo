@@ -5,7 +5,8 @@ import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
 import { Dialogo } from "../ui/Dialogo.tsx";
 import { escribir, huboCambioDeVer, mensajeDe } from "./cambios.ts";
-import { ESTADOS, MINUTOS_CAPITULO, TIPOS, type Titulo } from "./datos.ts";
+import { FotoDeRegistro } from "../ui/FotoDeRegistro.tsx";
+import { type Candidato, ESTADOS, MINUTOS_CAPITULO, TIPOS, type Titulo } from "./datos.ts";
 
 // Las hojas de Ver y jugar: un título (nuevo o existente), los minutos de un rato de juego y la lista de plataformas. Piden lo mínimo y
 // escriben con las acciones del módulo; las reglas las pone el servidor.
@@ -83,6 +84,35 @@ function FormularioDeTitulo({ areaId, plataformas, titulo, onCerrar }: { areaId:
   const [minutos, setMinutos] = useState(titulo?.minutos_capitulo ? String(titulo.minutos_capitulo) : "");
   const [nota, setNota] = useState(titulo?.nota ?? "");
   const { ocupado, error, enviar } = useEnvio(onCerrar);
+  const [consulta, setConsulta] = useState("");
+  const [candidatos, setCandidatos] = useState<Candidato[] | null>(null);
+  const [buscando, setBuscando] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  // lo que trae el candidato elegido y el formulario no muestra: se guarda con el título
+  const [elegido, setElegido] = useState<Candidato | null>(null);
+  async function buscar() {
+    setBuscando(true);
+    setAviso(null);
+    setCandidatos(null);
+    try {
+      const r = await accion<{ candidatos: Candidato[]; sin_respuesta: string[] }>("ver.buscar_titulo", { area: areaId, consulta: consulta.trim() });
+      setCandidatos(r.candidatos);
+      if (!r.candidatos.length) setAviso("No encontré nada con eso. Puedes escribirlo a mano.");
+      else if (r.sin_respuesta.length) setAviso(`${r.sin_respuesta.join(" y ")} no respondió: puede faltar alguno.`);
+    } catch (e) {
+      setAviso(`${mensajeDe(e)} Puedes añadirlo a mano.`);
+    } finally {
+      setBuscando(false);
+    }
+  }
+  function elegir(c: Candidato) {
+    setElegido(c);
+    setNombre(c.nombre);
+    setTipo(c.tipo);
+    setMinutos(c.minutos_capitulo ? String(c.minutos_capitulo) : "");
+    setCandidatos(null);
+    setAviso(null);
+  }
   const lista = plataforma && !plataformas.includes(plataforma) ? [...plataformas, plataforma] : plataformas;
 
   return (
@@ -108,13 +138,45 @@ function FormularioDeTitulo({ areaId, plataformas, titulo, onCerrar }: { areaId:
           };
           if (titulo) await escribir("ver.definir_titulo", { ...comun, titulo: titulo.id, version: titulo.version });
           else {
-            const nuevo = Object.fromEntries(Object.entries(comun).filter(([, v]) => v !== null));
+            const deLaFuente = elegido && elegido.nombre === nombre.trim() ? { portada: elegido.portada, total_capitulos: serie ? elegido.total_capitulos : null, proximo: serie ? elegido.proximo : null } : {};
+            const nuevo = Object.fromEntries(Object.entries({ ...comun, ...deLaFuente }).filter(([, v]) => v !== null));
             await escribir("ver.definir_titulo", nuevo);
           }
           return `«${nombre.trim()}» quedó anotado`;
         })
       }
     >
+      {!titulo && (
+        <>
+          <div className="v-busca">
+            <Campo etiqueta="Buscar serie o anime" value={consulta} onChange={(e) => setConsulta(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (consulta.trim().length >= 2) void buscar(); } }} placeholder="Dark" />
+            <button type="button" className="boton" disabled={buscando || consulta.trim().length < 2} onClick={() => void buscar()}>
+              {buscando ? "Buscando…" : "Buscar"}
+            </button>
+          </div>
+          {aviso && <p className="v-aviso" role="status">{aviso}</p>}
+          {candidatos && candidatos.length > 0 && (
+            <ul className="v-candidatos" aria-label="Lo que encontré">
+              {candidatos.map((c, i) => (
+                <li key={`${c.fuente}${c.nombre}${i}`}>
+                  <button type="button" onClick={() => elegir(c)}>
+                    <b>{c.nombre}</b>
+                    <small>{[c.tipo, c.anio, c.total_capitulos ? `${c.total_capitulos} capítulos` : null, c.proximo ? `próximo ${c.proximo}` : null, c.fuente].filter(Boolean).join(" · ")}</small>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {elegido && (
+            <p className="v-aviso">
+              Datos de{" "}
+              <a href={elegido.enlace ?? undefined} target="_blank" rel="noreferrer">{elegido.fuente}</a>
+              {elegido.fuente === "TVmaze" ? " (CC BY-SA 4.0)" : ""}.
+            </p>
+          )}
+        </>
+      )}
+      {titulo?.portada && <FotoDeRegistro registro={titulo.id} campo="portada" alt={`Portada de ${titulo.nombre}`} version={titulo.version} puedeReintentar={false} proporcion="2 / 3" ajuste="contain" />}
       <Campo etiqueta="Título" value={nombre} onChange={(e) => setNombre(e.target.value)} required maxLength={120} />
       <div className="v-dos">
         <Selector etiqueta="Qué es" value={tipo} onChange={(e) => setTipo(e.target.value)}>

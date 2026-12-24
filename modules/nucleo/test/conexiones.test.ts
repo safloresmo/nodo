@@ -128,7 +128,7 @@ const llaveDe = async (persona: Actor, nombre: string, nivel = "datos"): Promise
 const conectar = async (persona: Actor, nombre: string, secreto = LLAVE): Promise<string> => (await correr(persona, "nucleo.conectar_api", { conector: "falso", nombre, secreto })).conexion;
 
 test("la librería trae servicios reales bien definidos, los pendientes de OAuth y el genérico", () => {
-  for (const id of ["hevy", "banxico", "openweathermap", "openexchangerates", "withings", "fatsecret", "api_con_llave", "logo_dev"]) assert.ok(catalogo.has(id), id);
+  for (const id of ["hevy", "banxico", "openweathermap", "openexchangerates", "withings", "fatsecret", "api_con_llave", "logo_dev", "tmdb", "omdb", "myanimelist", "rawg"]) assert.ok(catalogo.has(id), id);
   const reales = [...catalogo.values()].filter((c) => c.autorizacion !== "oauth" && c.id !== "api_con_llave");
   assert.ok(reales.length >= 4);
   for (const c of reales) {

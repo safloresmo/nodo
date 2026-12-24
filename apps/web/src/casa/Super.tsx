@@ -6,6 +6,7 @@ import { montoTexto } from "../lib/formato.ts";
 import { useAreas } from "../marco/areas.tsx";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Campo } from "../ui/Campo.tsx";
+import { BuscadorDeCodigo } from "./Codigo.tsx";
 import { Dialogo } from "../ui/Dialogo.tsx";
 import { montoInicial } from "./fechas.ts";
 import { Miniatura } from "./Miniatura.tsx";
@@ -221,6 +222,7 @@ export function Super({ areaId, datos, escribe, define, conGente, alCambiar }: {
           </button>
         </form>
       )}
+      {escribe && <BuscadorDeCodigo alElegir={setTexto} />}
       {escribe && datos.frecuentes.length > 0 && (
         <div className="super-sugeridos" role="group" aria-label="Lo que compras seguido">
           {datos.frecuentes.map((c) => (

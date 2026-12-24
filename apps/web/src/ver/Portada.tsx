@@ -68,7 +68,7 @@ function Tarjeta({ areaId, t, puede, abrir, jugar }: { areaId: string; t: Titulo
       </button>
       <Avance t={t} />
       <p className="v-detalle">
-        {[t.avance, t.minutos_total > 0 ? t.tiempo : null, t.hace ? `último ${t.hace}` : null].filter(Boolean).join(" · ") || "Aún sin ratos"}
+        {[t.avance && t.total_capitulos ? `${t.avance} de ${t.total_capitulos}` : t.avance, t.minutos_total > 0 ? t.tiempo : null, t.hace ? `último ${t.hace}` : null, t.proximo && t.proximo >= hoyLocal() ? `próximo capítulo ${t.proximo}` : null].filter(Boolean).join(" · ") || "Aún sin ratos"}
       </p>
       {puede && (
         <div className="v-botones">

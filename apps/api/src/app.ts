@@ -35,6 +35,7 @@ import { montarEnlaces } from "./enlaces.ts";
 import { montarConexiones } from "./conexiones.ts";
 import { guardiaDeCuenta, montarDescargas } from "./cuenta.ts";
 import { montarImagenes } from "./imagenes.ts";
+import { montarConsultas } from "./consultas.ts";
 import { montarLogos } from "./logos.ts";
 import { montarPerfil } from "./perfil.ts";
 import { montarRecetas } from "./recetas.ts";
@@ -303,6 +304,14 @@ export function createApp(config: AppConfig): Hono {
       return cuentas.get(tope)!(clave);
     },
     ip: ipDe,
+  });
+
+  montarConsultas(app, {
+    sesion: async (headers) => (await config.auth.api.getSession({ headers }))?.user.id ?? null,
+    limite: (clave, tope) => {
+      if (!cuentas.has(tope)) cuentas.set(tope, limiter(tope));
+      return cuentas.get(tope)!(clave);
+    },
   });
 
   montarLogos(app, {

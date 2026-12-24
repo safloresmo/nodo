@@ -41,7 +41,7 @@ test("0083: se aplica sobre una base en la 0082 sin tocar lo que había y deja l
     assert.equal(await poner(ana, cuidado), "ok");
     assert.equal(await poner(ana, cosa), "ok", "lo que ya admitía foto la sigue admitiendo");
     assert.equal(await poner(beto, cuidado), "sin_permiso", "quien solo lee no la cambia");
-    assert.equal(await poner(ana, vieja), "no_existe", "la planta misma no lleva foto: la llevan sus renglones");
+    assert.equal(await poner(ana, vieja), "ok", "la planta misma lleva su foto principal desde la 0096");
     const fotos = (actor: Actor) => withActor(pool, actor, async (tx) => (await tx.query("select app.fotos_de_plantas($1) as id", [area])).rows.map((r) => r.id as string));
     assert.deepEqual(await fotos(ana), [cuidado]);
     assert.deepEqual(await fotos({ userId: randomUUID() }), [], "un extraño no sabe qué tiene foto");

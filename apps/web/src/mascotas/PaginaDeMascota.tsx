@@ -9,6 +9,8 @@ import { useAviso } from "../ui/Aviso.tsx";
 import { Confirmar } from "../ui/Dialogo.tsx";
 import { Cargando, ErrorCarga } from "../ui/Estados.tsx";
 import { Escena } from "./Dibujos.tsx";
+import { FichaDeRaza } from "./FichaDeRaza.tsx";
+import { FotoOEscena } from "./Portada.tsx";
 import { HojaDeAlimento, HojaDeCuidado, HojaDeMascota, HojaDePeso } from "./Hojas.tsx";
 import { MOTIVO, escribir, mensajeDe, useFicha } from "./cambios.ts";
 import { type Ficha, diaMesAnio, diaYMes, pesoTexto, pesos, subtitulo } from "./datos.ts";
@@ -102,7 +104,7 @@ function Contenido({ areaId, f, escribe }: { areaId: string; f: Ficha; escribe: 
   return (
     <>
       <section className="hoja m-hero" aria-labelledby="m-nombre">
-        <div className="m-lienzo">{f.foto ? <img src={f.foto} alt="" /> : <Escena especie={f.especie} color={f.color} plato={a ? "con" : "sin"} resta={a?.resta ?? 0} />}</div>
+        <div className="m-lienzo"><FotoOEscena m={f} cargar="eager" /></div>
         <div className="m-hero-datos">
           <div>
             <h1 className="m-titulo" id="m-nombre">
@@ -224,6 +226,7 @@ function Contenido({ areaId, f, escribe }: { areaId: string; f: Ficha; escribe: 
       </div>
 
       <div className="m-fila">
+        <FichaDeRaza especie={f.especie} raza={f.raza} />
         <section className="hoja m-12" aria-labelledby="m-cartilla">
           <h2 id="m-cartilla">Su cartilla</h2>
           {error && (
