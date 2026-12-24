@@ -3,7 +3,7 @@
 .medicinas-pagina .cab-pagina { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
 .medicinas-pagina .botones, .ficha-medicina .botones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .medicinas-pagina .botones .boton { min-height: 44px; }
-.medicinas-pagina .doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: stretch; }
+.medicinas-pagina .doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: start; }
 .medicinas-pagina .doce > * { grid-column: span var(--n, 6); }
 .medicinas-pagina .hoja > h2 { margin-bottom: 10px; }
 .medicinas-pagina .atras { margin-bottom: -10px; }

@@ -159,7 +159,9 @@
 .vj-gastos { list-style: none; margin: 0; padding: 0; }
 .vj-gastos li { display: flex; gap: 12px; align-items: center; min-height: 48px; padding: 6px 0; border-top: 1px solid var(--raya); }
 .vj-gastos .crece { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.vj-gastos button { justify-self: start; align-self: flex-start; min-height: 44px; max-width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; text-decoration: underline; text-decoration-color: var(--raya); text-underline-offset: 4px; }
+.vj-gastos button { justify-self: start; align-self: flex-start; min-height: 44px; max-width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; text-decoration: none; }
+.vj-gastos button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.vj-gastos button::after { content: "›" / ""; margin-left: 6px; opacity: 0.6; }
 .vj-gastos button:hover { text-decoration-color: currentColor; }
 .vj-gastos small { font-size: 13px; color: var(--gris); }
 .vj-gastos b { font-weight: 500; font-variant-numeric: tabular-nums; }

@@ -39,7 +39,7 @@ export function compacto(valor: number, formato: FormatoCifra, moneda?: string):
   if (formato === "porcentaje") return `${numero(valor)} %`;
   const v = formato === "dinero" ? valor / 100 : valor;
   const a = Math.abs(v);
-  const signo = v < 0 ? "−" : "";
+  const signo = v < 0 && Math.round(a * 10) > 0 ? "−" : ""; // nunca «-$0»
   const prefijo = formato === "dinero" ? "$" : "";
   const sufijo = formato === "dinero" && moneda && moneda !== "MXN" ? ` ${moneda}` : "";
   if (a >= 1_000_000) return `${signo}${prefijo}${formatoCorto.format(a / 1_000_000)} M${sufijo}`;

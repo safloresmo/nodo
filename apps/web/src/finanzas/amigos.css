@@ -57,7 +57,7 @@
 .am-cifra { font-size: 44px; font-weight: 500; letter-spacing: -.03em; line-height: 1.1; margin: 0 0 8px; font-variant-numeric: tabular-nums; }
 .am-hero-texto p.gris { margin: 0; }
 
-.am-doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: stretch; }
+.am-doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: start; }
 .am-a { grid-column: span 7; display: flex; flex-direction: column; gap: var(--hueco); }
 .am-b { grid-column: span 5; display: flex; flex-direction: column; gap: var(--hueco); }
 .am-a > .hoja:only-child, .am-b > .hoja:only-child { flex: 1; }

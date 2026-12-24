@@ -33,6 +33,7 @@ export function Linea({ d, titulo, agrupar, coleccion, forma, desdeCero }: { d: 
       />
     );
   }
+  if (!puntos.some((p) => p.detalle) && puntos.every((p) => p.valor === 0)) return <SinDatos texto="Todo está en cero en este periodo." coleccion={coleccion || undefined} />;
   if (puntos.some((p) => p.detalle)) return <PorFechas d={d} titulo={titulo} agrupar={agrupar} forma={forma} desdeCero={desdeCero} />;
   return <Plano key={forma} d={d} titulo={titulo} agrupar={agrupar} forma={forma} desdeCero={desdeCero} />;
 }

@@ -18,7 +18,7 @@
 .regalos-pagina .cifra small { font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--gris); }
 .regalos-pagina .titulo-grupo { font-size: 20px; font-weight: 500; letter-spacing: -.01em; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 4px 0; margin: 0 0 -6px; }
 .regalos-pagina .titulo-grupo span { font-size: 14px; font-weight: 400; color: var(--gris); letter-spacing: 0; }
-.regalos-pagina .doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: stretch; }
+.regalos-pagina .doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: start; }
 .regalos-pagina .doce > * { grid-column: span var(--n, 6); }
 .reg-vacio { flex-direction: row; align-items: center; gap: 28px; padding: 28px 32px; }
 .reg-vacio .vacio-dibujo { width: 200px; flex: none; }

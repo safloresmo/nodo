@@ -20,7 +20,9 @@
 .hoja.nota { background: var(--nota); color: var(--nota-texto); }
 
 /* Rejilla de un tablero: 12 columnas; cada bloque dice cuántas ocupa con --ancho */
-.rejilla { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: stretch; }
+/* cada hoja con su alto natural: estirarla a la de su fila dejaba cien o más píxeles en blanco por dentro; solo la principal llena la fila */
+.rejilla { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: start; }
+.rejilla > .hoja.foco { align-self: stretch; }
 .rejilla > * { grid-column: span var(--ancho, 6); }
 
 /* Botones: el principal lleva el acento; el secundario, su versión suave. Nunca gris sobre gris. */

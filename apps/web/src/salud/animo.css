@@ -2,7 +2,7 @@
 .animo-pagina { display: flex; flex-direction: column; gap: var(--hueco); }
 .animo-pagina .cab-pagina { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
 .animo-pagina .botones .boton { min-height: 44px; display: inline-flex; align-items: center; }
-.animo-pagina .doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: stretch; }
+.animo-pagina .doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: start; }
 .animo-pagina .doce > * { grid-column: span var(--n, 6); }
 .animo-pagina .atras { margin-bottom: -10px; }
 .animo-pagina .gris { color: var(--gris); }

@@ -145,6 +145,9 @@
 .vz-filas > div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; padding-block: 6px; border-top: 1px solid var(--raya); }
 .vz-filas dt { font-size: 13px; color: var(--gris); }
 .vz-filas dd { margin: 0; font-size: 15px; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.vz-enlace:not(.boton) { text-decoration: none; }
+.vz-enlace:not(.boton):hover { text-decoration: underline; text-underline-offset: 3px; }
+.vz-enlace:not(.boton)::after { content: "›" / ""; margin-left: 6px; opacity: 0.6; }
 .vz-enlace { display: inline-flex; align-items: center; min-height: 44px; margin-block: -12px; justify-content: flex-end; }
 .vz-enlace.boton { justify-content: center; margin-block: -6px; min-height: 36px; white-space: nowrap; }
 @media (pointer: coarse) { .vz-enlace.boton { min-height: 44px; margin-block: -10px; } }

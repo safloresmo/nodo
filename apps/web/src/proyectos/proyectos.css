@@ -44,7 +44,9 @@
 .proy-nuevo .campo { flex: 1; min-width: 0; }
 dialog.ficha .proy-datos { display: grid; gap: 10px; }
 .proy-datos .boton { justify-self: start; }
-a.proy-enlace { display: flex; align-items: center; min-height: 44px; color: var(--acento); text-decoration: underline; overflow-wrap: anywhere; }
+a.proy-enlace { display: flex; align-items: center; min-height: 44px; color: var(--acento); text-decoration: none; overflow-wrap: anywhere; }
+a.proy-enlace:hover { text-decoration: underline; }
+a.proy-enlace::after { content: "›" / ""; margin-left: 6px; }
 dialog.ficha .proy-anadir { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; margin-top: 8px; }
 dialog.ficha .proy-hito { grid-template-columns: minmax(0, 1fr) minmax(0, 10.5em); }
 dialog.ficha .proy-hito > .boton { grid-column: 1 / -1; justify-self: start; }

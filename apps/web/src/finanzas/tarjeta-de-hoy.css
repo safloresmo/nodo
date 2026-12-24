@@ -1,5 +1,5 @@
 /* Qué tarjeta usar hoy */
-.tarjeta-de-hoy .doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: stretch; }
+.tarjeta-de-hoy .doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: start; }
 .tarjeta-de-hoy .doce > * { grid-column: span var(--n, 6); }
 .tarjeta-de-hoy .cab-pagina { flex-wrap: wrap; gap: 12px 24px; }
 .hoy-tarjeta { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 20px 28px; align-items: center; }

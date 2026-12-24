@@ -1,5 +1,5 @@
 /* Tu meta de comida. Solo variables de @nodo/ui. */
-.meta-de-comida .doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: stretch; }
+.meta-de-comida .doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: start; }
 .meta-de-comida .doce > * { grid-column: span var(--n, 6); }
 .meta-de-comida .hoja > h2 { margin-bottom: 10px; }
 .meta-de-comida .hoja > .al-fondo { margin-top: auto; }

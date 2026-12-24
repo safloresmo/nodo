@@ -1,5 +1,5 @@
 /* Planear y cerrar el día. Solo variables de @nodo/ui. */
-.tu-dia-pagina .doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: stretch; }
+.tu-dia-pagina .doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: start; }
 .tu-dia-pagina .doce > * { grid-column: span var(--n, 6); }
 .tu-dia-pagina .hoja > h2 { margin-bottom: 10px; }
 .tu-dia-pagina .boton { min-height: 44px; }

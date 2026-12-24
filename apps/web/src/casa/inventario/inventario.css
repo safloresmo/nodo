@@ -7,7 +7,7 @@
 .inventario-pagina .gris { color: var(--gris); }
 .inventario-pagina .chica { font-size: 13px; color: var(--gris); margin: 0; }
 .inventario-pagina .num { font-variant-numeric: tabular-nums; }
-.inventario-pagina .doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: stretch; }
+.inventario-pagina .doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: start; }
 .inventario-pagina .doce > * { grid-column: span var(--n, 6); }
 .inventario-pagina .hoja > h2 { margin-bottom: 10px; }
 .inventario-pagina .hoja > h2 span { float: right; font-size: 14px; font-weight: 400; color: var(--gris); }
@@ -145,7 +145,7 @@ div.cuarto { cursor: default; }
 .inv-datos div { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-top: 1px solid var(--raya); }
 .inv-datos dt { color: var(--gris); }
 .inv-datos dd { margin: 0; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
-.inv-enlace { background: none; border: 0; padding: 0; font: inherit; color: var(--acento); text-decoration: underline; cursor: pointer; min-height: 44px; }
+.inv-enlace { background: var(--suave); border: 0; padding: 0 15px; border-radius: var(--radio-control); font: inherit; font-weight: 500; color: var(--acento); text-decoration: none; cursor: pointer; min-height: 44px; }
 .inv-papel-foto { display: block; max-width: 100%; max-height: 60vh; margin: 0 auto 12px; border-radius: 10px; }
 
 @media (max-width: 1000px) {

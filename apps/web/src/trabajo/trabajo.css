@@ -48,7 +48,7 @@ label.boton:focus-within { outline: 2px solid currentColor; outline-offset: 2px;
 
 /* Hoy: la jornada y la semana arriba, las tarjetas de abajo en una fila pareja. */
 .trabajo-hoy { display: grid; gap: 12px; margin-bottom: 12px; min-width: 0; }
-.trabajo-portada, .trabajo-fila { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; min-width: 0; }
+.trabajo-portada, .trabajo-fila { display: flex; flex-wrap: wrap; gap: 12px; align-items: start; min-width: 0; }
 .trabajo-portada > * { flex: 1 1 340px; min-width: 0; }
 .trabajo-portada > .trabajo-jornada { flex: 1.3 1 380px; }
 .trabajo-fila > * { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; }
