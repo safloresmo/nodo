@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { after, before, test } from "node:test";
-import { type Pool, createPool } from "@nodo/db";
+import { type Pool, createPool, keepAlive } from "@nodo/db";
 import { type Base, startDatabase } from "@nodo/db/testing";
 import { acciones as accionesFinanzas } from "@nodo/finanzas";
 import { acciones } from "@nodo/nucleo";
@@ -39,7 +39,8 @@ before(async () => {
   await migrateAuth(base.adminUrl);
   appDb = createPool(base.appUrl, 6);
   authDb = authPool(base.authUrl);
-  admin = new pg.Pool({ connectionString: base.adminUrl });
+  // con quien escuche sus errores: el corte al apagar la base no tumba el proceso
+  admin = keepAlive(new pg.Pool({ connectionString: base.adminUrl }));
   const auth = createAuth({ authDb, appDb, baseURL: ORIGEN, secret: randomBytes(32).toString("hex"), invitation: INVITACION, rateLimit: false });
   app = createApp({ pool: appDb, auth, registry: createRegistry([...acciones, ...accionesFinanzas]), origin: ORIGEN, maxPerMinute: 1000 });
 });
