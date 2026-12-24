@@ -171,7 +171,8 @@ test("con una sola cosa de cada una todos se ven bien, y sin áreas la galería 
     }
     await tamano(page, "Chico");
     if (siembra) {
-      assert.match(await page.locator('.wg[data-clase="super"]').innerText(), /1\s+por comprar/);
+      // por la tarde «Según la hora» también muestra el súper: el primero es el widget Súper
+      assert.match(await page.locator('.wg[data-clase="super"]').first().innerText(), /1\s+por comprar/);
       assert.equal(await page.locator(".wg-tarjeta", { hasText: "Hoy comes" }).locator(".wg-msj").count(), 1, "sin menú dice qué falta");
     } else {
       assert.equal(await page.getByText(/Aún no tienes un área de/).count(), 6, "todos menos «Tu día» invitan a crear su área");
