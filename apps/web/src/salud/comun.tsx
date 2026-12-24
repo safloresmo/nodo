@@ -33,7 +33,7 @@ export function Pestanas({ areaId, actual }: { areaId: string; actual: string })
   }, [actual]);
   return (
     <div className="pestanas-caja" data-izq={bordes.izq || undefined} data-der={bordes.der || undefined}>
-      <nav className="pestanas" aria-label="Páginas de Salud" ref={nav}>
+      <nav className="pestanas" aria-label="Páginas de Salud" data-pestanas ref={nav}>
         {PAGINAS.map(([id, nombre]) => (
           <Link key={id} replace href={`/a/${areaId}/salud/${id}`} aria-current={id === actual ? "page" : undefined}>
             {nombre}

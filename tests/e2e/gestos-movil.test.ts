@@ -120,3 +120,19 @@ test("en el teléfono «Crear tablero» se cierra al bajar la hoja y el borde iz
   await hoja.waitFor({ state: "hidden" });
   await contexto.close();
 });
+
+test("en el teléfono se desliza entre las páginas de Salud, que dibuja sus propias pestañas", async () => {
+  const contexto = await entorno.contexto({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await contexto.newPage();
+  await registrarse(page, usuarioNuevo("gsalud"));
+  await page.getByRole("button", { name: /^Salud/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Crear área" }).click();
+  await page.waitForURL(/\/a\/[^/]+\/salud\/hoy$/);
+  const area = page.url().split("/a/")[1]!.split("/")[0]!;
+  await page.getByRole("link", { name: "Peso", exact: true }).waitFor();
+  await deslizar(page, [300, 500], [80, 505]);
+  await page.waitForURL(`**/a/${area}/salud/peso`);
+  await deslizar(page, [80, 500], [300, 505]);
+  await page.waitForURL(`**/a/${area}/salud/hoy`);
+  await contexto.close();
+});

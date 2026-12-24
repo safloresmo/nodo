@@ -61,7 +61,7 @@ export function PaginaDeRecetario({ areaId, resto }: { areaId: string; resto: st
       </div>
       )}
       {(abierta === "recetas" || abierta === "crear" || abierta === "mias") && (
-        <nav className="rec-tabs" aria-label="Recetario">
+        <nav className="rec-tabs" aria-label="Recetario" data-pestanas>
           {([["recetas", "Recetas", r.recetas], ["crear", "Crear", r.crear], ["mias", "Mías", r.mias]] as const).map(([k, t, href]) => (
             <Link key={k} href={href} aria-current={abierta === k ? "page" : undefined}>
               {t}

@@ -3,12 +3,12 @@ import { arranca, bloqueado, fijarEje, pasa, type Pieza, resistir, vecino } from
 
 type Gesto = { tipo: "atras" | "tableros" | "hoja"; x: number; y: number; t: number; id: number; eje: "x" | "y" | null; el: HTMLElement };
 
-const pieza = (el: HTMLElement): Pieza => {
+const pieza = (el: Element): Pieza => {
   const ox = getComputedStyle(el).overflowX;
   return {
     tag: el.tagName,
     sinGestos: el.matches("[data-sin-gestos], [data-orden], .asa, .plano"),
-    editable: el.isContentEditable,
+    editable: el instanceof HTMLElement && el.isContentEditable,
     desplazaEnX: (ox === "auto" || ox === "scroll") && el.scrollWidth > el.clientWidth + 1,
   };
 };
@@ -43,9 +43,10 @@ export function useGestos(ruta: string) {
 
     const abajo = (e: PointerEvent) => {
       g = null;
-      if (!e.isPrimary || !(e.target instanceof HTMLElement)) return;
-      const cadena: HTMLElement[] = [];
-      for (let n: HTMLElement | null = e.target; n; n = n.parentElement) cadena.push(n);
+      // un toque que empieza sobre un dibujo (svg) también es del contenido
+      if (!e.isPrimary || !(e.target instanceof Element)) return;
+      const cadena: Element[] = [];
+      for (let n: Element | null = e.target; n; n = n.parentElement) cadena.push(n);
       // en el borde izquierdo el atrás gana a cualquier carrusel que llegue hasta ahí
       const piezas = cadena.map(pieza).map((p) => (e.clientX <= 24 ? { ...p, desplazaEnX: false } : p));
       if (e.pointerType !== "touch" || bloqueado(piezas)) return;

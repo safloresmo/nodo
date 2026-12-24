@@ -187,7 +187,7 @@ function Pagina({ areaId, nombre, administras, pestana }: { areaId: string; nomb
           ))}
         </Selector>
       )}
-      <nav className="toca-pestanas" aria-label="Lo que te toca">
+      <nav className="toca-pestanas" aria-label="Lo que te toca" data-pestanas>
         {PESTANAS.map(([ruta, texto]) => (
           <Link key={ruta} replace href={`/a/${areaId}/trabajo/toca${ruta ? `/${ruta}` : ""}`} aria-current={ruta === pestana ? "page" : undefined}>
             {texto}

@@ -261,7 +261,7 @@ test("con datos de verdad ninguna tarjeta deja un hueco: ni abajo ni en medio", 
     await esperarTarjetas(page);
     const finanzas = carta(page, "Finanzas");
     await finanzas.locator(".hoja").nth(1).waitFor();
-    assert.match((await finanzas.locator(".vz-cuerpo").innerText()).replace(/\s+/g, " "), /^Libre después de deudas \$35,630\.00 Tienes \$40,630\.00 Debes \$5,000\.00 Ahorro \$20,000\.00 Nómina \$[\d,.]+ Efectivo \$10,000\.00 Cierre de mes Ver el mes Sigue Luz/);
+    assert.match((await finanzas.locator(".vz-cuerpo").innerText()).replace(/\s+/g, " "), /^Libre después de deudas \$35,630\.00 En cuentas y ahorro \$40,630\.00 Debes \$5,000\.00 Ahorro \$20,000\.00 Nómina \$[\d,.]+ Efectivo \$10,000\.00 Cierre de mes Ver el mes Sigue Luz/);
     await finanzas.getByRole("link", { name: "Saldo a favor (estimado) $300.00" }).waitFor();
     await carta(page, "Proyectos").getByText("Construcción 1").waitFor();
     const huecos = await page.evaluate(() =>
