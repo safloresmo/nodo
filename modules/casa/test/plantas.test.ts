@@ -24,7 +24,7 @@ const m = { motivo: "prueba" };
 const falla = (code: string) => (e: unknown) => e instanceof DomainError && e.code === code;
 const correr = (actor: Actor, id: string, entrada: object) => runAction(pool, registro, actor, id, entrada) as Promise<any>;
 const q = async (sql: string, args: unknown[] = []) => (await withActor(pool, ana, (tx) => tx.query(sql, args))).rows;
-const hoy = () => new Date().toISOString().slice(0, 10);
+const hoy = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date()); // día de México, como la app
 const FOTO = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
 
 before(async () => {

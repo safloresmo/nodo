@@ -47,7 +47,7 @@ async function pedir(path: string, o: { body?: unknown; cookie?: string; headers
 const como = (quien: "ana" | "beto") => async (accion: string, body: unknown = {}) => (await pedir(`/api/v1/acciones/${accion}`, { body, cookie: cookie[quien] })).json;
 const ana = como("ana");
 const beto = como("beto");
-const dia = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const dia = (n: number) => new Date(Date.parse(`${new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date())}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
 const crear = async (clase: (typeof CLASES)[number], extra: Record<string, unknown> = {}, quien = ana) => {
   const modulo = { puedes: "finanzas", pagos: "finanzas", toma: "salud", super: "casa", comida: "casa", auto: "auto", dia: null }[clase];

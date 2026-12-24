@@ -84,3 +84,46 @@ export function convertirDiaDeFatSecret(d: DiaDeFatSecret, hoy: string): Registr
   }
   return { id: fecha, coleccion: "comidas", huellasAnteriores: [`fatsecret|${fecha}`], igualA: ["fecha", "momento", "origen"], datos: { fecha, momento: "Día", ...macros, parcial: fecha === hoy, origen: "fatsecret" } };
 }
+
+export interface DiaDeActividadDeWithings {
+  /** «AAAA-MM-DD», en la zona de la persona. */
+  date?: unknown;
+  steps?: unknown;
+  /** Calorías activas (kcal). */
+  calories?: unknown;
+}
+export interface ResumenDeSuenoDeWithings {
+  /** El día en que se despertó, «AAAA-MM-DD». */
+  date?: unknown;
+  data?: { total_sleep_time?: unknown };
+}
+
+const esFecha = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+/** Actividad y sueño de Withings a un registro por día en «metricas». Un cero es un reloj sin puesto, no un dato: queda en null; un día sin nada se salta. */
+export function convertirRelojDeWithings(actividad: DiaDeActividadDeWithings[], sueno: ResumenDeSuenoDeWithings[], hoy: string): RegistroExterno[] {
+  const dias = new Map<string, { pasos: number | null; sueno_min: number | null; energia_activa: number | null }>();
+  const dia = (f: string) => dias.get(f) ?? dias.set(f, { pasos: null, sueno_min: null, energia_activa: null }).get(f)!;
+  for (const a of actividad) {
+    if (!esFecha(a.date)) continue;
+    const pasos = num(a.steps);
+    const kcal = num(a.calories);
+    const d = dia(a.date);
+    d.pasos = pasos === null ? null : rango(Math.round(pasos), 1, 200000);
+    d.energia_activa = kcal === null ? null : rango(r2(kcal), 0.01, 20000);
+  }
+  for (const s of sueno) {
+    if (!esFecha(s.date)) continue;
+    const seg = num(s.data?.total_sleep_time);
+    // varias noches con el mismo día de despertar (una siesta) se suman
+    const min = seg === null ? null : rango(Math.round(seg / 60), 1, 1440);
+    const d = dia(s.date);
+    if (min !== null) d.sueno_min = rango((d.sueno_min ?? 0) + min, 1, 1440);
+  }
+  const registros: RegistroExterno[] = [];
+  for (const [fecha, d] of dias) {
+    if (d.pasos === null && d.sueno_min === null && d.energia_activa === null) continue;
+    registros.push({ id: fecha, coleccion: "metricas", igualA: ["fecha", "origen"], datos: { fecha, ...d, parcial: fecha === hoy, origen: "withings" } });
+  }
+  return registros;
+}

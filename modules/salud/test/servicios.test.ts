@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ContextoSync } from "@nodo/plugin-sdk";
-import { convertirDiaDeFatSecret, convertirEntreno, convertirGrupoDeWithings, traerDeHevy } from "../src/index.ts";
+import { convertirDiaDeFatSecret, convertirEntreno, convertirGrupoDeWithings, convertirRelojDeWithings, traerDeHevy, traerRelojDeWithings } from "../src/index.ts";
 import { PAGINAS_POR_CORRIDA } from "../src/hevy.ts";
 
 // Lo que cada servicio trae a Salud, como funciones puras de su respuesta, con números inventados y hechos a mano.
@@ -76,4 +76,34 @@ test("FatSecret: el día del diario es el total del día en «comidas»; el día
   // 4×120 + 4×240 + 9×70 = 2070; 8000 kcal está fuera de lo que explican los macros
   assert.deepEqual([dia(20800, { calories: "8000" })!.datos.calorias, dia(20800, { calories: "8000" })!.datos.proteina], [8000, null]);
   assert.equal(dia(0), null);
+});
+
+test("Reloj de Withings: actividad y sueño se juntan por día; un cero o un dato fuera de rango es null; el día en curso es parcial", () => {
+  const r = convertirRelojDeWithings(
+    [{ date: "2026-12-13", steps: 8421.4, calories: 412.345 }, { date: "2026-12-14", steps: 0, calories: 0 }, { date: "2026-12-12", steps: 900000, calories: "x" }, { date: "mal", steps: 5 }],
+    [{ date: "2026-12-13", data: { total_sleep_time: 27000 } }, { date: "2026-12-14", data: { total_sleep_time: 25200 } }, { date: "2026-12-11", data: { total_sleep_time: 0 } }],
+    "2026-12-14",
+  );
+  assert.deepEqual(r.map((x) => [x.id, x.coleccion, x.igualA]), [["2026-12-13", "metricas", ["fecha", "origen"]], ["2026-12-14", "metricas", ["fecha", "origen"]]]);
+  assert.deepEqual(r[0]!.datos, { fecha: "2026-12-13", pasos: 8421, sueno_min: 450, energia_activa: 412.35, parcial: false, origen: "withings" });
+  // solo sueño: lo demás queda null, no 0; hoy es parcial
+  assert.deepEqual(r[1]!.datos, { fecha: "2026-12-14", pasos: null, sueno_min: 420, energia_activa: null, parcial: true, origen: "withings" });
+});
+
+test("Reloj de Withings: la primera vez pide 90 días, después 7; un estado distinto de 0 lanza", async () => {
+  const llamadas: [string, any][] = [];
+  const ctx = (posicion: unknown, status = 0): ContextoSync => ({
+    ajustes: {} as any, posicion, ahora: new Date("2026-12-14T18:00:00Z"), zona: "America/Mexico_City",
+    llamar: async (op, entrada) => {
+      llamadas.push([op, entrada]);
+      return { status, body: op === "actividad" ? { activities: [{ date: "2026-12-14", steps: 100, calories: 5 }] } : { series: [{ date: "2026-12-14", data: { total_sleep_time: 3600 } }] } };
+    },
+  });
+  const primera = await traerRelojDeWithings(ctx(null));
+  assert.deepEqual(llamadas.map((l) => [l[0], l[1].startdateymd, l[1].enddateymd]), [["actividad", "2026-09-16", "2026-12-14"], ["sueno", "2026-09-16", "2026-12-14"]]);
+  assert.deepEqual([primera.registros.length, primera.posicion], [1, { hasta: "2026-12-14" }]);
+  llamadas.length = 0;
+  await traerRelojDeWithings(ctx({ hasta: "2026-12-13" }));
+  assert.equal(llamadas[0]![1].startdateymd, "2026-12-08");
+  await assert.rejects(traerRelojDeWithings(ctx(null, 293)), /estado 293.*autorizar/);
 });

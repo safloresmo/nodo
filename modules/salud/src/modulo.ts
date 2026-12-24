@@ -6,6 +6,7 @@ import { semanaSalud } from "./semana.ts";
 import { anioSalud } from "./anio.ts";
 import { traerDeHevy } from "./hevy.ts";
 import { traerDeWithings } from "./withings.ts";
+import { traerRelojDeWithings } from "./withings-reloj.ts";
 
 // Hevy trae entrenamientos, ejercicios y series; Withings, pesajes y composición corporal; FatSecret, el total de cada día de comidas (los conversores puros están en servicios.ts).
 export const modulo = defineModule({ ...base, acciones, avisos: { ...avisosSalud, semana: semanaSalud, anio: anioSalud }, dinero: {
@@ -14,4 +15,4 @@ export const modulo = defineModule({ ...base, acciones, avisos: { ...avisosSalud
     categorias: ["salud", "medic", "doctor", "farmacia"], huella: "salud|gasto|",
     nuevo: (o) => ({ fecha: o.fecha, concepto: o.concepto, tipo: "Otro", monto: o.monto, moneda: o.moneda }),
   },
-}, sincronizadores: { "hevy.entrenos": traerDeHevy, "withings.pesajes": traerDeWithings, "fatsecret.comidas": traerDeFatSecret } });
+}, sincronizadores: { "hevy.entrenos": traerDeHevy, "withings.pesajes": traerDeWithings, "withings.reloj": traerRelojDeWithings, "fatsecret.comidas": traerDeFatSecret } });

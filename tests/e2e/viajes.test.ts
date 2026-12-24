@@ -12,7 +12,7 @@ after(() => entorno?.parar());
 
 type Estado = Awaited<ReturnType<import("playwright-core").BrowserContext["storageState"]>>;
 const esquema = (tema: string): BrowserContextOptions["colorScheme"] => (tema === "oscuro" ? "dark" : "light");
-const d = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const d = (n: number) => new Date(Date.parse(`${new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date())}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const motivo = "preparo la prueba";
 const VISTAS = [
   { nombre: "390", opciones: TELEFONO },
