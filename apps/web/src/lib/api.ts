@@ -118,6 +118,16 @@ export function leer<T = unknown>(id: string, entrada: unknown = {}, fresco = fa
 }
 
 let ultimaEscritura = 0;
+let escribiendo = 0;
+/** Se está escribiendo desde esta pestaña o se acaba de hacer: los cambios en vivo de ese momento son los propios. */
+export const escrituraReciente = (): boolean => escribiendo > 0 || Date.now() - ultimaEscritura < 2_000;
+
+/** Quien tiene una lectura montada se anota aquí para volver a leer cuando algo cambió desde otro lado. */
+const relecturas = new Set<() => void>();
+export function releerTodo(): void {
+  olvidarLecturas();
+  relecturas.forEach((f) => f());
+}
 /** Lo último que se vio de esta lectura, para abrir sin esperar a la red. Nada si se escribió algo después de guardarlo. */
 export async function previa<T>(id: string, entrada: unknown): Promise<{ datos: T; guardado: number } | undefined> {
   await null; // el motor se enchufa en el mismo turno en que se monta la pantalla
@@ -138,6 +148,7 @@ export function atenderPreguntas(f: Preguntar): () => void {
 /** La única forma de escribir desde la web: las mismas acciones que usa cualquier agente. No se reintenta: podría duplicar el dato. */
 export async function accion<T = unknown>(id: string, entrada: unknown = {}): Promise<T> {
   olvidarLecturas();
+  escribiendo++;
   try {
     return await pedir<T>(id, entrada);
   } catch (e) {
@@ -150,9 +161,17 @@ export async function accion<T = unknown>(id: string, entrada: unknown = {}): Pr
     if (e instanceof ErrorDeAccion && e.codigo === "limite" && esTopeDeMinuto(e.message)) throw new ErrorDeAccion("limite", MENSAJE_DE_TOPE, e.detalle, e.reintentoEn);
     throw e;
   } finally {
+    escribiendo--;
     ultimaEscritura = Date.now();
     olvidarLecturas();
   }
+}
+
+type EstadoDeLectura<T> = { clave: string | null; datos?: T; error?: ErrorDeAccion; espera?: number };
+/** Una relectura en segundo plano que falla no cambia lo que ya se ve; solo la que pidió la persona muestra el error. */
+export function estadoTrasRespuesta<T>(previo: EstadoDeLectura<T>, clave: string, r: { datos: T } | { error: ErrorDeAccion }, enFondo: boolean): EstadoDeLectura<T> {
+  if (enFondo && "error" in r && previo.clave === clave && previo.datos !== undefined) return previo;
+  return { clave, ...r };
 }
 
 export interface Lectura<T> {
@@ -175,7 +194,8 @@ export function useAccion<T = unknown>(id: string | null, entrada: unknown = {})
   const clave = id === null ? null : `${id}:${JSON.stringify(entrada)}`;
   const [vuelta, setVuelta] = useState(0);
   const vueltaVista = useRef(0);
-  const [estado, setEstado] = useState<{ clave: string | null; datos?: T; error?: ErrorDeAccion; espera?: number }>({ clave: null });
+  const [estado, setEstado] = useState<EstadoDeLectura<T>>({ clave: null });
+  const enFondoRef = useRef(false);
   const yaRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -184,6 +204,8 @@ export function useAccion<T = unknown>(id: string | null, entrada: unknown = {})
     // `recargar` pide de nuevo; el primer pedido y los cambios de entrada pueden compartir la lectura
     const fresco = vuelta !== vueltaVista.current;
     vueltaVista.current = vuelta;
+    const enFondo = fresco && enFondoRef.current;
+    enFondoRef.current = false;
     let llego: (() => void) | undefined;
     if (!fresco)
       void previa<T>(id, entrada).then((g) => {
@@ -195,14 +217,14 @@ export function useAccion<T = unknown>(id: string | null, entrada: unknown = {})
     const responder = (s: { datos: T } | { error: ErrorDeAccion }) => {
       contestada = true;
       llego?.();
-      if (vigente) setEstado({ clave, ...s });
+      if (vigente) setEstado((previo) => estadoTrasRespuesta(previo, clave, s, enFondo));
     };
     const ciclo = cicloDeLectura<T>({
       // El reintento salta la caché: si no, repetiría el fallo que acaba de llegar.
       pedir: (intento) => leer<T>(id, entrada, intento > 0 || fresco),
       esTope: segundosSiTope,
       alEspera: (segundos) => {
-        if (!vigente) return;
+        if (!vigente || enFondo) return;
         setEstado((s) => {
           const mismo = s.clave === clave;
           if (segundos == null) {
@@ -228,6 +250,16 @@ export function useAccion<T = unknown>(id: string | null, entrada: unknown = {})
   }, [clave, vuelta]);
 
   const recargar = useCallback(() => setVuelta((n) => n + 1), []);
+  // un cambio desde otro lado: se lee de nuevo sin soltar lo que ya se ve ni tocar a quien edita
+  useEffect(() => {
+    if (id === null) return;
+    const enFondo = () => {
+      enFondoRef.current = true;
+      recargar();
+    };
+    relecturas.add(enFondo);
+    return () => void relecturas.delete(enFondo);
+  }, [id, recargar]);
   const reintentarAhora = useCallback(() => yaRef.current?.(), []);
   const alDia = estado.clave === clave;
   return {

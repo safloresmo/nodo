@@ -29,6 +29,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { type Auth, RUTA_CONSENTIMIENTO, RUTA_ENTRAR, recursoMcp } from "./auth.ts";
+import { montarCambios } from "./cambios.ts";
 import { montarAmigos } from "./amigos.ts";
 import { montarEnlaces } from "./enlaces.ts";
 import { montarConexiones } from "./conexiones.ts";
@@ -55,6 +56,9 @@ export interface AppConfig {
   /** Apaga el área de Finanzas que toda cuenta trae de inicio (las pruebas que cuentan áreas). */
   sinFinanzasDeInicio?: boolean;
   maxPerMinute?: number;
+  /** Cada cuánto se manda un latido en /api/v1/cambios y cuántas pantallas abiertas admite por persona (pruebas). */
+  cambiosLatidoMs?: number;
+  cambiosPorPersona?: number;
   /** El reloj de las acciones y de los topes por minuto; las pruebas lo fijan o lo adelantan. */
   ahora?: () => Date;
   /** Cabecera con la IP real del cliente (la del proxy de delante); sin ella, los intentos con llave mala cuentan todos juntos. */
@@ -373,6 +377,8 @@ export function createApp(config: AppConfig): Hono {
   montarSolicitudes(app, { pool: config.pool, limite: (clave) => solicitudes(clave, ahora()), ip: ipDe });
   const sesionDe = (headers: Headers) => config.auth.api.getSession({ headers });
   if (config.exportaciones) montarDescargas(app, { pool: config.pool, almacen: config.exportaciones, sesion: sesionDe });
+
+  montarCambios(app, { pool: config.pool, sesion: async (headers) => (await config.auth.api.getSession({ headers }))?.user.id ?? null, latidoMs: config.cambiosLatidoMs, topePorPersona: config.cambiosPorPersona });
 
   app.get("/estado", async (c) => {
     await config.pool.query("select 1");

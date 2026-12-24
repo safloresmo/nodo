@@ -2,6 +2,7 @@ import { type ReactNode, Suspense, createContext, lazy, useCallback, useContext,
 import { quitarEsteDispositivo } from "../avisos/push.ts";
 import { ErrorDeAccion, accion, avisarSinSesion, falloDeLectura, leer, olvidarLecturas, segundosSiTope } from "../lib/api.ts";
 import { cicloDeLectura } from "../lib/reintento.ts";
+import { iniciarEnVivo } from "../lib/enVivo.ts";
 import { abrirHoja, confirmarPersona, enviarAhora, guardarYo, iniciarMotor, marcarRed, olvidarTodo, olvidarYo, verEstado, yoGuardado } from "../sinconexion/motor.ts";
 
 const SesionVencida = lazy(() => import("./SesionVencida.tsx").then((m) => ({ default: m.SesionVencida })));
@@ -116,6 +117,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
   // lo guardado y la cola son de esta persona; se sueltan al cambiar de sesión
   const persona = sesion.estado === "dentro" ? sesion.yo.usuario : null;
   useEffect(() => (persona ? iniciarMotor(persona) : undefined), [persona]);
+  useEffect(() => (persona ? iniciarEnVivo() : undefined), [persona]);
 
   // una acción que responde «sin sesión» con la pantalla ya abierta: pide entrar encima, sin perder lo escrito
   useEffect(() => avisarSinSesion(() => actual.current.estado === "dentro" && !supuesta.current && setVencida(true)), []);
