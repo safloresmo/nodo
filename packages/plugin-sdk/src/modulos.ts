@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { FieldDef } from "@nodo/core";
 import { type DineroDeColeccion, type Tx, createCollection, createDashboard, declararDinero } from "@nodo/db";
 import { type AvisosDeModulo, registrarAvisos } from "./avisos.ts";
@@ -83,4 +84,10 @@ export async function seedModule(tx: Tx, module: Pick<ModuleDef, "id" | "colecci
   const tableros: string[] = [];
   for (const t of module.tableros(colecciones)) tableros.push((await createDashboard(tx, { areaId, name: t.nombre, definition: t.definicion, reason })).id);
   return { colecciones, tableros };
+}
+
+/** Una huella corta de lo que el módulo siembra (versión, colecciones y tableros): cambia cuando cambia algo que sus áreas deben recibir. */
+export function huellaDeModulo(m: Pick<ModuleDef, "version" | "colecciones" | "tableros">): string {
+  const claves = Object.fromEntries(Object.keys(m.colecciones).map((k) => [k, k]));
+  return createHash("sha256").update(JSON.stringify([m.version, m.colecciones, m.tableros(claves)])).digest("hex").slice(0, 16);
 }

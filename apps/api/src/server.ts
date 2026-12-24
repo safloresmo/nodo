@@ -1,23 +1,24 @@
 import { join } from "node:path";
 import { serve } from "@hono/node-server";
 import { createPool, llaveroDeEntorno, reencriptarConexiones } from "@nodo/db";
-import { acciones as accionesAuto } from "@nodo/auto";
-import { acciones as accionesViajes } from "@nodo/viajes";
-import { acciones as accionesMascotas } from "@nodo/mascotas";
-import { accionesEstudio } from "@nodo/estudio";
+import { acciones as accionesAuto, modulo as moduloAuto } from "@nodo/auto";
+import { acciones as accionesViajes, modulo as moduloViajes } from "@nodo/viajes";
+import { acciones as accionesMascotas, modulo as moduloMascotas } from "@nodo/mascotas";
+import { accionesEstudio, modulo as moduloEstudio } from "@nodo/estudio";
 import { accionesPersonas } from "@nodo/personas";
 import { accionesRecuerdos } from "@nodo/recuerdos";
-import { acciones as accionesVer } from "@nodo/ver";
-import { acciones as accionesCasa } from "@nodo/casa";
+import { acciones as accionesVer, modulo as moduloVer } from "@nodo/ver";
+import { acciones as accionesCasa, modulo as moduloCasa } from "@nodo/casa";
 import { acciones as accionesDeseados } from "@nodo/deseados";
 import { accionesRecetario } from "@nodo/recetario";
-import { acciones as accionesImpuestos } from "@nodo/impuestos";
-import { acciones as accionesFinanzas } from "@nodo/finanzas";
-import { acciones as accionesProyectos } from "@nodo/proyectos";
-import { acciones as accionesSalud } from "@nodo/salud";
-import { acciones as accionesTrabajo } from "@nodo/trabajo";
+import { acciones as accionesImpuestos, modulo as moduloImpuestos } from "@nodo/impuestos";
+import { acciones as accionesFinanzas, modulo as moduloFinanzas } from "@nodo/finanzas";
+import { acciones as accionesProyectos, modulo as moduloProyectos } from "@nodo/proyectos";
+import { acciones as accionesSalud, modulo as moduloSalud } from "@nodo/salud";
+import { acciones as accionesTrabajo, modulo as moduloTrabajo } from "@nodo/trabajo";
 import { acciones, catalogo, configurarConexiones, exportarDatos } from "@nodo/nucleo";
-import { createRegistry } from "@nodo/plugin-sdk";
+import { createHash } from "node:crypto";
+import { createRegistry, huellaDeModulo, listarPlantillas } from "@nodo/plugin-sdk";
 import { conVoz } from "./voz.ts";
 import { almacenEnDisco, crearTrabajos, estadoDeTrabajos } from "@nodo/worker";
 import { createApp } from "./app.ts";
@@ -55,7 +56,13 @@ const auth = createAuth({
 });
 // los archivos de exportación: disco local con acceso solo del propio usuario; R2 usaría la misma interfaz
 const almacen = almacenEnDisco(process.env.NODO_EXPORTACIONES || "/var/lib/nodo/exportaciones");
-const app = createApp({ pool: appDb, auth, registry: createRegistry(conVoz([...acciones, ...accionesFinanzas, ...accionesSalud, ...accionesCasa, ...accionesTrabajo, ...accionesProyectos, ...accionesDeseados, ...accionesRecetario(accionesCasa), ...accionesImpuestos, ...accionesAuto, ...accionesViajes, ...accionesMascotas, ...accionesEstudio(accionesDeseados), ...accionesPersonas([...acciones, ...accionesCasa, ...accionesFinanzas]), ...accionesRecuerdos(), ...accionesVer])), origin: new URL(baseURL).origin, responsable: responsableDeLaInstancia(), ipHeader: process.env.NODO_CABECERA_IP || undefined, registro: true, trabajos: () => estadoDeTrabajos(appDb), respaldo: () => horasDesdeElLatido(process.env.NODO_LATIDO_RESPALDO ?? "/var/lib/nodo-latido/respaldo"), respaldoRemoto: () => horasDesdeLaCopiaRemota(process.env.NODO_LATIDO_RESPALDO_REMOTO ?? "/var/lib/nodo-latido/respaldo-remoto", process.env.NODO_LATIDO_RESPALDO_REMOTO_DESDE ?? "/var/lib/nodo-latido/respaldo-remoto-desde"), exportaciones: almacen, olvidarCliente: (usuario, cliente, borrar) => olvidarClienteOAuth(authDb, usuario, cliente, borrar) });
+const registro = createRegistry(conVoz([...acciones, ...accionesFinanzas, ...accionesSalud, ...accionesCasa, ...accionesTrabajo, ...accionesProyectos, ...accionesDeseados, ...accionesRecetario(accionesCasa), ...accionesImpuestos, ...accionesAuto, ...accionesViajes, ...accionesMascotas, ...accionesEstudio(accionesDeseados), ...accionesPersonas([...acciones, ...accionesCasa, ...accionesFinanzas]), ...accionesRecuerdos(), ...accionesVer]));
+// lo que siembra cada módulo, en una huella: cuando cambia, sus áreas se ponen al día solas (la de '' es la de las plantillas, para los demás)
+const huellas: Record<string, string> = {
+  "": createHash("sha256").update(JSON.stringify(listarPlantillas())).digest("hex").slice(0, 16),
+  ...Object.fromEntries([moduloAuto, moduloViajes, moduloMascotas, moduloEstudio, moduloVer, moduloCasa, moduloImpuestos, moduloFinanzas, moduloProyectos, moduloSalud, moduloTrabajo].map((m) => [m.id, huellaDeModulo(m)])),
+};
+const app = createApp({ pool: appDb, auth, registry: registro, origin: new URL(baseURL).origin, responsable: responsableDeLaInstancia(), ipHeader: process.env.NODO_CABECERA_IP || undefined, registro: true, trabajos: () => estadoDeTrabajos(appDb), respaldo: () => horasDesdeElLatido(process.env.NODO_LATIDO_RESPALDO ?? "/var/lib/nodo-latido/respaldo"), respaldoRemoto: () => horasDesdeLaCopiaRemota(process.env.NODO_LATIDO_RESPALDO_REMOTO ?? "/var/lib/nodo-latido/respaldo-remoto", process.env.NODO_LATIDO_RESPALDO_REMOTO_DESDE ?? "/var/lib/nodo-latido/respaldo-remoto-desde"), exportaciones: almacen, olvidarCliente: (usuario, cliente, borrar) => olvidarClienteOAuth(authDb, usuario, cliente, borrar) });
 // la web compilada: sin ella (desarrollo) la API sola responde, y la web va por Vite
 const dist = process.env.NODO_WEB_DIST || join(import.meta.dirname, "..", "..", "web", "dist");
 if (serveWeb(app, dist)) console.log(`Sirviendo la web de ${dist}`);
@@ -76,7 +83,7 @@ const servidor = serve({ fetch: app.fetch, port, hostname }, () => console.log(`
 const { VAPID_PUBLICA, VAPID_PRIVADA, VAPID_ASUNTO } = process.env;
 const trabajos =
   process.env.NODO_TRABAJOS === "si"
-    ? crearTrabajos({ pool: appDb, vapid: VAPID_PUBLICA && VAPID_PRIVADA && VAPID_ASUNTO ? { publica: VAPID_PUBLICA, privada: VAPID_PRIVADA, asunto: VAPID_ASUNTO } : null, conectores: catalogo, llavero, logoToken: process.env.NODO_LOGOS_TOKEN || undefined, imagenes: { topePorPersona: Number(process.env.NODO_IMAGENES_MAX_MB || 100) * 1024 * 1024 }, exportaciones: { pool: appDb, almacen, exportador: exportarDatos, identidad: async (id) => ({ correo: (await authDb.query('select email from "user" where id::text = $1', [id])).rows[0]?.email ?? null }), topeDeArchivo: Number(process.env.NODO_EXPORTACION_MAX_MB || 200) * 1024 * 1024, topeTotal: Number(process.env.NODO_EXPORTACIONES_MAX_MB || 500) * 1024 * 1024 } })
+    ? crearTrabajos({ pool: appDb, huellas, alDia: { registro }, vapid: VAPID_PUBLICA && VAPID_PRIVADA && VAPID_ASUNTO ? { publica: VAPID_PUBLICA, privada: VAPID_PRIVADA, asunto: VAPID_ASUNTO } : null, conectores: catalogo, llavero, logoToken: process.env.NODO_LOGOS_TOKEN || undefined, imagenes: { topePorPersona: Number(process.env.NODO_IMAGENES_MAX_MB || 100) * 1024 * 1024 }, exportaciones: { pool: appDb, almacen, exportador: exportarDatos, identidad: async (id) => ({ correo: (await authDb.query('select email from "user" where id::text = $1', [id])).rows[0]?.email ?? null }), topeDeArchivo: Number(process.env.NODO_EXPORTACION_MAX_MB || 200) * 1024 * 1024, topeTotal: Number(process.env.NODO_EXPORTACIONES_MAX_MB || 500) * 1024 * 1024 } })
     : null;
 trabajos?.iniciar();
 

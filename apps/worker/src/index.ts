@@ -1,6 +1,7 @@
 import type { Llavero, Pool } from "@nodo/db";
 import type { ConnectorRegistry, OpcionesRed } from "@nodo/plugin-sdk";
 import { type ConfigDeAvisos, avisarPersona, manejadoresDeAvisos } from "./avisos.ts";
+import { type ConfigDeAlDia, manejadorDeAlDia } from "./al-dia.ts";
 import { type Cola, type Manejador, type OpcionesDeCola, crearCola } from "./cola.ts";
 import { type ConfigDeExportaciones, manejadorDeBorrado, manejadorDeExportacion, manejadorDeLimpieza } from "./cuenta.ts";
 import { type ConfigDeImagenes, manejadorDeImagen } from "./imagenes.ts";
@@ -11,6 +12,7 @@ import { manejadorDeLogo } from "./logos.ts";
 import { manejadorDeSync } from "./sincronizar.ts";
 import { manejadoresDeWebhooks } from "./webhooks.ts";
 
+export * from "./al-dia.ts";
 export * from "./almacen.ts";
 export * from "./avisos.ts";
 export * from "./cifrado.ts";
@@ -26,7 +28,7 @@ export * from "./sincronizar.ts";
 export * from "./webhooks.ts";
 export * from "./zip.ts";
 
-export interface ConfigDeTrabajos extends Partial<Omit<ConfigDeAvisos, "vapid">>, Pick<OpcionesDeCola, "reloj" | "cadaMs" | "programarCadaMs" | "arrendamientoMs" | "lote" | "plazoMs"> {
+export interface ConfigDeTrabajos extends Partial<Omit<ConfigDeAvisos, "vapid">>, Pick<OpcionesDeCola, "reloj" | "cadaMs" | "programarCadaMs" | "arrendamientoMs" | "lote" | "plazoMs" | "huellas" | "alDiaCadaMs"> {
   pool: Pool;
   /** Sin las claves no hay avisos: la cola corre sin trabajos de aviso y no programa nada. */
   vapid: ConfigDeAvisos["vapid"] | null;
@@ -40,6 +42,8 @@ export interface ConfigDeTrabajos extends Partial<Omit<ConfigDeAvisos, "vapid">>
   imagenes?: Pick<ConfigDeImagenes, "topePorPersona">;
   /** Exportar los datos de una persona y borrar su cuenta a su plazo; sin esto, ninguno de los dos corre. */
   exportaciones?: ConfigDeExportaciones;
+  /** Con las acciones y las huellas de los módulos, cada área recibe sola lo nuevo de su módulo tras un despliegue. */
+  alDia?: Pick<ConfigDeAlDia, "registro" | "pausaMs">;
 }
 
 /** Crea la cola con todos los trabajos del sistema. Quien llama decide cuándo `iniciar()`. */
@@ -56,6 +60,7 @@ export function crearTrabajos(config: ConfigDeTrabajos): Cola {
   manejadores.vista = manejadorDeVista({ pool: config.pool, red: config.red, ...config.imagenes });
   manejadores.ubicar = manejadorDeUbicar({ pool: config.pool, red: config.red });
   manejadores.receta_foto = manejadorDeFotoDeReceta({ pool: config.pool, red: config.red, ...config.imagenes });
+  if (config.alDia && config.huellas) manejadores.area_al_dia = manejadorDeAlDia({ pool: config.pool, ...config.alDia });
   if (config.exportaciones) {
     manejadores.exportar = manejadorDeExportacion(config.exportaciones);
     manejadores.limpiar_exportacion = manejadorDeLimpieza(config.exportaciones);

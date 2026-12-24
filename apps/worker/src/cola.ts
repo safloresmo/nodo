@@ -36,6 +36,10 @@ export interface OpcionesDeCola {
   lote?: number;
   /** Tiempo duro de un trabajo: pasado, se da por fallido aunque su manejador siga (120 s por omisión). */
   plazoMs?: number;
+  /** La huella de cada módulo (la de '' vale para los demás) que la puesta al día automática compara con la ya aplicada en cada área. */
+  huellas?: Record<string, string>;
+  /** Cada cuánto vuelve a buscar áreas por poner al día (cada hora por omisión; la primera vez, de inmediato). */
+  alDiaCadaMs?: number;
 }
 
 export interface Cola {
@@ -79,6 +83,7 @@ export function crearCola(o: OpcionesDeCola): Cola {
   let parar = false;
   let ultimaPoda = 0;
   let ultimaProgramacion = 0;
+  let ultimaAlDia = -Infinity;
   let temporizador: NodeJS.Timeout | undefined;
   let vuelta: Promise<void> = Promise.resolve();
   let fallosSeguidos = 0;
@@ -90,6 +95,10 @@ export function crearCola(o: OpcionesDeCola): Cola {
     if (o.manejadores.sincronizar) n += (await sinActor(o.pool, (tx) => tx.query("select app.schedule_sync_jobs($1) as n", [reloj()]))).rows[0].n;
     if (o.manejadores.webhook_leer) n += (await sinActor(o.pool, (tx) => tx.query("select app.schedule_webhook_jobs($1) as n", [reloj()]))).rows[0].n;
     if (o.manejadores.borrar_cuenta) n += (await sinActor(o.pool, (tx) => tx.query("select app.schedule_account_jobs($1) as n", [reloj()]))).rows[0].n;
+    if (o.manejadores.area_al_dia && o.huellas && reloj().getTime() - ultimaAlDia >= (o.alDiaCadaMs ?? unaHora)) {
+      ultimaAlDia = reloj().getTime();
+      n += (await sinActor(o.pool, (tx) => tx.query("select app.schedule_area_updates($1, $2::jsonb) as n", [reloj(), JSON.stringify(o.huellas)]))).rows[0].n;
+    }
     return n;
   }
 

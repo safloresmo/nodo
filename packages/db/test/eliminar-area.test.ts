@@ -77,6 +77,7 @@ async function sembrar(area: string, ws: string, dueno: Actor, conAccesos: boole
   await sql("insert into ledger (workspace_id, area_id, actor_user_id, action, target_type, target_id, reason, undoes) values ($1, $2, $3, 'undo', 'record', $4, 'deshecho', $5)", [ws, area, dueno.userId, randomUUID(), primero]);
   await sql("insert into imported_ledger (workspace_id, area_id, source, source_id, at, actor_label, target_type, action, reason) values ($1, $2, 'yo', $3, now(), 'yo', 'record', 'create', 'importado')", [ws, area, randomUUID()]);
   if (!conAccesos) return { col, tablero };
+  await sql("insert into area_al_dia (area_id, huella) values ($1, 'h')", [area]);
   await sql("insert into area_grants (area_id, workspace_id, user_id, level) values ($1, $2, $3, 'read'), ($1, $2, $4, 'read')", [area, ws, beto.userId, caro.userId]);
   await sql("insert into key_grants (key_id, area_id, workspace_id, level) values ($1, $2, $3, 'define'), ($4, $2, $3, 'read'), ($5, $2, $3, 'read')", [ids.llave, area, ws, ids.oauth, ids.widgetKey]);
   await sql("insert into widgets (workspace_id, area_id, owner_id, dashboard_id, block_id, nombre, key_id) values ($1, $2, $3, $4, 'b', 'Mío', $5)", [ws, area, dueno.userId, tablero, ids.widgetKey]);
@@ -193,6 +194,7 @@ test("eliminar borra el área y todo lo suyo, y nada de otras áreas ni de otras
   for (const t of tablas) assert.equal(await n(`${t} where area_id = $1`, [ids.casa]), 0, `«${t}» conserva filas del área eliminada`);
   assert.equal(await n("public_links where area_id = $1", [ids.casa]), 0, "el enlace público se borra con el área");
   assert.equal(await n("plantilla_enlaces where area_id = $1", [ids.casa]), 0, "la plantilla compartida se borra con el área");
+  assert.equal(await n("area_al_dia where area_id = $1", [ids.casa]), 0, "la huella de la puesta al día se borra con el área");
   assert.equal(await n("webhook_endpoints where area_id = $1", [ids.casa]), 0, "el webhook se borra con el área");
   assert.equal(await n("webhook_deliveries where id = any($1)", [entregas]), 0, "las entregas se borran con el webhook");
   assert.equal(await n("areas where id = $1", [ids.casa]), 0);
@@ -293,5 +295,5 @@ test("lo que cuelga de un área tiene que caer con ella: toda llave foránea hac
     order by 1`);
   assert.deepEqual(sinCascada.map((r) => r.fk), ["widgets -> areas", "widgets -> dashboards"], "una tabla nueva que cuelga de un área debe declarar «on delete cascade» (0012) o borrarla en app.delete_area");
   // y toda tabla con area_id es del conjunto que la prueba de eliminación comprueba una por una
-  assert.deepEqual(await tablasConArea(), ["access_invites", "approval_requests", "area_grants", "collections", "connections", "dashboards", "friend_links", "friend_notices", "imported_ledger", "key_grants", "ledger", "money_links", "money_preferences", "mood_days", "mood_settings", "oauth_requests", "plantilla_enlaces", "public_links", "records", "support_grants", "support_sessions", "symptom_days", "symptoms", "webhook_endpoints", "widgets"]);
+  assert.deepEqual(await tablasConArea(), ["access_invites", "approval_requests", "area_al_dia", "area_grants", "collections", "connections", "dashboards", "friend_links", "friend_notices", "imported_ledger", "key_grants", "ledger", "money_links", "money_preferences", "mood_days", "mood_settings", "oauth_requests", "plantilla_enlaces", "public_links", "records", "support_grants", "support_sessions", "symptom_days", "symptoms", "webhook_endpoints", "widgets"]);
 });
