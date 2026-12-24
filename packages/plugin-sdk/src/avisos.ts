@@ -196,6 +196,16 @@ export interface Agregados {
   ruta: string;
 }
 
+/** Algo que pasó en un día y otro módulo puede mostrar sin copiarlo («Recuerdos»): un viaje en curso, un entrenamiento. */
+export interface RenglonDelDia {
+  /** AAAA-MM-DD. */
+  dia: string;
+  /** Ya dicho, sin dinero ni datos sensibles: «Oaxaca» o «Correr, 40 min». */
+  texto: string;
+  /** Dentro de la web; sin él, el área. */
+  ir?: string;
+}
+
 export interface AvisosDeModulo {
   tipos: TipoDeAviso[];
   /**
@@ -216,6 +226,11 @@ export interface AvisosDeModulo {
   semana?(ctx: ContextoAvisos): Promise<RenglonDeSemana[]>;
   /** Su lámina de «Tu año» para un año calendario: solo registros que creó la persona, agregados en SQL. Sin dato, sin lámina. Solo lee. */
   anio?(ctx: { tx: Tx; userId: string; area: string; anio: number; hoy: string }): Promise<AnioDeModulo>;
+  /**
+   * Lo que la persona hizo en un área de este módulo entre `desde` y `hasta` (AAAA-MM-DD, a lo más 62 días), para que «Recuerdos» lo
+   * muestre solo leyendo. Solo registros que creó `userId`: en un espacio compartido, lo de otra persona no es suyo. Solo lee.
+   */
+  delDia?(ctx: { tx: Tx; userId: string; area: string; desde: string; hasta: string }): Promise<RenglonDelDia[]>;
 }
 
 /** Los servicios de push de los navegadores: el servidor visitará la dirección de la suscripción, así que no puede ser cualquiera. */
@@ -260,6 +275,8 @@ export interface AvisosPersonales {
   nombre: string;
   tipos: TipoDeAviso[];
   hoy(ctx: { tx: Tx; userId: string; hoy: string; ahora?: Date; completo?: boolean }): Promise<Pendiente[]>;
+  /** Su lámina de «Tu año» (lo de la persona que no cuelga de un área). Solo lee. */
+  anio?(ctx: { tx: Tx; userId: string; anio: number; hoy: string }): Promise<AnioDeModulo>;
 }
 
 const personales = new Map<string, AvisosPersonales>();

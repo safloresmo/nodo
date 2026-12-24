@@ -7,6 +7,7 @@ import { guiaViajes } from "@nodo/viajes";
 import { guiaEstudio } from "@nodo/estudio";
 import { guiaMascotas } from "@nodo/mascotas";
 import { guiaPersonas } from "@nodo/personas";
+import { guiaRecuerdos } from "@nodo/recuerdos";
 import { guiaCasa } from "@nodo/casa";
 import { guiaDeseados } from "@nodo/deseados";
 import { guiaRecetario } from "@nodo/recetario";
@@ -179,7 +180,7 @@ export function createApp(config: AppConfig): Hono {
     return { userId: found.userId, keyId: found.keyId };
   };
   const ipDe = (c: { req: { header: (n: string) => string | undefined } }) => (config.ipHeader ? c.req.header(config.ipHeader) : undefined);
-  const mcp = crearServidorMcp({ pool: config.pool, registry: config.registry, instrucciones, temas: { ...temas, finanzas: guiaFinanzas, salud: guiaSalud, casa: guiaCasa, trabajo: guiaTrabajo, proyectos: guiaProyectos, deseados: guiaDeseados, recetario: guiaRecetario, impuestos: guiaImpuestos, auto: guiaAuto, viajes: guiaViajes, mascotas: guiaMascotas, estudio: guiaEstudio, personas: guiaPersonas }, limitar });
+  const mcp = crearServidorMcp({ pool: config.pool, registry: config.registry, instrucciones, temas: { ...temas, finanzas: guiaFinanzas, salud: guiaSalud, casa: guiaCasa, trabajo: guiaTrabajo, proyectos: guiaProyectos, deseados: guiaDeseados, recetario: guiaRecetario, impuestos: guiaImpuestos, auto: guiaAuto, viajes: guiaViajes, mascotas: guiaMascotas, estudio: guiaEstudio, personas: guiaPersonas, recuerdos: guiaRecuerdos }, limitar });
 
   if (config.registro) {
     app.use(async (c, next) => {
@@ -343,6 +344,17 @@ export function createApp(config: AppConfig): Hono {
   });
   app.use("/api/regalo-foto/:ref", bodyLimit({ maxSize: FOTO_MAX_BYTES, onError: (c) => c.json({ error: "La foto pesa más de 5 MB." }, 413) }));
   montarRegalosFotos(app, {
+    pool: config.pool,
+    sesion: async (headers) => (await config.auth.api.getSession({ headers }))?.user.id ?? null,
+    limite: (clave, tope) => {
+      if (!cuentas.has(tope)) cuentas.set(tope, limiter(tope));
+      return cuentas.get(tope)!(clave);
+    },
+    revisar: (userId) => cuenta.revisar({ userId }, { id: "nucleo.imagen" } as ActionDef, null),
+  });
+  app.use("/api/recuerdo-foto/:ref", bodyLimit({ maxSize: FOTO_MAX_BYTES, onError: (c) => c.json({ error: "La foto pesa más de 5 MB." }, 413) }));
+  montarRegalosFotos(app, {
+    que: "recuerdo",
     pool: config.pool,
     sesion: async (headers) => (await config.auth.api.getSession({ headers }))?.user.id ?? null,
     limite: (clave, tope) => {

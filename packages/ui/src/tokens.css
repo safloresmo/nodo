@@ -129,6 +129,8 @@
 [data-area="documentos"] { --acento: #345C74; --suave: #D9E7EF; }
 /* Personas (en Yo, sin área): ciruela */
 [data-area="personas"] { --acento: #7C3A8C; --suave: #F0E1F4; }
+/* Recuerdos (en Yo, sin área): ocre */
+[data-area="recuerdos"] { --acento: #8A4F0F; --suave: #F6E6CF; }
 
 [data-tema="oscuro"] [data-area="finanzas"] { --acento: #67C7D4; --suave: #123D43; }
 [data-tema="oscuro"] [data-area="salud"] { --acento: #EA9BB9; --suave: #4E2A38; }
@@ -143,3 +145,4 @@
 [data-tema="oscuro"] [data-area="recetario"] { --acento: #ECA089; --suave: #4E2D22; }
 [data-tema="oscuro"] [data-area="documentos"] { --acento: #86BEDF; --suave: #1F3A4A; }
 [data-tema="oscuro"] [data-area="personas"] { --acento: #D9A8E8; --suave: #3F2548; }
+[data-tema="oscuro"] [data-area="recuerdos"] { --acento: #E8B36B; --suave: #44301A; }

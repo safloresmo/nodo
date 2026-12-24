@@ -115,7 +115,7 @@ test("búsqueda, libro y lectura de registros: ni la nota ni el síntoma aparece
 });
 
 test("ninguna otra tabla de la base guarda la nota ni el síntoma", async () => {
-  const nombres = (await sql("select table_name from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE'")).map((r) => r.table_name as string).filter((t) => !["mood_days", "symptoms"].includes(t));
+  const nombres = (await sql("select table_name from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE'")).map((r) => r.table_name as string).filter((t) => !["mood_days", "symptoms", "schema_migrations"].includes(t)); // schema_migrations solo guarda nombres y fechas: sus microsegundos pueden traer «7741»
   for (const t of nombres) assert.deepEqual(await sql(`select 1 from ${t} x where to_jsonb(x)::text like '%7741%' limit 1`).catch(() => []), [], `${t} guarda algo de esto`);
 });
 

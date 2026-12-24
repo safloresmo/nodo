@@ -44,7 +44,7 @@ function importantes(a: Record<string, string>): [string, string][] {
   return [
     ["Cierra tu día", "/tu-dia/cierre"], ["Tu semana", "/semana"], ["Tu año", "/anio"],
     ["Yo", "/yo"], ["Yo: seguridad", "/yo/seguridad"], ["Yo: mis datos", "/yo/datos"],
-    ["Documentos", "/documentos"], ["Un documento", "/documentos/:id"], ["Personas", "/personas"], ["Una persona", "/personas/:id"], ["Espacios", "/espacios"],
+    ["Documentos", "/documentos"], ["Un documento", "/documentos/:id"], ["Personas", "/personas"], ["Una persona", "/personas/:id"], ["Recuerdos", "/recuerdos"], ["Espacios", "/espacios"],
     ["Integraciones", "/integraciones"], ...["asistentes", "programacion", "widgets", "enlaces", "webhooks", "extensiones", "servicios", "api", "llaves"].map((x): [string, string] => [`Integraciones: ${x}`, `/integraciones/${x}`]),
     ...en("finanzas", "", "movimientos", "vence", "mes", "tarjeta", "notas", ...["proyecciones", "deudas", "ingresos", "suscripciones", "inversiones", "rendimientos", "tandas", "amigos", "semanas", "telefono"].map((x) => `finanzas/${x}`)),
     ...en("trabajo", "", "trabajo/toca", "notas"),

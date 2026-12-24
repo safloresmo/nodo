@@ -221,6 +221,19 @@ export const avisos: ActionDef[] = [
           await tx.query("rollback to savepoint anio_area");
         }
       }
+      // lo que es de la persona y no de un área («Recuerdos»): su lámina lleva su propio nombre y su enlace
+      for (const [, personal] of avisosPersonalesRegistrados()) {
+        if (!personal.anio) continue;
+        await tx.query("savepoint anio_personal");
+        try {
+          const r = await personal.anio({ tx, userId, anio, hoy });
+          registros += r.registros;
+          if (r.lamina) laminas.push({ area: userId, nombre: personal.nombre, modulo: personal.modulo, registros: r.registros, ...r.lamina, enlace: r.lamina.enlace ?? "/yo" });
+          await tx.query("release savepoint anio_personal");
+        } catch {
+          await tx.query("rollback to savepoint anio_personal");
+        }
+      }
       const { desde: ini, hasta: fin } = limitesDeAnio(actual - 1);
       const { rows: hay } = await tx.query(
         `select exists (select 1 from records r join collections c on c.id = r.collection_id

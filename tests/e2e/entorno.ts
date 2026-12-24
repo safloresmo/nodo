@@ -16,6 +16,7 @@ import { acciones as accionesViajes } from "@nodo/viajes";
 import { acciones as accionesMascotas } from "@nodo/mascotas";
 import { accionesEstudio } from "@nodo/estudio";
 import { accionesPersonas } from "@nodo/personas";
+import { accionesRecuerdos } from "@nodo/recuerdos";
 import { acciones as accionesCasa } from "@nodo/casa";
 import { acciones as accionesDeseados } from "@nodo/deseados";
 import { accionesRecetario } from "@nodo/recetario";
@@ -133,7 +134,7 @@ export async function levantar({ ahora }: { ahora?: () => Date } = {}): Promise<
       await cola.programar();
       await cola.procesar();
     };
-    app = createApp({ pool: appDb, auth, registry: createRegistry(conVoz([...acciones, ...accionesFinanzas, ...accionesCasa, ...accionesSalud, ...accionesTrabajo, ...accionesProyectos, ...accionesDeseados, ...accionesRecetario(accionesCasa), ...accionesImpuestos, ...accionesAuto, ...accionesViajes, ...accionesMascotas, ...accionesEstudio(accionesDeseados), ...accionesPersonas([...acciones, ...accionesCasa, ...accionesFinanzas])])), origin: url, maxPerMinute: 1_000_000, exportaciones: almacen, ahora });
+    app = createApp({ pool: appDb, auth, registry: createRegistry(conVoz([...acciones, ...accionesFinanzas, ...accionesCasa, ...accionesSalud, ...accionesTrabajo, ...accionesProyectos, ...accionesDeseados, ...accionesRecetario(accionesCasa), ...accionesImpuestos, ...accionesAuto, ...accionesViajes, ...accionesMascotas, ...accionesEstudio(accionesDeseados), ...accionesPersonas([...acciones, ...accionesCasa, ...accionesFinanzas]), ...accionesRecuerdos()])), origin: url, maxPerMinute: 1_000_000, exportaciones: almacen, ahora });
     if (!serveWeb(app, DIST)) throw new Error("falta apps/web/dist");
 
     const navegador = await chromium.launch({ executablePath: process.env.CHROMIUM ?? "/usr/bin/chromium", headless: true, args: process.env.CI ? ["--no-sandbox"] : [] });

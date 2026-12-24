@@ -12,7 +12,7 @@ import { acciones as accionesSalud } from "@nodo/salud";
 import type { Hono } from "hono";
 import type pg from "pg";
 import { createApp } from "../src/app.ts";
-import { esMostrable } from "../src/widgets-nodo.ts";
+import { calcularWidgetNodo, esMostrable } from "../src/widgets-nodo.ts";
 import { INVITATION_HEADER, authPool, createAuth, migrateAuth } from "../src/auth.ts";
 
 // Los widgets de Nodo (los siete del iPhone) contra la API levantada y Postgres real: permisos, área ajena, quien pierde el acceso
@@ -26,6 +26,7 @@ let base: Base;
 let appDb: Pool;
 let authDb: pg.Pool;
 let app: Hono;
+let registry: ReturnType<typeof createRegistry>;
 const cookie = {} as Record<"ana" | "beto", string>;
 const yo = {} as Record<"ana" | "beto", string>;
 const area = {} as Record<"finanzas" | "salud" | "casa" | "auto", string>;
@@ -63,7 +64,7 @@ before(async () => {
   appDb = createPool(base.appUrl, 6);
   authDb = authPool(base.authUrl);
   const auth = createAuth({ authDb, appDb, baseURL: ORIGEN, secret: randomBytes(32).toString("hex"), invitation: INVITACION, rateLimit: false });
-  const registry = createRegistry([...acciones, ...accionesFinanzas, ...accionesSalud, ...accionesCasa, ...accionesAuto]);
+  registry = createRegistry([...acciones, ...accionesFinanzas, ...accionesSalud, ...accionesCasa, ...accionesAuto]);
   app = createApp({ pool: appDb, auth, registry, origin: ORIGEN, maxPerMinute: 100000 });
   for (const nombre of ["ana", "beto"] as const) {
     const r = await pedir("/api/auth/sign-up/email", { body: { email: `${nombre}@ejemplo.test`, password: "una-clave-larga-de-prueba", name: nombre, username: nombre }, headers: { origin: ORIGEN, [INVITATION_HEADER]: INVITACION } });
@@ -270,4 +271,71 @@ test("«Tu día» sin importes deja fuera lo que habla de dinero aunque el texto
   assert.equal(esMostrable(r("trabajo_turno", "Turno 9:00"), false, false), true);
   assert.equal(esMostrable(r("racha", "Tu racha"), true, true), false);
   assert.equal(esMostrable(r("info", "Llevas $24,645.00 gastados este mes"), true, false), true);
+});
+
+// ---- Según la hora ----------------------------------------------------------------------------------------------------------------
+
+/** Hoy a esa hora de Ciudad de México (UTC−6, sin horario de verano). */
+const a = (hora: string) => new Date(`${dia(0)}T${hora}:00-06:00`);
+const segun = (hora: string, quien: "ana" | "beto" = "ana") =>
+  calcularWidgetNodo(appDb, registry, { userId: yo[quien], keyId: null, nombre: "Según la hora", clase: "segun_hora", areaId: "", conImportes: false, conMedicinas: true }, "inicio", a(hora));
+
+test("«Según la hora» elige por la hora local: medicina, comida, súper y tu día", async () => {
+  const m = await segun("08:00");
+  assert.deepEqual([m.clase, m.segun_hora, m.estado], ["toma", true, "ok"], JSON.stringify(m));
+  assert.ok((m.datos as any).tomas.some((x: any) => x.nombre === MEDICINA));
+  const c = await segun("12:00");
+  assert.deepEqual([c.clase, c.estado, (c.datos as any).hoy.nombre], ["comida", "ok", "Enmoladas"]);
+  const s = await segun("17:00");
+  assert.deepEqual([s.clase, s.estado, (s.datos as any).n], ["super", "ok", 3]);
+  for (const hora of ["22:00", "03:00", "04:59"]) assert.deepEqual([(await segun(hora)).clase, (await segun(hora)).segun_hora], ["dia", true], hora);
+  assert.equal((await segun("05:00")).clase, "toma");
+  assert.equal((await segun("10:59")).clase, "toma");
+  assert.equal((await segun("11:00")).clase, "comida");
+  assert.equal((await segun("16:00")).clase, "super");
+  assert.equal((await segun("21:00")).clase, "dia");
+});
+
+test("«Según la hora» sin nada que decir sigue con la siguiente opción: pagos de la semana o tu día", async () => {
+  const espacioBeto = (await beto("nucleo.listar_espacios")).espacios.find((e: any) => e.tipo === "personal" && e.rol === "dueno").espacio;
+  const casa = await beto("casa.crear_casa", { espacio: espacioBeto, motivo: "prueba" });
+  assert.ok(casa.area, JSON.stringify(casa));
+  // súper vacío y ni medicinas ni finanzas: la tarde y la mañana caen en «dia»
+  assert.deepEqual([(await segun("17:00", "beto")).clase, (await segun("08:00", "beto")).clase], ["dia", "dia"]);
+  const fin = await beto("finanzas.crear_finanzas", { espacio: espacioBeto, motivo: "prueba" });
+  const crearDeBeto = (coleccion: string, data: Record<string, unknown>) => withActor(appDb, { userId: yo.beto }, (tx) => applyChange(tx, { collectionId: coleccion, change: { kind: "create", data }, reason: "preparo la prueba", unit: "centavos" })).then((r) => r.recordId as string);
+  const cuenta = await crearDeBeto(fin.colecciones.cuentas, { nombre: "Banco", clase: "corriente", moneda: "MXN" });
+  // un pago dentro de 30 días pero no de 7: no basta
+  await crearDeBeto(fin.colecciones.recurrentes, { nombre: "Seguro", monto: 90000, moneda: "MXN", frecuencia: "mensual", siguiente_fecha: dia(20), cuenta, estado: "activo" });
+  assert.equal((await segun("17:00", "beto")).clase, "dia");
+  await crearDeBeto(fin.colecciones.recurrentes, { nombre: "Luz", monto: 50000, moneda: "MXN", frecuencia: "mensual", siguiente_fecha: dia(3), cuenta, estado: "activo" });
+  const p = await segun("17:00", "beto");
+  assert.deepEqual([p.clase, p.segun_hora, p.estado, (p.datos as any).n_semana], ["pagos", true, "ok", 1], JSON.stringify(p));
+  assert.equal((await segun("12:00", "beto")).clase, "dia", "sin menú, la comida cae en «dia»");
+});
+
+test("«Según la hora» se refresca en el siguiente cambio de franja, entre 15 y 60 minutos", async () => {
+  const seg = async (hora: string) => (await segun(hora)).refrescar_seg;
+  assert.equal(await seg("10:50"), 900, "faltan 10 minutos: sube a 15");
+  assert.equal(await seg("10:30"), 1800);
+  assert.equal(await seg("08:00"), 3600, "faltan 3 horas: baja a 60 minutos");
+  assert.equal(await seg("20:30"), 1800);
+  assert.equal(await seg("23:00"), 3600);
+  assert.equal(await seg("04:50"), 900);
+});
+
+test("el enlace de «Según la hora» no pide área, lee todas las tuyas y responde la clase que eligió", async () => {
+  const w = await ana("nucleo.crear_widget_nodo", { clase: "segun_hora" });
+  assert.ok(w.token, JSON.stringify(w));
+  assert.equal(w.nombre, "Según la hora");
+  const mio = (await ana("nucleo.listar_widgets")).widgets.find((x: any) => x.widget === w.widget);
+  assert.equal(mio.clase, "segun_hora");
+  const r = await ver(w);
+  assert.equal(r.status, 200, r.texto);
+  assert.equal(r.json.segun_hora, true);
+  assert.ok(["toma", "comida", "super", "dia"].includes(r.json.clase), r.texto);
+  assert.doesNotMatch(r.texto, /Presionil/, "sin la casilla de medicinas no viaja el nombre");
+  const vista = await pedir("/api/widgets-nodo/vista?clase=segun_hora", { cookie: cookie.ana });
+  assert.equal(vista.status, 200);
+  assert.equal(vista.json.segun_hora, true);
 });

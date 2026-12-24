@@ -98,7 +98,7 @@ export function montarWidgets(app: Hono, { pool, registry, limite, ip, sesion }:
     if (!limite(`w-vista:${persona}`, 600)) return c.json({ error: "limite", mensaje: "demasiadas vistas: espera un momento" }, 429, { "retry-after": "60" });
     const clase = c.req.query("clase") ?? "";
     const area = c.req.query("area") ?? "";
-    if (!CLASES_DE_WIDGET[clase as keyof typeof CLASES_DE_WIDGET] || (clase !== "dia" && !/^[0-9a-f-]{36}$/.test(area))) return nada(404);
+    if (!CLASES_DE_WIDGET[clase as keyof typeof CLASES_DE_WIDGET] || (clase !== "dia" && clase !== "segun_hora" && !/^[0-9a-f-]{36}$/.test(area))) return nada(404);
     const pantalla: Pantalla = c.req.query("p") === "bloqueo" ? "bloqueo" : "inicio";
     const v = await calcularWidgetNodo(pool, registry, { userId: persona, keyId: null, nombre: CLASES_DE_WIDGET[clase as keyof typeof CLASES_DE_WIDGET].nombre, clase, areaId: area, conImportes: c.req.query("importes") === "1", conMedicinas: c.req.query("medicinas") === "1" }, pantalla);
     return c.json(v, 200, { "cache-control": "no-store" });

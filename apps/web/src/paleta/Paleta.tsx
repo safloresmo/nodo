@@ -176,6 +176,7 @@ function Paleta({ abierta, cerrar, anadir, gasto, nuevaArea, salud }: { abierta:
       { clave: "cerrar-dia", titulo: "Cierra tu día", tipo: "Acción", ir: () => irA("/tu-dia/cierre") },
       { clave: "documentos", titulo: "Mis documentos", tipo: "Acción", ir: () => irA("/documentos") },
       { clave: "personas", titulo: "Personas: mi gente", tipo: "Acción", ir: () => irA("/personas") },
+      { clave: "recuerdos", titulo: "Recuerdos: un día como hoy", tipo: "Acción", ir: () => irA("/recuerdos") },
       // el botón ya sabe cambiarlo, y el de ocultar enseña la nota la primera vez
       { clave: "tema", titulo: "Cambiar tema", tipo: "Acción", ir: () => setTimeout(() => document.querySelector<HTMLButtonElement>("button.tema")?.click(), 0) },
       { clave: "ocultar", titulo: oculto ? "Mostrar datos sensibles" : "Ocultar datos sensibles", tipo: "Acción", ir: () => setTimeout(() => document.querySelector<HTMLButtonElement>("button.ocultar")?.click(), 0) },

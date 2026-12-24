@@ -6,6 +6,8 @@ export const NOVEDADES: Novedad[] = [
   {
     fecha: "2026-12-24",
     puntos: [
+      "Nuevo «Recuerdos», en Yo: una línea al día, con una foto si quieres, para contestar «¿qué pasó un día como hoy?». Arriba ves lo que escribiste esta misma fecha en años anteriores y, en un calendario del mes, los días que tienen algo. Cada día se completa solo, sin copiar nada, con lo que ya anotaste en tus otras áreas (un viaje en curso, un entrenamiento). Sin rachas ni reproches. Es solo tuyo, tus llaves y conexiones solo lo ven si tú lo abres (nunca tus fotos), y en «Tu año» tiene su lámina. Si quieres, un recordatorio en la noche, apagado de entrada.",
+      "Nuevo widget «Según la hora» para tu iPhone: cambia solo, con medicina en la mañana, comida a mediodía, súper en la tarde y tu día en la noche. Si en esa franja no hay nada que decir, muestra otra cosa útil (los pagos de la semana o tu día). Lo pones en Integraciones › Widgets.",
       "Una llave con el permiso de crear áreas en un espacio ahora también puede renombrar las áreas de ese espacio y ordenar las que ves; archivarlas sigue siendo solo tuyo.",
       "En Casa › Súper, quien define la casa puede cambiar «Tus lugares»: añade Costco o el tianguis de tu colonia, quita los que no usas y ordénalos. Un lugar que aún tiene cosas en la lista no se quita.",
       "Apple Salud con tu Apple Watch, desde el iPhone: en Yo › Conectar › Apple Salud armas un atajo que cada mañana manda a Salud los pasos, el sueño, el pulso en reposo, la variabilidad, la energía activa y el VO₂ máx de ayer. Si repite un día, lo corrige; lo que no llegue no se guarda como cero.",

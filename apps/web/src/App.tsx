@@ -60,6 +60,7 @@ const PaginaDeDocumentos = lazy(() => import("./documentos/Documentos.tsx").then
 const FichaDeDocumento = lazy(() => import("./documentos/Documentos.tsx").then((m) => ({ default: m.FichaDeDocumento })));
 const PaginaDePersonas = lazy(() => import("./personas/Personas.tsx").then((m) => ({ default: m.PaginaDePersonas })));
 const FichaDePersona = lazy(() => import("./personas/Ficha.tsx").then((m) => ({ default: m.FichaDePersona })));
+const PaginaDeRecuerdos = lazy(() => import("./recuerdos/Recuerdos.tsx").then((m) => ({ default: m.PaginaDeRecuerdos })));
 const PaginaDeRegalos = lazy(() => import("./regalos/Regalos.tsx").then((m) => ({ default: m.PaginaDeRegalos })));
 const PaginaDePersona = lazy(() => import("./regalos/Regalos.tsx").then((m) => ({ default: m.PaginaDePersona })));
 const IrAPersona = lazy(() => import("./regalos/Regalos.tsx").then((m) => ({ default: m.IrAPersona })));
@@ -516,6 +517,11 @@ function Rutas() {
             <FichaDePersona id={id} />
           </Privada>
         )}
+      </Route>
+      <Route path="/recuerdos">
+        <Privada>
+          <PaginaDeRecuerdos />
+        </Privada>
       </Route>
       <Route path="/soporte">
         <Privada>

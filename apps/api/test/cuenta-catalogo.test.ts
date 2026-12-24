@@ -82,6 +82,14 @@ const REGISTRO: Record<string, Entrada> = {
     await sql("insert into gift_photos (ref_id, user_id, huella) values ($1, $2, $3)", [persona, yo, "c".repeat(64)]);
   } },
   // Personas: solo de quien las escribió; todo cuelga del perfil (y cada apunte de su persona), así que se va en cascada
+  // Recuerdos: solo de quien los escribió; todo cuelga del perfil y la foto de su día
+  "public.memory_settings.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into memory_settings (user_id, open_to_keys) values ($1, true)", [yo]) },
+  "public.memories.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into memories (user_id, day, body) values ($1, '2026-12-01', 'comimos en casa')", [yo]) },
+  "public.memory_photos.user_id": { que: "cascada", sembrar: async ({ sql, yo }) => {
+    const dia = (await sql("select id from memories where user_id = $1 limit 1", [yo]))[0].id;
+    await sql("insert into imagenes (huella, tipo, ancho, alto, tamano, datos) values ($1, 'image/png', 1, 1, 1, '\\x01') on conflict do nothing", ["e".repeat(64)]);
+    await sql("insert into memory_photos (memory_id, user_id, huella) values ($1, $2, $3)", [dia, yo, "e".repeat(64)]);
+  } },
   "public.people_settings.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into people_settings (user_id, open_to_keys) values ($1, true)", [yo]) },
   "public.people.user_id": { que: "cascada", sembrar: ({ sql, yo }) => sql("insert into people (user_id, name) values ($1, 'Mamá')", [yo]) },
   "public.people_talks.user_id": { que: "cascada", sembrar: async ({ sql, yo }) => {
@@ -173,6 +181,7 @@ const REGISTRO: Record<string, Entrada> = {
 
 /** Lo que apunta a una persona sin ser una columna de ese catálogo, y por qué no cuenta. */
 const EXCEPCIONES: Record<string, string> = {
+  "public.memory_photos.memory_id": "no es una cuenta: apunta a una fila de memories, que cuelga del perfil y se va con él en cascada (memory_photos.user_id lo siembra)",
   "public.people_talks.person_id": "no es una cuenta: apunta a una fila de people, que cuelga del perfil y se va con él en cascada (people_talks.user_id lo siembra)",
   "public.people_notes.person_id": "no es una cuenta: apunta a una fila de people, que cuelga del perfil y se va con él en cascada (people_notes.user_id lo siembra)",
   "public.people_links.person_id": "no es una cuenta: apunta a una fila de people, que cuelga del perfil y se va con él en cascada (people_links.user_id lo siembra)",

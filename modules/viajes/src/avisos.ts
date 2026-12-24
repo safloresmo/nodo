@@ -16,6 +16,27 @@ export const avisosViajes: AvisosDeModulo = {
     const datos = await leer(tx, area);
     return pendientesDe(datos, hoy, completo === true, completo === true ? await documentosDeViaje(tx) : []);
   },
+
+  // «Recuerdos»: cada día de un viaje con fechas, ya reservado, en curso o hecho. Solo viajes que creó la persona, sin dinero ni claves.
+  async delDia({ tx, userId, area, desde, hasta }) {
+    const { rows } = await tx.query(
+      `select r.data->>'salida' as salida, r.data->>'regreso' as regreso, r.data->>'destino' as destino
+         from records r join collections c on c.id = r.collection_id
+        where r.area_id = $1 and c.area_id = $1 and c.owner_module = 'viajes' and c.key = 'viajes' and not r.archived and not c.archived
+          and r.created_by = $2 and r.data->>'estado' in ('Reservado', 'En curso', 'Hecho')
+          and r.data->>'salida' ~ '^\\d{4}-\\d{2}-\\d{2}$' and r.data->>'regreso' ~ '^\\d{4}-\\d{2}-\\d{2}$'
+          and r.data->>'salida' <= $4 and r.data->>'regreso' >= $3
+        order by r.data->>'salida', r.id limit 20`,
+      [area, userId, desde, hasta],
+    );
+    const salida: { dia: string; texto: string; ir: string }[] = [];
+    for (const v of rows) {
+      for (let d = v.salida > desde ? v.salida : desde; d <= (v.regreso < hasta ? v.regreso : hasta) && salida.length < 200; d = new Date(Date.parse(`${d}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)) {
+        salida.push({ dia: d, texto: `Estabas de viaje: ${v.destino}`, ir: `/a/${area}` });
+      }
+    }
+    return salida;
+  },
 };
 
 const cuando = (dias: number): string => (dias === 0 ? "Sale hoy" : dias === 1 ? "Sale mañana" : `Sale en ${dias} días`);

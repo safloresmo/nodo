@@ -40,7 +40,7 @@ async function pocos(page: Page) {
 
 async function abrir(page: Page) {
   await page.goto("/integraciones/widgets");
-  await page.getByRole("heading", { name: "Siete widgets para tu iPhone" }).waitFor();
+  await page.getByRole("heading", { name: "Ocho widgets para tu iPhone" }).waitFor();
   await page.locator(".wg-tarjeta .wg[aria-busy], .wg-tarjeta .wg, .wg-tarjeta .wg-pantalla-bloqueo").first().waitFor();
   await page.waitForFunction(() => document.querySelectorAll(".wg-tarjeta .wg.cargando").length === 0);
 }
@@ -80,7 +80,7 @@ async function fotos(page: Page, carpeta: string, nombre: string) {
   }
 }
 
-test("con muchos datos: los siete se ven en cada tamaño a 390 y a 1280, sin que nada se salga", async () => {
+test("con muchos datos: los ocho se ven en cada tamaño a 390 y a 1280, sin que nada se salga", async () => {
   const ctx0 = await entorno.contexto({ viewport: { width: 390, height: 844 } });
   const base = await ctx0.newPage();
   const usuario = usuarioNuevo("lleno");
@@ -97,14 +97,14 @@ test("con muchos datos: los siete se ven en cada tamaño a 390 y a 1280, sin que
     const errores: string[] = [];
     page.on("pageerror", (e) => errores.push(e.message));
     await abrir(page);
-    assert.equal(await page.locator(".wg-tarjeta").count(), 7);
+    assert.equal(await page.locator(".wg-tarjeta").count(), 8);
     for (const [tam, etiqueta] of TAMANOS) {
       await tamano(page, etiqueta);
       await sinDesbordes(page, `${ancho} ${tema} ${tam}`);
       const textos = await page.locator(".wg-galeria").innerText();
       assert.doesNotMatch(textos, /undefined|NaN|\[object|null/, `${ancho} ${tam}`);
-      if (tam !== "bloqueo") assert.equal(await page.locator(".wg-tarjeta .wg").count(), 7, `${tam}: un widget por tarjeta`);
-      else assert.equal(await page.locator(".wg-tarjeta .wg-pantalla-bloqueo").count(), 7);
+      if (tam !== "bloqueo") assert.equal(await page.locator(".wg-tarjeta .wg").count(), 8, `${tam}: un widget por tarjeta`);
+      else assert.equal(await page.locator(".wg-tarjeta .wg-pantalla-bloqueo").count(), 8);
     }
     // por omisión, sin importes: la muestra dice si vas bien o justo y cuántos días faltan, sin «$•••» ni cifras de dinero
     await tamano(page, "Chico");
@@ -177,7 +177,7 @@ test("con una sola cosa de cada una todos se ven bien, y sin áreas la galería 
       assert.equal(await page.getByText(/Aún no tienes un área de/).count(), 6, "todos menos «Tu día» invitan a crear su área");
       assert.equal(await page.getByRole("button", { name: "Poner en mi iPhone" }).filter({ has: page.locator(":scope:disabled") }).count() >= 0, true);
       assert.equal(await page.locator(".wg-tarjeta button:disabled").count(), 6);
-      await page.locator('.wg[data-clase="dia"]').waitFor();
+      await page.locator('.wg[data-clase="dia"]').first().waitFor();
     }
     if (CAPTURAS) await fotos(page, join(CAPTURAS, "widgets", "390"), `con-${nombre}`);
     await ctx.close();

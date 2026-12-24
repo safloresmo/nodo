@@ -45,7 +45,7 @@ interface Valor {
 
 const Contexto = createContext<Valor | null>(null);
 
-const MODULOS_CON_ACENTO = ["finanzas", "salud", "trabajo", "casa", "proyectos", "estudio", "viajes", "deseados", "auto", "documentos", "recetario", "mascotas", "personas"];
+const MODULOS_CON_ACENTO = ["finanzas", "salud", "trabajo", "casa", "proyectos", "estudio", "viajes", "deseados", "auto", "documentos", "recetario", "mascotas", "personas", "recuerdos"];
 /** El módulo que da acento al contenedor; otro valor no lleva `data-area`. */
 export const acentoDe = (modulo: string | undefined): string | undefined => (modulo && MODULOS_CON_ACENTO.includes(modulo) ? modulo : undefined);
 

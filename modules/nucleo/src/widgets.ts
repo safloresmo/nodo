@@ -18,7 +18,7 @@ function recortar(t: string): string {
   return `${palabra.trimEnd()}…`;
 }
 
-/** Los widgets de Nodo: la clase, el módulo del área que leen y cómo se llaman por omisión. «dia» lee todas las áreas de la persona. */
+/** Los widgets de Nodo: la clase, el módulo del área que leen y cómo se llaman por omisión. «dia» y «segun_hora» leen todas las áreas de la persona. */
 export const CLASES_DE_WIDGET = {
   puedes: { modulo: "finanzas", nombre: "Puedes gastar" },
   dia: { modulo: null, nombre: "Tu día" },
@@ -27,6 +27,7 @@ export const CLASES_DE_WIDGET = {
   super: { modulo: "casa", nombre: "Súper" },
   comida: { modulo: "casa", nombre: "Hoy comes" },
   auto: { modulo: "auto", nombre: "Tu auto" },
+  segun_hora: { modulo: null, nombre: "Según la hora" },
 } as const;
 type Clase = keyof typeof CLASES_DE_WIDGET;
 const clases = Object.keys(CLASES_DE_WIDGET) as [Clase, ...Clase[]];
@@ -76,12 +77,12 @@ export const widgets = [
   defineAction({
     id: "nucleo.crear_widget_nodo",
     descripcion:
-      "Crea un enlace de widget de Nodo para el iPhone (puedes, dia, toma, pagos, super, comida, auto): solo lectura, de una clase y de un área (el de «dia» lee todas las tuyas). Por omisión no lleva importes ni nombres de medicinas; las casillas valen para los tamaños de inicio, y en la pantalla de bloqueo nunca van. Devuelve el enlace una sola vez.",
+      "Crea un enlace de widget de Nodo para el iPhone (puedes, dia, toma, pagos, super, comida, auto, segun_hora): solo lectura, de una clase y de un área (el de «dia» y el de «segun_hora», que cambia solo según la hora, leen todas las tuyas). Por omisión no lleva importes ni nombres de medicinas; las casillas valen para los tamaños de inicio, y en la pantalla de bloqueo nunca van. Devuelve el enlace una sola vez.",
     permiso: "leer",
     agentes: false,
     entrada: z.strictObject({
       clase: z.enum(clases),
-      area: id.optional().describe("El área de donde lee; no hace falta en «dia»."),
+      area: id.optional().describe("El área de donde lee; no hace falta en «dia» ni en «segun_hora»."),
       nombre: z.string().trim().min(1).max(60).optional().describe("Cómo se llama el widget; sin él, el de la clase."),
       con_importes: z.boolean().default(false).describe("Con cantidades de dinero en los tamaños de inicio."),
       con_medicinas: z.boolean().default(false).describe("Con nombres de medicinas en los tamaños de inicio."),

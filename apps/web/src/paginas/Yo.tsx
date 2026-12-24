@@ -146,6 +146,16 @@ function Perfil() {
           </Link>
         </section>
         <section className="hoja">
+          <h2>Recuerdos</h2>
+          <Link href="/recuerdos" className="renglon-enlace">
+            <span>
+              Un día como hoy
+              <small className="gris">Una línea al día, con foto si quieres, y lo que escribiste este mismo día en años anteriores. Solo tú lo ves.</small>
+            </span>
+            <span aria-hidden="true">›</span>
+          </Link>
+        </section>
+        <section className="hoja">
           <h2>Conectar</h2>
           <Link href="/integraciones" className="renglon-enlace">
             <span>

@@ -27,6 +27,7 @@
     "@nodo/plugin-sdk": "*",
     "@nodo/proyectos": "*",
     "@nodo/recetario": "*",
+    "@nodo/recuerdos": "*",
     "@nodo/salud": "*",
     "@nodo/trabajo": "*",
     "@nodo/viajes": "*",

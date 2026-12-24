@@ -173,8 +173,8 @@ Todo está en formatos abiertos que cualquier programa lee: JSON, JSON Lines (un
 
 ## Qué hay
 
-- \`perfil.json\`, \`preferencias.json\`, \`dispositivos.json\`, \`llaves.json\`, \`conexiones.json\`: tu cuenta. \`dia_a_dia.json\`: tus planes de «Tu día», uno por día. \`gastos_conectados.json\`: qué gasto de un área es cuál movimiento de Finanzas. \`documentos.json\`: tus documentos de «Yo», sin números completos. \`regalos.json\`: tu lista de «Para regalar». \`personas.json\`: tu gente de «Personas», con lo que anotaste de cada una. \`animo.json\`: lo que anotaste de cómo te sientes (solo tuyo, con tus notas). \`recetas.json\`: tus recetas (con ingredientes, pasos, fuente y licencia), tus favoritas (nombre y autor), los precios que anotaste y los ingredientes que no cuentas. \`enlaces.json\`: tus widgets, enlaces públicos, avisos a otras direcciones y enlaces de cuentas entre amigos, sin sus códigos. Las llaves y las conexiones van solo como datos de referencia (nombre, permisos, fechas): nunca sus secretos ni sus huellas.
-- Las fotos que ya están en Nodo, con sus bytes: \`foto_de_perfil.<extensión>\`, \`regalos/<id>.<extensión>\` (el id es el de la persona o la idea en \`regalos.json\`), \`recetas/fotos/<id de la receta>.<extensión>\` y, dentro de cada área, \`imagenes/<id del registro>-<campo>.<extensión>\` (las de los campos de foto) y \`tickets/\` (más abajo).
+- \`perfil.json\`, \`preferencias.json\`, \`dispositivos.json\`, \`llaves.json\`, \`conexiones.json\`: tu cuenta. \`dia_a_dia.json\`: tus planes de «Tu día», uno por día. \`gastos_conectados.json\`: qué gasto de un área es cuál movimiento de Finanzas. \`documentos.json\`: tus documentos de «Yo», sin números completos. \`regalos.json\`: tu lista de «Para regalar». \`personas.json\`: tu gente de «Personas», con lo que anotaste de cada una. \`recuerdos.json\`: tu línea de cada día de «Recuerdos». \`animo.json\`: lo que anotaste de cómo te sientes (solo tuyo, con tus notas). \`recetas.json\`: tus recetas (con ingredientes, pasos, fuente y licencia), tus favoritas (nombre y autor), los precios que anotaste y los ingredientes que no cuentas. \`enlaces.json\`: tus widgets, enlaces públicos, avisos a otras direcciones y enlaces de cuentas entre amigos, sin sus códigos. Las llaves y las conexiones van solo como datos de referencia (nombre, permisos, fechas): nunca sus secretos ni sus huellas.
+- Las fotos que ya están en Nodo, con sus bytes: \`foto_de_perfil.<extensión>\`, \`regalos/<id>.<extensión>\` (el id es el de la persona o la idea en \`regalos.json\`), \`recuerdos/<id>.<extensión>\` (el id es el del día en \`recuerdos.json\`), \`recetas/fotos/<id de la receta>.<extensión>\` y, dentro de cada área, \`imagenes/<id del registro>-<campo>.<extensión>\` (las de los campos de foto) y \`tickets/\` (más abajo).
 - \`espacios.json\`: tus espacios y con quién los compartes (solo lo que tú ya ves de las demás personas).
 - \`espacios/<espacio>/areas/<área>/\`: cada área que puedes leer, con
   - \`area.json\`: nombre, módulo y tu nivel de acceso.
@@ -261,6 +261,19 @@ export async function exportarDatos(tx: Tx, salida: SalidaDeExportacion, identid
       recuerdos: recuerdosPersonas.filter((r) => r.person_id === p.id).map((r) => ({ tipo: r.kind, texto: r.body })),
       ligas: ligasPersonas.filter((l) => l.person_id === p.id).map((l) => ({ tipo: l.kind, ref: l.ref })),
     })),
+  });
+  const diasRecuerdos = (await tx.query("select id, to_char(day, 'YYYY-MM-DD') as day, body from memories where user_id = $1 order by day", [yo])).rows;
+  const ajusteRecuerdos = (await tx.query("select open_to_keys, remind from memory_settings where user_id = $1", [yo])).rows[0];
+  const fotoDeRecuerdo = new Map<string, string | null>();
+  for (const f of (await tx.query("select memory_id from app.recuerdo_fotos_propias()")).rows) {
+    const x = (await tx.query("select tipo, datos from app.recuerdo_foto_de($1)", [f.memory_id])).rows[0];
+    if (x) fotoDeRecuerdo.set(f.memory_id, await fotos.poner(`recuerdos/${f.memory_id}`, x.tipo, x.datos));
+  }
+  await documento("recuerdos.json", {
+    nota: "Tu línea de cada día de «Recuerdos», con su foto si la tiene (en la carpeta recuerdos/). Lo que se completa solo con otras áreas se lee de ellas y no se guarda aquí. Solo es tuyo: nadie más lo ve, y tus llaves solo si lo abriste.",
+    abierta_a_llaves: ajusteRecuerdos?.open_to_keys ?? false,
+    recordatorio_de_la_noche: ajusteRecuerdos?.remind ?? false,
+    dias: diasRecuerdos.map((d) => ({ id: d.id, dia: d.day, texto: d.body, foto: fotoDeRecuerdo.get(d.id) ?? null })),
   });
   const sentir = (await tx.query("select a.name as area, to_char(d.day, 'YYYY-MM-DD') as day, d.mood, d.note from mood_days d join areas a on a.id = d.area_id where d.user_id = $1 order by a.name, d.day", [yo])).rows;
   const sint = (await tx.query("select a.name as area, s.name, s.archived, to_char(d.day, 'YYYY-MM-DD') as day, d.strength from symptom_days d join symptoms s on s.id = d.symptom_id join areas a on a.id = d.area_id where d.user_id = $1 order by a.name, d.day, s.name", [yo])).rows;

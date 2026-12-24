@@ -6,10 +6,10 @@ import { Selector } from "../ui/Campo.tsx";
 import { type Dib, dibAuto, dibCanasta, dibPastillas, dibPlatillo, dibTira, diasPara, diasTexto, encajar, estadoPuedes, horaCorta, limpiarEvento, lineasDeBloqueo, plural, recorta } from "@nodo/ui/widgets-dibujos";
 import "./widgets-galeria.css";
 
-// La galería de los siete widgets del iPhone, con la vista previa hecha con los datos de la persona: el servidor da el mismo JSON que dará
+// La galería de los ocho widgets del iPhone, con la vista previa hecha con los datos de la persona: el servidor da el mismo JSON que dará
 // el enlace (`/api/widgets-nodo/vista`) y aquí se dibuja con la misma forma que el guion de Scriptable.
 
-export type Clase = "puedes" | "dia" | "toma" | "pagos" | "super" | "comida" | "auto";
+export type Clase = "puedes" | "dia" | "toma" | "pagos" | "super" | "comida" | "auto" | "segun_hora";
 export type Tam = "small" | "medium" | "large" | "bloqueo";
 
 export interface WidgetNodo {
@@ -31,6 +31,7 @@ export const SIETE: { clase: Clase; nombre: string; pregunta: string; modulo: st
   { clase: "super", nombre: "Súper", pregunta: "Lo que falta comprar, para verlo en la tienda", modulo: "casa", area: "casa", importes: false, medicinas: false },
   { clase: "comida", nombre: "Hoy comes", pregunta: "Qué se come hoy y qué sigue", modulo: "casa", area: "recetario", importes: false, medicinas: false },
   { clase: "auto", nombre: "Tu auto", pregunta: "El trámite o servicio que sigue", modulo: "auto", area: "auto", importes: false, medicinas: false },
+  { clase: "segun_hora", nombre: "Según la hora", pregunta: "Cambia solo: medicina en la mañana, comida a mediodía, súper en la tarde y tu día en la noche", modulo: null, area: "trabajo", importes: true, medicinas: true },
 ];
 const TAMANOS: [Tam, string][] = [["small", "Chico"], ["medium", "Mediano"], ["large", "Grande"], ["bloqueo", "Bloqueo"]];
 const cuando = (iso: string) => new Date(iso).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" });
@@ -39,7 +40,7 @@ const cuando = (iso: string) => new Date(iso).toLocaleTimeString("es-MX", { hour
 export function useVista(clase: Clase, area: string | null, pantalla: "inicio" | "bloqueo", importes: boolean, medicinas: boolean) {
   const [estado, setEstado] = useState<{ v: WidgetNodo | null; error: boolean; cargando: boolean }>({ v: null, error: false, cargando: true });
   useEffect(() => {
-    if (clase !== "dia" && !area) {
+    if (clase !== "dia" && clase !== "segun_hora" && !area) {
       setEstado({ v: null, error: false, cargando: false });
       return;
     }
@@ -472,6 +473,7 @@ const FONDO: Record<Clase, (tam: string, v: WidgetNodo) => string> = {
   super: () => "wg-suave",
   comida: () => "",
   auto: () => "wg-suave",
+  segun_hora: () => "",
 };
 
 /** Un widget tal como lo pinta el guion: el tamaño y el estado de verdad, con sus mensajes si no hay datos. */
@@ -576,7 +578,7 @@ function Poner({ s, areas, area, onCerrar, alCrear }: { s: (typeof SIETE)[number
     setMedicinas(false);
     setError(null);
   }, [s?.clase]);
-  const { v } = useVista(s?.clase ?? "puedes", s?.clase === "dia" ? null : elegida || null, "inicio", importes, medicinas);
+  const { v } = useVista(s?.clase ?? "puedes", s && !s.modulo ? null : elegida || null, "inicio", importes, medicinas);
 
   async function crear(e: FormEvent) {
     e.preventDefault();
@@ -605,7 +607,7 @@ function Poner({ s, areas, area, onCerrar, alCrear }: { s: (typeof SIETE)[number
               ))}
             </Selector>
           )}
-          {!s.modulo && <p className="gris">Lee todas tus áreas: lo que tiene hora y lo que falta por hacer.</p>}
+          {!s.modulo && <p className="gris">{s.clase === "segun_hora" ? "Lee todas tus áreas y elige por la hora de tu zona: medicina de 5 a 11, comida de 11 a 16, súper de 16 a 21 (o pagos de la semana si no falta nada) y tu día en la noche." : "Lee todas tus áreas: lo que tiene hora y lo que falta por hacer."}</p>}
           <fieldset className="wg-casillas">
             <legend>Qué muestra en la pantalla de inicio</legend>
             {s.importes && (
@@ -652,7 +654,7 @@ export function GaleriaDeWidgets({ alCrear }: { alCrear: (c: Creado) => void }) 
   const primera = (modulo: string | null) => (modulo ? areas.find((a) => a.modulo === modulo) : undefined);
   return (
     <section className="hoja" aria-labelledby="int-galeria">
-      <h2 id="int-galeria">Siete widgets para tu iPhone</h2>
+      <h2 id="int-galeria">Ocho widgets para tu iPhone</h2>
       <p className="gris">Cada uno contesta una sola pregunta, con tus datos. Elige el tamaño para verlos y toca «Poner en mi iPhone».</p>
       <div className="wg-tamanos" role="group" aria-label="Tamaño de la vista previa">
         {TAMANOS.map(([t, nombre]) => (

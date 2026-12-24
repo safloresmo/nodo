@@ -27,6 +27,19 @@ export const avisosSalud: AvisosDeModulo = {
   // el recordatorio de la nota del día es de cada quien: le llega también a quien solo comparte el área
   compartidos: ["nota_del_dia"],
 
+  // «Recuerdos»: los entrenamientos que la persona anotó cada día. shortcut: solo entrenos; peso, hábitos y medicinas no se cuentan, súmalos si se piden.
+  async delDia({ tx, userId, area, desde, hasta }) {
+    const { rows } = await tx.query(
+      `select r.data->>'fecha' as dia, r.data->>'actividad' as actividad, r.data->>'minutos' as minutos
+         from records r join collections c on c.id = r.collection_id
+        where r.area_id = $1 and c.area_id = $1 and c.owner_module = 'salud' and c.key = 'entrenos' and not r.archived and not c.archived
+          and r.created_by = $2 and r.data->>'fecha' ~ '^\\d{4}-\\d{2}-\\d{2}$' and r.data->>'fecha' between $3 and $4
+        order by 1, r.id limit 200`,
+      [area, userId, desde, hasta],
+    );
+    return rows.map((r) => ({ dia: r.dia as string, texto: r.minutos ? `Entrenaste: ${r.actividad}, ${r.minutos} min` : `Entrenaste: ${r.actividad}`, ir: `/a/${area}/salud/entrenos` }));
+  },
+
   async hoy({ tx, area, hoy, completo, ahora }) {
     // una conexión de esta área cuya autorización ya no sirve: hasta que la persona vuelva a autorizar no llega nada. En la misma consulta,
     // si el recordatorio opcional de «Cómo te sientes» está encendido y hoy aún no hay nada anotado (Hoy no admite una consulta más)

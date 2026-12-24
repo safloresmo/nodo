@@ -27,6 +27,8 @@ export interface WidgetNodo {
   mensaje: { titulo: string; detalle: string } | null;
   foto: boolean;
   datos: Record<string, unknown> | null;
+  /** Solo en «Según la hora»: `clase` es la que eligió por la hora y el guion la dibuja como esa. */
+  segun_hora?: true;
 }
 
 interface Actor {
@@ -79,7 +81,7 @@ function instante(dia: string, hora: string, zona: string): Date {
 
 const accion = (c: Ctx, nombre: string, entrada: Record<string, unknown>) => runAction(c.pool, c.registry, c.actor, nombre, entrada) as Promise<Record<string, any>>;
 
-type Parcial = Pick<WidgetNodo, "estado" | "mensaje" | "datos"> & Partial<Pick<WidgetNodo, "refrescar_seg" | "abrir" | "foto">>;
+type Parcial = Pick<WidgetNodo, "estado" | "mensaje" | "datos"> & Partial<Pick<WidgetNodo, "refrescar_seg" | "abrir" | "foto" | "clase" | "segun_hora">>;
 const vacio = (titulo: string, detalle: string, abrir: string | null = null): Parcial => ({ estado: "vacio", mensaje: { titulo, detalle }, datos: null, abrir });
 
 // ---- Puedes gastar --------------------------------------------------------------------------------------------------------------
@@ -319,9 +321,45 @@ async function dia(c: Ctx): Promise<Parcial> {
   return { estado: "ok", mensaje: null, abrir: "/", refrescar_seg: Math.min(Math.max(seg, 120), 3600), datos };
 }
 
+// ---- Según la hora --------------------------------------------------------------------------------------------------------------
+
+// Cada franja da sus opciones en orden: la primera que tenga algo que decir es la que se dibuja; «dia» siempre cierra la lista.
+const FRANJAS_DE_HORA = [5, 11, 16, 21];
+const DE_MODULO: Record<string, string> = { toma: "salud", comida: "casa", super: "casa", pagos: "finanzas" };
+
+/** Los segundos hasta el siguiente cambio de franja en la hora local de la persona, entre 15 y 60 minutos. */
+function hastaLaFranja(c: Ctx): number {
+  const { hoy, minutos } = reloj(c.zona, c.ahora);
+  const h = FRANJAS_DE_HORA.find((x) => x * 60 > minutos);
+  const siguiente = instante(h === undefined ? sumar(hoy, 1) : hoy, `${String(h ?? FRANJAS_DE_HORA[0]).padStart(2, "0")}:00`, c.zona);
+  return Math.min(Math.max(Math.round((siguiente.getTime() - c.ahora.getTime()) / 1000), 900), 3600);
+}
+
+async function segunHora(c: Ctx): Promise<Parcial> {
+  const h = Math.floor(reloj(c.zona, c.ahora).minutos / 60);
+  const opciones = h >= 5 && h < 11 ? ["toma", "dia"] : h >= 11 && h < 16 ? ["comida", "dia"] : h >= 16 && h < 21 ? ["super", "pagos", "dia"] : ["dia"];
+  const areas = ((await accion(c, "nucleo.listar_areas", {})).areas ?? []) as { area: string; modulo: string }[];
+  for (const clase of opciones) {
+    const modulo = DE_MODULO[clase];
+    const area = modulo ? areas.find((a) => a.modulo === modulo)?.area : c.w.areaId;
+    if (modulo && !area) continue;
+    let p: Parcial;
+    try {
+      p = await CLASES[clase]!({ ...c, w: { ...c.w, clase, areaId: area ?? c.w.areaId } });
+    } catch (error) {
+      if (clase !== "dia" && error instanceof DomainError && (error.code === "no_existe" || error.code === "sin_permiso")) continue;
+      throw error;
+    }
+    // «pagos» solo vale si algo vence en los próximos 7 días
+    const nada = p.estado !== "ok" || (clase === "pagos" && !((p.datos?.n_semana as number) > 0));
+    if (clase === "dia" || !nada) return { ...p, clase, segun_hora: true, refrescar_seg: hastaLaFranja(c) };
+  }
+  throw new DomainError("invalido", "sin opciones");
+}
+
 // ---- la entrada -----------------------------------------------------------------------------------------------------------------
 
-const CLASES: Record<string, (c: Ctx) => Promise<Parcial>> = { puedes, dia, toma, pagos, super: superDeCasa, comida, auto };
+const CLASES: Record<string, (c: Ctx) => Promise<Parcial>> = { puedes, dia, toma, pagos, super: superDeCasa, comida, auto, segun_hora: segunHora };
 
 export async function calcularWidgetNodo(pool: Pool, registry: Registry, w: Origen, pantalla: Pantalla, ahora = new Date()): Promise<WidgetNodo> {
   const actor: Actor = { userId: w.userId, ...(w.keyId ? { keyId: w.keyId } : {}) };
@@ -349,13 +387,19 @@ export async function calcularWidgetNodo(pool: Pool, registry: Registry, w: Orig
 
 /** La foto de este widget (el platillo de hoy o el auto), si la hay y es pequeña; nada más que esa. */
 export async function fotoDeWidgetNodo(pool: Pool, registry: Registry, w: Origen): Promise<{ tipo: string; huella: string; datos: Buffer } | null> {
-  if (w.clase !== "comida" && w.clase !== "auto") return null;
+  if (w.clase !== "comida" && w.clase !== "auto" && w.clase !== "segun_hora") return null;
   const actor: Actor = { userId: w.userId, ...(w.keyId ? { keyId: w.keyId } : {}) };
   const zona = (await withActor(pool, actor, (tx) => tx.query("select timezone from profiles where user_id = app.user_id()"))).rows[0]?.timezone ?? "UTC";
-  const c: Ctx = { pool, registry, actor, w, importes: false, medicinas: false, zona, ahora: new Date() };
+  let c: Ctx = { pool, registry, actor, w, importes: false, medicinas: false, zona, ahora: new Date() };
   try {
+    // «Según la hora» solo trae foto cuando eligió «comida»: la de la primera área de Casa
+    if (w.clase === "segun_hora") {
+      const casa = ((await accion(c, "nucleo.listar_areas", {})).areas as { area: string; modulo: string }[]).find((a) => a.modulo === "casa")?.area;
+      if (!casa) return null;
+      c = { ...c, w: { ...w, clase: "comida", areaId: casa } };
+    }
     const filas = await (async () => {
-      if (w.clase === "comida") {
+      if (c.w.clase === "comida") {
         const m = await menu(c);
         const receta = m.menu.filter((x) => x.fecha === m.hoy).find((x) => x.receta)?.receta;
         return receta ? (await withActor(pool, actor, (tx) => tx.query("select * from app.receta_foto($1)", [receta]))).rows : [];
