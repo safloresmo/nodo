@@ -197,6 +197,9 @@ export function useAccion<T = unknown>(id: string | null, entrada: unknown = {})
   const [estado, setEstado] = useState<EstadoDeLectura<T>>({ clave: null });
   const enFondoRef = useRef(false);
   const yaRef = useRef<(() => void) | null>(null);
+  // el aviso «Actualizando» sobrevive a una relectura en vivo: lo suelta la respuesta que llegue, no el cambio de turno
+  const llegoRef = useRef<(() => void) | undefined>(undefined);
+  useEffect(() => () => llegoRef.current?.(), []);
 
   useEffect(() => {
     if (id === null || clave === null) return;
@@ -206,17 +209,20 @@ export function useAccion<T = unknown>(id: string | null, entrada: unknown = {})
     vueltaVista.current = vuelta;
     const enFondo = fresco && enFondoRef.current;
     enFondoRef.current = false;
-    let llego: (() => void) | undefined;
-    if (!fresco)
+    if (!fresco) {
+      llegoRef.current?.();
+      llegoRef.current = undefined;
       void previa<T>(id, entrada).then((g) => {
         if (!vigente || !g || contestada) return;
-        llego = ganchos?.esperando(g.guardado);
+        llegoRef.current = ganchos?.esperando(g.guardado);
         setEstado((s) => (s.clave === clave ? s : { clave, datos: g.datos }));
       });
+    }
     let contestada = false;
     const responder = (s: { datos: T } | { error: ErrorDeAccion }) => {
       contestada = true;
-      llego?.();
+      llegoRef.current?.();
+      llegoRef.current = undefined;
       if (vigente) setEstado((previo) => estadoTrasRespuesta(previo, clave, s, enFondo));
     };
     const ciclo = cicloDeLectura<T>({
@@ -242,7 +248,6 @@ export function useAccion<T = unknown>(id: string | null, entrada: unknown = {})
     yaRef.current = () => ciclo.ya();
     return () => {
       vigente = false;
-      llego?.();
       ciclo.cancelar();
     };
     // `entrada` ya va dentro de `clave`

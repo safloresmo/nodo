@@ -103,6 +103,8 @@ test("desde Inicio, a 390 y con toques, cada ruta importante se alcanza en tres 
         await page.goto(ruta);
         await page.locator("#contenido, main").first().waitFor();
         await page.waitForFunction(() => !document.querySelector(".cargando")).catch(() => {});
+        // el renglón del día llega con su propia lectura: en una máquina lenta no está a los 150 ms
+        if (ruta === "/") await page.locator("a[href='/tu-dia/cierre']").first().waitFor({ timeout: 10_000 });
         await page.waitForTimeout(150);
         const enlaces = [...(await visibles()), ...(n < TOQUES - 1 ? await desplegables() : [])];
         for (const h of enlaces) {

@@ -124,7 +124,7 @@ test("Por comprar: pegar un enlace y tocar Añadir llena nombre, precio, tienda 
 
   // 6. sin foto, la ficha la pide a la persona: pegar la dirección de la imagen
   await panel.getByRole("button", { name: "Poner foto: Silla" }).click();
-  await panel.getByLabel("Dirección de la foto").fill("https://cdn.ejemplo.com/silla.png");
+  await panel.getByLabel("O la dirección de una foto").fill("https://cdn.ejemplo.com/silla.png");
   await panel.getByRole("button", { name: "Guardar foto" }).click();
   await aviso(page).getByText("Foto guardada; se está descargando").waitFor();
   assert.equal((await deseos()).find((d) => d.cosa === "Silla")!.con_foto, true);
