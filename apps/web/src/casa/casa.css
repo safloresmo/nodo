@@ -155,7 +155,7 @@
 }
 
 /* Hoy en casa: la casa y la lista lado a lado, y las fichas en filas parejas */
-.casa-hoy { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 12px; align-items: start; min-width: 0; }
+.casa-hoy { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 12px; align-items: stretch; min-width: 0; }
 .casa-hoy > * { min-width: 0; }
 .casa-mapa { display: flex; flex-direction: column; gap: 10px; }
 .casa-mapa .casa { flex: 1; }
@@ -163,7 +163,7 @@
 .casa-mapa .cuarto[data-atrasado] .rotulo small { color: var(--rojo); font-weight: 500; }
 .casa-mapa .cuarto[aria-pressed="true"][data-atrasado] .rotulo small { color: inherit; }
 .casa-filtro { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
-.casa-fichas { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; align-items: start; min-width: 0; }
+.casa-fichas { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; align-items: stretch; min-width: 0; }
 .casa-fichas > * { grid-column: span 2; min-width: 0; }
 .casa-fichas[data-n="2"] > * { grid-column: span 3; }
 .casa-fichas[data-n="4"] > :nth-child(4) { grid-column: 1 / -1; }

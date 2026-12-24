@@ -7,7 +7,7 @@
 .tn .cab-pagina .boton:not(.pri) { background: var(--hoja); }
 .tn .gris { color: var(--gris); }
 .tn .chica { font-size: 13px; color: var(--gris); margin: 0; }
-.tn .doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: start; }
+.tn .doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: stretch; }
 .tn .doce > * { grid-column: span var(--n, 6); }
 .tn .hoja { gap: 0; }
 .tn .hoja > h2 { margin-bottom: 12px; }

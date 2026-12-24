@@ -7,7 +7,7 @@
 .inventario-pagina .gris { color: var(--gris); }
 .inventario-pagina .chica { font-size: 13px; color: var(--gris); margin: 0; }
 .inventario-pagina .num { font-variant-numeric: tabular-nums; }
-.inventario-pagina .doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: start; }
+.inventario-pagina .doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: stretch; }
 .inventario-pagina .doce > * { grid-column: span var(--n, 6); }
 .inventario-pagina .hoja > h2 { margin-bottom: 10px; }
 .inventario-pagina .hoja > h2 span { float: right; font-size: 14px; font-weight: 400; color: var(--gris); }

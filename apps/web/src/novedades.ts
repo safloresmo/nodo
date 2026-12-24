@@ -6,7 +6,7 @@ export const NOVEDADES: Novedad[] = [
   {
     fecha: "2026-12-24",
     puntos: [
-      "Las tarjetas ya no se estiran hasta el alto de su vecina: se quedan del tamaño de lo que tienen, sin huecos en blanco por dentro. Y una gráfica sin datos dice que no hay nada, en vez de dibujar barras en $0.",
+      "Una gráfica sin datos dice que no hay nada, en vez de dibujar barras en $0 o un eje con «-$0».",
       "Deslizar entre páginas funciona en todas las áreas: también en Salud, Recetario, Por comprar y «Lo que te toca» de Trabajo, y aunque el dedo empiece sobre un dibujo o una gráfica.",
       "En Ver y jugar, al añadir un título puedes buscar tu serie o anime (TVmaze y AniList, sin llave): elegirlo llena el nombre, los minutos por capítulo, los capítulos en total, la portada y la fecha del próximo capítulo, que sale en su tarjeta. Si no responden, lo añades a mano como siempre. Si ya tenías un área, se pone al día sola. En Integraciones › Conectar hay cuatro servicios más que funcionan en cuanto pegas su llave: TMDB (pósters y dónde verlo en México), OMDb (calificación de IMDb), MyAnimeList y RAWG (portadas de juegos).",
       "Nodo consulta servicios públicos por ti, sin llaves y solo cuando lo pides: el código de barras en el súper trae nombre, marca y nutrición (Open Food Facts); en una medicina, «¿Cuál es su genérico?» (RxNorm); el VIN llena marca, modelo y año de un auto y avisa de llamados a revisión (NHTSA); en Trabajo, los festivos oficiales de México; y en un viaje, el aire de hoy en el destino. Siempre puedes escribirlo a mano.",
