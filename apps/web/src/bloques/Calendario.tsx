@@ -109,9 +109,22 @@ export function Calendario({ id, d, o, coleccion }: { id: string; d: Datos; o: O
   const navegado = useRef(false);
   const enfocar = useRef(false);
   const contenido = useRef<HTMLDivElement>(null);
+  const tira = useRef<HTMLDivElement>(null);
+  const [aros, setAros] = useState(12);
 
   // abre en el mes que pide el tablero (el del próximo viaje) si no es el actual, mientras nadie haya navegado
   const abrirEn = pedidor?.abrirEn && pedidor.abrirEn.slice(0, 7) > hoy.slice(0, 7) ? pedidor.abrirEn : null;
+  useLayoutEffect(() => {
+    const el = tira.current;
+    if (!el) return;
+    // cada aro ocupa 5 px y 22 de hueco; la tira guarda 18 px a cada lado
+    const medir = () => setAros(Math.max(1, Math.floor((el.clientWidth - 36 + 22) / 27)));
+    medir();
+    const o = new ResizeObserver(medir);
+    o.observe(el);
+    return () => o.disconnect();
+  }, [vista]);
+
   useEffect(() => {
     if (!abrirEn || navegado.current) return;
     setAncla(abrirEn);
@@ -429,9 +442,9 @@ export function Calendario({ id, d, o, coleccion }: { id: string; d: Datos; o: O
       <div className="cal-contenido" data-sin-gestos="" ref={contenido} tabIndex={-1} aria-busy={cargando} onPointerDown={alBajar} onPointerUp={alSubir} onPointerCancel={() => (gesto.current = null)}>
         {vista === "mes" && (
           <div className="cm-hoja cal-hoja">
-            {/* el tablero puede ser muy ancho: los aros van a paso fijo y los que no caben se recortan */}
-            <div className="cm-anillos cal-anillos" aria-hidden="true">
-              {Array.from({ length: 48 }, (_, i) => (
+            {/* el tablero puede ser muy ancho: los aros van a paso fijo y solo se dibujan los que caben */}
+            <div className="cm-anillos cal-anillos" ref={tira} aria-hidden="true">
+              {Array.from({ length: aros }, (_, i) => (
                 <i key={i} />
               ))}
             </div>

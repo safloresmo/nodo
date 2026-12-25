@@ -24,22 +24,30 @@ async function area(page: Page, mascotas = 2): Promise<string> {
 
 const nivelDelPlato = (page: Page, nombre: string) => page.locator(`article[data-mascota] >> text=${nombre}`).first().evaluate((h) => Number(h.closest("article")!.querySelector(".m-comida")?.getAttribute("height") ?? "0"));
 
+// El resumen cuenta desde el día real: las fechas van relativas a hoy (México) para que la prueba no dependa de cuándo corre.
+const diaMx = (dias: number) => {
+  const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
+  return new Date(Date.parse(`${hoy}T12:00:00Z`) + dias * 86_400_000).toISOString().slice(0, 10);
+};
+
 test("el plato de la portada baja con el alimento que queda y la frase dice lo que toca", async () => {
   const contexto = await entorno.contexto({ ...ESCRITORIO });
   const page = await contexto.newPage();
   const a = await area(page);
-  await accion(page, "mascotas.anotar_cuidado", { area: a, mascota: "Luna", que: "Vacuna", nombre: "Rabia", siguiente: "2026-12-26", motivo });
-  await accion(page, "mascotas.abrir_alimento", { area: a, mascota: "Luna", nombre: "Croquetas", costal_kg: 15, gramos_dia: 250, abierto: "2026-12-12", costo: "900.00", motivo });
-  await accion(page, "mascotas.abrir_alimento", { area: a, mascota: "Misu", nombre: "Croquetas", costal_kg: 3, gramos_dia: 100, abierto: "2026-12-02", motivo });
+  const siguiente = diaMx(4);
+  const frase = `A Luna le toca vacuna el ${new Date(`${siguiente}T12:00:00Z`).toLocaleDateString("es-MX", { weekday: "long", timeZone: "UTC" })}.`;
+  await accion(page, "mascotas.anotar_cuidado", { area: a, mascota: "Luna", que: "Vacuna", nombre: "Rabia", siguiente, motivo });
+  await accion(page, "mascotas.abrir_alimento", { area: a, mascota: "Luna", nombre: "Croquetas", costal_kg: 15, gramos_dia: 250, abierto: diaMx(-10), costo: "900.00", motivo });
+  await accion(page, "mascotas.abrir_alimento", { area: a, mascota: "Misu", nombre: "Croquetas", costal_kg: 3, gramos_dia: 100, abierto: diaMx(-20), motivo });
   await page.goto(`/a/${a}`);
-  await page.getByText("A Luna le toca vacuna el sábado.").waitFor();
+  await page.getByText(frase).waitFor();
   const luna = await nivelDelPlato(page, "Luna");
   const misu = await nivelDelPlato(page, "Misu");
   assert.ok(luna > misu && misu > 0, `el plato de Luna (${luna}) tiene más que el de Misu (${misu})`);
   // cambiar el dato cambia el dibujo: con otro costal, el plato de Misu vuelve a llenarse
-  await accion(page, "mascotas.abrir_alimento", { area: a, mascota: "Misu", nombre: "Croquetas", costal_kg: 3, gramos_dia: 100, abierto: "2026-12-22", motivo });
+  await accion(page, "mascotas.abrir_alimento", { area: a, mascota: "Misu", nombre: "Croquetas", costal_kg: 3, gramos_dia: 100, abierto: diaMx(0), motivo });
   await page.reload();
-  await page.getByText("A Luna le toca vacuna el sábado.").waitFor();
+  await page.getByText(frase).waitFor();
   assert.ok((await nivelDelPlato(page, "Misu")) > misu);
   await captura(page, "mascotas-portada-1280-claro");
   await contexto.close();
