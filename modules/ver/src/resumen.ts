@@ -63,7 +63,8 @@ function porDia(ratos: Datos["ratos"], hoy: string): number[] {
 export function calcularResumen(datos: Datos, hoy: string, cargos: Cargo[] = []) {
   const minutosDe = new Map<string, number>();
   for (const r of datos.ratos) minutosDe.set(r.d.titulo, (minutosDe.get(r.d.titulo) ?? 0) + r.d.minutos);
-  const titulos = datos.titulos.map((t) => fila(t, minutosDe.get(t.id) ?? 0, hoy)).sort(porTocado);
+  // las horas que cuenta Steam y los ratos anotados a mano son el mismo tiempo: vale el mayor, no la suma
+  const titulos = datos.titulos.map((t) => fila(t, Math.max(minutosDe.get(t.id) ?? 0, t.d.minutos_steam ?? 0), hoy)).sort(porTocado);
   const seguir = titulos.filter((t) => t.estado === "Viendo");
   const olvidados = seguir.filter((t) => t.ultimo !== null && diasHasta(t.ultimo, hoy) > DIAS_SIN_TOCAR);
 

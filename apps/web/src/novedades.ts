@@ -7,6 +7,8 @@ export const NOVEDADES: Novedad[] = [
     fecha: "2026-12-24",
     puntos: [
       "En Integraciones › Conectar hay cinco servicios más: Strava (tus actividades, entrando con tu cuenta), Jellyfin (lo que viste en tu servidor), Xbox por OpenXBL, Google Books (libros e ISBN) y openFDA (etiquetas de medicinas, en inglés). Todos solo leen.",
+      "Ver y jugar se conecta con Steam: «Traer de Steam» pone tus juegos con sus horas y marca «Viendo» lo que jugaste en las últimas dos semanas, sin pisar lo que cambiaste a mano. Necesitas tu llave de steamcommunity.com/dev/apikey y el perfil en público.",
+      "Con Last.fm conectado, Ver y jugar muestra «Lo que escuchas»: tus artistas y canciones de la semana y lo último que sonó.",
       "El buscador de Ver y jugar te muestra lo que hay mientras escribes: con «serial» o «lain» ya aparece la serie, sin escribir el nombre completo ni pulsar Buscar.",
       "Las tarjetas junto a una más alta ya no quedan con un hueco en blanco: los síntomas sugeridos se ven desde el principio, «Lo que viene», «Garantías» y «Precios por confirmar» muestran más renglones, y las notas y botones bajan al fondo de su tarjeta.",
       "Una gráfica sin datos dice que no hay nada, en vez de dibujar barras en $0 o un eje con «-$0».",

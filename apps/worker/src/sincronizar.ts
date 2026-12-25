@@ -220,8 +220,10 @@ async function escribir(tx: Tx, conexion: string, nombre: string, area: string, 
       if (adoptado) total.adoptados++;
       // lo que la persona archivó o deshizo no se resucita; lo que el servicio corrigió se aplica con la versión leída. De uno adoptado solo se
       // completa lo que le falta: lo que la persona ya tenía o editó no se pisa
+      const cambia = (k: string, v: unknown) => JSON.stringify(actual.data[k] ?? null) !== JSON.stringify(v ?? null);
+      const llena = (k: string, v: unknown) => (actual.data[k] ?? null) === null && (v ?? null) !== null;
       const parche = Object.fromEntries(
-        Object.entries(datos).filter(([k, v]) => (adoptado ? (actual.data[k] ?? null) === null && (v ?? null) !== null : JSON.stringify(actual.data[k] ?? null) !== JSON.stringify(v ?? null))),
+        Object.entries(datos).filter(([k, v]) => (r.propios ? (r.propios.includes(k) ? cambia(k, v) : llena(k, v)) : adoptado ? llena(k, v) : cambia(k, v))),
       );
       if (Object.keys(parche).length > 0) {
         await applyChange(tx, { collectionId: coleccion, recordId: actual.id, change: { kind: "update", patch: parche, version: actual.version }, reason: adoptado ? `Completado desde ${nombre}` : `Cambiado en ${nombre}`, batch: lote, unit: "centavos" });

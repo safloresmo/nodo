@@ -138,6 +138,11 @@ export interface RegistroExterno {
    * instante de lo migrado de otra aplicación): se adopta en vez de crearlo otra vez, y solo se le completa lo que le falta.
    */
   igualA?: string[];
+  /**
+   * Los campos que el servicio manda siempre (se actualizan en cada corrida, también en uno adoptado). Los demás solo se escriben al crear
+   * o si están vacíos: lo que la persona escribió o cambió a mano no se pisa. Sin esta lista, todo `datos` se aplica como siempre.
+   */
+  propios?: string[];
   /** Huellas que este mismo registro tuvo antes de existir la conexión (una importación): si ya hay uno vivo con alguna, se toma por suyo en vez de duplicarlo. */
   huellasAnteriores?: string[];
   /**

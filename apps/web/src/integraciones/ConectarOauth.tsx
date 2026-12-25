@@ -12,7 +12,7 @@ import "./biblioteca.css";
 
 export const ESTADO: Record<Conexion["estado"], string> = { activa: "Activa", con_error: "Con error", reautorizar: "Necesita volver a autorizarse", desconectada: "Desconectada" };
 /** Los servicios que escriben en un módulo: solo se ofrecen las áreas de ese módulo. */
-export const MODULO_DESTINO: Record<string, string> = { hevy: "salud", withings: "salud", fatsecret: "salud" };
+export const MODULO_DESTINO: Record<string, string> = { hevy: "salud", withings: "salud", fatsecret: "salud", steam: "ver" };
 export const mensajeDe = (err: unknown, otro: string) => (err instanceof ErrorDeAccion ? err.message : otro);
 
 /** Las áreas donde un servicio puede escribir y la elegida (o la inicial, o la primera). */
@@ -20,7 +20,7 @@ export function useDestino(servicio: Servicio | null, areaInicial?: string) {
   const { areas } = useAreas();
   const [area, setArea] = useState("");
   // un servicio que trae datos a un área solo puede escribir en las del módulo que sabe leerlos
-  const destinos = areas.filter((a) => a.nivel !== "leer" && (!servicio || !(servicio.id in MODULO_DESTINO) || esSalud(a)));
+  const destinos = areas.filter((a) => a.nivel !== "leer" && (!servicio || !(servicio.id in MODULO_DESTINO) || (MODULO_DESTINO[servicio.id] === "ver" ? a.modulo === "ver" : esSalud(a))));
   const destino = destinos.some((a) => a.area === area) ? area : destinos.some((a) => a.area === areaInicial) ? areaInicial! : (destinos[0]?.area ?? "");
   return { destinos, destino, setArea };
 }
@@ -31,12 +31,14 @@ export function SinAreaDeSalud({ servicio, alCrear }: { servicio: Servicio; alCr
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const espacio = espacios.find((e) => e.tipo === "personal")?.espacio;
+  const ver = MODULO_DESTINO[servicio.id] === "ver";
+  const nombreDelArea = ver ? "Ver y jugar" : "Salud";
   async function crear() {
     if (!espacio) return;
     setOcupado(true);
     setError(null);
     try {
-      const r = await accion<{ area: string }>("salud.crear_salud", { espacio, nombre: "Salud", motivo: `creada para conectar ${servicio.nombre}, desde la web` });
+      const r = await accion<{ area: string }>(ver ? "ver.crear_ver" : "salud.crear_salud", { espacio, nombre: nombreDelArea, motivo: `creada para conectar ${servicio.nombre}, desde la web` });
       await recargar();
       alCrear(r.area);
     } catch (err) {
@@ -46,17 +48,17 @@ export function SinAreaDeSalud({ servicio, alCrear }: { servicio: Servicio; alCr
   }
   return (
     <div className="api-falta" role="alert">
-      <h3>Primero necesitas un área de Salud</h3>
+      <h3>Primero necesitas un área de {nombreDelArea}</h3>
       <p>
-        {servicio.nombre} trae sus datos a un área de Salud y ahora no tienes ninguna donde puedas escribir. Crea una y sigues aquí.
+        {servicio.nombre} trae sus datos a un área de {nombreDelArea} y ahora no tienes ninguna donde puedas escribir. Crea una y sigues aquí.
       </p>
       {error && <p className="error-formulario">{error}</p>}
       {espacio ? (
         <button type="button" className="boton pri" disabled={ocupado} onClick={() => void crear()}>
-          {ocupado ? "Creando…" : "Crear área de Salud"}
+          {ocupado ? "Creando…" : `Crear área de ${nombreDelArea}`}
         </button>
       ) : (
-        <p>No hay un espacio tuyo donde crearla: pídele a quien administra tu espacio que te dé permiso de escribir en un área de Salud.</p>
+        <p>No hay un espacio tuyo donde crearla: pídele a quien administra tu espacio que te dé permiso de escribir en un área de {nombreDelArea}.</p>
       )}
     </div>
   );

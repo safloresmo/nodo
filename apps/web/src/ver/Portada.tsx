@@ -6,6 +6,7 @@ import { useAviso } from "../ui/Aviso.tsx";
 import { Cargando, ErrorCarga } from "../ui/Estados.tsx";
 import { Avance, RepartoPorPlataforma, TiraDelMes } from "./Dibujos.tsx";
 import { HojaDePlataformas, HojaDeRato, HojaDeTitulo } from "./Hojas.tsx";
+import { Conexiones, LoQueEscuchas } from "./Conexiones.tsx";
 import { escribir, mensajeDe, useResumen } from "./cambios.ts";
 import { type Comprado, ESTADOS, type Resumen, type Titulo, horas, verbo } from "./datos.ts";
 import "./ver.css";
@@ -232,8 +233,10 @@ export function PanelVer({ areaId }: { areaId: string }) {
           )}
         </>
       )}
+      {escribe && <LoQueEscuchas />}
       {escribe && <PorComprar areaId={areaId} />}
-      <p className="v-pie">Ver y jugar solo guarda lo que tú anotas: no califica ni recomienda nada, y no trae portadas ni logotipos.</p>
+      {escribe && <Conexiones areaId={areaId} />}
+      <p className="v-pie">Ver y jugar solo guarda lo que tú anotas: no califica ni recomienda nada, y las portadas que trae son las que tú eliges o las de Steam.</p>
       <HojaDeTitulo areaId={areaId} plataformas={r.plataformas.lista} titulo={hallar(abierto)} abierto={abierto !== null || nuevo} onCerrar={() => { setAbierto(null); setNuevo(false); }} />
       <HojaDeRato areaId={areaId} titulo={hallar(rato)} abierto={rato !== null} onCerrar={() => setRato(null)} />
       {r.plataformas.coleccion && <HojaDePlataformas coleccion={r.plataformas.coleccion} version={r.plataformas.version} lista={r.plataformas.lista} abierto={plataformas} onCerrar={() => setPlataformas(false)} />}

@@ -15,7 +15,7 @@ const suscribir = (f: () => void) => {
     oyentes.delete(f);
   };
 };
-const useCuenta = () => useSyncExternalStore(suscribir, () => cuenta, () => 0);
+export const useCuenta = () => useSyncExternalStore(suscribir, () => cuenta, () => 0);
 
 export function useResumen(area: string | null): Lectura<Resumen> {
   const n = useCuenta();

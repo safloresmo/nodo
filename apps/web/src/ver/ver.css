@@ -99,3 +99,18 @@ dialog.v-hoja form { flex: 1 0 auto; }
 .v-candidatos { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .v-candidatos button { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 2px; min-height: 52px; padding: 8px 12px; border: 1.5px dashed var(--borde); border-radius: 12px; background: var(--hoja); color: inherit; font: inherit; cursor: pointer; overflow-wrap: anywhere; }
 .v-candidatos small { opacity: 0.75; }
+
+/* ---------- conexiones y lo que escuchas ---------- */
+.v-conexiones summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.v-conexion { margin-top: 14px; }
+.v-conexion h3 { margin: 0 0 4px; font-size: 17px; font-weight: 500; }
+.v-conexion p { margin: 4px 0; overflow-wrap: anywhere; }
+.v-pasos { margin: 6px 0 10px; padding-left: 20px; font-size: 14px; color: var(--gris); }
+.v-conexion .boton, .v-escuchas .boton { min-height: 44px; }
+.v-escuchas h2 { margin: 0 0 8px; }
+.v-ultima { margin: 0 0 12px; overflow-wrap: anywhere; }
+.v-escuchas-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--hueco); }
+.v-escucha h3 { margin: 0 0 4px; font-size: 15px; font-weight: 500; color: var(--gris); }
+.v-escucha ol { margin: 0; padding-left: 20px; }
+.v-escucha li { padding: 3px 0; overflow-wrap: anywhere; }
+.v-escucha small { display: block; color: var(--gris); }
