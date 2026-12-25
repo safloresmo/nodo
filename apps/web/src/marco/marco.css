@@ -92,6 +92,8 @@
   .barra-superior.con-titulo .marca-texto { display: none; }
   .barra-superior.con-titulo .atras { display: block; line-height: 44px; max-width: 104px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 8px 0 4px; align-self: center; }
   .barra-superior.con-titulo .atras + .marca { display: none; }
+  /* mientras el título compacto no se ve, el volver usa el espacio libre y dice el nombre completo */
+  .barra-superior.con-titulo:not(.titulo-fuera) .atras { max-width: calc(100vw - 160px); }
   .tema, .ocultar { min-width: 44px; min-height: 44px; }
   .barra-superior.con-titulo .derecha { margin-left: auto; gap: 8px; position: relative; z-index: 1; }
   .titulo-compacto { position: absolute; left: 112px; right: 112px; top: env(safe-area-inset-top); height: 44px; line-height: 44px; text-align: center; font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 0.18s ease, visibility 0.18s; }

@@ -256,3 +256,17 @@ test("webhooks en el teléfono: elegir colecciones, ver la guía de la firma y q
   assert.ok(await sinDesborde(page), "el formulario no desborda a 390px");
   await ctx.close();
 });
+
+test("en el teléfono el volver dice «Integraciones» completo mientras el título de arriba no se ve", async () => {
+  const contexto = await entorno.contexto({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await contexto.newPage();
+  await registrarse(page, usuarioNuevo("atras"));
+  await page.waitForURL("**/");
+  await page.goto("/integraciones/widgets");
+  const atras = page.locator(".barra-superior .atras");
+  await atras.waitFor();
+  assert.match(await atras.innerText(), /Integraciones/);
+  const [visible, total] = await atras.evaluate((e) => [e.clientWidth, e.scrollWidth]);
+  assert.ok(total <= visible, `el volver se corta: ${total} de ${visible} px`);
+  await contexto.close();
+});
