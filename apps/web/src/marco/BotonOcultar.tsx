@@ -23,10 +23,18 @@ const TACHE = px([
   [17, 6], [16, 7], [15, 8], [14, 9], [13, 10], [12, 11], [11, 12], [10, 13], [9, 14], [8, 15], [7, 16],
 ]);
 
+const NOTA_ABIERTA = "nodo:nota-ocultar-abierta";
+
 /** Tapa o muestra el dinero y las medidas de esta pantalla. No cambia lo que se guarda. */
 export function BotonOcultar() {
   const oculto = useOculto();
-  const [aviso, setAviso] = useState(false);
+  // la nota abierta vive en la sesión: si la barra se vuelve a dibujar justo después del toque, no se pierde
+  const [aviso, ponerAviso] = useState(() => sessionStorage.getItem(NOTA_ABIERTA) === "1");
+  function setAviso(abierta: boolean) {
+    if (abierta) sessionStorage.setItem(NOTA_ABIERTA, "1");
+    else sessionStorage.removeItem(NOTA_ABIERTA);
+    ponerAviso(abierta);
+  }
   function alternar() {
     const siguiente = !estaOculto();
     ponerOculto(siguiente);

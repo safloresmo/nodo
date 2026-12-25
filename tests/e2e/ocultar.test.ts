@@ -100,5 +100,12 @@ test("a 390 px la nota de ocultar se lee entera y no tapa el título", async () 
   const caja = (await nota.boundingBox())!;
   assert.ok(caja.width >= 300, `la nota mide ${Math.round(caja.width)} px de ancho`);
   assert.ok(caja.height <= 120, `la nota mide ${Math.round(caja.height)} px de alto`);
+  // si la pantalla se vuelve a dibujar, la nota sigue hasta que se toca «Entendido»
+  await page.reload();
+  await nota.waitFor();
+  await nota.getByRole("button", { name: "Entendido" }).click();
+  await page.reload();
+  await page.getByRole("button", { name: "Mostrar datos sensibles" }).waitFor();
+  assert.equal(await nota.count(), 0);
   await contexto.close();
 });
