@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
 import { useAreas } from "../marco/areas.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
@@ -27,6 +27,7 @@ interface Webhook {
   url: string;
   eventos: Evento[];
   con_contenido: boolean;
+  colecciones: string[] | null;
   estado: "activo" | "apagado";
   motivo_apagado: string | null;
   fallos_seguidos: number;
@@ -55,8 +56,11 @@ function NuevoWebhook({ abierto, onCerrar, alCrear }: { abierto: boolean; onCerr
   const [url, setUrl] = useState("");
   const [eventos, setEventos] = useState<Evento[]>(["creado", "cambiado"]);
   const [contenido, setContenido] = useState(false);
+  const [claves, setClaves] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const cols = useAccion<{ colecciones: { clave: string; nombre: string }[] }>(area ? "nucleo.listar_colecciones" : null, { area });
+  useEffect(() => setClaves([]), [area]);
   const puedeDefinir = areas.find((a) => a.area === area)?.nivel === "definicion";
 
   async function crear(e: FormEvent) {
@@ -64,7 +68,7 @@ function NuevoWebhook({ abierto, onCerrar, alCrear }: { abierto: boolean; onCerr
     setOcupado(true);
     setError(null);
     try {
-      const r = await accion<{ nombre: string; secreto: string }>("nucleo.crear_webhook", { area, nombre: nombre.trim(), url: url.trim(), eventos, con_contenido: contenido && puedeDefinir });
+      const r = await accion<{ nombre: string; secreto: string }>("nucleo.crear_webhook", { area, nombre: nombre.trim(), url: url.trim(), eventos, con_contenido: contenido && puedeDefinir, ...(claves.length ? { colecciones: claves } : {}) });
       setNombre("");
       setUrl("");
       setContenido(false);
@@ -97,6 +101,18 @@ function NuevoWebhook({ abierto, onCerrar, alCrear }: { abierto: boolean; onCerr
             </label>
           ))}
         </fieldset>
+        {area && cols.datos && cols.datos.colecciones.length > 0 && (
+          <fieldset className="campo">
+            <legend>Colecciones</legend>
+            {cols.datos.colecciones.map((c) => (
+              <label key={c.clave} className="casilla">
+                <input type="checkbox" checked={claves.includes(c.clave)} onChange={(e) => setClaves(e.target.checked ? [...claves, c.clave] : claves.filter((x) => x !== c.clave))} />
+                <span>{c.nombre}</span>
+              </label>
+            ))}
+            <small className="gris">Sin marcar ninguna, avisa de todas. Los vencimientos no dependen de esto.</small>
+          </fieldset>
+        )}
         <label className="casilla">
           <input type="checkbox" checked={contenido && puedeDefinir} disabled={!puedeDefinir} onChange={(e) => setContenido(e.target.checked)} />
           <span>Mandar también el contenido de los registros</span>
@@ -163,6 +179,30 @@ export function Webhooks() {
   const [eliminando, setEliminando] = useState<Webhook | null>(null);
   const [viendo, setViendo] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const [prueba, setPrueba] = useState<{ webhook: string; texto: string } | null>(null);
+
+  // manda el aviso de prueba y espera unos segundos a que el trabajo lo entregue, para decir qué respondió el servidor
+  async function probar(w: Webhook) {
+    setOcupado(true);
+    setPrueba({ webhook: w.webhook, texto: "Enviando…" });
+    try {
+      const { entrega } = await accion<{ entrega: string }>("nucleo.probar_webhook", { webhook: w.webhook });
+      let texto = "Sin respuesta todavía: míralo en «Entregas».";
+      for (let i = 0; i < 10; i++) {
+        await new Promise((r) => setTimeout(r, 1000));
+        const e = (await accion<{ entregas: Entrega[] }>("nucleo.ver_entregas_webhook", { webhook: w.webhook })).entregas.find((x) => x.entrega === entrega);
+        if (e && (e.estado !== "pendiente" || e.codigo)) {
+          texto = e.codigo ? `Tu servidor respondió ${e.codigo} en ${e.ms ?? "?"} ms.` : `No se pudo entregar${e.error ? `: ${e.error}` : ""}.`;
+          break;
+        }
+      }
+      setPrueba({ webhook: w.webhook, texto });
+      lista.recargar();
+    } catch (err) {
+      setPrueba({ webhook: w.webhook, texto: err instanceof ErrorDeAccion ? err.message : "No se pudo mandar la prueba." });
+    }
+    setOcupado(false);
+  }
 
   async function hacer(id: string, entrada: Record<string, unknown>, listo: string, falla: string) {
     setOcupado(true);
@@ -197,6 +237,34 @@ export function Webhooks() {
           </div>
         </div>
       )}
+      <details className="detalle">
+        <summary>Qué recibe tu servidor y cómo comprobar la firma</summary>
+        <p className="gris">
+          Cada aviso es un POST con JSON y las cabeceras <code>Nodo-Evento</code>, <code>Nodo-Entrega</code> y <code>Nodo-Firma</code>. Responde con un 2xx en 5 segundos; si no, reintenta ahora y a 1, 5, 25 y 125 minutos con el mismo <code>Nodo-Entrega</code>. Diez fallos seguidos lo apagan y la página dice por qué.
+        </p>
+        <pre>
+          <code>{`registro.creado | registro.cambiado | registro.archivado
+{ "id", "evento", "ocurrido", "area",
+  "coleccion": { "id", "clave" },
+  "registro": { "id", "version" }, "libro",
+  "datos": { … }   // solo si activaste el contenido }
+
+vencimiento
+{ "id", "evento", "ocurrido", "area",
+  "vence": { "tipo", "fecha", "clave" },
+  "texto", "monto" // solo con contenido }
+
+prueba
+{ "id", "evento": "prueba", "ocurrido", "area" }`}</code>
+        </pre>
+        <pre>
+          <code>{`// Node.js
+const [t, v1] = req.headers["nodo-firma"].split(",").map((x) => x.split("=")[1]);
+const esperada = crypto.createHmac("sha256", SECRETO).update(t + "." + cuerpoCrudo).digest("hex");
+const ok = crypto.timingSafeEqual(Buffer.from(esperada), Buffer.from(v1));
+// rechaza también si |ahora - t| pasa de 5 minutos`}</code>
+        </pre>
+      </details>
       <Cargable lectura={lista} que="los webhooks">
         {({ webhooks }) =>
           webhooks.length === 0 ? (
@@ -217,6 +285,7 @@ export function Webhooks() {
                     </div>
                     <div className="gris detalle">
                       {w.area_nombre ?? "Área que ya no ves"} · {w.eventos.map((e) => NOMBRE_DE_EVENTO[e]).join(", ")}
+                      {w.colecciones && ` · Solo: ${w.colecciones.join(", ")}`}
                     </div>
                     {w.estado === "apagado" ? (
                       <div className="gris detalle" role="status">
@@ -229,10 +298,15 @@ export function Webhooks() {
                         </div>
                       )
                     )}
+                    {prueba?.webhook === w.webhook && (
+                      <div className="detalle" role="status">
+                        {prueba.texto}
+                      </div>
+                    )}
                     {viendo === w.webhook && <Entregas webhook={w.webhook} />}
                   </div>
                   <div className="acciones-fila">
-                    <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer("nucleo.probar_webhook", { webhook: w.webhook }, "Aviso de prueba en camino: míralo en las entregas", "No se pudo mandar la prueba.").then(() => setViendo(w.webhook))}>
+                    <button type="button" className="boton" disabled={ocupado} onClick={() => void probar(w)}>
                       Probar
                     </button>
                     <button type="button" className="boton" aria-expanded={viendo === w.webhook} onClick={() => setViendo(viendo === w.webhook ? null : w.webhook)}>

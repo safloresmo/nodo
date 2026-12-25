@@ -224,3 +224,31 @@ test("el explorador de la API busca, copia, prueba una lectura y pide confirmar 
   await page.locator("#accion-nucleo\\.listar_areas[open]").waitFor();
   await ctx.close();
 });
+
+test("webhooks en el teléfono: elegir colecciones, ver la guía de la firma y que el formulario avise del error", async () => {
+  const ctx = await entorno.contexto(movil);
+  const page = await ctx.newPage();
+  await registrarse(page, usuarioNuevo("wanda"));
+  await page.waitForURL("**/");
+  const { espacios } = await accion<{ espacios: { espacio: string; tipo: string }[] }>(page, "nucleo.listar_espacios", {});
+  const { area } = await accion(page, "nucleo.crear_area", { espacio: espacios.find((e) => e.tipo === "personal")!.espacio, nombre: "Casa", motivo: "prueba" });
+  for (const [clave, nombre] of [["super", "Súper"], ["libros", "Libros"]]) await accion(page, "nucleo.crear_coleccion", { area, clave, nombre, campos: { cosa: { tipo: "texto" } }, motivo: "prueba" });
+
+  await page.goto("/integraciones/webhooks");
+  await page.getByRole("heading", { name: "Webhooks", level: 1 }).waitFor();
+  await page.getByText("Qué recibe tu servidor y cómo comprobar la firma").click();
+  await page.getByText("registro.creado | registro.cambiado").waitFor();
+  assert.ok(await sinDesborde(page), "la guía no desborda a 390px");
+
+  await page.getByRole("button", { name: "Nuevo webhook" }).click();
+  const dialogo = page.getByRole("dialog");
+  await dialogo.getByLabel("Área").selectOption({ value: area });
+  await dialogo.getByLabel("Nombre").fill("Mi servidor");
+  await dialogo.getByRole("checkbox", { name: "Libros" }).check();
+  // el entorno de pruebas no trae la clave de conexiones: crear dice por qué en vez de fallar callado (el envío real se prueba en el worker)
+  await dialogo.getByLabel("Dirección").fill("https://127.0.0.1/nodo");
+  await dialogo.getByRole("button", { name: "Crear webhook" }).click();
+  await dialogo.getByRole("alert").waitFor();
+  assert.ok(await sinDesborde(page), "el formulario no desborda a 390px");
+  await ctx.close();
+});

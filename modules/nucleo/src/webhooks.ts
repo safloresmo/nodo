@@ -27,6 +27,7 @@ export const webhooks = [
       url: z.string().trim().max(500).describe("https, a un servidor público y sin usuario ni contraseña."),
       eventos: z.array(z.enum(EVENTOS)).min(1).max(4),
       con_contenido: z.boolean().optional().describe("Mandar también el contenido del registro. Por omisión no."),
+      colecciones: z.array(z.string().trim().min(1).max(60)).min(1).max(20).optional().describe("Claves de las colecciones de las que avisar. Por omisión, todas las del área."),
     }),
     salida: z.object({
       webhook: id,
@@ -49,19 +50,25 @@ export const webhooks = [
       } catch (error) {
         throw new DomainError("invalido", error instanceof ErrorDeRed ? `esa dirección no sirve: ${error.message}` : "esa dirección no sirve: no se encontró el servidor");
       }
+      const colecciones = e.colecciones ? [...new Set(e.colecciones)] : null;
+      if (colecciones) {
+        const existen = (await tx.query("select key from collections where area_id = $1 and key = any($2)", [e.area, colecciones])).rows.map((r) => r.key);
+        const faltan = colecciones.filter((c) => !existen.includes(c));
+        if (faltan.length) throw new DomainError("invalido", `el área no tiene la colección ${faltan.join(", ")}`);
+      }
       const secreto = `nodo_wh_${randomBytes(30).toString("base64url")}`;
       const webhook = randomUUID();
       const llave = (await tx.query("insert into agent_keys (user_id, name, kind) values ($1, $2, 'webhook') returning id", [userId, `webhook ${webhook.slice(0, 8)}`])).rows[0];
       await tx.query("insert into key_grants (key_id, area_id, workspace_id, level) values ($1, $2, $3, 'read')", [llave.id, e.area, area.workspace_id]);
       await tx.query(
-        "insert into webhook_endpoints (id, user_id, workspace_id, area_id, key_id, nombre, url, eventos, con_contenido) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
-        [webhook, userId, area.workspace_id, e.area, llave.id, e.nombre, url.href, [...new Set(e.eventos)], e.con_contenido ?? false],
+        "insert into webhook_endpoints (id, user_id, workspace_id, area_id, key_id, nombre, url, eventos, con_contenido, colecciones) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+        [webhook, userId, area.workspace_id, e.area, llave.id, e.nombre, url.href, [...new Set(e.eventos)], e.con_contenido ?? false, colecciones],
       );
       const cifrado = llavero.cifrar(secreto, datosAsociadosWebhook(userId, webhook));
       await tx.query("select app.webhook_set_secret($1, $2, $3, $4)", [webhook, cifrado.enc, cifrado.version, secreto.slice(-4)]);
       await tx.query(
         "insert into ledger (workspace_id, area_id, actor_user_id, action, target_type, target_id, after, reason) values ($1, $2, $3, 'webhook_create', 'webhook', $4, $5, 'webhook')",
-        [area.workspace_id, e.area, userId, webhook, JSON.stringify({ eventos: [...new Set(e.eventos)], contenido: e.con_contenido ?? false })],
+        [area.workspace_id, e.area, userId, webhook, JSON.stringify({ eventos: [...new Set(e.eventos)], contenido: e.con_contenido ?? false, colecciones })],
       );
       return { webhook, nombre: e.nombre, secreto };
     },
@@ -82,6 +89,7 @@ export const webhooks = [
         url: z.string(),
         eventos: z.array(z.enum(EVENTOS)),
         con_contenido: z.boolean(),
+        colecciones: z.array(z.string()).nullable().describe("Claves de las colecciones de las que avisa; null es todas."),
         estado: z.enum(["activo", "apagado"]),
         motivo_apagado: z.string().nullable(),
         fallos_seguidos: z.number().int(),
@@ -93,7 +101,7 @@ export const webhooks = [
     ejemplo: () => ({}),
     async ejecutar({ tx }) {
       const { rows } = await tx.query(
-        `select e.id, e.nombre, e.area_id, a.name as area, e.url, e.eventos, e.con_contenido, e.secret_hint, e.failures, e.disabled_at, e.disabled_reason, e.created_at,
+        `select e.id, e.nombre, e.area_id, a.name as area, e.url, e.eventos, e.con_contenido, e.colecciones, e.secret_hint, e.failures, e.disabled_at, e.disabled_reason, e.created_at,
                 u.estado as u_estado, u.ultimo_codigo as u_codigo, u.updated_at as u_cuando
          from webhook_endpoints e
          left join areas a on a.id = e.area_id
@@ -109,6 +117,7 @@ export const webhooks = [
           url: r.url,
           eventos: r.eventos,
           con_contenido: r.con_contenido,
+          colecciones: r.colecciones,
           estado: r.disabled_at ? ("apagado" as const) : ("activo" as const),
           motivo_apagado: r.disabled_reason,
           fallos_seguidos: r.failures,

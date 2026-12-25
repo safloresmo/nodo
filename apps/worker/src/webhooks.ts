@@ -67,7 +67,8 @@ export function manejadoresDeWebhooks(config: ConfigDeWebhooks): Record<string, 
         );
         for (const r of rows) {
           const evento = eventoDe(r.action, r.before, r.after);
-          if (deRegistro.includes(evento.slice("registro.".length))) {
+          const deLaColeccion = !c.out_colecciones || c.out_colecciones.includes(r.coleccion);
+          if (deLaColeccion && deRegistro.includes(evento.slice("registro.".length))) {
             await encolar(`libro:${r.id}`, evento, { ocurrido: r.at.toISOString(), coleccion: { id: r.collection_id, clave: r.coleccion }, registro: { id: r.target_id, version: r.after?.version ?? null }, libro: r.id });
           }
         }

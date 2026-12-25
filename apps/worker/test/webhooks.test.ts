@@ -347,3 +347,22 @@ test("hay un tope de webhooks por persona y eliminar uno borra su secreto y deja
   await cola.procesar();
   assert.equal(llamadas.length, antes);
 });
+
+test("un webhook con colecciones solo avisa de ellas, y una colección que no existe se rechaza", async () => {
+  reiniciar();
+  // Ana ya llegó al tope de webhooks en las pruebas anteriores
+  const dora: Actor = { userId: randomUUID() };
+  await withActor(pool, null, (tx) => tx.query("select app.register_user($1, 'dora', 'Dora')", [dora.userId]));
+  const m = await montar(dora);
+  const otra = (await correr(dora, "nucleo.crear_coleccion", { area: m.area, clave: "libros", nombre: "Libros", campos: { titulo: { tipo: "texto" } }, motivo: "prueba" })).coleccion;
+  assert.equal(await falla(crearWebhook({ area: m.area, colecciones: ["nada"] }, dora)), "invalido");
+  const w = await crearWebhook({ area: m.area, eventos: ["creado"], colecciones: ["libros"] }, dora);
+  assert.deepEqual((await correr(dora, "nucleo.listar_webhooks", {})).webhooks.find((x: any) => x.webhook === w.webhook).colecciones, ["libros"]);
+  const { cola } = colaDe();
+  await m.crear("manzana");
+  await correr(dora, "nucleo.crear_registro", { coleccion: otra, datos: { titulo: "Dune" }, motivo: "prueba" });
+  await vaciar(cola);
+  const suyas = llamadas.filter((l) => firmaValida(l, w.secreto));
+  assert.equal(suyas.length, 1);
+  assert.equal(JSON.parse(suyas[0]!.cuerpo).coleccion.clave, "libros");
+});
