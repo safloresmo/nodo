@@ -29,6 +29,8 @@ export interface Suscripcion {
   al_mes: number;
   /** Cuántas veces cae en cada uno de los próximos 12 meses; el primero es el mes de hoy. */
   cobros: number[];
+  /** Los días exactos de esos cobros; uno atrasado de un mes anterior cuenta como de hoy, porque sigue por pagar. */
+  fechas: string[];
   /** Lo que de verdad se cobrará en esos doce meses: el monto por cada cobro que cae (un cargo que termina antes suma menos que un año). */
   en_12_meses: number;
   subio: { antes: number; ahora: number } | null;
@@ -48,11 +50,13 @@ export function suscripciones(datos: Pick<Datos, "recurrentes" | "categorias">, 
       const d = r.d;
       const frecuencia = d.frecuencia ?? "mensual";
       const cobros = Array<number>(12).fill(0);
+      const fechas: string[] = [];
       let fecha = d.siguiente_fecha;
       // la siguiente fecha puede estar atrasada: el primer cobro que cuenta es el de este mes en adelante
       for (let i = 0; i < 400 && fecha <= `${meses[11]}-31` && cobraEn(d.termina, fecha); i++) {
         // un cobro atrasado sigue pendiente: cae en este mes
         cobros[fecha >= inicio ? meses.indexOf(mesDe(fecha)) : 0]!++;
+        fechas.push(fecha >= inicio ? fecha : hoy);
         fecha = siguienteFecha(fecha, frecuencia, d.dia);
       }
       const al_anio = d.monto ? d.monto * VECES_POR_ANIO[frecuencia] : 0;
@@ -74,6 +78,7 @@ export function suscripciones(datos: Pick<Datos, "recurrentes" | "categorias">, 
         al_anio,
         al_mes: Math.round(al_anio / 12),
         cobros,
+        fechas,
         en_12_meses: (d.monto ?? 0) * cobros.reduce((a, x) => a + x, 0),
         subio: sube ? { antes: sube.antes, ahora: sube.ahora } : null,
       };

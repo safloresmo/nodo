@@ -72,3 +72,14 @@ test("un cobro atrasado cuenta este mes y otra moneda trae su propio total", () 
   assert.equal(dolares.moneda, "USD");
   assert.equal(dolares.en_12_meses, 12_000);
 });
+
+test("cada cobro trae su día exacto: el 31 cae al último día de los meses cortos y un atraso de meses atrás cuenta como de hoy", () => {
+  const m = ver([f("m", "Gimnasio", 10_000, "mensual", { siguiente_fecha: "2026-12-31", dia: 31 })])[0]!;
+  assert.deepEqual(m.fechas.slice(0, 3), ["2026-12-31", "2027-01-31", "2027-02-28"]);
+  assert.equal(m.fechas.length, 12);
+  const a = ver([f("a", "Dominio", 24_000, "anual", { siguiente_fecha: "2027-03-10" })])[0]!;
+  assert.deepEqual(a.fechas, ["2027-03-10"]);
+  const atrasado = ver([f("t", "Atrasado", 10_000, "mensual", { siguiente_fecha: "2026-11-20" })])[0]!;
+  assert.equal(atrasado.fechas[0], HOY);
+  assert.equal(atrasado.fechas[1], "2026-12-20");
+});

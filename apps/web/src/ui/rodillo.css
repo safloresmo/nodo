@@ -1,0 +1,8 @@
+/* Cifra que rueda. Hereda el tamaño y el peso de quien la contiene. */
+.rodillo { display: inline-flex; align-items: flex-start; font-variant-numeric: tabular-nums; }
+.rodillo-col { display: inline-block; height: 1.1em; overflow: hidden; }
+.rodillo-tira { display: flex; flex-direction: column; transition: transform .6s var(--salida); }
+.rodillo-tira > span, .rodillo-fijo { display: block; height: 1.1em; line-height: 1.1; }
+@media (prefers-reduced-motion: reduce) {
+  .rodillo-tira { transition: none; }
+}

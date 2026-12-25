@@ -1,0 +1,44 @@
+/* Calendario de mes tipo escritorio: argollas, hoja blanca y, al cambiar de mes, la hoja se levanta o cae. Solo variables de @nodo/ui. */
+.cm-hoja { position: relative; margin-top: 10px; padding: 0 0 14px; background: var(--hoja); border: 1px solid var(--raya); border-radius: 16px; box-shadow: 0 1px 0 var(--raya), 0 10px 22px -10px color-mix(in srgb, var(--fondo-de-marca) 28%, transparent), 0 24px 30px -22px color-mix(in srgb, var(--fondo-de-marca) 30%, transparent); touch-action: pan-y; perspective: 2600px; }
+.cm-anillos { position: absolute; z-index: 5; top: -10px; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 18px; pointer-events: none; }
+.cm-anillos i { width: 5px; height: 20px; border-radius: 3px; background: linear-gradient(90deg, var(--borde), var(--raya) 45%, var(--gris)); box-shadow: 0 2px 2px color-mix(in srgb, var(--fondo-de-marca) 30%, transparent); }
+.cm-nav { position: absolute; z-index: 4; top: 8px; right: 6px; display: flex; }
+.cm-flecha { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--tinta); cursor: pointer; }
+.cm-flecha:hover:not(:disabled) { background: var(--suave); }
+.cm-flecha:focus-visible { outline: 2px solid var(--foco); outline-offset: -4px; }
+.cm-flecha:disabled { color: var(--borde); opacity: .5; cursor: default; }
+
+.cm-pila { position: relative; border-radius: 16px; transform-style: preserve-3d; --dur: .45s; --curva: cubic-bezier(.3, .6, .35, 1); }
+.cm-pagina { padding: 18px 12px 0; background: var(--hoja); border-radius: 16px; }
+.cm-pagina.capa { position: absolute; inset: 0 0 auto 0; z-index: 3; transform-origin: top center; backface-visibility: hidden; box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--fondo-de-marca) 35%, transparent); }
+.cm-pagina.capa::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--fondo-de-marca) 26%, transparent)); opacity: 0; }
+/* el borde de papel enrollado que se ve al levantarse */
+.cm-pagina.capa::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 22px; border-radius: 0 0 16px 16px; pointer-events: none; background: linear-gradient(to bottom, var(--hoja), var(--raya)); box-shadow: 0 6px 14px color-mix(in srgb, var(--fondo-de-marca) 30%, transparent); opacity: 0; }
+.cm-pagina.debajo { position: relative; }
+.cm-pagina.debajo::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: color-mix(in srgb, var(--fondo-de-marca) 18%, transparent); opacity: 0; }
+.cm-pagina.sube { animation: cm-sube var(--dur) var(--curva) forwards; }
+.cm-pagina.baja { animation: cm-baja var(--dur) var(--curva) forwards; }
+.cm-pagina.sube::before, .cm-pagina.sube::after { animation: cm-sombra var(--dur) var(--curva) forwards; }
+.cm-pagina.baja::before, .cm-pagina.baja::after { animation: cm-sombra var(--dur) var(--curva) reverse forwards; }
+.cm-pila:has(.sube) .debajo::before { animation: cm-sombra var(--dur) var(--curva) reverse forwards; }
+.cm-pila:has(.baja) .debajo::before { animation: cm-sombra var(--dur) var(--curva) forwards; }
+@keyframes cm-sube { from { transform: rotateX(0); } to { transform: rotateX(100deg); } }
+@keyframes cm-baja { from { transform: rotateX(100deg); } to { transform: rotateX(0); } }
+@keyframes cm-sombra { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .cm-pagina.capa, .cm-pagina.capa::before, .cm-pagina.capa::after, .cm-pagina.debajo::before { animation: none !important; }
+}
+
+.cm-mes { margin: 0 0 6px 4px; min-height: 44px; display: flex; align-items: center; font-size: 17px; font-weight: 600; text-transform: capitalize; }
+.cm-mes span { margin-left: 6px; color: var(--gris); font-weight: 500; }
+.cm-tabla { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.cm-tabla th { padding: 0 0 6px; font-size: 11px; font-weight: 500; color: var(--gris); text-transform: capitalize; }
+.cm-dia { position: relative; height: 46px; padding: 0; text-align: center; vertical-align: middle; font-variant-numeric: tabular-nums; }
+.cm-celda { position: relative; display: grid; place-items: center; width: 100%; height: 100%; font-size: 15px; }
+.cm-boton { display: block; width: 100%; height: 100%; min-height: 44px; padding: 0; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.cm-boton:hover { background: var(--suave); }
+.cm-boton:focus-visible { outline: 2px solid var(--foco); outline-offset: -2px; }
+.cm-dia.elegido .cm-boton { background: var(--suave); box-shadow: inset 0 0 0 2px var(--tinta); }
+.cm-dia.fuera { color: var(--borde); opacity: .55; }
+.cm-dia.hoy .cm-num { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--tinta); color: var(--hoja); font-weight: 600; }
+.cm-dia .solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

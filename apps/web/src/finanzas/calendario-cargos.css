@@ -1,0 +1,26 @@
+/* Calendario de cargos de Suscripciones: la cifra del mes, la hoja (ui/CalendarioDeMes) y la lista de lo que viene. */
+.cc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; max-width: 460px; margin-inline: auto; width: 100%; }
+.cc-total { text-align: center; }
+.cc-total p { margin: 0; }
+.cc-total .solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cc-cifra { font-size: 56px; line-height: 1.1; font-weight: 600; letter-spacing: -.03em; }
+.cc-leyenda { margin-top: 2px !important; }
+.cc-marca { position: absolute; left: 50%; top: 50%; translate: calc(-50% + var(--corre, 0px)) -50%; display: block; line-height: 0; }
+.cc-marca + .cc-marca { z-index: 1; }
+.cc-marca .logo-marca { --lado: 30px; border-radius: 8px; }
+.cc-marca.hoy .logo-marca { box-shadow: 0 0 0 2px var(--hoja), 0 0 0 4px var(--tinta); }
+.cc-marca .logo-inicial, .cc-fila .logo-inicial { background: none; color: var(--tono); font-weight: 700; }
+.cc-etiqueta { position: absolute; z-index: 2; right: 2px; bottom: 3px; min-width: 16px; height: 16px; padding: 0 3px; display: grid; place-items: center; border-radius: 8px; background: var(--hoja); color: var(--tinta); font-size: 10px; font-weight: 700; line-height: 1; box-shadow: 0 1px 3px color-mix(in srgb, var(--fondo-de-marca) 35%, transparent); }
+.cc-proximos h3 { margin: 0 0 4px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 17px; }
+.cc-proximos h3 span { font-size: 14px; font-weight: 400; }
+.cc-proximos > p { margin: 8px 0 0; }
+.cc-lista { list-style: none; margin: 0; padding: 0; }
+.cc-fila { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 56px; padding: 8px 0; border-top: 1px solid var(--raya); }
+.cc-fila:first-child { border-top: 0; }
+.cc-fila .logo-marca { border-radius: 10px; }
+.cc-quien { display: flex; flex-direction: column; min-width: 0; }
+.cc-quien b { overflow-wrap: anywhere; }
+.cc-importe { font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+  .cc-cifra { font-size: 48px; }
+}

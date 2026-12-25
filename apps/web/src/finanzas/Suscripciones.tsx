@@ -13,6 +13,7 @@ import { Dialogo } from "../ui/Dialogo.tsx";
 import { Cargable } from "../ui/Estados.tsx";
 import { LogoDeMarca } from "../ui/LogoDeMarca.tsx";
 import { horasTexto } from "../deseados/HorasDeTrabajo.tsx";
+import { CalendarioDeCargos } from "./CalendarioDeCargos.tsx";
 import { Hoja, importe } from "./comun.tsx";
 import { TONOS_DE_DEUDA } from "./DeudasEscalera.tsx";
 import "./suscripciones.css";
@@ -32,6 +33,7 @@ interface Cargo {
   al_anio: string;
   al_mes: string;
   cobros: number[];
+  fechas: string[];
   en_12_meses: string;
   subio: { antes: string; ahora: string } | null;
 }
@@ -147,6 +149,9 @@ export function Suscripciones({ area }: { area: Area }) {
         if (suscritas.length === 0 && otras.length === 0) return (<><SinCargos puede={escribe} alNuevo={() => setNuevo(true)} />{cierre}</>);
         return (
           <>
+            <Hoja titulo="Calendario de cargos">
+              <CalendarioDeCargos cargos={suscritas.map((c, i) => ({ ...c, tono: tono(i) }))} hoy={hoyLocal()} />
+            </Hoja>
             <Hoja titulo={hayLogos ? "Tus suscripciones" : "Tus cargos fijos"}>
               <div className="sus-arriba">
                 <div>
