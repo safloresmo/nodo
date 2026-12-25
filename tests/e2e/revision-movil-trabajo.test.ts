@@ -17,7 +17,8 @@ test("Trabajo, Horas y pago: «Periodos de pago» sale de los turnos y no tiene 
   await page.waitForURL("**/");
   const t = await accion(page, "trabajo.crear_trabajo", { espacio: await espacioPersonal(page), nombre: "Trabajo", partes: ["turnos"], motivo: "prueba" });
   await accion(page, "trabajo.definir_empleo", { area: t.area, nombre: "Restaurante", moneda: "MXN", periodo_pago: "Semanal", motivo: "prueba" });
-  await accion(page, "trabajo.registrar_turno", { area: t.area, fecha: new Date(Date.now() - 86_400_000).toISOString().slice(0, 10), entrada: "14:00", salida: "21:30", motivo: "prueba" });
+  // dos días atrás en la hora de México (la de la app): así el turno ya terminó a cualquier hora y en cualquier zona
+  await accion(page, "trabajo.registrar_turno", { area: t.area, fecha: new Date(Date.now() - 2 * 86_400_000).toLocaleDateString("sv", { timeZone: "America/Mexico_City" }), entrada: "14:00", salida: "21:30", motivo: "prueba" });
   await page.goto(`/a/${t.area}`);
   await page.locator("nav[aria-label='Tableros']").getByRole("link", { name: "Horas y pago" }).click();
   const periodos = page.locator("section", { has: page.getByRole("heading", { name: "Periodos de pago" }) }).first();

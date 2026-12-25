@@ -67,6 +67,8 @@ for (const esquema of ["light", "dark"] as const) {
     assert.match((await boton.getAttribute("class")) ?? "", /\bpri\b/);
     // una pantalla vieja de la misma persona, abierta antes de pagar
     const vieja = await contexto.newPage();
+    // sin el canal de cambios en vivo: si no, la pantalla se pone al día sola y deja de ser «vieja»
+    await vieja.route("**/api/v1/cambios", (r) => r.abort());
     await vieja.goto(`/a/${area}`);
     await vieja.getByRole("button", { name: "Pagado: Luz" }).waitFor();
 

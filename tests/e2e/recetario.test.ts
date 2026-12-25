@@ -25,6 +25,8 @@ const pegar = (campo: Locator, texto: string) =>
 /** Una persona con el Recetario agregado; devuelve su página y el área. */
 async function persona(prefijo: string, opciones: object = TELEFONO) {
   const contexto = await entorno.contexto(opciones);
+  // lo nuevo ya visto: si no, a veces sale «Nodo se actualizó» (unos 90 px) sobre la lista y mueve todo lo medido
+  await contexto.addInitScript(() => localStorage.setItem("nodo.novedades.vista", "100000"));
   const page = await contexto.newPage();
   await registrarse(page, usuarioNuevo(prefijo));
   await page.waitForURL("**/");
