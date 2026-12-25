@@ -5,6 +5,7 @@ import { useRegistros } from "../registros/contexto.ts";
 import { usePedidorDeCalendarios } from "./calendarios.tsx";
 import type { Ok } from "./tipos.ts";
 
+import "../ui/calendario-de-mes.css";
 import "./calendario.css";
 
 type Datos = Ok<"calendario">;
@@ -20,6 +21,18 @@ const VISTAS: { id: VistaDeCalendario; nombre: string }[] = [
   { id: "agenda", nombre: "Agenda" },
 ];
 const SIN_MOVIMIENTO = "(prefers-reduced-motion: reduce)";
+
+/** La hoja del mes tal como está, sin foco ni roles: es la imagen que se levanta o cae al cambiar de mes. */
+function copiaDeLaHoja(el: Element): HTMLElement {
+  const copia = el.cloneNode(true) as HTMLElement;
+  for (const n of [copia, ...copia.querySelectorAll<HTMLElement>("*")]) for (const a of ["data-fecha", "tabindex", "role", "aria-label", "aria-selected", "aria-current"]) n.removeAttribute(a);
+  const pagina = document.createElement("div");
+  pagina.className = "cm-pagina";
+  pagina.setAttribute("aria-hidden", "true");
+  pagina.style.cssText = "position:absolute;inset:0 0 auto 0;pointer-events:none;z-index:2";
+  pagina.append(copia);
+  return pagina;
+}
 
 const llave = (r: Rango) => `${r.desde}|${r.hasta}`;
 const mayuscula = (t: string) => t.charAt(0).toLocaleUpperCase("es-MX") + t.slice(1);
@@ -91,6 +104,7 @@ export function Calendario({ id, d, o, coleccion }: { id: string; d: Datos; o: O
   const cache = useRef(new Map<string, Datos>());
   const semilla = useRef<Datos | null>(null);
   const direccion = useRef(0);
+  const foto = useRef<HTMLElement | null>(null);
   const primeraVez = useRef(true);
   const navegado = useRef(false);
   const enfocar = useRef(false);
@@ -164,7 +178,9 @@ export function Calendario({ id, d, o, coleccion }: { id: string; d: Datos; o: O
   }, [kv, pedidor, id, d, reintento]);
 
   // una transición breve entre páginas: solo transform y opacity, y nada con «reducir movimiento»
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const vieja = foto.current;
+    foto.current = null;
     if (primeraVez.current) {
       primeraVez.current = false;
       return;
@@ -172,6 +188,26 @@ export function Calendario({ id, d, o, coleccion }: { id: string; d: Datos; o: O
     const el = contenido.current;
     if (!el || typeof el.animate !== "function" || window.matchMedia(SIN_MOVIMIENTO).matches) return;
     const lado = direccion.current;
+    const pila = el.querySelector<HTMLElement>(".cm-pila");
+    if (vista === "mes" && vieja && pila && lado !== 0) {
+      // al avanzar, la hoja vieja se levanta; al volver, la nueva cae sobre la vieja (la misma técnica que el calendario de mes)
+      const quitar = (...hojas: HTMLElement[]) => (e: AnimationEvent) => {
+        if (e.target === hojas[hojas.length - 1] && !e.pseudoElement) for (const h of hojas) h.remove();
+      };
+      if (lado > 0) {
+        vieja.className = "cm-pagina capa sube";
+        vieja.style.zIndex = "";
+        vieja.addEventListener("animationend", quitar(vieja));
+        pila.append(vieja);
+      } else {
+        const nueva = copiaDeLaHoja(pila.querySelector(".cal-mes")!);
+        nueva.className = "cm-pagina capa baja";
+        nueva.style.zIndex = "";
+        nueva.addEventListener("animationend", quitar(vieja, nueva));
+        pila.append(vieja, nueva);
+      }
+      return;
+    }
     el.animate(lado === 0 ? [{ opacity: 0.4 }, { opacity: 1 }] : [{ opacity: 0.2, transform: `translateX(${lado * 28}px)` }, { opacity: 1, transform: "translateX(0)" }], { duration: 200, easing: "cubic-bezier(.23, 1, .32, 1)" });
   }, [ancla, vista]);
 
@@ -188,7 +224,13 @@ export function Calendario({ id, d, o, coleccion }: { id: string; d: Datos; o: O
   const retenerFoco = () => {
     if (focoEnUnDia()) contenido.current?.focus({ preventScroll: true });
   };
+  /** Guarda la hoja del mes que se ve, antes de cambiarla. */
+  const fotografiar = () => {
+    const mes = vista === "mes" ? contenido.current?.querySelector(".cal-mes") : null;
+    foto.current = mes ? copiaDeLaHoja(mes) : null;
+  };
   const ir = (n: number) => {
+    fotografiar();
     navegado.current = true;
     enfocar.current = focoEnUnDia();
     retenerFoco();
@@ -199,21 +241,24 @@ export function Calendario({ id, d, o, coleccion }: { id: string; d: Datos; o: O
     setDia(hoy >= p.desde && hoy <= p.hasta ? hoy : p.desde);
   };
   const irAHoy = () => {
+    fotografiar();
     navegado.current = true;
-    direccion.current = 0;
+    direccion.current = hoy.slice(0, 7) === ancla.slice(0, 7) ? 0 : hoy > ancla ? 1 : -1;
     setAncla(hoy);
     setDia(hoy);
   };
   const irAMes = (anio: number, mes: number) => {
+    fotografiar();
     navegado.current = true;
     const f = `${String(anio).padStart(4, "0")}-${String(mes + 1).padStart(2, "0")}-01`;
-    direccion.current = f > ancla ? 1 : -1;
+    direccion.current = f.slice(0, 7) === ancla.slice(0, 7) ? 0 : f > ancla ? 1 : -1;
     setAncla(f);
     setDia(f);
     setEligiendoMes(false);
   };
   const cambiarVista = (v: VistaDeCalendario) => {
     direccion.current = 0;
+    foto.current = null;
     setVista(v);
     if (pedidor) recordarVista(clave, v);
     // el día que se miraba sigue a la vista
@@ -225,6 +270,7 @@ export function Calendario({ id, d, o, coleccion }: { id: string; d: Datos; o: O
     enfocar.current = true;
     setDia(nuevo);
     if (nuevo < periodo.desde || nuevo > periodo.hasta) {
+      fotografiar();
       retenerFoco();
       direccion.current = nuevo > periodo.hasta ? 1 : -1;
       setAncla(nuevo);
@@ -382,6 +428,15 @@ export function Calendario({ id, d, o, coleccion }: { id: string; d: Datos; o: O
 
       <div className="cal-contenido" data-sin-gestos="" ref={contenido} tabIndex={-1} aria-busy={cargando} onPointerDown={alBajar} onPointerUp={alSubir} onPointerCancel={() => (gesto.current = null)}>
         {vista === "mes" && (
+          <div className="cm-hoja cal-hoja">
+            {/* el tablero puede ser muy ancho: los aros van a paso fijo y los que no caben se recortan */}
+            <div className="cm-anillos cal-anillos" aria-hidden="true">
+              {Array.from({ length: 48 }, (_, i) => (
+                <i key={i} />
+              ))}
+            </div>
+            <div className="cm-pila">
+              <div className="cm-pagina debajo">
           <div className="cal-mes" role="grid" aria-label={rotulo}>
             <div className="cal-fila cal-cabecera" role="row">
               {nombresDeDia.map((n) => (
@@ -398,6 +453,9 @@ export function Calendario({ id, d, o, coleccion }: { id: string; d: Datos; o: O
                 </div>
               );
             })}
+          </div>
+              </div>
+            </div>
           </div>
         )}
 

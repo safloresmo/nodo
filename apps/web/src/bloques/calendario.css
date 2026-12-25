@@ -129,3 +129,5 @@ button.cal-evento { cursor: pointer; }
 
 /* el contenedor solo guarda el foco un instante mientras cambia la página; el foco visible es siempre el de un día */
 .cal-contenido:focus { outline: none; }
+.cm-anillos.cal-anillos { justify-content: center; gap: 22px; overflow: hidden; height: 22px; }
+.cm-anillos.cal-anillos i { flex: none; }

@@ -7,6 +7,7 @@ export const NOVEDADES: Novedad[] = [
     fecha: "2026-12-24",
     puntos: [
       "El calendario de Recuerdos y el de gasto por día en Movimientos ahora son hojas de escritorio con argollas: la hoja se levanta al pasar de mes, con flechas, deslizando o con AvPág y RePág.",
+      "El calendario de los tableros (vista Mes) ahora es una hoja de escritorio con argollas: al pasar de mes, con flechas, selector, «Hoy» o deslizando, la hoja se levanta o cae.",
       "En Finanzas › Suscripciones hay un calendario de escritorio: cada logotipo cae en el día de su cobro, arriba ves cuánto te falta pagar este mes y, al pasar de mes con las flechas o deslizando, la hoja se levanta y el total rueda hasta lo que vence en el siguiente, con su lista de «Lo que viene».",
       "En Integraciones › Conectar hay cinco servicios más: Strava (tus actividades, entrando con tu cuenta), Jellyfin (lo que viste en tu servidor), Xbox por OpenXBL, Google Books (libros e ISBN) y openFDA (etiquetas de medicinas, en inglés). Todos solo leen.",
       "Ver y jugar se conecta con Steam: «Traer de Steam» pone tus juegos con sus horas y marca «Viendo» lo que jugaste en las últimas dos semanas, sin pisar lo que cambiaste a mano. Necesitas tu llave de steamcommunity.com/dev/apikey y el perfil en público.",

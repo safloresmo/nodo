@@ -67,3 +67,22 @@ test("en escritorio la semana sigue en siete columnas", async () => {
   assert.equal(new Set(tops).size, 1);
   await contexto.close();
 });
+
+test("los aros del calendario van a paso parejo en un tablero ancho y en el teléfono", async () => {
+  for (const [ancho, alto, movil] of [[1280, 900, false], [390, 844, true]] as const) {
+    const { page, contexto } = await agenda(ancho, alto, movil);
+    await page.getByRole("button", { name: "Mes", exact: true }).click();
+    const aros = page.locator(".cal-anillos i");
+    await page.locator(".cal-anillos").waitFor();
+    // solo los aros que se ven dentro de la tira: los de las orillas se recortan
+    const xs = await aros.evaluateAll((l) => {
+      const caja = l[0]!.parentElement!.getBoundingClientRect();
+      return l.map((e) => e.getBoundingClientRect()).filter((r) => r.left >= caja.left && r.right <= caja.right).map((r) => r.left);
+    });
+    assert.ok(xs.length >= 10, `se ven ${xs.length} aros a ${ancho}`);
+    const pasos = xs.slice(1).map((x, i) => Math.round(x - xs[i]!));
+    assert.ok(pasos.every((p) => p >= 24 && p <= 30), `paso de los aros a ${ancho}: ${pasos.join(", ")}`);
+    if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/aros-${ancho}.png` });
+    await contexto.close();
+  }
+});
