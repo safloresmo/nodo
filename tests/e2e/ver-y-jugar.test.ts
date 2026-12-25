@@ -161,3 +161,30 @@ test("el buscador de títulos muestra lo que hay mientras escribes, sin el nombr
   assert.equal(await page.getByLabel("Título", { exact: true }).inputValue(), "Serial Experiments Lain");
   await contexto.close();
 });
+
+test("los juegos y lo que se ve van por separado, y la elección se queda al recargar", { timeout: 90_000 }, async () => {
+  const contexto = await entorno.contexto({ ...TELEFONO });
+  const page = await contexto.newPage();
+  const a = await area(page);
+  await titulo(page, a, "Hades", "Juego", "Steam");
+  await titulo(page, a, "Roma", "Película", "Netflix", "Quiero ver");
+  await titulo(page, a, "Dark", "Serie", "Netflix");
+  await page.goto(`/a/${a}`);
+  const lista = page.locator(".v-lista .v-renglon b");
+  await page.getByRole("heading", { name: "Tus títulos" }).waitFor();
+  assert.deepEqual((await lista.allInnerTexts()).sort(), ["Dark", "Hades", "Roma"]);
+  await page.getByRole("button", { name: "Juegos", exact: true }).click();
+  await page.getByRole("heading", { name: "Seguir jugando" }).waitFor();
+  assert.deepEqual(await lista.allInnerTexts(), ["Hades"]);
+  assert.equal(await page.locator(".v-tarjeta").count(), 1);
+  const alto = await page.getByRole("button", { name: "Juegos", exact: true }).evaluate((e) => e.getBoundingClientRect().height);
+  assert.ok(alto >= 44, `el botón mide ${alto} px`);
+  await page.reload();
+  await page.getByRole("heading", { name: "Seguir jugando" }).waitFor();
+  await page.getByRole("button", { name: "Series y películas" }).click();
+  await page.getByRole("heading", { name: "Seguir viendo" }).waitFor();
+  assert.deepEqual((await lista.allInnerTexts()).sort(), ["Dark", "Roma"]);
+  if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/ver-cat.png`, fullPage: true });
+  assert.deepEqual(await revisarPantalla(page, { telefono: true }), []);
+  await contexto.close();
+});

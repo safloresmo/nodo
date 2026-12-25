@@ -87,10 +87,16 @@ function Tarjeta({ areaId, t, puede, abrir, jugar }: { areaId: string; t: Titulo
   );
 }
 
-function Lista({ titulos, abrir }: { titulos: Titulo[]; abrir: (t: Titulo) => void }) {
+type Categoria = "todo" | "ver" | "jugar";
+const CLAVE_CATEGORIA = "nodo:ver-categoria";
+const CATEGORIAS: [Categoria, string][] = [["todo", "Todo"], ["ver", "Series y películas"], ["jugar", "Juegos"]];
+const deLaCategoria = (t: { tipo: string }, c: Categoria) => c === "todo" || (c === "jugar") === (t.tipo === "Juego");
+
+function Lista({ titulos, abrir, vacio }: { titulos: Titulo[]; abrir: (t: Titulo) => void; vacio: string }) {
   return (
     <section className="hoja v-lista" aria-labelledby="v-todos">
       <h2 id="v-todos">Tus títulos</h2>
+      {titulos.length === 0 && <p className="gris">{vacio}</p>}
       {ESTADOS.map((e) => {
         const de = titulos.filter((t) => t.estado === e);
         if (!de.length) return null;
@@ -193,6 +199,8 @@ export function PanelVer({ areaId }: { areaId: string }) {
   const [nuevo, setNuevo] = useState(false);
   const [rato, setRato] = useState<string | null>(null);
   const [plataformas, setPlataformas] = useState(false);
+  const [que, ponerQue] = useState<Categoria>(() => (sessionStorage.getItem(CLAVE_CATEGORIA) as Categoria | null) ?? "todo");
+  const elegir = (c: Categoria) => { sessionStorage.setItem(CLAVE_CATEGORIA, c); ponerQue(c); };
   if (resumen.error) return <ErrorCarga que="tus títulos" error={resumen.error} reintentar={resumen.recargar} />;
   if (!resumen.datos) return <Cargando que="tus títulos" />;
   const r = resumen.datos;
@@ -212,19 +220,26 @@ export function PanelVer({ areaId }: { areaId: string }) {
         </section>
       ) : (
         <>
+          <div className="segmentos v-que" role="group" aria-label="Qué mostrar">
+            {CATEGORIAS.map(([c, nombre]) => (
+              <button key={c} type="button" aria-pressed={que === c} onClick={() => elegir(c)}>
+                {nombre}
+              </button>
+            ))}
+          </div>
           <section className="v-seguir" aria-labelledby="v-seguir-t">
-            <h2 id="v-seguir-t">Seguir viendo</h2>
-            {r.seguir_viendo.length === 0 ? (
+            <h2 id="v-seguir-t">{que === "jugar" ? "Seguir jugando" : "Seguir viendo"}</h2>
+            {r.seguir_viendo.filter((t) => deLaCategoria(t, que)).length === 0 ? (
               <p className="gris">Nada en «Viendo». Pasa un título a «Viendo» o toca su botón y aparece aquí.</p>
             ) : (
               <div className="v-tarjetas">
-                {r.seguir_viendo.map((t) => (
+                {r.seguir_viendo.filter((t) => deLaCategoria(t, que)).map((t) => (
                   <Tarjeta key={t.id} areaId={areaId} t={t} puede={escribe} abrir={(x) => setAbierto(x.id)} jugar={(x) => setRato(x.id)} />
                 ))}
               </div>
             )}
           </section>
-          <Lista titulos={r.titulos} abrir={(t) => setAbierto(t.id)} />
+          <Lista titulos={r.titulos.filter((t) => deLaCategoria(t, que))} abrir={(t) => setAbierto(t.id)} vacio={que === "jugar" ? "Aún no anotas ningún juego." : "Aún no anotas ninguna serie ni película."} />
           <Costos r={r} define={define} editar={() => setPlataformas(true)} />
           {(r.anio.horas_vistas > 0 || r.anio.horas_jugadas > 0 || r.anio.terminados > 0) && (
             <p className="v-pie">

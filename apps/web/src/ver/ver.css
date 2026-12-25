@@ -114,3 +114,6 @@ dialog.v-hoja form { flex: 1 0 auto; }
 .v-escucha ol { margin: 0; padding-left: 20px; }
 .v-escucha li { padding: 3px 0; overflow-wrap: anywhere; }
 .v-escucha small { display: block; color: var(--gris); }
+/* qué mostrar: todo, series y películas, o juegos */
+.v-que { align-self: flex-start; }
+.v-que button { min-height: 44px; padding-inline: 14px; font-size: 14px; }
