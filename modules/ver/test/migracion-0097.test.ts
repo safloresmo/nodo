@@ -19,9 +19,9 @@ test("0097 encima de una base en la 0096: el área vieja recibe los campos de St
     assert.ok((await base.migrar()).some((n) => n.startsWith("0097")));
     assert.deepEqual(await base.migrar(), []);
     const { rows } = await admin.query("select schema, version from collections where id = $1", [col]);
-    assert.deepEqual(rows[0].schema.orden, ["nombre", "nota", "steam_appid", "minutos_steam"]);
+    assert.deepEqual(rows[0].schema.orden, ["nombre", "nota", "steam_appid", "minutos_steam", "trakt_id"]);
     assert.equal(rows[0].schema.campos.minutos_steam.tipo, "entero");
-    assert.equal(rows[0].version, 2);
+    assert.equal(rows[0].version, 3);
     assert.deepEqual((await admin.query("select data, version from records where collection_id = $1", [col])).rows, [{ data: { nombre: "Dark" }, version: 1 }]);
   } finally {
     await admin.end();

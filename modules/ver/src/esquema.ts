@@ -28,6 +28,7 @@ export const colecciones: Record<string, ModuleCollection> = {
       nota: texto("Nota"),
       steam_appid: texto("Juego de Steam"),
       minutos_steam: { tipo: "entero", etiqueta: "Minutos en Steam", minimo: 0, maximo: 6000000 },
+      trakt_id: texto("Título de Trakt"),
     },
   },
   ratos: {

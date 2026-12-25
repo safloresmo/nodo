@@ -12,6 +12,7 @@ import { type Entorno, accion, espacioPersonal, levantar, registrarse, usuarioNu
 // apps/worker/test/steam.test.ts; aquí, lo que la persona ve y pega.
 const STEAM = "api.steam-falso.test";
 const LASTFM = "ws.lastfm-falso.test";
+const TRAKT = "api.trakt-falso.test";
 let servicio: http.Server;
 let entorno: Entorno;
 before(async () => {
@@ -19,6 +20,7 @@ before(async () => {
     req.resume();
     const url = new URL(req.url!, "http://x");
     res.writeHead(200, { "content-type": "application/json" });
+    if (url.pathname.startsWith("/users/")) return res.end(JSON.stringify(url.pathname.split("/").length > 3 ? [] : { username: "ana" }));
     if (url.pathname.startsWith("/ISteamUser")) return res.end(JSON.stringify({ response: { steamid: "76561198000000001", success: 1 } }));
     const metodo = url.searchParams.get("method");
     if (metodo === "user.gettopartists") return res.end(JSON.stringify({ topartists: { artist: [{ name: "Cocteau Twins", playcount: "42" }, { name: "Slowdive", playcount: "7" }] } }));
@@ -30,7 +32,7 @@ before(async () => {
   const falso = (id: string, host: string): ConnectorDef => defineConnector({ ...catalogo.get(id)!, base: () => `http://${host}:${puerto}`, dominios: [host] });
   configurarConexiones({
     llavero: Llavero.efimero(),
-    registro: createConnectorRegistry([...[...catalogo.values()].filter((c) => c.id !== "steam" && c.id !== "lastfm"), falso("steam", STEAM), falso("lastfm", LASTFM)]),
+    registro: createConnectorRegistry([...[...catalogo.values()].filter((c) => c.id !== "steam" && c.id !== "lastfm" && c.id !== "trakt"), falso("steam", STEAM), falso("lastfm", LASTFM), falso("trakt", TRAKT)]),
     red: { esquemas: ["http", "https"], puertos: [puerto, 443], direccionesPermitidas: ["127.0.0.1"], resolver: async () => [{ address: "127.0.0.1", family: 4 }], tiempoMs: 3000 },
   });
   entorno = await levantar({ ahora: AHORA });
@@ -40,16 +42,17 @@ after(async () => {
   await new Promise((r) => servicio.close(r));
 });
 
-test("Steam y Last.fm se conectan desde Ver y jugar en el teléfono: se pega la llave y el usuario, y «Lo que escuchas» muestra la semana", { timeout: 120_000 }, async () => {
+test("Steam, Last.fm y Trakt se conectan desde Ver y jugar en el teléfono: se pega la llave y el usuario, y «Lo que escuchas» muestra la semana", { timeout: 120_000 }, async () => {
   const contexto = await entorno.contexto(TELEFONO);
   const page = await contexto.newPage();
   await registrarse(page, usuarioNuevo("conex"));
   await page.waitForURL("**/");
   const { area } = await accion<{ area: string }>(page, "ver.crear_ver", { espacio: await espacioPersonal(page), nombre: "Ver y jugar", motivo: "prueba" });
   await page.goto(`/a/${area}`);
-  await page.getByText("Conexiones: Steam y Last.fm").click();
+  await page.getByText("Conexiones: Steam, Last.fm y Trakt").click();
   await page.getByText(/steamcommunity\.com\/dev\/apikey/).waitFor();
   await page.getByText(/last\.fm\/api\/account\/create/).first().waitFor();
+  await page.getByText(/trakt\.tv\/oauth\/applications/).first().waitFor();
 
   await page.getByRole("button", { name: "Conectar Steam" }).click();
   const steam = page.getByRole("dialog", { name: "Conectar Steam" });
@@ -71,12 +74,22 @@ test("Steam y Last.fm se conectan desde Ver y jugar en el teléfono: se pega la 
   await lastfm.getByRole("button", { name: "Listo" }).waitFor();
   await lastfm.getByRole("button", { name: "Listo" }).click();
 
+  await page.getByRole("button", { name: "Conectar Trakt" }).click();
+  const trakt = page.getByRole("dialog", { name: "Conectar Trakt" });
+  await trakt.getByLabel("Tu usuario de Trakt").fill("ana");
+  await trakt.getByLabel("Llave").fill("client-id-de-prueba-trakt-123");
+  await trakt.getByRole("button", { name: "Conectar y probar" }).click();
+  await trakt.getByRole("button", { name: "Listo" }).waitFor();
+  await trakt.getByRole("button", { name: "Listo" }).click();
+  await page.getByRole("button", { name: "Traer de Trakt" }).waitFor();
+
   await page.getByRole("heading", { name: "Lo que escuchas" }).waitFor();
   await page.getByText("Suena ahora: Alison · Slowdive").waitFor();
   await page.getByText("Cocteau Twins", { exact: true }).first().waitFor();
   await page.getByText("Heaven or Las Vegas").waitFor();
   const { conexiones } = await accion(page, "nucleo.listar_conexiones", {});
   assert.equal(conexiones.find((c: any) => c.conector === "steam").area, area);
+  assert.equal(conexiones.find((c: any) => c.conector === "trakt").area, area);
   assert.deepEqual(await revisarPantalla(page, { telefono: true }), []);
   await contexto.close();
 });

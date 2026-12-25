@@ -34,6 +34,16 @@ function eventoDe(accion: string, antes: Snapshot, despues: Snapshot): "registro
   return "registro.cambiado";
 }
 
+type Datos = Record<string, unknown> | undefined;
+
+/** Colecciones de tareas y cuándo un cambio de ellas es «hecha»: la casilla de Proyectos y la última vez de un quehacer de Casa. */
+const TAREA_HECHA: Record<string, (antes: Datos, despues: Datos) => boolean> = {
+  tareas: (a, d) => a?.hecha !== true && d?.hecha === true,
+  quehaceres: (a, d) => Boolean(d?.ultima_vez) && d?.ultima_vez !== a?.ultima_vez,
+};
+/** Un cargo fijo pagado deja un gasto de origen «recurrente» en los movimientos de Finanzas. */
+const esCargoPagado = (d: Datos): boolean => d?.origen === "recurrente" && d?.clase === "gasto";
+
 const unico = (id: string | undefined, clave: string): string => {
   if (!id) throw new Error(`trabajo de webhook sin ${clave}`);
   return id;
@@ -52,7 +62,8 @@ export function manejadoresDeWebhooks(config: ConfigDeWebhooks): Record<string, 
       const c = (await tx.query("select * from app.webhook_cursor($1)", [endpoint])).rows[0];
       if (!c || !(await tx.query("select app.can($1, 'read') as ok", [c.out_area])).rows[0].ok) return;
       const encolar = (clave: string, evento: string, meta: object) => tx.query("select app.webhook_enqueue($1, $2, $3, $4::jsonb)", [endpoint, clave, evento, JSON.stringify(meta)]);
-      const deRegistro = (c.out_eventos as string[]).filter((e) => e !== "vence");
+      const pedidos = c.out_eventos as string[];
+      const deRegistro = pedidos.filter((e) => e !== "vence" && e !== "sync_fallo");
 
       if (deRegistro.length) {
         const hasta = new Date(t.ahora.getTime() - (config.retrasoMs ?? 15_000));
@@ -67,10 +78,14 @@ export function manejadoresDeWebhooks(config: ConfigDeWebhooks): Record<string, 
         );
         for (const r of rows) {
           const evento = eventoDe(r.action, r.before, r.after);
+          const meta = { ocurrido: r.at.toISOString(), coleccion: { id: r.collection_id, clave: r.coleccion }, registro: { id: r.target_id, version: r.after?.version ?? null }, libro: r.id };
           const deLaColeccion = !c.out_colecciones || c.out_colecciones.includes(r.coleccion);
           if (deLaColeccion && deRegistro.includes(evento.slice("registro.".length))) {
-            await encolar(`libro:${r.id}`, evento, { ocurrido: r.at.toISOString(), coleccion: { id: r.collection_id, clave: r.coleccion }, registro: { id: r.target_id, version: r.after?.version ?? null }, libro: r.id });
+            await encolar(`libro:${r.id}`, evento, meta);
           }
+          // tarea hecha y cargo pagado: el mismo renglón del libro, otra clave para que no choque con «cambiado» o «creado»
+          if (deLaColeccion && pedidos.includes("tarea_hecha") && r.before && !r.after?.archived && TAREA_HECHA[r.coleccion]?.(r.before.data, r.after?.data)) await encolar(`libro:${r.id}:tarea`, "tarea.hecha", meta);
+          if (deLaColeccion && pedidos.includes("cargo_pagado") && r.action === "create" && r.coleccion === "movimientos" && esCargoPagado(r.after?.data)) await encolar(`libro:${r.id}:cargo`, "cargo.pagado", meta);
         }
         if (rows.length) await tx.query("select app.webhook_advance($1, $2, null)", [endpoint, rows.at(-1).id]);
       }
@@ -123,9 +138,11 @@ export function manejadoresDeWebhooks(config: ConfigDeWebhooks): Record<string, 
     const cuerpo = JSON.stringify(
       evento === "prueba"
         ? base
-        : evento === "vencimiento"
-          ? { ...base, vence: meta.vence, ...(u.out_contenido ? { texto: meta.texto, monto: meta.monto } : {}) }
-          : { ...base, coleccion: meta.coleccion, registro: meta.registro, libro: meta.libro, ...(u.out_contenido && datos ? { datos } : {}) },
+        : evento === "sincronizacion.fallo"
+          ? { ...base, conexion: { id: meta.conexion?.id, servicio: meta.conexion?.servicio }, fallos: meta.fallos, estado: meta.estado, ...(u.out_contenido ? { nombre: meta.conexion?.nombre, error: meta.error } : {}) }
+          : evento === "vencimiento"
+            ? { ...base, vence: meta.vence, ...(u.out_contenido ? { texto: meta.texto, monto: meta.monto } : {}) }
+            : { ...base, coleccion: meta.coleccion, registro: meta.registro, libro: meta.libro, ...(u.out_contenido && datos ? { datos } : {}) },
     );
 
     const inicio = Date.now();

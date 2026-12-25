@@ -277,6 +277,18 @@ export const colecciones: Record<string, ModuleCollection> = {
     },
   },
   // «Voy a salir»: quién se va, hasta cuándo y quién riega mientras tanto (una persona con acceso al área)
+  lecturas: {
+    nombre: "Lecturas de la casa",
+    soloModulo: true,
+    campos: {
+      clave: texto("Clave", { requerido: true }),
+      tipo: texto("Tipo", { opciones: ["temperatura", "humedad", "energia", "solar"], requerido: true }),
+      cuarto: texto("Cuarto"),
+      valor: { tipo: "numero", etiqueta: "Valor", requerido: true },
+      unidad: texto("Unidad", { requerido: true }),
+      momento: texto("Momento", { requerido: true }),
+    },
+  },
   salidas_plantas: {
     nombre: "Salidas (quién riega)",
     soloModulo: true,
@@ -299,7 +311,7 @@ export const MIEMBROS: ModuleCollection = { nombre: "Personas de la casa", soloM
 /** Las colecciones donde, con una llave, solo escriben las acciones de Casa (con sesión valen las reglas de persona de la base). */
 export const SOLO_MODULO = Object.entries(colecciones).filter(([, c]) => c.soloModulo).map(([k]) => k);
 /** Colecciones que un área puede no tener (las Casas anteriores): todo lo que lee Casa debe seguir sin ellas. */
-export const OPCIONALES = ["pagos_hechos", "menu", "cosas", "papeles", "arreglos", "plantas", "cuidados_plantas", "salidas_plantas"];
+export const OPCIONALES = ["pagos_hechos", "menu", "cosas", "papeles", "arreglos", "plantas", "cuidados_plantas", "salidas_plantas", "lecturas"];
 export const CLAVES = Object.keys(colecciones).filter((k) => !OPCIONALES.includes(k));
 /** Las reglas de persona de cada colección, tal como las guarda la base (`collections.own_rules`). */
 export const PROPIOS = Object.fromEntries(Object.entries(colecciones).map(([k, c]) => [k, c.propios ?? {}]));

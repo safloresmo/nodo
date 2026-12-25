@@ -223,6 +223,8 @@ export interface ConnectorDef {
   /** Dónde se consigue la llave, en palabras de quien la va a buscar. */
   dondeConseguirla?: string;
   credencial?: Valor<Credencial>;
+  /** Cabeceras fijas que lleva cada petición (Trakt pide `trakt-api-version: 2`); no pueden pisar la credencial. */
+  cabeceras?: Valor<Record<string, string>>;
   /** `https://api.ejemplo.com`, sin ruta de operación. */
   base?: Valor<string>;
   /** Nombres exactos o `*.dominio.com`: el único lugar al que este conector puede llegar. */

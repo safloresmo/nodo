@@ -366,3 +366,100 @@ test("un webhook con colecciones solo avisa de ellas, y una colección que no ex
   assert.equal(suyas.length, 1);
   assert.equal(JSON.parse(suyas[0]!.cuerpo).coleccion.clave, "libros");
 });
+
+/** Los webhooks de Ana de pruebas anteriores estorban con el tope de diez. */
+const sinWebhooks = () => sql("delete from webhook_endpoints where user_id = $1", [ana.userId]);
+
+/** Un área con una colección de clave dada, para los avisos que dependen de una colección concreta. */
+async function conColeccion(clave: string, campos: Record<string, { tipo: string }>) {
+  const m = await montar();
+  const coleccion = (await correr(ana, "nucleo.crear_coleccion", { area: m.area, clave, nombre: clave, campos, motivo: "prueba" })).coleccion;
+  const crear = async (datos: Record<string, unknown>) => (await correr(ana, "nucleo.crear_registro", { coleccion, datos, motivo: "prueba" })) as { registro: string; version: number };
+  return { ...m, coleccion, crearEn: crear };
+}
+const eventosMandados = () => llamadas.map((l) => JSON.parse(l.cuerpo).evento).sort();
+
+test("tarea hecha: avisa una sola vez al marcarla, no al crearla ni al reabrirla, y respeta la colección", async () => {
+  reiniciar();
+  await sinWebhooks();
+  const m = await conColeccion("tareas", { tarea: { tipo: "texto" }, hecha: { tipo: "booleano" } });
+  const w = await crearWebhook({ area: m.area, eventos: ["tarea_hecha"] });
+  const { cola } = colaDe();
+  const t = await m.crearEn({ tarea: "llamar", hecha: false });
+  await vaciar(cola);
+  assert.equal(llamadas.length, 0, "crearla no es hacerla");
+  const h = await correr(ana, "nucleo.cambiar_registro", { coleccion: m.coleccion, registro: t.registro, campos: { hecha: true }, version: 1, motivo: "p" });
+  await vaciar(cola);
+  await vaciar(cola);
+  assert.deepEqual(eventosMandados(), ["tarea.hecha"]);
+  const cuerpo = JSON.parse(llamadas[0]!.cuerpo);
+  assert.deepEqual([cuerpo.coleccion.clave, cuerpo.registro.id, cuerpo.area], ["tareas", t.registro, m.area]);
+  assert.equal(firmaValida(llamadas[0]!, w.secreto), true);
+  assert.doesNotMatch(llamadas[0]!.cuerpo, /llamar/);
+  await correr(ana, "nucleo.cambiar_registro", { coleccion: m.coleccion, registro: t.registro, campos: { hecha: false }, version: h.version, motivo: "p" });
+  await vaciar(cola);
+  assert.equal(llamadas.length, 1, "reabrirla no avisa");
+  await correr(ana, "nucleo.eliminar_webhook", { webhook: w.webhook });
+});
+
+test("tarea hecha con la colección filtrada: solo avisa de las que se eligieron", async () => {
+  reiniciar();
+  await sinWebhooks();
+  const m = await conColeccion("tareas", { tarea: { tipo: "texto" }, hecha: { tipo: "booleano" } });
+  await correr(ana, "nucleo.crear_coleccion", { area: m.area, clave: "otras", nombre: "Otras", campos: { tarea: { tipo: "texto" }, hecha: { tipo: "booleano" } }, motivo: "prueba" });
+  const w = await crearWebhook({ area: m.area, eventos: ["tarea_hecha"], colecciones: ["otras"] });
+  const { cola } = colaDe();
+  const t = await m.crearEn({ tarea: "x", hecha: false });
+  await correr(ana, "nucleo.cambiar_registro", { coleccion: m.coleccion, registro: t.registro, campos: { hecha: true }, version: 1, motivo: "p" });
+  await vaciar(cola);
+  assert.equal(llamadas.length, 0);
+  await correr(ana, "nucleo.eliminar_webhook", { webhook: w.webhook });
+});
+
+test("cargo pagado: avisa del gasto que deja un cargo fijo, no de uno manual, y puede ir junto con «creado» sin chocar", async () => {
+  reiniciar();
+  await sinWebhooks();
+  const m = await conColeccion("movimientos", { concepto: { tipo: "texto" }, origen: { tipo: "texto" }, clase: { tipo: "texto" } });
+  const w = await crearWebhook({ area: m.area, eventos: ["creado", "cargo_pagado"] });
+  const { cola } = colaDe();
+  await m.crearEn({ concepto: "luz", origen: "manual", clase: "gasto" });
+  await m.crearEn({ concepto: "netflix", origen: "recurrente", clase: "gasto" });
+  await m.crearEn({ concepto: "sueldo", origen: "recurrente", clase: "ingreso" });
+  await vaciar(cola);
+  await vaciar(cola);
+  assert.deepEqual(eventosMandados(), ["cargo.pagado", "registro.creado", "registro.creado", "registro.creado"]);
+  const pago = llamadas.map((l) => JSON.parse(l.cuerpo)).find((c) => c.evento === "cargo.pagado");
+  assert.equal(pago.coleccion.clave, "movimientos");
+  assert.doesNotMatch(JSON.stringify(pago), /netflix/);
+  await correr(ana, "nucleo.eliminar_webhook", { webhook: w.webhook });
+});
+
+test("falla una sincronización: avisa en el primer fallo y al pasar a «con error», no en cada reintento", async () => {
+  reiniciar();
+  await sinWebhooks();
+  const m = await montar();
+  const w = await crearWebhook({ area: m.area, eventos: ["sync_fallo"] });
+  const llave = (await sql("insert into agent_keys (user_id, name, kind) values ($1, 'hevy prueba', 'conector') returning id", [ana.userId]))[0].id;
+  const conexion = (await sql("insert into connections (user_id, connector_id, name, area_id, key_id, sync_every) values ($1, 'hevy', $2, $3, $4, 60) returning id", [ana.userId, `Hevy ${n}`, m.area, llave]))[0].id;
+  const falla = () => withActor(pool, { userId: ana.userId, keyId: llave }, (tx) => tx.query("select app.connection_sync_result($1, false, null, 'se cayó', 3)", [conexion]));
+  const { cola } = colaDe();
+  await falla();
+  await falla();
+  await vaciar(cola);
+  assert.deepEqual(llamadas.map((l) => { const c = JSON.parse(l.cuerpo); return [c.evento, c.fallos, c.estado]; }), [["sincronizacion.fallo", 1, "activa"]]);
+  await falla();
+  await vaciar(cola);
+  await falla();
+  await vaciar(cola);
+  assert.deepEqual(llamadas.map((l) => JSON.parse(l.cuerpo).estado), ["activa", "con_error"]);
+  const cuerpo = JSON.parse(llamadas[1]!.cuerpo);
+  assert.deepEqual([cuerpo.conexion.id, cuerpo.conexion.servicio], [conexion, "hevy"]);
+  assert.equal(firmaValida(llamadas[1]!, w.secreto), true);
+  assert.doesNotMatch(llamadas[1]!.cuerpo, /se cayó|Hevy/, "sin contenido no va el error ni el nombre");
+  // al volver a funcionar y fallar otra vez, vuelve a avisar
+  await withActor(pool, { userId: ana.userId, keyId: llave }, (tx) => tx.query("select app.connection_sync_result($1, true, null, null, 3)", [conexion]));
+  await falla();
+  await vaciar(cola);
+  assert.equal(llamadas.length, 3);
+  await correr(ana, "nucleo.eliminar_webhook", { webhook: w.webhook });
+});

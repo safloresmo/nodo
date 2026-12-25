@@ -8,6 +8,7 @@ import { area, delArea, id, motivo, puedeDefinir } from "./comun.ts";
 import { CUARTOS_DE_FABRICA, type CuartoActual, ETIQUETA_DE_TIPO, LARGO_DE_NOMBRE, TOPE_DE_CUARTOS, cuartoDeLista, planear, type TipoDeCuarto } from "./cuartos.ts";
 import { COLECCION_DE_CUARTOS, TIPOS_DE_CUARTO } from "./esquema.ts";
 import { coleccionesDe } from "./leer.ts";
+import { resumenDeLecturas } from "./lecturas.ts";
 
 // Los cuartos de cada casa. Sin elegir los suyos vale la lista de siempre; al definirlos se guardan en la colección «cuartos»
 // (un registro por cuarto) y todo lo que usa un cuarto (cosas y quehaceres) se revisa contra esa lista, en la base y aquí.
@@ -68,14 +69,16 @@ export const accionesDeCuartos: ActionDef[] = [
     ejemplo: (e) => ({ area: e.area }),
     async ejecutar({ tx }, e) {
       await coleccionesDe(tx, e.area);
-      const [c, usos, define] = await Promise.all([leerCuartos(tx, e.area), usosDeCuartos(tx, e.area), puedeDefinir(tx, e.area)]);
+      const [c, usos, define, medido] = await Promise.all([leerCuartos(tx, e.area), usosDeCuartos(tx, e.area), puedeDefinir(tx, e.area), resumenDeLecturas(tx, e.area)]);
       return {
         configurado: c.configurado,
         version: c.version,
         tope: TOPE_DE_CUARTOS,
         puede_definir: define,
         tipos: TIPOS_DE_CUARTO.map((t) => ({ tipo: t, dibujo: ETIQUETA_DE_TIPO[t] })),
-        cuartos: c.cuartos.map((x) => ({ nombre: x.nombre, tipo: x.tipo, fijo: x.nombre === "Toda la casa" || x.nombre === "Otro", cosas: usos.get(x.nombre)?.cosas ?? 0, quehaceres: usos.get(x.nombre)?.quehaceres ?? 0, plantas: usos.get(x.nombre)?.plantas ?? 0 })),
+        cuartos: c.cuartos.map((x) => ({ nombre: x.nombre, tipo: x.tipo, fijo: x.nombre === "Toda la casa" || x.nombre === "Otro", cosas: usos.get(x.nombre)?.cosas ?? 0, quehaceres: usos.get(x.nombre)?.quehaceres ?? 0, plantas: usos.get(x.nombre)?.plantas ?? 0, ...(medido.porCuarto.has(x.nombre) ? { lecturas: medido.porCuarto.get(x.nombre) } : {}) })),
+        energia_mes: medido.energia_mes,
+        solar_mes: medido.solar_mes,
       };
     },
   }),

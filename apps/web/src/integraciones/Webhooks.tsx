@@ -11,12 +11,15 @@ import "./integraciones.css";
 
 // Webhooks de salida (docs/adr/0013): una dirección https que recibe avisos firmados de un área. El secreto se muestra una vez.
 
-type Evento = "creado" | "cambiado" | "archivado" | "vence";
+type Evento = "creado" | "cambiado" | "archivado" | "vence" | "tarea_hecha" | "cargo_pagado" | "sync_fallo";
 const EVENTOS: [Evento, string][] = [
   ["creado", "Registro creado"],
   ["cambiado", "Registro cambiado"],
   ["archivado", "Registro archivado"],
   ["vence", "Vencimientos"],
+  ["tarea_hecha", "Tarea hecha"],
+  ["cargo_pagado", "Cargo pagado"],
+  ["sync_fallo", "Falló una sincronización"],
 ];
 const NOMBRE_DE_EVENTO = Object.fromEntries(EVENTOS) as Record<Evento, string>;
 
@@ -111,7 +114,7 @@ function NuevoWebhook({ abierto, onCerrar, alCrear }: { abierto: boolean; onCerr
                 <span>{c.nombre}</span>
               </label>
             ))}
-            <small className="gris">Sin marcar ninguna, avisa de todas. Los vencimientos no dependen de esto.</small>
+            <small className="gris">Sin marcar ninguna, avisa de todas. Los vencimientos y los fallos de sincronización no dependen de esto.</small>
           </fieldset>
         )}
         <label className="casilla">
@@ -254,6 +257,17 @@ vencimiento
 { "id", "evento", "ocurrido", "area",
   "vence": { "tipo", "fecha", "clave" },
   "texto", "monto" // solo con contenido }
+
+tarea.hecha | cargo.pagado   // una tarea o quehacer hecho; un cargo fijo registrado como gasto
+{ "id", "evento", "ocurrido", "area",
+  "coleccion": { "id", "clave" },
+  "registro": { "id", "version" }, "libro",
+  "datos": { … }   // solo si activaste el contenido }
+
+sincronizacion.fallo   // el primer fallo seguido y cuando la conexión pasa a «con error»
+{ "id", "evento", "ocurrido", "area",
+  "conexion": { "id", "servicio" }, "fallos", "estado",
+  "nombre", "error" // solo con contenido }
 
 prueba
 { "id", "evento": "prueba", "ocurrido", "area" }`}</code>

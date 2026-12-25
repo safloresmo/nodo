@@ -204,6 +204,7 @@ dialog.captura-salud input.sal-gigante { font-size: 32px; font-weight: 500; font
 .sal-fichas span { font-size: 12px; font-weight: 500; color: var(--acento); }
 .sal-fichas b { font-size: 18px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .sal-fichas small { font-size: 12px; color: var(--gris); }
+@media (max-width: 700px) { .sal-fichas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .sal-arco { width: 100%; height: auto; display: block; overflow: visible; }
 .sal-arco .sa-trazo { fill: none; stroke: color-mix(in srgb, var(--acento) 28%, transparent); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 2 8; }
 .sal-arco .sa-hecho { fill: none; stroke: var(--acento); stroke-width: 3; stroke-linecap: round; }
@@ -336,6 +337,5 @@ dialog.captura-salud input.sal-gigante { font-size: 32px; font-weight: 500; font
 .sal-escena-barra .sal-semana li { max-width: none; padding: 12px 0; font-size: 14px; }
 .sal-escena-barra .sal-semana li b { width: 18px; height: 18px; }
 @media (max-width: 900px) { .sal-escena-barra { grid-template-columns: minmax(0, 1fr); } }
-.sal-pastilla { background: var(--suave); border-radius: 50%; padding: 6px; box-sizing: border-box; }
 .sal-ticket { display: grid; place-items: center; }
 .sal-ticket svg { width: auto; height: 100%; margin: 0; }

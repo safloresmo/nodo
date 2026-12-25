@@ -145,3 +145,4 @@ label.boton:focus-within { outline: 2px solid currentColor; outline-offset: 2px;
 .pagos-atrasado { display: flex; flex-direction: column; }
 .pagos-sobres { flex: 1; align-content: center; }
 .pagos-total span { font-size: 15px; font-weight: 400; letter-spacing: 0; }
+.trabajo-festivos > .boton { width: fit-content; }

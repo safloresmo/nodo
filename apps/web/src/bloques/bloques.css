@@ -56,7 +56,7 @@
 .fila-lista { position: relative; min-height: 44px; padding: 8px 0; transition: background-color 0.15s ease; }
 /* el nombre ocupa lo que sobra (hasta dos renglones) y la fecha y el importe conservan su ancho: si no caben juntos, bajan a otro renglón en vez de aplastar el nombre */
 .abrir-fila { background: none; border: 0; padding: 0; font: inherit; line-height: 1.35; color: inherit; text-align: left; cursor: pointer; width: 100%; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: break-word; min-height: 28px; padding: 3px 0 0; max-height: calc(3px + 2.7em); }
-.fila-lista { flex-wrap: wrap; row-gap: 2px; }
+.fila-lista { flex-wrap: wrap; row-gap: 2px; align-content: center; }
 .fila-lista .crece { display: flex; align-items: center; gap: 10px; flex: 1 1 11em; min-width: min(11em, 100%); }
 .fila-lista > .celda, .fila-lista .celdas > .celda { flex: none; }
 /* un texto largo (la cuenta de un movimiento) se recorta con «…»; fechas e importes no se recortan nunca */

@@ -124,6 +124,7 @@ function renglonesDe(lista: Integracion[]): Record<Grupo, Renglon[]> {
     aplicaciones: [
       { a: "/integraciones/widgets", nombre: "Widgets", frase: "Un bloque en la pantalla de tu teléfono", estado: widgets?.estado === "activa" ? plural(widgets.llaves, "enlace", "enlaces") : undefined },
       { a: "/integraciones/enlaces", nombre: "Enlaces públicos", frase: "Un tablero de solo lectura para quien no tiene cuenta" },
+      { a: "/integraciones/homeassistant", nombre: "Home Assistant", frase: "Temperatura, energía y avisos de tu casa" },
       { a: "/integraciones/webhooks", nombre: "Webhooks", frase: "Que Nodo avise a otro servicio cuando algo cambie" },
       { a: "/integraciones/extensiones", nombre: "Extensiones", frase: "Plantillas y áreas armadas desde un archivo" },
       { a: "/integraciones/servicios", nombre: "Librería de APIs", frase: "Conecta servicios externos con su llave o su cuenta", estado: conectados > 0 ? plural(conectados, "conectado", "conectados") : undefined },

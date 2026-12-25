@@ -40,3 +40,16 @@ test("el registro revisa los conectores con operaciones al arrancar, no en la pr
   mal({ sincronizaciones: [{ id: "a", descripcion: "x", cadaMinutos: 1 }] }, /cada 5 minutos/);
   mal({ sincronizaciones: [{ id: "a", descripcion: "x", cadaMinutos: 30, coleccion: "pesajes", traer: async () => ({ registros: [] }) }], escribe: { modulo: "salud", colecciones: ["otra"] } }, /no declara/);
 });
+
+test("las cabeceras fijas del conector salen en cada petición y la credencial va en su propia cabecera", async () => {
+  const { prepararPeticion } = await import("../src/llamadas.ts");
+  const def = servicio({ credencial: { tipo: "cabecera", nombre: "X-Api-Key" }, cabeceras: { "X-Version": "2" } });
+  const op = def.operaciones!.ahora!;
+  const p = prepararPeticion(def, op, { ciudad: "x" }, {}, "mi-llave");
+  assert.equal(p.cabeceras["x-version"], "2");
+  const salida: Record<string, string> = { ...p.cabeceras };
+  p.autenticar(new URL(p.url), salida, p.metodo);
+  assert.equal(salida["x-api-key"], "mi-llave");
+  assert.equal(prepararPeticion(servicio(), op, { ciudad: "x" }, {}, "k").cabeceras["x-version"], undefined);
+  assert.throws(() => prepararPeticion(servicio({ cabeceras: { a: "b\nc: d" } }), op, { ciudad: "x" }, {}, "k"), /cabecera fija/);
+});

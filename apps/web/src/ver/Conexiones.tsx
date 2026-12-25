@@ -10,7 +10,7 @@ import { huboCambioDeVer, useCuenta } from "./cambios.ts";
 const fechaHora = (iso: string) => new Date(iso).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 type DeLista = Conexion & { area: string | null };
 
-/** Steam y Last.fm: dónde se conectan, qué pegar y cuándo llegó lo último. */
+/** Steam, Last.fm y Trakt: dónde se conectan, qué pegar y cuándo llegó lo último. */
 export function Conexiones({ areaId }: { areaId: string }) {
   const catalogo = useAccion<{ servicios: Servicio[] }>("nucleo.listar_catalogo_de_apis");
   const conexiones = useAccion<{ conexiones: DeLista[] }>("nucleo.listar_conexiones");
@@ -21,15 +21,18 @@ export function Conexiones({ areaId }: { areaId: string }) {
     conexiones.recargar();
     huboCambioDeVer();
   };
-  if (!servicios.some((s) => s.id === "steam" || s.id === "lastfm")) return null;
+  if (!servicios.some((s) => s.id === "steam" || s.id === "lastfm" || s.id === "trakt")) return null;
   return (
     <details className="hoja v-conexiones">
-      <summary>Conexiones: Steam y Last.fm</summary>
+      <summary>Conexiones: Steam, Last.fm y Trakt</summary>
       {servicios.filter((s) => s.id === "steam").map((s) => (
         <Steam key={s.id} servicio={s} areaId={areaId} mias={lista.filter((c) => c.conector === "steam")} abrir={() => setConectando(s)} alCambiar={recargar} />
       ))}
       {servicios.filter((s) => s.id === "lastfm").map((s) => (
         <Lastfm key={s.id} servicio={s} mias={lista.filter((c) => c.conector === "lastfm")} abrir={() => setConectando(s)} alCambiar={recargar} />
+      ))}
+      {servicios.filter((s) => s.id === "trakt").map((s) => (
+        <Trakt key={s.id} servicio={s} areaId={areaId} mias={lista.filter((c) => c.conector === "trakt")} abrir={() => setConectando(s)} alCambiar={recargar} />
       ))}
       <Conectar servicio={conectando} onCerrar={() => setConectando(null)} alConectar={recargar} areaInicial={areaId} />
     </details>
@@ -70,7 +73,7 @@ function Steam({ servicio, areaId, mias, abrir, alCambiar }: { servicio: Servici
       <h3>Steam</h3>
       <p className="gris">Trae tus juegos con sus horas. Lo que jugaste en las últimas dos semanas queda en «Viendo». Lo que cambies a mano no se pisa.</p>
       {aqui ? (
-        <FilaDeSteam c={aqui} servicio={servicio} alCambiar={alCambiar} />
+        <FilaDeTraer c={aqui} servicio={servicio} alCambiar={alCambiar} que="tus juegos" />
       ) : otra ? (
         <p className="gris">Ya tienes Steam conectado a otra área ({otra.area_nombre ?? "que no ves"}). Desconéctalo desde «Integraciones» si quieres traer tus juegos aquí.</p>
       ) : (
@@ -89,7 +92,7 @@ function Steam({ servicio, areaId, mias, abrir, alCambiar }: { servicio: Servici
   );
 }
 
-function FilaDeSteam({ c, servicio, alCambiar }: { c: DeLista; servicio: Servicio; alCambiar: () => void }) {
+function FilaDeTraer({ c, servicio, alCambiar, que }: { c: DeLista; servicio: Servicio; alCambiar: () => void; que: string }) {
   const avisar = useAviso();
   const [ocupado, setOcupado] = useState(false);
   const antes = useRef(c.ultima_sync);
@@ -112,7 +115,7 @@ function FilaDeSteam({ c, servicio, alCambiar }: { c: DeLista; servicio: Servici
     try {
       antes.current = c.ultima_sync;
       await accion("nucleo.sincronizar_ahora", { conexion: c.conexion });
-      avisar("Se pidió traer tus juegos: llegan en un momento");
+      avisar(`Se pidió traer ${que}: llegan en un momento`);
       setMirando(1);
     } catch (e) {
       avisar(e instanceof ErrorDeAccion ? e.message : "No se pudo pedir la sincronización.");
@@ -130,11 +133,38 @@ function FilaDeSteam({ c, servicio, alCambiar }: { c: DeLista; servicio: Servici
       )}
       <div className="v-botones">
         <button type="button" className="boton pri" disabled={ocupado || mirando > 0 || c.estado === "reautorizar"} onClick={() => void traer()}>
-          {mirando > 0 ? "Trayendo…" : "Traer de Steam"}
+          {mirando > 0 ? "Trayendo…" : `Traer de ${servicio.nombre}`}
         </button>
         <Desconectar c={c} servicio={servicio} alCambiar={alCambiar} />
       </div>
     </>
+  );
+}
+
+function Trakt({ servicio, areaId, mias, abrir, alCambiar }: { servicio: Servicio; areaId: string; mias: DeLista[]; abrir: () => void; alCambiar: () => void }) {
+  const aqui = mias.find((c) => c.area === areaId);
+  const otra = mias.find((c) => c.area !== areaId);
+  return (
+    <div className="v-conexion">
+      <h3>Trakt</h3>
+      <p className="gris">Trae lo que viste como «Terminado», las series a medias como «Viendo» y tu lista de pendientes como «Quiero ver». Lo que cambies a mano no se pisa.</p>
+      {aqui ? (
+        <FilaDeTraer c={aqui} servicio={servicio} alCambiar={alCambiar} que="tus series y películas" />
+      ) : otra ? (
+        <p className="gris">Ya tienes Trakt conectado a otra área ({otra.area_nombre ?? "que no ves"}). Desconéctalo desde «Integraciones» si quieres traer tus títulos aquí.</p>
+      ) : (
+        <>
+          <ol className="v-pasos">
+            <li>Entra a trakt.tv/oauth/applications, crea una aplicación y copia su Client ID.</li>
+            <li>En Trakt, pon tu perfil en público.</li>
+            <li>Pega el Client ID y tu usuario de Trakt al conectar.</li>
+          </ol>
+          <button type="button" className="boton pri" onClick={abrir}>
+            Conectar Trakt
+          </button>
+        </>
+      )}
+    </div>
   );
 }
 

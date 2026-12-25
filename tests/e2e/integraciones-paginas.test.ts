@@ -238,10 +238,16 @@ test("webhooks en el teléfono: elegir colecciones, ver la guía de la firma y q
   await page.getByRole("heading", { name: "Webhooks", level: 1 }).waitFor();
   await page.getByText("Qué recibe tu servidor y cómo comprobar la firma").click();
   await page.getByText("registro.creado | registro.cambiado").waitFor();
+  for (const evento of ["tarea.hecha | cargo.pagado", "sincronizacion.fallo"]) await page.getByText(evento).first().waitFor();
   assert.ok(await sinDesborde(page), "la guía no desborda a 390px");
 
   await page.getByRole("button", { name: "Nuevo webhook" }).click();
   const dialogo = page.getByRole("dialog");
+  for (const nombre of ["Tarea hecha", "Cargo pagado", "Falló una sincronización"]) {
+    const casilla = dialogo.getByRole("checkbox", { name: nombre });
+    await casilla.check();
+    assert.equal(await casilla.isChecked(), true, `${nombre} se puede marcar`);
+  }
   await dialogo.getByLabel("Área").selectOption({ value: area });
   await dialogo.getByLabel("Nombre").fill("Mi servidor");
   await dialogo.getByRole("checkbox", { name: "Libros" }).check();

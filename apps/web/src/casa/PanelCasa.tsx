@@ -387,10 +387,14 @@ function MapaDeQuehaceres({ areaId, plantas, quehaceres, teToca, elegido, enCalm
   const porId = new Map(quehaceres.map((q) => [q.quehacer, q]));
   const usados = [...new Set([...quehaceres.map((q) => q.cuarto), ...plantas.map((p) => p.cuarto)].filter((c): c is string => !!c))];
   // una casa que eligió sus cuartos los ve todos, en su orden; «Toda la casa» y «Otro» solo si tienen quehaceres
-  const elegidos = useAccion<{ configurado: boolean; cuartos: { nombre: string; tipo: string; fijo: boolean }[] }>("casa.ver_cuartos", { area: areaId }).datos;
+  const elegidos = useAccion<{ configurado: boolean; cuartos: { nombre: string; tipo: string; fijo: boolean; lecturas?: { temperatura?: { valor: number }; humedad?: { valor: number } } }[]; energia_mes?: { kwh: number; dias: number } | null; solar_mes?: { kwh: number } | null }>("casa.ver_cuartos", { area: areaId }).datos;
+  usados.push(...(elegidos?.cuartos ?? []).filter((c) => c.lecturas && !usados.includes(c.nombre)).map((c) => c.nombre));
   const lista = elegidos?.configurado ? elegidos.cuartos.filter((c) => !c.fijo || usados.includes(c.nombre)) : [];
   const nombres = lista.length ? lista.map((c) => c.nombre) : usados;
   const tipoDe = new Map(lista.map((c) => [c.nombre, c.tipo]));
+  const lecturasDe = new Map((elegidos?.cuartos ?? []).filter((c) => c.lecturas).map((c) => [c.nombre, c.lecturas!]));
+  const fmt = (v: number) => v.toLocaleString("es-MX", { maximumFractionDigits: 1 });
+  const energia = elegidos?.energia_mes;
   const atrasado = (q: Resumen["te_toca"][number]) => (q.dias !== null && q.dias < 0) || (porId.get(q.quehacer)?.urgencia ?? 0) >= 1;
   const conCuartos = nombres.length > 0;
   const cuartos = (conCuartos ? nombres : ["Toda la casa"]).map((cuarto) => ({ cuarto, ...(tipoDe.has(cuarto) ? { tipo: tipoDe.get(cuarto)! } : {}), cosas: 0, total: "0", sin_precio: 0 }));
@@ -401,13 +405,16 @@ function MapaDeQuehaceres({ areaId, plantas, quehaceres, teToca, elegido, enCalm
     const suyas = plantas.filter((p) => (conCuartos ? p.cuarto === c.cuarto : true));
     const deQuehaceres = mios.length === 0 ? "Al corriente" : `${mios.length} por hacer${tarde ? `, ${tarde} atrasado${tarde === 1 ? "" : "s"}` : ""}`;
     const dePlantas = notaDePlantas(suyas);
-    const texto = dePlantas ? `${deQuehaceres} · ${dePlantas}` : deQuehaceres;
+    const medido = lecturasDe.get(c.cuarto);
+    const medidas = [medido?.temperatura ? `${fmt(medido.temperatura.valor)} °C` : "", medido?.humedad ? `${fmt(medido.humedad.valor)} %` : ""].filter(Boolean).join(" · ");
+    const texto = [deQuehaceres, dePlantas, medidas].filter(Boolean).join(" · ");
     notas[c.cuarto] = { texto, etiqueta: texto, atrasado: tarde > 0 || suyas.some((p) => p.cuando === "atrasada") };
   }
   return (
     <div className="hoja casa-bloque inventario-pagina casa-mapa">
       <h2>La casa hoy</h2>
       <Casita cuartos={cuartos} elegido={elegido} alElegir={conCuartos ? alElegir : undefined} notas={notas} />
+      {energia && <p className="gris" data-energia-mes>Este mes la casa lleva {fmt(energia.kwh)} kWh{elegidos?.solar_mes ? ` y el inversor solar ${fmt(elegidos.solar_mes.kwh)} kWh` : ""}.</p>}
       {enCalma && <p className="casa-calma">{quehaceres.length ? "Nada te toca por ahora. La casa va al corriente." : "Todavía no hay quehaceres en tu casa."}</p>}
       <p className="gris">{conCuartos ? "Toca un cuarto para ver solo lo suyo." : "Cuando un quehacer tenga cuarto, cada cuarto dirá lo que le toca."}</p>
       <Link className="boton" href={`/a/${areaId}/casa/cuartos`}>Tus cuartos</Link>

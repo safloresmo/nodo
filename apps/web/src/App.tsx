@@ -26,6 +26,7 @@ const PaginaHerramienta = lazy(() => import("./integraciones/Conectar.tsx").then
 const PaginaMuse = lazy(() => import("./integraciones/Muse.tsx").then((m) => ({ default: m.PaginaMuse })));
 const PaginaWidgets = lazy(() => import("./integraciones/Widgets.tsx").then((m) => ({ default: m.PaginaWidgets })));
 const PaginaEnlaces = lazy(() => import("./integraciones/EnlacesPublicos.tsx").then((m) => ({ default: m.PaginaEnlaces })));
+const PaginaHomeAssistant = lazy(() => import("./integraciones/HomeAssistant.tsx").then((m) => ({ default: m.PaginaHomeAssistant })));
 const PaginaWebhooks = lazy(() => import("./integraciones/Webhooks.tsx").then((m) => ({ default: m.PaginaWebhooks })));
 const PaginaExtensiones = lazy(() => import("./extensiones/Extensiones.tsx").then((m) => ({ default: m.PaginaExtensiones })));
 const PaginaServicios = lazy(() => import("./integraciones/Biblioteca.tsx").then((m) => ({ default: m.PaginaServicios })));
@@ -444,6 +445,11 @@ function Rutas() {
       <Route path="/integraciones/enlaces">
         <Privada>
           <PaginaEnlaces />
+        </Privada>
+      </Route>
+      <Route path="/integraciones/homeassistant">
+        <Privada>
+          <PaginaHomeAssistant />
         </Privada>
       </Route>
       <Route path="/integraciones/webhooks">

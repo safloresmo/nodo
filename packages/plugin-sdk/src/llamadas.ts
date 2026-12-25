@@ -303,6 +303,10 @@ export function prepararPeticion(def: ConnectorDef, op: OperacionDef, entrada: R
   for (const [k, v] of Object.entries(op.consultaFija ?? {})) url.searchParams.set(k, v);
   consultaDe(url, consulta);
   const cabeceras: Record<string, string> = { accept: "application/json", "user-agent": "Nodo/1", "accept-encoding": "identity" };
+  for (const [k, v] of Object.entries(def.cabeceras ? valor(def.cabeceras, ajustes) : {})) {
+    if (/[\x00-\x1f\x7f]/.test(k + v)) throw new DomainError("invalido", "una cabecera fija tiene caracteres que no se pueden enviar");
+    cabeceras[k.toLowerCase()] = v;
+  }
   const formulario = op.formato === "formulario";
   if (cuerpo !== undefined) cabeceras["content-type"] = formulario ? "application/x-www-form-urlencoded" : "application/json";
   const texto = cuerpo === undefined ? undefined : formulario ? deFormulario(cuerpo as Record<string, unknown>) : JSON.stringify(cuerpo);

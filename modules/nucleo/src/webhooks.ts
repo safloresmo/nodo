@@ -12,20 +12,20 @@ import { configuracion, llaveroActivo } from "./conexiones/entorno.ts";
 // guarda cifrado con la misma clave que las conexiones (ADR 0010).
 
 const MAX_WEBHOOKS = 10;
-const EVENTOS = ["creado", "cambiado", "archivado", "vence"] as const;
+const EVENTOS = ["creado", "cambiado", "archivado", "vence", "tarea_hecha", "cargo_pagado", "sync_fallo"] as const;
 
 export const webhooks = [
   defineAction({
     id: "nucleo.crear_webhook",
     descripcion:
-      "Registra una dirección https para recibir avisos firmados de un área: registro creado, cambiado o archivado, y vencimientos. El aviso lleva solo qué pasó, dónde y los identificadores; el contenido del registro solo si lo activas (y eso pide poder definir el área). Devuelve el secreto de la firma una sola vez.",
+      "Registra una dirección https para recibir avisos firmados de un área: registro creado, cambiado o archivado, vencimientos, tarea hecha, cargo pagado y fallo de una sincronización. El aviso lleva solo qué pasó, dónde y los identificadores; el contenido del registro solo si lo activas (y eso pide poder definir el área). Devuelve el secreto de la firma una sola vez.",
     permiso: "leer",
     agentes: false,
     entrada: z.strictObject({
       area: id,
       nombre: z.string().trim().min(1).max(60),
       url: z.string().trim().max(500).describe("https, a un servidor público y sin usuario ni contraseña."),
-      eventos: z.array(z.enum(EVENTOS)).min(1).max(4),
+      eventos: z.array(z.enum(EVENTOS)).min(1).max(7),
       con_contenido: z.boolean().optional().describe("Mandar también el contenido del registro. Por omisión no."),
       colecciones: z.array(z.string().trim().min(1).max(60)).min(1).max(20).optional().describe("Claves de las colecciones de las que avisar. Por omisión, todas las del área."),
     }),

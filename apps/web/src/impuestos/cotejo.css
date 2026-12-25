@@ -157,7 +157,7 @@ dialog.cot-ficha { width: min(720px, calc(100vw - 24px)); }
   .cot-cinta { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 0; }
   .cot-par { --d: 26px; }
   .cot-claves { flex-direction: column; gap: 4px; }
-  .cot-fila > *, .cot-fila > :last-child:nth-child(odd), .cot-fila > .cot-seis, .cot-fila > .cot-cinco { grid-column: span 12; }
+  .cot-fila > *, .cot-fila > :last-child:nth-child(odd), .cot-fila > .cot-seis, .cot-fila > .cot-seis:nth-last-child(2), .cot-fila > .cot-cinco { grid-column: span 12; }
   .cot-pares { grid-template-columns: minmax(0, 1fr); }
   .cot-pares > li:nth-child(2) { border-top: 1px solid var(--raya); }
   .cot-cifra { font-size: 38px; }

@@ -2,9 +2,10 @@
    variable --color desde packages/ui (--lomo-*): ningún color se escribe aquí. */
 
 .e-portada { display: flex; flex-direction: column; gap: var(--hueco); }
-.e-doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: start; }
+.e-doce { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hueco); align-items: stretch; }
 .e-doce > * { grid-column: span 6; min-width: 0; }
 .pie-pagina { color: var(--gris); font-size: 14px; padding: 0 4px; margin: 0; }
+.e-portada > .pie-pagina { margin-bottom: var(--hueco); }
 
 /* ---------- lo que lees ---------- */
 .e-leyendo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--hueco); }
