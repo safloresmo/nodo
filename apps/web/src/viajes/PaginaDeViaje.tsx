@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CamposPropiosDelRegistro } from "../registros/CamposPropios.tsx";
 import { Link } from "wouter";
 import { pesosToCents } from "@nodo/core";
 import { fechaLarga } from "../lib/formato.ts";
@@ -340,7 +341,10 @@ export function PaginaDeViaje({ areaId, viajeId }: { areaId: string; viajeId: st
       ) : !ficha.datos ? (
         <Cargando que="el viaje" />
       ) : (
-        <Contenidos key={ficha.datos.viaje.id} areaId={areaId} f={ficha.datos} escribe={escribe} />
+        <>
+          <Contenidos key={ficha.datos.viaje.id} areaId={areaId} f={ficha.datos} escribe={escribe} />
+          <CamposPropiosDelRegistro areaId={areaId} clave="viajes" registro={viajeId} />
+        </>
       )}
     </div>
   );

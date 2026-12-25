@@ -10,6 +10,7 @@ import { useAviso } from "../../ui/Aviso.tsx";
 import { Cargable } from "../../ui/Estados.tsx";
 import { fotoCambiada, urlDeFoto } from "../inventario/datos.ts";
 import "../inventario/inventario.css";
+import { CamposPropiosDelRegistro } from "../../registros/CamposPropios.tsx";
 import { CuidadoSugerido } from "./CuidadoSugerido.tsx";
 import { DialogoDePlanta, DialogoDeRiego, DialogoDeSalida, mensajeDe } from "./Dialogos.tsx";
 import { type FichaDePlanta, type Historia, type ListaDePlantas, MOTIVO, type SalidaDePlantas, diaCorto, hace, plantasTexto } from "./datos.ts";
@@ -271,6 +272,7 @@ function Ficha({ areaId, plantaId }: { areaId: string; plantaId: string }) {
               {p.nota && <p className="pl-nota">{p.nota}</p>}
             </section>
             <CuidadoSugerido nombre={p.nombre} />
+            <CamposPropiosDelRegistro areaId={areaId} clave="plantas" registro={plantaId} />
             <section className="hoja pl-fotos" aria-label="Antes y ahora">
               <h2>Antes y ahora</h2>
               {p.foto_ahora ? (

@@ -7,6 +7,8 @@ export interface Coleccion {
   nombre: string;
   version: number;
   campos: Record<string, FieldDef>;
+  /** El módulo dueño de la colección; null si es libre. */
+  modulo?: string | null;
 }
 
 export const TIPOS: [FieldType, string][] = [

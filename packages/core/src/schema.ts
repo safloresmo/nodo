@@ -13,6 +13,8 @@ export interface FieldDef {
   opciones?: string[];
   /** La persona puede cambiar la lista de `opciones` (nucleo.cambiar_opciones); el resto del campo sigue siendo del módulo. */
   opciones_propias?: boolean;
+  /** Un campo que añadió la persona a la colección de un módulo (nucleo.campo_propio): ella lo renombra, cambia sus opciones o lo retira; el módulo lo ignora. */
+  propio?: boolean;
   minimo?: number;
   maximo?: number;
   /** Para dinero: la moneda fija, o el campo del registro que la dice. */

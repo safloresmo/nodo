@@ -1,5 +1,5 @@
 import { BLOCK_TYPES, type Source, bloquesDelPedido, catalog, coleccionesDelTablero, comprobarRespuesta, computeBlock, pedidoDeCalendario, presupuestoDeLectura, validateDashboard, ventanaDelPedido } from "@nodo/blocks";
-import { DomainError, FIELD_TYPES, type Schema, invalidoCon, isCalendarDate, orderedFields, problemasDeCambio, problemasDeEsquema, todayIn } from "@nodo/core";
+import { DomainError, FIELD_TYPES, type FieldDef, type Schema, invalidoCon, isCalendarDate, orderedFields, problemasDeCambio, problemasDeEsquema, todayIn } from "@nodo/core";
 import { createArea, createCollection, createDashboard, updateArea, updateCollection, updateDashboard } from "@nodo/db";
 import { type ActionContext, type ActionDef, defineAction, ensayo } from "@nodo/plugin-sdk";
 import { etiquetasDeRelaciones } from "./etiquetas.ts";
@@ -17,6 +17,7 @@ const campo = z.looseObject({
   alta: z.boolean().optional().describe("Obligatorio solo al crear un registro; los viejos sin el campo se siguen editando."),
   opciones: z.array(z.string()).optional().describe("Los únicos valores permitidos; solo en campos de texto."),
   opciones_propias: z.boolean().optional().describe("Con «opciones»: la lista se puede cambiar después con «cambiar_opciones»."),
+  propio: z.boolean().optional().describe("Lo pone «campo_propio» en la colección de un módulo; no lo mandes a mano."),
   minimo: z.number().optional(),
   maximo: z.number().optional(),
   moneda: z.string().optional().describe("Moneda fija, «MXN» o «USD»; solo en dinero."),
@@ -83,6 +84,33 @@ const operaciones = z.discriminatedUnion("operacion", [
   }),
   z.strictObject({ ...base, operacion: z.literal("reemplazar"), definicion: definicionTablero }),
   z.strictObject({ ...base, operacion: z.literal("renombrar"), nombre }),
+]);
+
+/** Una opción que se quita no puede estar en uso en registros vivos: lanza diciendo cuántos la usan. */
+async function opcionesLibres(tx: ActionContext["tx"], coleccionId: string, campo: string, antes: string[], ahora: string[]): Promise<void> {
+  for (const o of antes.filter((x) => !ahora.includes(x))) {
+    const usos = (await tx.query("select count(*)::int as n from records where collection_id = $1 and not archived and data ->> $2 = $3", [coleccionId, campo, o])).rows[0].n as number;
+    if (usos > 0) throw invalidoCon([{ donde: "opciones", mensaje: `«${o}» no se puede quitar: ${usos} ${usos === 1 ? "registro la usa" : "registros la usan"}`, arreglo: `cambia el ${campo} de esos registros y vuelve a intentarlo, o deja «${o}» en la lista` }]);
+  }
+}
+
+const MAX_PROPIOS = 20;
+const opcionesPropias = z
+  .array(z.string().trim().min(1).max(40))
+  .min(1)
+  .max(40)
+  .refine((o) => new Set(o.map((x) => x.toLowerCase())).size === o.length, "hay opciones repetidas (sin contar mayúsculas)");
+const basePropio = { coleccion: coleccionRef, version, motivo, ...ensayo };
+const operacionesPropias = z.discriminatedUnion("operacion", [
+  z.strictObject({
+    ...basePropio,
+    operacion: z.literal("anadir"),
+    etiqueta: z.string().trim().min(1).max(60).describe("Cómo se muestra el campo, por ejemplo «Color»."),
+    tipo: z.enum(["texto", "numero", "fecha", "booleano", "opcion"]).describe("«opcion» es un texto que se elige de una lista («opciones»)."),
+    opciones: opcionesPropias.optional().describe("Solo con tipo «opcion»: la lista, en orden."),
+  }),
+  z.strictObject({ ...basePropio, operacion: z.literal("cambiar"), campo: z.string().min(1).describe("La clave de un campo propio."), etiqueta: z.string().trim().min(1).max(60).optional(), opciones: opcionesPropias.optional().describe("La lista completa de un campo de opción; una que quitas no puede estar en uso.") }),
+  z.strictObject({ ...basePropio, operacion: z.literal("quitar"), campo: z.string().min(1).describe("La clave de un campo propio. Se retira (sus datos se conservan), nunca se borra.") }),
 ]);
 
 export const definicion: ActionDef[] = [
@@ -160,13 +188,13 @@ export const definicion: ActionDef[] = [
     descripcion: "Nombre, clave, versión y campos de una colección.",
     permiso: "leer",
     entrada: z.strictObject({ coleccion: coleccionRef }),
-    salida: salidaColeccion.omit({ renglon: true }),
+    salida: salidaColeccion.omit({ renglon: true }).extend({ modulo: z.string().nullable().describe("El módulo dueño de la colección, o null si es libre. En una de módulo solo se añaden campos propios («campo_propio»).") }),
     area: areaDeColeccion,
     ejemplo: (e) => ({ coleccion: e.coleccion }),
     async ejecutar({ tx }, e) {
-      const r = (await tx.query("select id, area_id, key, name, schema, version from collections where id = $1", [e.coleccion])).rows[0];
+      const r = (await tx.query("select id, area_id, key, name, schema, version, owner_module from collections where id = $1", [e.coleccion])).rows[0];
       const campos = orderedFields(r.schema);
-      return { coleccion: r.id, area: r.area_id, clave: r.key, nombre: r.name, version: r.version, campos, orden: Object.keys(campos) };
+      return { coleccion: r.id, area: r.area_id, clave: r.key, nombre: r.name, version: r.version, campos, orden: Object.keys(campos), modulo: r.owner_module ?? null };
     },
   }),
 
@@ -240,15 +268,58 @@ export const definicion: ActionDef[] = [
       const def = actual.campos[e.campo];
       if (!def) throw new DomainError("invalido", `la colección no tiene el campo «${e.campo}»`);
       if (!def.opciones_propias) throw new DomainError("invalido", `la lista de «${e.campo}» es fija: no se puede cambiar`);
-      const quitadas = (def.opciones ?? []).filter((o) => !e.opciones.includes(o));
-      for (const o of quitadas) {
-        const usos = (await tx.query("select count(*)::int as n from records where collection_id = $1 and not archived and data ->> $2 = $3", [e.coleccion, e.campo, o])).rows[0].n as number;
-        if (usos > 0) throw invalidoCon([{ donde: "opciones", mensaje: `«${o}» no se puede quitar: ${usos} ${usos === 1 ? "registro la usa" : "registros la usan"}`, arreglo: `cambia el ${e.campo} de esos registros y vuelve a intentarlo, o deja «${o}» en la lista` }]);
-      }
+      await opcionesLibres(tx, e.coleccion, e.campo, def.opciones ?? [], e.opciones);
       const candidato = { ...actual, campos: { ...actual.campos, [e.campo]: { ...def, opciones: e.opciones } } };
       const problemas = problemasDeCambio(actual, candidato);
       if (problemas.length) throw invalidoCon(problemas);
       return coleccion(await updateCollection(tx, { collectionId: e.coleccion, version: e.version, reason: e.motivo, schema: candidato }));
+    },
+  }),
+
+  defineAction({
+    id: "nucleo.campo_propio",
+    descripcion: "Añade, cambia o quita un campo PROPIO de la persona en la colección de un módulo (por ejemplo el «Color» de las plantas de Casa); los campos del módulo no se tocan y el módulo ignora los propios. «anadir» (etiqueta, tipo texto, numero, fecha, booleano u opcion con su lista), «cambiar» (la etiqueta o la lista de opciones de uno propio) y «quitar» (lo retira: sus datos se conservan). La clave sale de la etiqueta con «x_» delante. Los valores se escriben después con «crear_registro» y «cambiar_registro»; los de una colección que solo escribe el módulo se ponen desde la web. Con «prueba» solo valida.",
+    permiso: "definicion",
+    prueba: true,
+    entrada: operacionesPropias,
+    salida: salidaColeccion.extend({ campo: z.string() }),
+    area: areaDeColeccion,
+    ejemplo: (e) => ({ operacion: "anadir" as const, coleccion: e.coleccion, etiqueta: "Color", tipo: "opcion" as const, opciones: ["Verde", "Morada"], version: e.version, motivo: "ejemplo" }),
+    async ejecutar({ tx }, e) {
+      const fila = (await tx.query("select schema, owner_module from collections where id = $1", [e.coleccion])).rows[0];
+      if (!fila.owner_module) throw new DomainError("invalido", "esta colección no es de un módulo: sus campos se cambian con «cambiar_coleccion»");
+      const actual = fila.schema as Schema;
+      let clave: string;
+      let campos = actual.campos;
+      let orden = Object.keys(orderedFields(actual));
+      if (e.operacion === "anadir") {
+        if (e.tipo === "opcion" && !e.opciones) throw invalidoCon([{ donde: "opciones", mensaje: "un campo de opción necesita su lista", arreglo: "manda «opciones»: [\"Verde\", \"Morada\"]" }]);
+        if (e.tipo !== "opcion" && e.opciones) throw invalidoCon([{ donde: "opciones", mensaje: "«opciones» solo va con tipo «opcion»", arreglo: "quita «opciones» o usa tipo «opcion»" }]);
+        if (Object.values(actual.campos).filter((d) => d.propio).length >= MAX_PROPIOS) throw invalidoCon([{ donde: "campos", mensaje: `una colección admite hasta ${MAX_PROPIOS} campos propios`, arreglo: "quita alguno antes de añadir otro" }]);
+        const base = `x_${e.etiqueta.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "campo"}`.replace(/_+$/, "");
+        clave = base;
+        for (let n = 2; Object.hasOwn(actual.campos, clave); n++) clave = `${base}_${n}`;
+        const def = { tipo: e.tipo === "opcion" ? "texto" : e.tipo, etiqueta: e.etiqueta, propio: true, ...(e.opciones ? { opciones: e.opciones } : {}) } as FieldDef;
+        campos = { ...actual.campos, [clave]: def };
+        orden = [...orden, clave];
+      } else {
+        clave = e.campo;
+        const def = actual.campos[clave];
+        if (!def) throw new DomainError("invalido", `la colección no tiene el campo «${clave}»`);
+        if (!def.propio) throw new DomainError("invalido", `«${clave}» es un campo del módulo: no se puede cambiar ni quitar; solo los campos propios`);
+        if (def.oculto) throw new DomainError("invalido", `«${clave}» ya está quitado`);
+        if (e.operacion === "quitar") campos = { ...actual.campos, [clave]: { ...def, oculto: true } };
+        else {
+          if (e.etiqueta === undefined && !e.opciones) throw new DomainError("invalido", "no mandaste nada que cambiar: pasa «etiqueta» u «opciones»");
+          if (e.opciones && !def.opciones) throw new DomainError("invalido", `«${clave}» no es un campo de opción`);
+          if (e.opciones) await opcionesLibres(tx, e.coleccion, clave, def.opciones ?? [], e.opciones);
+          campos = { ...actual.campos, [clave]: { ...def, ...(e.etiqueta !== undefined ? { etiqueta: e.etiqueta } : {}), ...(e.opciones ? { opciones: e.opciones } : {}) } };
+        }
+      }
+      const candidato = { campos, orden };
+      const problemas = problemasDeCambio(actual, candidato);
+      if (problemas.length) throw invalidoCon(problemas);
+      return { ...coleccion(await updateCollection(tx, { collectionId: e.coleccion, version: e.version, reason: e.motivo, schema: candidato as Schema })), campo: clave };
     },
   }),
 

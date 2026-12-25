@@ -117,3 +117,6 @@ dialog.hoja-menu .menu-area-lista { position: static; width: auto; max-width: no
   .menu-area .puntos { width: 44px; height: 44px; }
   .menu-area-lista a, .menu-area-lista button { min-height: 44px; }
 }
+
+.campos-propios { display: flex; flex-direction: column; gap: 12px; }
+.campos-propios h3 { margin: 0; font-size: 16px; }

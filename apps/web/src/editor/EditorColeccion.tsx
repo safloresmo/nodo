@@ -4,6 +4,7 @@ import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
 import { Cargable } from "../ui/Estados.tsx";
+import { CamposPropios } from "./CamposPropios.tsx";
 import { type Coleccion, TIPOS, claveDe, etiquetaDe, nombreDeTipo } from "./campos.ts";
 
 interface Fila {
@@ -28,7 +29,7 @@ interface Propiedades {
 export function EditorColeccion({ coleccionId, ...resto }: Propiedades) {
   const lectura = useAccion<Coleccion>(coleccionId ? "nucleo.describir_coleccion" : null, { coleccion: coleccionId });
   if (!coleccionId) return <Formulario inicial={null} recargar={() => {}} {...resto} />;
-  return <Cargable lectura={lectura} que="la colección">{(c) => <Formulario key={c.version} inicial={c} recargar={lectura.recargar} {...resto} />}</Cargable>;
+  return <Cargable lectura={lectura} que="la colección">{(c) => (c.modulo ? <CamposPropios key={c.version} inicial={c} recargar={lectura.recargar} alVolver={resto.alVolver} /> : <Formulario key={c.version} inicial={c} recargar={lectura.recargar} {...resto} />)}</Cargable>;
 }
 
 let contador = 0;

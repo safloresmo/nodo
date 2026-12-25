@@ -1,4 +1,5 @@
 import { type CSSProperties, type ReactNode, useState } from "react";
+import { CamposPropiosDelRegistro } from "../registros/CamposPropios.tsx";
 import { Link, useLocation } from "wouter";
 import { fechaCorta, mesDe } from "../lib/formato.ts";
 import { Mascara } from "../lib/Mascara.tsx";
@@ -510,7 +511,10 @@ export function PaginaDeAuto({ areaId, autoId }: { areaId: string; autoId: strin
       ) : !ficha.datos ? (
         <Cargando que="el auto" />
       ) : (
-        <Contenido key={ficha.datos.auto.auto} areaId={areaId} f={ficha.datos} escribe={escribe} />
+        <>
+          <Contenido key={ficha.datos.auto.auto} areaId={areaId} f={ficha.datos} escribe={escribe} />
+          <CamposPropiosDelRegistro areaId={areaId} clave="autos" registro={autoId} />
+        </>
       )}
     </div>
   );

@@ -104,3 +104,9 @@ test("«opciones_propias» solo va en un texto con opciones y es booleano", () =
   assert.deepEqual(donde({ tipo: "entero", opciones_propias: true }), ["campos.lugar.opciones_propias"]);
   assert.deepEqual(donde({ tipo: "texto", opciones: ["a"], opciones_propias: "si" }), ["campos.lugar.opciones_propias"]);
 });
+
+test("«propio» es booleano", () => {
+  const donde = (propio: unknown) => problemasDeEsquema({ campos: { x_color: { tipo: "texto", propio } } }).map((p) => p.donde);
+  assert.deepEqual(donde(true), []);
+  assert.deepEqual(donde("si"), ["campos.x_color.propio"]);
+});

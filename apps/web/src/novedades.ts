@@ -6,6 +6,7 @@ export const NOVEDADES: Novedad[] = [
   {
     fecha: "2026-12-24",
     puntos: [
+      "En las áreas con módulo, como Casa, ahora puedes añadir tus propios campos (el color de tus plantas, la maceta…): en Colecciones eliges «Abrir» y los creas, y salen en la ficha de cada registro. Solo cambias o quitas los tuyos; lo del módulo no se toca.",
       "En Integraciones › API y servidor puedes explorar todas las acciones: busca mientras escribes, mira sus campos, copia el ejemplo con curl o en JSON y pruébalas ahí mismo; las que cambian datos piden confirmación y cada una tiene su enlace.",
       "El calendario de Recuerdos y el de gasto por día en Movimientos ahora son hojas de escritorio con argollas: la hoja se levanta al pasar de mes, con flechas, deslizando o con AvPág y RePág.",
       "El calendario de los tableros (vista Mes) ahora es una hoja de escritorio con argollas: al pasar de mes, con flechas, selector, «Hoy» o deslizando, la hoja se levanta o cae.",

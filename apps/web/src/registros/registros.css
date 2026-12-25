@@ -61,3 +61,6 @@
 .foto-del-enlace p { margin: 0; font-size: 13px; color: var(--gris); }
 .foto-del-enlace p:empty { display: none; }
 .foto-del-enlace p.error { color: var(--rojo); }
+
+.propios { display: flex; flex-direction: column; gap: 12px; }
+.propios h2 { margin: 0; }

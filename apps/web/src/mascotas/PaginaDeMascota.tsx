@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CamposPropiosDelRegistro } from "../registros/CamposPropios.tsx";
 import { Link, useLocation } from "wouter";
 import { accion } from "../lib/api.ts";
 import { Mascara } from "../lib/Mascara.tsx";
@@ -319,7 +320,10 @@ export function PaginaDeMascota({ areaId, mascotaId }: { areaId: string; mascota
       ) : !ficha.datos ? (
         <Cargando que="la mascota" />
       ) : (
-        <Contenido key={ficha.datos.id} areaId={areaId} f={ficha.datos} escribe={escribe} />
+        <>
+          <Contenido key={ficha.datos.id} areaId={areaId} f={ficha.datos} escribe={escribe} />
+          <CamposPropiosDelRegistro areaId={areaId} clave="mascotas" registro={mascotaId} />
+        </>
       )}
     </div>
   );

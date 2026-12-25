@@ -36,7 +36,7 @@ type Valores = Record<string, string | boolean>;
 const ETIQUETA = (clave: string, def: FieldDef) => def.etiqueta ?? clave;
 
 /** Busca un registro por su id: la API lee por páginas de 100, del más nuevo al más viejo. */
-async function buscar(coleccion: string, registro: string): Promise<Hallado | null> {
+export async function buscar(coleccion: string, registro: string): Promise<Hallado | null> {
   // los ids van por orden de alta: pedir una página que empiece justo antes del buscado lo trae primero, esté donde esté
   const justoDespues = (id: string) => {
     const n = BigInt(`0x${id.replace(/-/g, "")}`) + 1n;
@@ -89,7 +89,8 @@ function repartir(visibles: [string, FieldDef][], inicial: Valores, editando: bo
   return { arriba: visibles.filter(([k]) => sube.has(k)), mas, abrir };
 }
 
-export function Ficha({ pedida, escribe, alHecho, alCerrar, alConflicto }: { pedida: Pedida; escribe: boolean; alHecho: (r: Resultado) => void; alCerrar: () => void; alConflicto: () => void }) {
+/** Con `soloPropios` la ficha muestra y cambia únicamente los campos que la persona añadió a la colección de un módulo. */
+export function Ficha({ pedida, escribe, alHecho, alCerrar, alConflicto, soloPropios }: { pedida: Pedida; escribe: boolean; alHecho: (r: Resultado) => void; alCerrar: () => void; alConflicto: () => void; soloPropios?: boolean }) {
   const descripcion = useAccion<Descripcion>("nucleo.describir_coleccion", { coleccion: pedida.coleccion });
   const [hallado, setHallado] = useState<Hallado | null | undefined>(pedida.modo === "crear" ? null : undefined);
 
@@ -102,7 +103,7 @@ export function Ficha({ pedida, escribe, alHecho, alCerrar, alConflicto }: { ped
     };
   }, [pedida]);
 
-  const desc = descripcion.datos;
+  const desc = useMemo(() => (descripcion.datos && soloPropios ? { ...descripcion.datos, campos: Object.fromEntries(Object.entries(descripcion.datos.campos).filter(([, d]) => d.propio)) } : descripcion.datos), [descripcion.datos, soloPropios]);
   const apagada = useRef(false);
   useEffect(() => {
     if (apagada.current || pedida.modo !== "editar" || !desc || !hallado || !debeApagarNueva(desc.campos, hallado.datos, escribe)) return;
@@ -115,10 +116,10 @@ export function Ficha({ pedida, escribe, alHecho, alCerrar, alConflicto }: { ped
   const { areas } = useAreas();
   // el aviso por confirmar tiene una acción principal, «Acomodar»: va arriba para verse sin bajar
   const porConfirmar = areas.some((a) => a.colecciones.some((c) => c.coleccion === pedida.coleccion && c.clave === "por_confirmar"));
-  const acciones = pedida.modo === "editar" && escribe && hallado && <AccionesDeRegistro coleccion={pedida.coleccion} registro={pedida.registro} version={hallado.version} datos={hallado.datos} alHecho={() => (alConflicto(), alCerrar())} />;
+  const acciones = !soloPropios && pedida.modo === "editar" && escribe && hallado && <AccionesDeRegistro coleccion={pedida.coleccion} registro={pedida.registro} version={hallado.version} datos={hallado.datos} alHecho={() => (alConflicto(), alCerrar())} />;
   const titulo = (
     <>
-      {pedida.modo === "crear" ? "Añadir registro" : escribe ? "Cambiar registro" : "Registro"}
+      {soloPropios ? "Lo tuyo" : pedida.modo === "crear" ? "Añadir registro" : escribe ? "Cambiar registro" : "Registro"}
       {desc && <span>{desc.nombre}</span>}
     </>
   );
@@ -137,12 +138,12 @@ export function Ficha({ pedida, escribe, alHecho, alCerrar, alConflicto }: { ped
       ) : !escribe && pedida.modo === "editar" ? (
         <Lectura campos={desc.campos} datos={hallado?.datos ?? pedida.valores} registro={pedida.registro} version={hallado?.version ?? pedida.version} cerrar={alCerrar} />
       ) : (
-        <Formulario key={hallado?.version ?? 0} pedida={pedida} area={desc.area} campos={desc.campos} hallado={hallado} alHecho={alHecho} alConflicto={alConflicto} cerrar={alCerrar} />
+        <Formulario key={hallado?.version ?? 0} sinArchivar={soloPropios} pedida={pedida} area={desc.area} campos={desc.campos} hallado={hallado} alHecho={alHecho} alConflicto={alConflicto} cerrar={alCerrar} />
       )}
-      {pedida.modo === "editar" && escribe && hallado && <ConexionDeRegistro coleccion={pedida.coleccion} registro={pedida.registro} datos={hallado.datos} alHecho={() => (alConflicto(), alCerrar())} />}
-      {pedida.modo === "editar" && desc && hallado && <FotoDeTicket coleccion={pedida.coleccion} registro={pedida.registro} />}
+      {!soloPropios && pedida.modo === "editar" && escribe && hallado && <ConexionDeRegistro coleccion={pedida.coleccion} registro={pedida.registro} datos={hallado.datos} alHecho={() => (alConflicto(), alCerrar())} />}
+      {!soloPropios && pedida.modo === "editar" && desc && hallado && <FotoDeTicket coleccion={pedida.coleccion} registro={pedida.registro} />}
       {!porConfirmar && acciones}
-      {pedida.modo === "editar" && desc && hallado !== undefined && <Historial registro={pedida.registro} />}
+      {!soloPropios && pedida.modo === "editar" && desc && hallado !== undefined && <Historial registro={pedida.registro} />}
     </Dialogo>
   );
 }
@@ -178,7 +179,7 @@ function Lectura({ campos, datos, registro, version, cerrar }: { campos: Record<
   );
 }
 
-function Formulario({ pedida, area, campos, hallado, alHecho, alConflicto, cerrar }: { pedida: Pedida; area: string; campos: Record<string, FieldDef>; hallado: Hallado | null; alHecho: (r: Resultado) => void; alConflicto: () => void; cerrar: () => void }) {
+function Formulario({ pedida, area, campos, hallado, alHecho, alConflicto, cerrar, sinArchivar }: { sinArchivar?: boolean | undefined; pedida: Pedida; area: string; campos: Record<string, FieldDef>; hallado: Hallado | null; alHecho: (r: Resultado) => void; alConflicto: () => void; cerrar: () => void }) {
   const editando = pedida.modo === "editar";
   const visibles = useMemo(() => Object.entries(campos).filter(([, d]) => !d.oculto), [campos]);
   // lo que el bloque mostró cubre lo que el registro completo no trajo (si ya no está entre los últimos 1000)
@@ -254,7 +255,7 @@ function Formulario({ pedida, area, campos, hallado, alHecho, alConflicto, cerra
     const cambios: Record<string, unknown> = {};
     for (const [k, d] of visibles) if (valores[k] !== inicial[k]) cambios[k] = valorDe(d, valores[k] ?? "");
     if (!Object.keys(cambios).length) return cerrar();
-    void ejecutar("nucleo.cambiar_registro", { registro: (pedida as { registro: string }).registro, campos: cambios, version, unidad: "pesos" }, "Registro cambiado");
+    void (sinArchivar ? ejecutar("nucleo.anotar_propios", { registro: (pedida as { registro: string }).registro, datos: cambios, version }, "Registro cambiado") : ejecutar("nucleo.cambiar_registro", { registro: (pedida as { registro: string }).registro, campos: cambios, version, unidad: "pesos" }, "Registro cambiado"));
   }
 
   const archivar = () => ejecutar("nucleo.archivar_registro", { registro: (pedida as { registro: string }).registro, version }, "Registro archivado");
@@ -279,7 +280,7 @@ function Formulario({ pedida, area, campos, hallado, alHecho, alConflicto, cerra
         </details>
       ) : null}
       <div className="acciones">
-        {editando && (
+        {editando && !sinArchivar && (
           <button type="button" className="boton archivar" disabled={enviando} onClick={archivar}>
             Archivar
           </button>

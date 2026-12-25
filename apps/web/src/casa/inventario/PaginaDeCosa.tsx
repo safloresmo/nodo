@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CamposPropiosDelRegistro } from "../../registros/CamposPropios.tsx";
 import { useLocation, useSearch } from "wouter";
 import { accion, useAccion } from "../../lib/api.ts";
 import { Mascara } from "../../lib/Mascara.tsx";
@@ -21,7 +22,12 @@ export function PaginaDeCosa({ areaId, cosaId }: { areaId: string; cosaId: strin
     <>
       <Atras a={`/a/${areaId}/casa/inventario`} nombre="Inventario" />
       <Cargable lectura={lectura} que="esta cosa">
-        {(f) => <Ficha areaId={areaId} f={f} recargar={lectura.recargar} />}
+        {(f) => (
+          <>
+            <Ficha areaId={areaId} f={f} recargar={lectura.recargar} />
+            <CamposPropiosDelRegistro areaId={areaId} clave="cosas" registro={cosaId} />
+          </>
+        )}
       </Cargable>
     </>
   );

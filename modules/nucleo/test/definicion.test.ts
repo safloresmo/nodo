@@ -51,7 +51,7 @@ after(async () => {
 });
 
 test("cada acción de definición tiene un ejemplo válido y las que escriben exigen motivo", () => {
-  assert.equal(definicion.length, 17);
+  assert.equal(definicion.length, 18);
   for (const a of definicion) {
     assert.ok(a.entrada.safeParse(a.ejemplo(ids)).success, `el ejemplo de ${a.id}`);
     if (a.permiso === "leer") continue;

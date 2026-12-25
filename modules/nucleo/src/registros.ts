@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Schema } from "@nodo/core";
+import { DomainError, type Schema } from "@nodo/core";
 import { type Applied, type Tx, applyChange, undo, undoBatch } from "@nodo/db";
 import { type ActionContext, type ActionDef, defineAction } from "@nodo/plugin-sdk";
 import { z } from "zod";
@@ -240,6 +240,31 @@ export const registros: ActionDef[] = [
     ejemplo: (e) => ({ coleccion: e.coleccion, registro: e.registro, campos: { concepto: "Ejemplo corregido" }, version: e.version, motivo: "ejemplo" }),
     async ejecutar({ tx }, e) {
       return salida(await applyChange(tx, { collectionId: e.coleccion, recordId: e.registro, change: { kind: "update", patch: e.campos, version: e.version }, reason: e.motivo, unit: e.unidad }));
+    },
+  }),
+
+  defineAction({
+    id: "nucleo.anotar_propios",
+    descripcion: "Anota solo los campos PROPIOS de la persona (los que añadió con «campo_propio», de clave «x_…») en un registro de la colección de un módulo, también de las que solo escribe el módulo (plantas, cosas…). Un campo del módulo se rechaza: esos se cambian con las acciones del módulo. Un valor null borra lo anotado. Exige la versión que leíste.",
+    permiso: "datos",
+    entrada: z.strictObject({ coleccion: coleccionRef, registro: id, version: z.number().int(), datos: campos.describe("Clave del campo propio y su valor."), motivo }),
+    salida: registro,
+    area: areaDeColeccion,
+    ejemplo: (e) => ({ coleccion: e.coleccion, registro: e.registro, version: e.version, datos: { x_color: "Verde" }, motivo: "ejemplo" }),
+    async ejecutar({ tx }, e) {
+      const fila = (await tx.query("select schema, owner_module from collections where id = $1", [e.coleccion])).rows[0];
+      const propios = Object.entries((fila.schema as Schema).campos).filter(([, d]) => d.propio && !d.oculto).map(([k]) => k);
+      const claves = Object.keys(e.datos);
+      if (!fila.owner_module) throw new DomainError("invalido", "esta colección no es de un módulo: usa «cambiar_registro»");
+      if (!claves.length) throw new DomainError("invalido", "no mandaste nada que anotar");
+      const ajenas = claves.filter((k) => !propios.includes(k));
+      if (ajenas.length) throw new DomainError("invalido", `«${ajenas.join("», «")}» no ${ajenas.length === 1 ? "es un campo propio" : "son campos propios"} de esta colección: ${propios.length ? `los tuyos son «${propios.join("», «")}»` : "todavía no tiene campos propios («campo_propio» los añade)"}`);
+      // el módulo dueño deja pasar la escritura porque solo toca campos propios, ya comprobados arriba
+      await tx.query("select set_config('nodo.module', $1, true)", [fila.owner_module]);
+      // si falla, la transacción entera se deshace y el ajuste local se va con ella
+      const r = salida(await applyChange(tx, { collectionId: e.coleccion, recordId: e.registro, change: { kind: "update", patch: e.datos, version: e.version }, reason: e.motivo }));
+      await tx.query("select set_config('nodo.module', 'nucleo', true)");
+      return r;
     },
   }),
 

@@ -3,7 +3,7 @@ import { isCurrency } from "./money.ts";
 import type { FieldDef, FieldType, Schema } from "./schema.ts";
 
 export const FIELD_TYPES: readonly FieldType[] = ["texto", "numero", "entero", "dinero", "fecha", "booleano", "lista", "enlace", "imagen", "relacion"];
-const PROPS = ["tipo", "etiqueta", "requerido", "alta", "opciones", "opciones_propias", "minimo", "maximo", "moneda", "moneda_en", "coleccion", "oculto"];
+const PROPS = ["tipo", "etiqueta", "requerido", "alta", "opciones", "opciones_propias", "propio", "minimo", "maximo", "moneda", "moneda_en", "coleccion", "oculto"];
 const KEY = /^[a-z][a-z0-9_]*$/;
 export const MAX_FIELDS = 60;
 
@@ -61,6 +61,7 @@ export function problemasDeEsquema(schema: unknown): Problema[] {
       if (def.tipo !== "texto") p(`${en}.opciones`, `«opciones» solo va en campos de texto («${key}» es ${String(def.tipo)})`, "quita «opciones» o cambia el tipo a «texto»");
       else if (!Array.isArray(o) || o.length === 0 || !o.every((x) => typeof x === "string" && x.trim() !== "")) p(`${en}.opciones`, `«opciones» del campo «${key}» debe ser una lista de textos, sin ninguno vacío`, `escribe "opciones": ["Aceite", "Frenos"]`);
     }
+    if (def.propio !== undefined && typeof def.propio !== "boolean") p(`${en}.propio`, `«propio» del campo «${key}» debe ser true o false`, "escribe true (sin comillas) o quítalo");
     if (def.opciones_propias !== undefined) {
       if (typeof def.opciones_propias !== "boolean") p(`${en}.opciones_propias`, `«opciones_propias» del campo «${key}» debe ser true o false`, "escribe true (sin comillas) o quítalo");
       else if (def.tipo !== "texto" || def.opciones === undefined) p(`${en}.opciones_propias`, `«opciones_propias» solo va en campos de texto con «opciones» («${key}» no las tiene)`, "quita «opciones_propias» o añade «opciones» a un campo de texto");
