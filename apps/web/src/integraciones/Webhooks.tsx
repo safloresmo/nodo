@@ -7,6 +7,7 @@ import { Cargable, Vacio } from "../ui/Estados.tsx";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Pagina } from "./Pagina.tsx";
 import { Copiable } from "./Copiable.tsx";
+import "./integraciones.css";
 
 // Webhooks de salida (docs/adr/0013): una dirección https que recibe avisos firmados de un área. El secreto se muestra una vez.
 
@@ -81,7 +82,7 @@ function NuevoWebhook({ abierto, onCerrar, alCrear }: { abierto: boolean; onCerr
 
   return (
     <Dialogo abierto={abierto} onCerrar={onCerrar} titulo="Nuevo webhook">
-      <form className="formulario" onSubmit={crear} noValidate>
+      <form className="formulario editar-llave" onSubmit={crear} noValidate>
         <Selector etiqueta="Área" value={area} onChange={(e) => setArea(e.target.value)}>
           <option value="">Elige un área</option>
           {areas.map((a) => (

@@ -107,6 +107,7 @@
 .vj-cuerpo > .vj-p5 { grid-column: span 5; }
 .vj-cuerpo > .vj-maleta-hoja { grid-column: 1 / -1; }
 .vj-cuerpo > .vj-notas { grid-column: 1 / -1; }
+.vj-cuerpo > .vj-alrededor { grid-column: 1 / -1; align-items: flex-start; }
 
 .vj-camino { list-style: none; margin: 10px 0 0; padding: 0; position: relative; display: flex; flex-direction: column; }
 .vj-dia { position: relative; padding: 0 0 22px 38px; }

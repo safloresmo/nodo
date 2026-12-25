@@ -8,6 +8,9 @@
 .cc-marca { position: absolute; left: 50%; top: 50%; translate: calc(-50% + var(--corre, 0px)) -50%; display: block; line-height: 0; }
 .cc-marca + .cc-marca { z-index: 1; }
 .cc-marca .logo-marca { --lado: 30px; border-radius: 8px; }
+/* dos cobros el mismo día: más chicos y con orilla de papel, para que se lean como dos y la inicial no quede escondida */
+.cc-marca.junta .logo-marca { --lado: 21px; border-radius: 6px; background: var(--hoja); box-shadow: 0 0 0 2px var(--hoja); }
+.cc-marca.junta .logo-inicial { font-size: 15px; }
 .cc-marca.hoy .logo-marca { box-shadow: 0 0 0 2px var(--hoja), 0 0 0 4px var(--tinta); }
 .cc-marca .logo-inicial, .cc-fila .logo-inicial { background: none; color: var(--tono); font-weight: 700; }
 .cc-etiqueta { position: absolute; z-index: 2; right: 2px; bottom: 3px; min-width: 16px; height: 16px; padding: 0 3px; display: grid; place-items: center; border-radius: 8px; background: var(--hoja); color: var(--tinta); font-size: 10px; font-weight: 700; line-height: 1; box-shadow: 0 1px 3px color-mix(in srgb, var(--fondo-de-marca) 35%, transparent); }

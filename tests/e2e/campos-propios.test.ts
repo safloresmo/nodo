@@ -96,6 +96,10 @@ test("la ficha de cada módulo (cosa, auto, mascota, viaje) invita a añadir un 
     await page.goto(f.ruta + f.id);
     await page.getByRole("heading", { name: "Lo tuyo" }).waitFor();
     await page.getByRole("button", { name: "Anotar lo tuyo" }).waitFor();
+    if (f.clave === "viajes") {
+      const [tarjeta, cuerpo] = await Promise.all([page.locator(".vj-alrededor").boundingBox(), page.locator(".vj-cuerpo").boundingBox()]);
+      assert.ok(tarjeta!.width >= cuerpo!.width - 1, "«El destino hoy» ocupa todo el ancho");
+    }
     assert.deepEqual(await revisarPantalla(page, { telefono: true }), [], `${f.clave} con campos`);
   }
   assert.deepEqual(errores, []);

@@ -245,6 +245,10 @@ test("webhooks en el teléfono: elegir colecciones, ver la guía de la firma y q
   await dialogo.getByLabel("Área").selectOption({ value: area });
   await dialogo.getByLabel("Nombre").fill("Mi servidor");
   await dialogo.getByRole("checkbox", { name: "Libros" }).check();
+  const marca = await dialogo.getByRole("checkbox", { name: "Libros" }).boundingBox();
+  const fila = await dialogo.locator("label.casilla", { hasText: "Libros" }).boundingBox();
+  assert.ok(marca!.width <= 24 && marca!.x - fila!.x < 12, "la casilla va a la izquierda de su texto, no a todo el ancho");
+  assert.ok(fila!.height >= 44 - 1, "la fila de la casilla mide 44 px");
   // el entorno de pruebas no trae la clave de conexiones: crear dice por qué en vez de fallar callado (el envío real se prueba en el worker)
   await dialogo.getByLabel("Dirección").fill("https://127.0.0.1/nodo");
   await dialogo.getByRole("button", { name: "Crear webhook" }).click();

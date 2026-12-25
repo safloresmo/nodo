@@ -63,7 +63,7 @@ export function CalendarioDeCargos({ cargos, hoy }: { cargos: CargoDeCalendario[
           return (
             <>
               {cae.slice(0, 2).map((x, i) => (
-                <span key={`${x.cargo.registro}${i}`} className={`cc-marca${d.hoy ? " hoy" : ""}`} style={{ "--tono": x.cargo.tono, "--corre": cae.length > 1 ? (i ? "9px" : "-9px") : "0px" } as CSSProperties}>
+                <span key={`${x.cargo.registro}${i}`} className={`cc-marca${d.hoy ? " hoy" : ""}${cae.length > 1 ? " junta" : ""}`} style={{ "--tono": x.cargo.tono, "--corre": cae.length > 1 ? (i ? "11px" : "-11px") : "0px" } as CSSProperties}>
                   <LogoDeMarca clave={x.cargo.logo} nombre={x.cargo.nombre} />
                 </span>
               ))}

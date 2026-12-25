@@ -21,7 +21,7 @@ async function congelar(page: Page, tema: string) {
   await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
 }
 
-async function abrir(reducido: boolean): Promise<Page> {
+async function abrir(reducido: boolean, mismoDia = false): Promise<Page> {
   const ctx = await entorno.contexto({ viewport: { width: 390, height: 844 }, reducedMotion: reducido ? "reduce" : "no-preference" });
   const page = await ctx.newPage();
   await page.clock.setFixedTime(HOY);
@@ -34,6 +34,7 @@ async function abrir(reducido: boolean): Promise<Page> {
   await cargo("Netflix", "200.00", "mensual", "2026-12-28");
   await cargo("Spotify", "150.00", "mensual", "2026-12-31");
   await cargo("Dominio", "240.00", "anual", "2027-03-10");
+  if (mismoDia) await cargo("Gimnasio", "500.00", "mensual", "2026-12-28");
   await page.goto(`/a/${f.area}/finanzas/suscripciones`);
   await page.getByRole("heading", { name: "Calendario de cargos" }).waitFor();
   return page;
@@ -92,4 +93,15 @@ test("Calendario de cargos con movimiento reducido: el mes cambia sin hoja que s
   await page.locator(".cc-total [aria-live]").getByText("Te falta pagar este mes: $350.00").waitFor();
   assert.deepEqual(await propias(page), []);
   await page.context().close();
+});
+
+test("dos cobros el mismo día se ven los dos, sin que uno tape al otro", async () => {
+  const page = await abrir(false, true);
+  const marcas = page.locator(".cm-dia .cc-marca.junta");
+  await page.getByRole("cell", { name: /28 de diciembre: .*Netflix.*Gimnasio|28 de diciembre: .*Gimnasio.*Netflix/ }).waitFor({ state: "attached" });
+  assert.equal(await marcas.count(), 2);
+  const [a, b] = [(await marcas.nth(0).boundingBox())!, (await marcas.nth(1).boundingBox())!];
+  if (process.env.CAPTURAS) await page.locator(".cm-hoja").screenshot({ path: `${process.env.CAPTURAS}/mismo-dia.png` });
+  assert.ok(Math.abs(b.x - a.x) >= 20, `los logos se separan ${Math.round(Math.abs(b.x - a.x))} px`);
+  await page.close();
 });
