@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import { GuiaAtajo } from "../finanzas/GuiaAtajo.tsx";
 import { Copiable } from "./Copiable.tsx";
+import { ExploradorApi } from "./ExploradorApi.tsx";
 import { GuiaDeClientes } from "./GuiaDeClientes.tsx";
 import { CrearLlave } from "./Llaves.tsx";
 import { Pagina } from "./Pagina.tsx";
@@ -57,6 +58,11 @@ export function PaginaApi() {
         <Copiable etiqueta="Esquema OpenAPI de las acciones" texto={`${location.origin}/api/docs`} listo="Dirección copiada" />
         <p className="gris">Para asistentes que importan un esquema OpenAPI en lugar de conectarse por MCP: el esquema trae las mismas acciones que ve una llave, con los mismos nombres.</p>
         <GuiaAtajo />
+      </section>
+      <section className="hoja" aria-labelledby="int-explorar">
+        <h2 id="int-explorar">Explorar las acciones</h2>
+        <p className="gris">Busca una acción, copia su ejemplo y pruébala aquí con tu sesión. Las que cambian datos piden confirmación antes.</p>
+        <ExploradorApi />
       </section>
     </Pagina>
   );

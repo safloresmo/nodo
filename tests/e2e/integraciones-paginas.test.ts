@@ -192,3 +192,35 @@ for (const esquema of ["light", "dark"] as const) {
     await ctx.close();
   });
 }
+
+test("el explorador de la API busca, copia, prueba una lectura y pide confirmar una escritura", async () => {
+  const ctx = await entorno.contexto();
+  await ctx.grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
+  const page = await ctx.newPage();
+  await page.setViewportSize(movil.viewport);
+  await registrarse(page, usuarioNuevo("eva"));
+  await page.waitForURL("**/");
+  await page.goto("/integraciones/api");
+  await page.getByLabel("Buscar una acción").fill("listar_areas");
+  const lectura = page.locator("#accion-nucleo\\.listar_areas");
+  await lectura.waitFor();
+  await lectura.locator("summary").click();
+  assert.ok(await sinDesborde(page));
+  await lectura.getByRole("button", { name: "Copiar curl" }).click();
+  await page.getByText("curl copiado").waitFor();
+  await lectura.getByRole("button", { name: "Probar" }).click();
+  await lectura.locator(".api-respuesta pre").waitFor();
+  assert.ok(await sinDesborde(page));
+
+  await page.getByLabel("Buscar una acción").fill("anotar_gasto");
+  const escritura = page.locator(".api-accion:not(#accion-nucleo\\.listar_areas)").first();
+  await escritura.locator("summary").click();
+  await escritura.getByRole("button", { name: "Probar" }).click();
+  await page.getByRole("alertdialog").waitFor();
+  assert.equal(await escritura.locator(".api-respuesta").count(), 0);
+  await page.getByRole("button", { name: "Cancelar" }).click();
+  // el enlace a una acción la abre
+  await page.goto("/integraciones/api#accion-nucleo.listar_areas");
+  await page.locator("#accion-nucleo\\.listar_areas[open]").waitFor();
+  await ctx.close();
+});
