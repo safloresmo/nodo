@@ -32,18 +32,8 @@
 .re-tarjeta-texto small { font-size: 13px; color: var(--gris); }
 
 /* el mes */
-.re-mes-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
-.re-mes-cab h2 { margin: 0; text-align: center; flex: 1; }
-.re-mes-cab h2::first-letter { text-transform: uppercase; }
-.re-mes-cab .boton { min-width: 44px; padding-inline: 0; }
-.re-calendario { width: 100%; border-collapse: separate; border-spacing: 4px; table-layout: fixed; }
-.re-calendario th { font-size: 12px; font-weight: 500; color: var(--gris); padding: 4px 0; }
-.re-calendario td { padding: 0; }
-.re-dia { position: relative; width: 100%; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: transparent; color: var(--tinta); border: 1.5px solid transparent; border-radius: 12px; font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
-.re-dia:hover:not(:disabled) { background: var(--suave); }
-.re-dia:disabled { color: var(--gris); opacity: .55; cursor: default; }
-.re-dia:focus-visible { outline: 3px solid var(--foco); outline-offset: 1px; }
-.re-dia.hoy { border-color: var(--acento); }
+.re-dia { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.re-dia.futuro { color: var(--gris); opacity: .55; }
 .re-dia i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid transparent; }
 .re-dia.lleno i { background: var(--acento); border-color: var(--acento); }
 .re-dia.otras i { border-color: var(--acento); }
@@ -78,6 +68,4 @@ dialog.re-hoja form { flex: 1 0 auto; }
   .re-apertura { grid-template-columns: minmax(0, 1fr); }
   .re-vacio-dibujo { width: 140px; }
   .re-frase { font-size: 26px; }
-  .re-calendario { border-spacing: 2px; }
-  .re-dia { min-height: 46px; }
 }

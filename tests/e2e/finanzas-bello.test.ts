@@ -98,25 +98,35 @@ test("movimientos: un cuadro por día, tocarlo filtra la lista y se vuelve al pe
   await page.locator(".movcal-dia").first().waitFor();
   const hoy = new Date();
   const diasDelMes = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0).getDate();
-  assert.equal(await page.locator(".movcal.mes .movcal-dia").count(), diasDelMes);
+  assert.equal(await page.locator(".cm-dia:not(.fuera) .movcal-dia").count(), diasDelMes);
   const antes = (await page.locator(".mov-resumen").innerText()).split(" ")[0];
   const fuerte = page.locator(".movcal-dia.n4").first();
   await fuerte.click();
   await page.getByText(/^Solo el /).waitFor();
   await page.waitForFunction((a) => !document.querySelector(".mov-resumen")?.textContent?.startsWith(`${a} `), antes);
-  assert.equal(await page.locator(".movcal-dia[aria-pressed=true]").count(), 1);
+  assert.equal(await page.locator(".movcal-mes .cm-boton[aria-pressed=true]").count(), 1);
   await page.getByRole("button", { name: "Ver todo el periodo" }).click();
+  await page.waitForFunction((a) => document.querySelector(".mov-resumen")?.textContent?.startsWith(`${a} `), antes);
+  // las flechas del calendario cambian el periodo al mes anterior y de vuelta
+  await page.getByRole("button", { name: "Mes anterior" }).click();
+  await page.waitForFunction((a) => !document.querySelector(".mov-resumen")?.textContent?.startsWith(`${a} `), antes);
+  await page.getByRole("button", { name: "Mes siguiente" }).click();
   await page.waitForFunction((a) => document.querySelector(".mov-resumen")?.textContent?.startsWith(`${a} `), antes);
   if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/movs-1280.png` });
   await c.close();
   const o = await abrir("/a/{f}/movimientos", { oculto: true });
   await o.page.locator(".movcal-dia").first().waitFor();
   assert.doesNotMatch(await o.page.locator(".movcal-hoja").innerText(), /\$\d/);
-  assert.equal(await o.page.locator(".movcal .movcal-dia.n1, .movcal .movcal-dia.n3, .movcal .movcal-dia.n4").count(), 0, "con importes ocultos todas las intensidades son iguales");
+  assert.equal(await o.page.locator(".movcal-mes .movcal-dia.n1, .movcal-mes .movcal-dia.n3, .movcal-mes .movcal-dia.n4").count(), 0, "con importes ocultos todas las intensidades son iguales");
   await o.c.close();
   const m = await abrir("/a/{f}/movimientos", { ancho: 390 });
   await m.page.locator(".movcal-dia").first().waitFor();
   assert.ok(await sinDesborde(m.page));
+  if (CAPTURAS) for (const esquema of ["light", "dark"] as const) {
+    await m.page.emulateMedia({ colorScheme: esquema });
+    await m.page.waitForTimeout(150);
+    await m.page.screenshot({ path: `${CAPTURAS}/todos-movimientos-390-${esquema}.png`, fullPage: true });
+  }
   await m.c.close();
 });
 

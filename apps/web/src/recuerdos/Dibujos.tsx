@@ -1,42 +1,33 @@
-import { DIAS_CORTOS, type DiaDelMes, semanasDe } from "./datos.ts";
+import { CalendarioDeMes } from "../ui/CalendarioDeMes.tsx";
+import type { DiaDelMes } from "./datos.ts";
 
 // Los dibujos de Recuerdos. El calendario del mes es el dibujo de sus datos: un punto lleno en los días con línea y uno hueco en los
 // que solo tienen algo de otras áreas. Nada de rojo ni de días vacíos que reprochar. Los colores salen de las variables de @nodo/ui.
 
-export function Calendario({ mes, hoy, dias, alAbrir }: { mes: string; hoy: string; dias: DiaDelMes[]; alAbrir: (dia: string) => void }) {
+export function Calendario({ mes, alCambiarMes, hoy, dias, alAbrir }: { mes: string; alCambiarMes: (m: string) => void; hoy: string; dias: DiaDelMes[]; alAbrir: (dia: string) => void }) {
   const por = new Map(dias.map((d) => [d.dia, d]));
   return (
-    <table className="re-calendario">
-      <thead>
-        <tr>
-          {DIAS_CORTOS.map((d, i) => (
-            <th key={i} scope="col" aria-hidden="true">
-              {d}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {semanasDe(mes).map((semana, i) => (
-          <tr key={i}>
-            {semana.map((dia, j) => {
-              if (!dia) return <td key={j} />;
-              const d = por.get(dia);
-              const futuro = dia > hoy;
-              const estado = d?.recuerdo ? "con una línea" : d?.otras ? "con algo de otras áreas" : "sin nada";
-              return (
-                <td key={j}>
-                  <button type="button" className={`re-dia${dia === hoy ? " hoy" : ""}${d?.recuerdo ? " lleno" : ""}${d && !d.recuerdo && d.otras ? " otras" : ""}`} disabled={futuro} onClick={() => alAbrir(dia)} aria-label={`${Number(dia.slice(8))}, ${estado}`}>
-                    <span>{Number(dia.slice(8))}</span>
-                    <i aria-hidden="true" />
-                  </button>
-                </td>
-              );
-            })}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <CalendarioDeMes
+      mes={mes}
+      alCambiarMes={alCambiarMes}
+      hoy={hoy}
+      hasta={hoy.slice(0, 7)}
+      etiquetaDeDia={(f) => {
+        const d = por.get(f);
+        return d?.recuerdo ? "con una línea" : d?.otras ? "con algo de otras áreas" : "sin nada";
+      }}
+      elegido={null}
+      alElegir={(f) => f <= hoy && alAbrir(f)}
+      dia={(x) => {
+        const d = x.delMes ? por.get(x.fecha) : undefined;
+        return (
+          <span className={`re-dia${d?.recuerdo ? " lleno" : ""}${d && !d.recuerdo && d.otras ? " otras" : ""}${x.fecha > hoy ? " futuro" : ""}`}>
+            {x.numero}
+            <i aria-hidden="true" />
+          </span>
+        );
+      }}
+    />
   );
 }
 

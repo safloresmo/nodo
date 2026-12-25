@@ -7,7 +7,7 @@ import { Cargable } from "../ui/Estados.tsx";
 import { Calendario, PaginaVacia } from "./Dibujos.tsx";
 import { HojaDePrivacidad, HojaDelDia } from "./Hojas.tsx";
 import { useCuenta, useRecuerdos } from "./cambios.ts";
-import { type ComoHoy, type Lectura, diaLargo, direccionDeFoto, mover, nombreDeMes } from "./datos.ts";
+import { type ComoHoy, type Lectura, diaLargo, direccionDeFoto } from "./datos.ts";
 import "./recuerdos.css";
 
 // La portada de Recuerdos (en Yo, sin área): arriba lo que escribiste un día como hoy en años anteriores, la línea de hoy y el mes en un
@@ -77,17 +77,8 @@ function Portada({ l, mes, setMes, alAbrir }: { l: Lectura; mes: string; setMes:
           </ul>
         </section>
       )}
-      <section className="hoja" aria-labelledby="re-mes">
-        <div className="re-mes-cab">
-          <button type="button" className="boton" onClick={() => setMes(mover(mes, -1))} aria-label="Mes anterior">
-            ‹
-          </button>
-          <h2 id="re-mes">{nombreDeMes(mes)}</h2>
-          <button type="button" className="boton" onClick={() => setMes(mover(mes, 1))} aria-label="Mes siguiente" disabled={mes >= l.hoy.slice(0, 7)}>
-            ›
-          </button>
-        </div>
-        <Calendario mes={mes} hoy={l.hoy} dias={l.dias} alAbrir={alAbrir} />
+      <section className="hoja" aria-label="Calendario de recuerdos">
+        <Calendario mes={mes} alCambiarMes={setMes} hoy={l.hoy} dias={l.dias} alAbrir={alAbrir} />
         <p className="re-leyenda gris">
           <i className="lleno" aria-hidden="true" /> con una línea <i className="otras" aria-hidden="true" /> con algo de tus otras áreas
         </p>

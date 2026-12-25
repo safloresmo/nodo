@@ -55,6 +55,14 @@ for (const esquema of ["claro", "oscuro"] as const) {
       assert.equal(await page.locator(".re-dia.lleno").count(), 20, "veinte días con punto");
       assert.equal(await page.locator(".re-dia.otras").count(), 4, "lo de otras áreas en los días sin línea: del 21 al 24");
       assert.deepEqual(await revisarPantalla(page, { telefono }), [], "veinte");
+      // el calendario cambia de mes (sin pasar del actual) y un día abre su hoja
+      assert.equal(await page.getByRole("button", { name: "Mes siguiente" }).isDisabled(), true, "no hay mes futuro");
+      await page.getByRole("button", { name: "Mes anterior" }).click();
+      await page.getByRole("table", { name: "noviembre 2026" }).waitFor();
+      await page.getByRole("button", { name: "Mes siguiente" }).click();
+      await page.getByRole("table", { name: "diciembre 2026" }).waitFor();
+      await page.getByRole("button", { name: /^3 de diciembre/ }).click();
+      await page.getByRole("heading", { name: "3 de diciembre de 2026" }).waitFor();
       if (process.env.CAPTURAS) await captura(page, `recuerdos-veinte-${nombre}-${esquema}`);
       await contexto.close();
       assert.deepEqual(errores, []);

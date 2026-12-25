@@ -331,7 +331,7 @@ function Cuerpo({ area }: { area: Area }) {
       </section>
 
       <div className={`mov-cuerpo${filtros.q.trim() || activos > 0 ? " buscando" : ""}`}>
-      <Calendario filtros={filtros} hoy={hoy} gasto={gasto} dia={dia} alElegir={setDia} />
+      <Calendario filtros={filtros} hoy={hoy} gasto={gasto} dia={dia} alElegir={setDia} alCambiarMes={(m) => poner({ periodo: "fechas", desde: `${m}-01`, hasta: `${m}-${dos(finDeMes(Number(m.slice(0, 4)), Number(m.slice(5, 7))))}` })} />
       <section className="hoja mov-resultado mov-hoja-lista" data-area="finanzas" aria-label="Resultado">
         {lectura.error && !cabecera ? (
           <ErrorCarga que="los movimientos" error={lectura.error} reintentar={lectura.recargar} />
@@ -375,7 +375,7 @@ function Cuerpo({ area }: { area: Area }) {
   );
 }
 
-function Calendario({ filtros, hoy, gasto, dia, alElegir }: { filtros: Filtros; hoy: string; gasto: ReturnType<typeof useGastoPorDia>; dia: string | null; alElegir: (d: string | null) => void }) {
+function Calendario({ filtros, hoy, gasto, dia, alElegir, alCambiarMes }: { filtros: Filtros; hoy: string; gasto: ReturnType<typeof useGastoPorDia>; dia: string | null; alElegir: (d: string | null) => void; alCambiarMes: (mes: string) => void }) {
   const rango = rangoDe(filtros, hoy);
   const fechas = gasto.porDia ? [...gasto.porDia.keys()].sort() : [];
   const desde = rango.desde ?? fechas[0] ?? hoy;
@@ -383,7 +383,7 @@ function Calendario({ filtros, hoy, gasto, dia, alElegir }: { filtros: Filtros; 
   return (
     <section className="hoja movcal-hoja" data-area="finanzas" aria-label="El periodo, día por día">
       {gasto.porDia ? <FraseDeGasto desde={desde} hasta={hasta} hoy={hoy} porDia={gasto.porDia} /> : <p className="movcal-frase gris">Sumando los días…</p>}
-      <CalendarioDeGasto desde={desde} hasta={hasta} porDia={gasto.porDia} completo={gasto.completo} elegido={dia} alElegir={alElegir} />
+      <CalendarioDeGasto desde={desde} hasta={hasta} porDia={gasto.porDia} completo={gasto.completo} elegido={dia} alElegir={alElegir} hoy={hoy} alCambiarMes={alCambiarMes} />
       <div className="movcal-leyenda" aria-hidden="true">
         menos
         {[0, 1, 2, 3, 4].map((n) => <i key={n} className={`movcal-dia n${n}`} />)}

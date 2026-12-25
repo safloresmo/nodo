@@ -36,3 +36,7 @@ button.movcal-dia { cursor: pointer; }
   .mov-cuerpo.buscando > .mov-hoja-lista { order: -1; }
 }
 @media (prefers-reduced-motion: no-preference) { .movcal-dia { transition: background-color .2s var(--salida), outline-color .2s; } }
+/* el periodo es un mes: cada día, dentro de la hoja de calendario, lleva su cuadro de intensidad */
+.movcal-mes .cm-celda .movcal-dia { width: calc(100% - 4px); height: calc(100% - 6px); aspect-ratio: auto; min-height: 0; border-radius: 9px; }
+.movcal-mes .cm-dia.fuera .movcal-dia { background: none; }
+.movcal-cifra .solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
