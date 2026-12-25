@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { accion } from "../lib/api.ts";
 import { hoyLocal } from "../lib/formato.ts";
 import { useAviso } from "../ui/Aviso.tsx";
@@ -90,21 +90,32 @@ function FormularioDeTitulo({ areaId, plataformas, titulo, onCerrar }: { areaId:
   const [aviso, setAviso] = useState<string | null>(null);
   // lo que trae el candidato elegido y el formulario no muestra: se guarda con el título
   const [elegido, setElegido] = useState<Candidato | null>(null);
-  async function buscar() {
+  // la última búsqueda pedida: una respuesta de algo que ya se dejó de escribir no pisa a la nueva
+  const ultima = useRef("");
+  async function buscar(q = consulta.trim()) {
+    if (q === ultima.current && candidatos) return;
+    ultima.current = q;
     setBuscando(true);
     setAviso(null);
-    setCandidatos(null);
     try {
-      const r = await accion<{ candidatos: Candidato[]; sin_respuesta: string[] }>("ver.buscar_titulo", { area: areaId, consulta: consulta.trim() });
+      const r = await accion<{ candidatos: Candidato[]; sin_respuesta: string[] }>("ver.buscar_titulo", { area: areaId, consulta: q });
+      if (ultima.current !== q) return;
       setCandidatos(r.candidatos);
       if (!r.candidatos.length) setAviso("No encontré nada con eso. Puedes escribirlo a mano.");
       else if (r.sin_respuesta.length) setAviso(`${r.sin_respuesta.join(" y ")} no respondió: puede faltar alguno.`);
     } catch (e) {
-      setAviso(`${mensajeDe(e)} Puedes añadirlo a mano.`);
+      if (ultima.current === q) setAviso(`${mensajeDe(e)} Puedes añadirlo a mano.`);
     } finally {
-      setBuscando(false);
+      if (ultima.current === q) setBuscando(false);
     }
   }
+  // busca sola mientras se escribe: desde tres letras y tras una pausa corta, para no preguntar en cada tecla
+  useEffect(() => {
+    const q = consulta.trim();
+    if (q.length < 3) return;
+    const t = setTimeout(() => void buscar(q), 450);
+    return () => clearTimeout(t);
+  }, [consulta]);
   function elegir(c: Candidato) {
     setElegido(c);
     setNombre(c.nombre);

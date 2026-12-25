@@ -138,3 +138,26 @@ test("un título con lo que trae la búsqueda: capítulos en total y próximo ca
   await page.getByLabel("Buscar serie o anime").waitFor();
   await contexto.close();
 });
+
+test("el buscador de títulos muestra lo que hay mientras escribes, sin el nombre completo ni pulsar Buscar", async () => {
+  const contexto = await entorno.contexto({ ...TELEFONO });
+  const page = await contexto.newPage();
+  const a = await area(page);
+  // las fuentes de fuera no se llaman en la prueba: la respuesta depende de lo escrito
+  const pedidas: string[] = [];
+  await page.route("**/api/v1/acciones/ver.buscar_titulo", async (ruta) => {
+    const q = JSON.parse(ruta.request().postData() ?? "{}").consulta as string;
+    pedidas.push(q);
+    const candidatos = /lain/i.test(q) || /serial/i.test(q) ? [{ nombre: "Serial Experiments Lain", tipo: "Serie", anio: 1998, total_capitulos: 13, minutos_capitulo: 24, portada: null, proximo: null, fuente: "TVmaze", enlace: null }] : [];
+    await ruta.fulfill({ json: { candidatos, sin_respuesta: [] } });
+  });
+  await page.goto(`/a/${a}`);
+  await page.getByRole("button", { name: "Añadir título" }).click();
+  const busca = page.getByLabel("Buscar serie o anime");
+  await busca.pressSequentially("serial la", { delay: 40 });
+  await page.getByRole("list", { name: "Lo que encontré" }).getByText("Serial Experiments Lain").waitFor();
+  assert.ok(pedidas.length <= 2, `no pregunta en cada tecla: ${pedidas.join(" | ")}`);
+  await page.getByRole("button", { name: /Serial Experiments Lain/ }).click();
+  assert.equal(await page.getByLabel("Título", { exact: true }).inputValue(), "Serial Experiments Lain");
+  await contexto.close();
+});

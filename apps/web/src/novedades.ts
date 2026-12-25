@@ -6,6 +6,7 @@ export const NOVEDADES: Novedad[] = [
   {
     fecha: "2026-12-24",
     puntos: [
+      "El buscador de Ver y jugar te muestra lo que hay mientras escribes: con «serial» o «lain» ya aparece la serie, sin escribir el nombre completo ni pulsar Buscar.",
       "Las tarjetas junto a una más alta ya no quedan con un hueco en blanco: los síntomas sugeridos se ven desde el principio, «Lo que viene», «Garantías» y «Precios por confirmar» muestran más renglones, y las notas y botones bajan al fondo de su tarjeta.",
       "Una gráfica sin datos dice que no hay nada, en vez de dibujar barras en $0 o un eje con «-$0».",
       "Deslizar entre páginas funciona en todas las áreas: también en Salud, Recetario, Por comprar y «Lo que te toca» de Trabajo, y aunque el dedo empiece sobre un dibujo o una gráfica.",
