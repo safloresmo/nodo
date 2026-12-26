@@ -24,7 +24,7 @@
 .pat-llave-caja.neg { color: var(--rojo); }
 .pat-listas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 28px; }
 .pat-listas h3 { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 4px; font-size: 14px; font-weight: 500; color: var(--gris); }
-.pat-listas h3 b { color: var(--tinta); font-weight: 600; font-variant-numeric: tabular-nums; }
+.pat-listas h3 b { flex: none; white-space: nowrap; color: var(--tinta); font-weight: 600; font-variant-numeric: tabular-nums; }
 .pat-listas ul { list-style: none; margin: 0; padding: 0; }
 .pat-listas li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 36px; border-top: 1px solid var(--raya); font-size: 15px; }
 .pat-listas li i { width: 12px; height: 12px; border-radius: 3px; }

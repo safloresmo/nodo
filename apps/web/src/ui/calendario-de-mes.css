@@ -2,7 +2,7 @@
 .cm-hoja { position: relative; margin-top: 10px; padding: 0 0 14px; background: var(--hoja); border: 1px solid var(--raya); border-radius: 16px; box-shadow: 0 1px 0 var(--raya), 0 10px 22px -10px color-mix(in srgb, var(--fondo-de-marca) 28%, transparent), 0 24px 30px -22px color-mix(in srgb, var(--fondo-de-marca) 30%, transparent); touch-action: pan-y; perspective: 2600px; }
 .cm-anillos { position: absolute; z-index: 5; top: -10px; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 18px; pointer-events: none; }
 .cm-anillos i { width: 5px; height: 20px; border-radius: 3px; background: linear-gradient(90deg, var(--borde), var(--raya) 45%, var(--gris)); box-shadow: 0 2px 2px color-mix(in srgb, var(--fondo-de-marca) 30%, transparent); }
-.cm-nav { position: absolute; z-index: 4; top: 8px; right: 6px; display: flex; }
+.cm-nav { position: absolute; z-index: 4; top: 17px; right: 6px; display: flex; }
 .cm-flecha { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--tinta); cursor: pointer; }
 .cm-flecha:hover:not(:disabled) { background: var(--suave); }
 .cm-flecha:focus-visible { outline: 2px solid var(--foco); outline-offset: -4px; }

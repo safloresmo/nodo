@@ -6,7 +6,7 @@ export function GuiaAtajo() {
   const finanzas = useAreas().areas.filter((a) => a.modulo === "finanzas" && a.nivel !== "leer");
   if (finanzas.length === 0) return null;
   return (
-    <p>
+    <p className="pie-hoja">
       {finanzas.map((a) => (
         <Link key={a.area} className="boton" href={`/a/${a.area}/finanzas/telefono`}>
           {finanzas.length > 1 ? `Pagos desde el teléfono en «${a.nombre}»` : "Conectar los pagos del teléfono"}

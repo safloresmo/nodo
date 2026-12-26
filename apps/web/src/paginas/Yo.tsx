@@ -75,7 +75,7 @@ function Perfil() {
           )}
           <ZonaHoraria />
           <TemaDeLaApp />
-          <div className="pie-hoja">
+          <div className="pie-hoja pie-cuenta">
             {!comparte && (
               <Link href="/espacios" className="boton enlace-boton">
                 Compartir con alguien

@@ -17,6 +17,8 @@
 .lista-archivados li { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .lista-archivados li > span { min-width: 0; overflow-wrap: anywhere; }
 dialog.ficha.ficha-ancha { width: min(560px, calc(100vw - 24px)); }
+/* el texto suelto de estos diálogos respira entre un bloque y el siguiente */
+dialog.ficha.ficha-ancha > :is(p, section, ul, label) + :is(p, section, ul, label) { margin-top: 12px; }
 @media (max-width: 700px) {
   dialog.ficha.ficha-ancha { width: 100vw; }
   .lista-archivados li { align-items: stretch; flex-direction: column; }
