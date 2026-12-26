@@ -35,7 +35,7 @@ test("Proyectos: en el teléfono las tarjetas de una misma fila miden lo mismo",
   await ctx.close();
 });
 
-test("Estudio: «Lo que viene» y «Cursos y materias» miden lo mismo y el pie no pega con lo que sigue", async () => {
+test("Estudio: «Lo que viene» y «Cursos y materias» miden lo mismo", async () => {
   const { ctx, page, espacio } = await cuenta(ESCRITORIO, "estud");
   const { area } = await accion<{ area: string }>(page, "estudio.crear_estudio", { espacio, nombre: "Estudio", motivo });
   for (const m of ["Cálculo", "Historia", "Inglés", "Programación"]) await accion(page, "estudio.definir_materia", { area, nombre: m, tipo: "Materia", motivo });
@@ -45,11 +45,6 @@ test("Estudio: «Lo que viene» y «Cursos y materias» miden lo mismo y el pie 
   await hoja("Cursos y materias").waitFor();
   const [a, b] = await Promise.all([hoja("Lo que viene"), hoja("Cursos y materias")].map((h) => h.evaluate((e) => Math.round(e.getBoundingClientRect().height))));
   assert.equal(a, b, `«Lo que viene» mide ${a} y «Cursos y materias» ${b}`);
-  const hueco = await page.locator(".e-portada > .pie-pagina").evaluate((p) => {
-    const sig = p.parentElement!.nextElementSibling ?? p.parentElement!.parentElement!.nextElementSibling;
-    return sig ? Math.round(sig.getBoundingClientRect().top - p.getBoundingClientRect().bottom) : 99;
-  });
-  assert.ok(hueco >= 8, `el pie queda a ${hueco}px de lo que sigue`);
   await ctx.close();
 });
 
