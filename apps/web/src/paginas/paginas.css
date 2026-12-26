@@ -150,6 +150,8 @@
 .vz-enlace:not(.boton):hover { text-decoration: underline; text-underline-offset: 3px; }
 .vz-enlace:not(.boton)::after { content: "›" / ""; margin-left: 6px; opacity: 0.6; }
 .vz-enlace { display: inline-flex; align-items: center; min-height: 44px; margin-block: -12px; justify-content: flex-end; }
+/* en las filas, el área de toque sigue en 44 px pero no invade la fila vecina, que también puede ser un enlace */
+.vz-filas .vz-enlace:not(.boton) { margin-block: -6px; }
 .vz-enlace.boton.vz-junto { margin-inline-start: 12px; }
 .vz-enlace.boton { justify-content: center; margin-block: -6px; min-height: 36px; white-space: nowrap; }
 @media (pointer: coarse) { .vz-enlace.boton { min-height: 44px; margin-block: -10px; } }
