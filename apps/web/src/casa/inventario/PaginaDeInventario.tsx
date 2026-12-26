@@ -126,7 +126,6 @@ function Portada({ areaId, nombre }: { areaId: string; nombre: string }) {
               {nivel.escribe && !q.trim() && (deseados.datos?.deseados.length ?? 0) > 0 && (
                 <section className="hoja" aria-label="Lo que ya compraste">
                   <h2>Ya los compraste</h2>
-                  <p className="gris chica">Cosas que marcaste como compradas en «Por comprar». Las traes con sus datos y no se repiten.</p>
                   <ul className="renglones">
                     {deseados.datos!.deseados.slice(0, 6).map((d) => (
                       <li key={d.deseado}>
@@ -220,8 +219,7 @@ function Primero({ escribe, alAnadir }: { escribe: boolean; alAnadir: () => void
   return (
     <section className="hoja primero" aria-label="Tu inventario está vacío">
       <div className="primero-casa"><Casita cuartos={[{ cuarto: "Toda la casa", cosas: 0, total: "0", sin_precio: 0 }]} elegido={null} /></div>
-      <h2>Aquí vive lo que hay en tu casa</h2>
-      <p className="gris">Anota tus cosas por cuarto, con lo que costaron, su garantía y sus papeles. Para empezar basta el nombre, el cuarto y, si quieres, una foto.</p>
+      <h2>Inventario vacío</h2>
       {escribe ? <div className="botones"><button type="button" className="boton pri" onClick={alAnadir}>Añadir la primera cosa</button></div> : <p className="gris chica">Quien puede anotar en esta Casa añadirá la primera.</p>}
     </section>
   );
@@ -417,7 +415,6 @@ function DialogoTraer({ areaId, deseo, cuartos, alCerrar, alTerminar }: { areaId
   return (
     <Dialogo abierto onCerrar={alCerrar} titulo={`Traer «${deseo.cosa}»`} area="casa" clase="inv-ficha">
       <form onSubmit={(ev) => void traer(ev)}>
-        <p className="gris chica">Se trae con lo que pagaste, la fecha y la tienda. En «Por comprar» no cambia nada.</p>
         <Selector etiqueta="Cuarto" value={cuarto} onChange={(e) => setCuarto(e.target.value)}>
           <option value="" disabled>Elige un cuarto</option>
           {cuartos.map((c) => <option key={c.nombre} value={c.nombre}>{c.nombre}</option>)}

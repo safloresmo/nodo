@@ -29,8 +29,8 @@ export function DineroDeCasa({ areaId, alSaber }: { areaId: string; alSaber: (va
       <section className="hoja casa-vacio-hoja" aria-label="Todavía no hay gastos compartidos">
         <Balanza a={0} b={0} />
         <div>
-          <h2>Aquí se cuadran las cuentas de la casa</h2>
-          <p className="gris">Cuando alguien pague algo de la casa y lo repartan, esta balanza muestra quién ha puesto más y cuánto falta para quedar a mano.</p>
+          <h2>Gastos compartidos</h2>
+          <p className="gris">Aún no hay gastos repartidos.</p>
           <Link href={`/a/${areaId}`} className="boton pri enlace-boton">
             Registrar un gasto compartido
           </Link>

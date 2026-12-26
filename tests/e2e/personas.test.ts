@@ -38,7 +38,7 @@ for (const esquema of ["claro", "oscuro"] as const) {
       page.on("pageerror", (e) => errores.push(e.message));
       await entrar(page);
       await page.goto("/personas");
-      await page.getByRole("heading", { name: "Las personas que te importan" }).waitFor();
+      await page.getByRole("heading", { name: "Aún no hay personas" }).waitFor();
       assert.deepEqual(await revisarPantalla(page, { telefono }), [], "vacía");
       await captura(page, `personas-vacia-${nombre}-${esquema}`);
       // con una

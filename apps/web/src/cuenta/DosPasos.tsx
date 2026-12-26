@@ -202,7 +202,7 @@ export function DosPasos() {
           <p>
             ¿No puedes escanear? Escribe esta clave en la app: <code className="clave-manual">{grupos(secreto)}</code>
           </p>
-          <Campo etiqueta="Código de 6 dígitos" value={codigo} onChange={(e) => setCodigo(e.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={7} spellCheck={false} error={error} ayuda="Se activa cuando escribes un código correcto." required />
+          <Campo etiqueta="Código de 6 dígitos" value={codigo} onChange={(e) => setCodigo(e.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={7} spellCheck={false} error={error} required />
           <div className="acciones">
             <button type="button" className="boton" onClick={cerrar}>
               Cancelar

@@ -161,7 +161,7 @@ export function Conectar({ servicio, onCerrar, alConectar, areaInicial }: { serv
             </p>
           )}
           {servicio?.sincroniza && !sinArea && (
-              <Selector etiqueta="Dónde guardar lo que traiga" value={destino} onChange={(e) => setArea(e.target.value)} ayuda="Lo que el servicio trae se escribe en esta área, y cada alta queda en su libro.">
+              <Selector etiqueta="Dónde guardar lo que traiga" value={destino} onChange={(e) => setArea(e.target.value)}>
                 {destinos.map((a) => (
                   <option key={a.area} value={a.area}>
                     {a.nombre} ({a.espacio})
@@ -174,7 +174,7 @@ export function Conectar({ servicio, onCerrar, alConectar, areaInicial }: { serv
           {campos.map(([k, def]) => (
             <Campo key={k} etiqueta={def.title ?? k} ayuda={def.description} value={ajustes[k] ?? (def.default as string | undefined) ?? ""} onChange={(e) => setAjustes({ ...ajustes, [k]: e.target.value })} autoCapitalize="none" spellCheck={false} />
           ))}
-          <Campo etiqueta="Nombre de la conexión" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={40} placeholder={servicio?.nombre} ayuda="Opcional: para reconocerla si tienes varias." />
+          <Campo etiqueta="Nombre de la conexión" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={40} placeholder={servicio?.nombre} />
           <Campo
             etiqueta="Llave"
             type="password"
@@ -329,7 +329,7 @@ function FilaConexion({ c, llaves, alCambiar }: { c: Conexion; llaves: LlaveVige
   return (
     <li className="api-conexion">
       <h3>
-        {c.nombre} <span className={`etiqueta ${c.estado}`}>{ESTADO[c.estado]}</span>
+        {c.nombre} {c.estado !== "activa" && <span className={`etiqueta ${c.estado}`}>{ESTADO[c.estado]}</span>}
       </h3>
       {c.estado === "reautorizar" && <BannerReautorizar c={c} volver="/integraciones/servicios" />}
       <p className="gris detalle">

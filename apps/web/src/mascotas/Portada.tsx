@@ -206,7 +206,6 @@ export function PanelMascotas({ areaId }: { areaId: string }) {
         </>
       )}
       <Archivadas lista={r.archivadas} areaId={areaId} />
-      <p className="pie-pagina">Mascotas solo guarda lo que tú o tu veterinario anotan: no da calendarios de vacunas, dosis ni consejos de salud.</p>
     </div>
   );
 }

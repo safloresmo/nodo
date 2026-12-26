@@ -204,7 +204,7 @@ function NuevaCuenta({ area, alCerrar, alCrear }: { area: Area; alCerrar: () => 
     <Dialogo abierto onCerrar={alCerrar} titulo="Nueva cuenta" clase="ficha-tanda ficha-amigos" area="finanzas">
       <form className="ficha-tanda" onSubmit={(e) => void crear(e)} noValidate>
         <Campo etiqueta="Cómo se llama" value={nombre} maxLength={40} placeholder="Fin de semana en la playa" onChange={(e) => setNombre(e.target.value)} />
-        <Campo etiqueta="Tu nombre" value={tuNombre} maxLength={30} ayuda="Así te verán tus amigos." onChange={(e) => setTuNombre(e.target.value)} />
+        <Campo etiqueta="Tu nombre" value={tuNombre} maxLength={30} onChange={(e) => setTuNombre(e.target.value)} />
         <fieldset className="am-grupo">
           <legend className="mini-titulo">Tus amigos</legend>
           {filas.map((f, k) => (

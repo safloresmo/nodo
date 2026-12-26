@@ -53,7 +53,7 @@
 .cal-num { font-size: 13px; line-height: 1; padding: 2px; }
 .cal-carriles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cal-hueco { block-size: 20px; }
-.cal-ev { display: flex; align-items: center; gap: 5px; block-size: 20px; padding: 0 6px 0 5px; min-width: 0; font-size: 12px; font-weight: 500; color: var(--tinta); background: color-mix(in srgb, var(--c) 18%, var(--hoja)); border-left: 3px solid var(--c); border-radius: 5px; overflow: hidden; white-space: nowrap; }
+.cal-ev { display: flex; align-items: center; gap: 5px; block-size: 20px; padding: 0 6px 0 5px; min-width: 0; font-size: 12px; font-weight: 500; color: var(--tinta); background: color-mix(in srgb, var(--c) 18%, var(--hoja)); border-radius: 5px; overflow: hidden; white-space: nowrap; }
 .cal-ev.toca { cursor: pointer; }
 /* un evento de varios días es una barra: sin borde ni radio donde sigue y hasta el borde de la celda vecina */
 .cal-ev.izq { margin-left: -10px; padding-left: 10px; border-left-width: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
@@ -73,7 +73,7 @@
 .semana-libre { color: var(--gris); grid-column: 1 / -1; margin: 0; }
 
 /* una fila de evento (semana, agenda y el panel del día) */
-.cal-evento { display: flex; align-items: flex-start; gap: 8px; width: 100%; text-align: left; font: inherit; font-size: 13px; color: var(--tinta); background: color-mix(in srgb, var(--c) 14%, var(--hoja)); border: 0; border-left: 3px solid var(--c); border-radius: 6px; padding: 6px 8px; min-width: 0; }
+.cal-evento { display: flex; align-items: flex-start; gap: 8px; width: 100%; text-align: left; font: inherit; font-size: 13px; color: var(--tinta); background: color-mix(in srgb, var(--c) 14%, var(--hoja)); border: 0; border-radius: 6px; padding: 6px 8px; min-width: 0; }
 button.cal-evento { cursor: pointer; }
 .cal-evento .cal-marca { margin-top: 4px; }
 .cal-fila-texto { min-width: 0; display: flex; flex-direction: column; overflow-wrap: break-word; hyphens: auto; }

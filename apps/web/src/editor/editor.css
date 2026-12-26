@@ -9,7 +9,11 @@
 
 .lista-colecciones { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--hueco); }
 .fila-coleccion { flex-direction: row; align-items: center; gap: 14px; }
-.fila-coleccion h2 { font-size: 18px; font-weight: 500; }
+.fila-coleccion:has(> .fila-toque) { padding: 0; }
+.fila-toque .crece { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fila-toque { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 14px 18px; background: none; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: inherit; }
+.fila-toque:focus-visible { outline: 3px solid var(--foco); outline-offset: -3px; }
+.fila-coleccion h2, .fila-nombre { font-size: 18px; font-weight: 500; }
 .crece { flex: 1; min-width: 0; }
 .vacio-editor { max-width: 52ch; gap: 6px; }
 .vacio-editor .vacio-titulo { color: var(--tinta); font-size: 18px; font-weight: 500; }

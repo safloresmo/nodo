@@ -112,7 +112,6 @@ export function Autorizar() {
             Cancelar
           </button>
         </div>
-        <p className="gris pie-consentimiento">Puedes revocar la conexión cuando quieras desde Integraciones.</p>
       </section>
     </div>
   );

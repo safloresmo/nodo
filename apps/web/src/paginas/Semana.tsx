@@ -1,4 +1,5 @@
 import { Link } from "wouter";
+import { Cargando } from "../ui/Estados.tsx";
 import { useAccion } from "../lib/api.ts";
 import { pesos } from "../lib/formato.ts";
 import { Mascara } from "../lib/Mascara.tsx";
@@ -85,7 +86,7 @@ export function Semana() {
           </button>
         </p>
       ) : !datos ? (
-        <p className="gris" role="status" aria-busy="true">Cargando tu semana</p>
+        <Cargando que="tu semana" />
       ) : (
         <>
           <p className="gris semana-rango">{rangoTexto(datos.desde, datos.hasta)}</p>

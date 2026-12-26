@@ -148,7 +148,6 @@ function Portada({ areaId, nombre }: { areaId: string; nombre: string }) {
                   </section>
                 ))
               )}
-              <p className="pie-pagina">Los días de riego con que empieza cada planta son una sugerencia por tipo, y los cambias tú. Nodo no identifica plantas ni dice cómo cuidarlas: solo guarda lo que haces y ajusta cuándo toca con lo que dices de la tierra.</p>
               {anadiendo && <DialogoDePlanta areaId={areaId} lista={r} cuartos={cuartos} cuartoInicial={anadiendo.cuarto} alCerrar={() => setAnadiendo(null)} alTerminar={(id) => { setAnadiendo(null); if (id && r.plantas.length === 0) ir(`/a/${areaId}/casa/plantas/${id}`); else recargar(); }} />}
               {regando && <DialogoDeRiego areaId={areaId} planta={regando} alCerrar={() => setRegando(null)} alTerminar={() => { setRegando(null); recargar(); }} />}
               {saliendo && <DialogoDeSalida areaId={areaId} alCerrar={() => setSaliendo(false)} alTerminar={recargar} />}

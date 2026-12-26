@@ -3,12 +3,15 @@ import { ErrorDeAccion, type Lectura } from "../lib/api.ts";
 import { MENSAJE_DE_TOPE, esTopeDeMinuto } from "../lib/reintento.ts";
 import "./ui.css";
 
-/** Texto que dice qué se está cargando; nunca un indicador mudo. */
+/** Esqueleto con la forma de una lista; el texto queda solo para el lector de pantalla. */
 export function Cargando({ que }: { que: string }) {
   return (
-    <p className="estado cargando" role="status">
-      Cargando {que}…
-    </p>
+    <div className="estado cargando" role="status" aria-busy="true">
+      <span className="oculto-a-la-vista">Cargando {que}…</span>
+      <i />
+      <i />
+      <i />
+    </div>
   );
 }
 

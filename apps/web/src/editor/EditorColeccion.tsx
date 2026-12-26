@@ -155,7 +155,7 @@ function Formulario({ inicial, areaId, clavesUsadas, alGuardar, alVolver, recarg
   return (
     <form ref={forma} className="editor-coleccion" onSubmit={guardar} noValidate>
       <div className="hoja editor-nombre">
-        <Campo etiqueta="Nombre de la colección" ayuda="Por ejemplo, «Súper» o «Gastos»." value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={80} autoComplete="off" error={errorNombre} />
+        <Campo etiqueta="Nombre de la colección" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={80} autoComplete="off" error={errorNombre} />
         <p className="clave">
           Clave: <code>{claveColeccion || "—"}</code> {esNueva ? "· Sale del nombre y ya no cambia después." : "· No cambia."}
         </p>
@@ -178,7 +178,7 @@ function Formulario({ inicial, areaId, clavesUsadas, alGuardar, alVolver, recarg
               }}
             >
               <div className="campo-editor-fila">
-                <Campo etiqueta="Etiqueta" ayuda="Lo que se ve en pantalla." value={f.def.etiqueta ?? ""} onChange={(e) => cambiarDef(f.uid, { etiqueta: e.target.value })} maxLength={60} autoComplete="off" error={errores[f.uid]} />
+                <Campo etiqueta="Etiqueta" value={f.def.etiqueta ?? ""} onChange={(e) => cambiarDef(f.uid, { etiqueta: e.target.value })} maxLength={60} autoComplete="off" error={errores[f.uid]} />
                 <Selector
                   etiqueta="Tipo"
                   ayuda={f.clave ? "El tipo no se puede cambiar: los registros que ya existen dependen de él." : undefined}

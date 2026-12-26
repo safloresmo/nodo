@@ -123,7 +123,7 @@ function FormularioDeViaje({ areaId, viaje, onCerrar, alArchivar }: { areaId: st
         <Campo etiqueta="Salida" type="date" value={salida} onChange={(e) => setSalida(e.target.value)} />
         <Campo etiqueta="Regreso" type="date" value={regreso} min={salida || undefined} onChange={(e) => setRegreso(e.target.value)} />
       </div>
-      <Selector etiqueta="Cómo es el destino" value={como} onChange={(e) => setComo(e.target.value)} ayuda="Escoge su dibujo.">
+      <Selector etiqueta="Cómo es el destino" value={como} onChange={(e) => setComo(e.target.value)}>
         <option value="">Sin elegir</option>
         {DESTINOS.map((d) => (
           <option key={d}>{d}</option>
@@ -132,7 +132,7 @@ function FormularioDeViaje({ areaId, viaje, onCerrar, alArchivar }: { areaId: st
       <details className="vj-mas" open={Boolean(viaje)}>
         <summary>Más datos</summary>
         <Campo etiqueta="País o ciudad" value={pais} onChange={(e) => setPais(e.target.value)} />
-        <Selector etiqueta="Estado" value={estado} onChange={(e) => setEstado(e.target.value)} ayuda="Sin elegir, sale de las fechas.">
+        <Selector etiqueta="Estado" value={estado} onChange={(e) => setEstado(e.target.value)}>
           <option value="">{viaje ? viaje.estado : "Según las fechas"}</option>
           {ESTADOS.map((x) => (
             <option key={x}>{x}</option>

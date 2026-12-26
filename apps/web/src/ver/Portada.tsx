@@ -283,7 +283,6 @@ export function PanelVer({ areaId }: { areaId: string }) {
       {escribe && <LoQueEscuchas />}
       {escribe && <PorComprar areaId={areaId} />}
       {escribe && <Conexiones areaId={areaId} />}
-      <p className="v-pie">Ver y jugar solo guarda lo que tú anotas: no califica ni recomienda nada, y las portadas que trae son las que tú eliges o las de Steam.</p>
       <HojaDeTitulo areaId={areaId} plataformas={r.plataformas.lista} titulo={hallar(abierto)} abierto={abierto !== null || nuevo} onCerrar={() => { setAbierto(null); setNuevo(false); }} />
       <HojaDeRato areaId={areaId} titulo={hallar(rato)} abierto={rato !== null} onCerrar={() => setRato(null)} />
       {r.plataformas.coleccion && <HojaDePlataformas coleccion={r.plataformas.coleccion} version={r.plataformas.version} lista={r.plataformas.lista} abierto={plataformas} onCerrar={() => setPlataformas(false)} />}

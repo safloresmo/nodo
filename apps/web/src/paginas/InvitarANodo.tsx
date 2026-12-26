@@ -119,9 +119,9 @@ export function InvitarANodo() {
 
       <Dialogo abierto={abierto} onCerrar={() => setAbierto(false)} titulo="Generar código">
         <form className="formulario" onSubmit={generar} noValidate>
-          <Campo etiqueta="Días de vigencia" type="number" min={1} max={30} value={dias} onChange={(e) => setDias(e.target.value)} ayuda="De 1 a 30." />
-          <Campo etiqueta="Cuántas personas" type="number" min={1} max={20} value={usos} onChange={(e) => setUsos(e.target.value)} ayuda="De 1 a 20 cuentas con el mismo código." />
-          <Campo etiqueta="Nota" value={nota} onChange={(e) => setNota(e.target.value)} maxLength={80} ayuda="Opcional: para quién es. Solo la ves tú." />
+          <Campo etiqueta="Días de vigencia" type="number" min={1} max={30} value={dias} onChange={(e) => setDias(e.target.value)} />
+          <Campo etiqueta="Cuántas personas" type="number" min={1} max={20} value={usos} onChange={(e) => setUsos(e.target.value)} />
+          <Campo etiqueta="Nota" value={nota} onChange={(e) => setNota(e.target.value)} maxLength={80} />
           {error && (
             <p className="error-formulario" role="alert">
               {error}

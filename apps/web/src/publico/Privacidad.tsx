@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
+import { Cargando } from "../ui/Estados.tsx";
 import "./publico.css";
 
 // El aviso de privacidad de la instancia. Cada afirmación se comprobó contra el código el
@@ -18,7 +19,7 @@ function QuienResponde() {
       .then((x: { responsable: Responsable | null }) => setR(x.responsable))
       .catch(() => setR(null));
   }, []);
-  if (r === undefined) return <p className="gris">Cargando…</p>;
+  if (r === undefined) return <Cargando que="la página" />;
   if (!r) return <p className="nota">Esta instancia aún no ha configurado quién responde por ella. Hasta que lo haga, este aviso no trae un contacto: pregúntale a quien te invitó.</p>;
   return (
     <p>

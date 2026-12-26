@@ -120,17 +120,13 @@ function LoQueFalta({ v, areaId }: { v: FilaDeViaje; areaId: string }) {
         <ul className="vj-renglones">
           {v.falta.map((f) => (
             <li key={f.texto}>
-              <span className="crece">
-                <b>{f.tipo === "documento" ? "Documentos" : f.tipo === "reserva" ? "Reservas" : f.tipo === "maleta" ? "Maleta" : "Fechas"}</b>
-                <small>{f.texto}</small>
-              </span>
-              <span className="der">
-                {f.enlace ? (
-                  <Link className="boton" href={f.enlace}>Revisar</Link>
-                ) : (
-                  <Link className="boton" href={`/a/${areaId}/viajes/${v.id}`}>Abrir</Link>
-                )}
-              </span>
+              <Link className="vj-fila-toque" href={f.enlace ?? `/a/${areaId}/viajes/${v.id}`}>
+                <span className="crece">
+                  <b>{f.tipo === "documento" ? "Documentos" : f.tipo === "reserva" ? "Reservas" : f.tipo === "maleta" ? "Maleta" : "Fechas"}</b>
+                  <small>{f.texto}</small>
+                </span>
+                <span aria-hidden="true">›</span>
+              </Link>
             </li>
           ))}
         </ul>

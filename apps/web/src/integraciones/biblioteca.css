@@ -22,7 +22,7 @@
 .api-ayuda a { color: var(--tinta); text-underline-offset: 3px; overflow-wrap: anywhere; }
 .api-conexion .etiqueta.desconectada { color: var(--gris); }
 .api-conexion .etiqueta.reautorizar { color: var(--rojo); }
-.api-falta { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; padding: 12px 14px; margin: 6px 0; border-radius: var(--radio-control); background: var(--suave); border-left: 4px solid var(--rojo); min-width: 0; max-width: 100%; }
+.api-falta { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; padding: 12px 14px; margin: 6px 0; border-radius: var(--radio-control); background: var(--suave); min-width: 0; max-width: 100%; }
 .api-falta h3 { font-size: 16px; font-weight: 500; }
 .api-falta p, .api-falta li { overflow-wrap: anywhere; }
 .api-falta .copiable { width: 100%; margin-bottom: 0; }
@@ -30,8 +30,8 @@
 .api-oauth-boton { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; max-width: 100%; }
 .api-motivo { font-size: 13px; color: var(--gris); align-self: center; flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .api-oauth-boton .api-motivo { align-self: flex-start; }
-.api-retorno { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 12px; margin: 10px 0; border-radius: var(--radio-control); background: var(--suave); border-left: 4px solid var(--acento); }
-.api-retorno.falla { color: var(--rojo); border-left-color: var(--rojo); }
+.api-retorno { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 12px; margin: 10px 0; border-radius: var(--radio-control); background: var(--suave); }
+.api-retorno.falla { color: var(--rojo); }
 .api-retorno p { overflow-wrap: anywhere; min-width: 0; }
 .api-retorno .boton { flex: none; background: var(--hoja); }
 @media (max-width: 700px) {

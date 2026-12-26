@@ -120,11 +120,11 @@ function SelCampo({ etiqueta, valor, onChange, campos, tipos, opcional, ayuda }:
   );
 }
 
-function Seleccion({ etiqueta, valor, onChange, campos, max, ayuda }: { etiqueta: string; valor: string[]; onChange: (v: string[]) => void; campos: Campos; max: number; ayuda: string }) {
+function Seleccion({ etiqueta, valor, onChange, campos, max, ayuda }: { etiqueta: string; valor: string[]; onChange: (v: string[]) => void; campos: Campos; max: number; ayuda?: string }) {
   return (
     <fieldset className="grupo">
       <legend>{etiqueta}</legend>
-      <p className="pie">{ayuda}</p>
+      {ayuda && <p className="pie">{ayuda}</p>}
       {campos.map(([k, d]) => {
         const puesto = valor.indexOf(k);
         return (
@@ -265,9 +265,9 @@ function Cuerpo({ tipo, valor, onChange, colecciones }: Props) {
       case "lista":
         cuerpo = (
           <>
-            <Seleccion etiqueta="Columnas" ayuda="De 1 a 4, en el orden en que las marques." valor={valor.campos ?? []} onChange={(v) => pon({ campos: v })} campos={campos} max={4} />
+            <Seleccion etiqueta="Columnas" valor={valor.campos ?? []} onChange={(v) => pon({ campos: v })} campos={campos} max={4} />
             <div className="dos">
-              <SelCampo etiqueta="Ordenar por" valor={valor.orden?.campo} onChange={(v) => pon({ orden: v ? { campo: v, sentido: valor.orden?.sentido ?? "desc" } : undefined })} campos={campos} opcional ayuda="Sin orden, los más nuevos primero." />
+              <SelCampo etiqueta="Ordenar por" valor={valor.orden?.campo} onChange={(v) => pon({ orden: v ? { campo: v, sentido: valor.orden?.sentido ?? "desc" } : undefined })} campos={campos} opcional />
               {valor.orden?.campo && (
                 <Selector etiqueta="Sentido" value={valor.orden.sentido} onChange={(e) => pon({ orden: { ...valor.orden, sentido: e.target.value } })}>
                   <option value="asc">De menor a mayor</option>
@@ -275,7 +275,7 @@ function Cuerpo({ tipo, valor, onChange, colecciones }: Props) {
                 </Selector>
               )}
             </div>
-            <Numero etiqueta="Cuántos registros" valor={valor.limite} onChange={(v) => pon({ limite: v })} min={1} max={50} ayuda="De 1 a 50." />
+            <Numero etiqueta="Cuántos registros" valor={valor.limite} onChange={(v) => pon({ limite: v })} min={1} max={50} />
           </>
         );
         break;
@@ -283,8 +283,8 @@ function Cuerpo({ tipo, valor, onChange, colecciones }: Props) {
         cuerpo = (
           <>
             <SelCampo etiqueta="Campo del título de cada ficha" valor={valor.campo_titulo} onChange={(v) => pon({ campo_titulo: v })} campos={campos} />
-            <Seleccion etiqueta="Datos bajo el título" ayuda="De 0 a 4." valor={valor.campos ?? []} onChange={(v) => pon({ campos: v })} campos={campos} max={4} />
-            <Numero etiqueta="Cuántas fichas" valor={valor.limite} onChange={(v) => pon({ limite: v })} min={1} max={50} ayuda="De 1 a 50." />
+            <Seleccion etiqueta="Datos bajo el título" valor={valor.campos ?? []} onChange={(v) => pon({ campos: v })} campos={campos} max={4} />
+            <Numero etiqueta="Cuántas fichas" valor={valor.limite} onChange={(v) => pon({ limite: v })} min={1} max={50} />
           </>
         );
         break;
@@ -294,9 +294,9 @@ function Cuerpo({ tipo, valor, onChange, colecciones }: Props) {
             <SelCampo etiqueta="Campo de la foto" valor={valor.campo_imagen} onChange={(v) => pon({ campo_imagen: v })} campos={campos} tipos={["imagen"]} ayuda={campos.some(([, d]) => d.tipo === "imagen") ? "Un campo de tipo foto: guarda la dirección de la imagen." : "La colección no tiene un campo de foto. Añádelo desde «Colecciones»."} />
             <SelCampo etiqueta="Campo del título de cada tarjeta" valor={valor.campo_titulo} onChange={(v) => pon({ campo_titulo: v })} campos={campos} />
             <Seleccion etiqueta="Datos bajo el título" ayuda="De 0 a 2, por ejemplo el precio y el estado." valor={valor.campos ?? []} onChange={(v) => pon({ campos: v })} campos={campos} max={2} />
-            <SelCampo etiqueta="Enlace de la tarjeta (opcional)" valor={valor.campo_enlace} onChange={(v) => pon({ campo_enlace: v })} campos={campos} tipos={["enlace"]} opcional ayuda="Un campo de enlace: la tarjeta muestra el sitio al que lleva." />
+            <SelCampo etiqueta="Enlace de la tarjeta (opcional)" valor={valor.campo_enlace} onChange={(v) => pon({ campo_enlace: v })} campos={campos} tipos={["enlace"]} opcional />
             <SelCampo etiqueta="Descripción de la foto (opcional)" valor={valor.campo_alt} onChange={(v) => pon({ campo_alt: v })} campos={campos} tipos={["texto"]} opcional ayuda="Lo que lee un lector de pantalla; sin ella, se lee el título." />
-            <Numero etiqueta="Cuántas tarjetas" valor={valor.limite} onChange={(v) => pon({ limite: v })} min={1} max={48} ayuda="De 1 a 48." />
+            <Numero etiqueta="Cuántas tarjetas" valor={valor.limite} onChange={(v) => pon({ limite: v })} min={1} max={48} />
           </>
         );
         break;
@@ -347,7 +347,7 @@ function Cuerpo({ tipo, valor, onChange, colecciones }: Props) {
                 <option value="semana">Esta semana contra la anterior</option>
               </Selector>
             ) : (
-              <Numero etiqueta="Semanas hacia atrás" valor={valor.semanas} onChange={(v) => pon({ semanas: v })} min={4} max={26} ayuda="De 4 a 26." />
+              <Numero etiqueta="Semanas hacia atrás" valor={valor.semanas} onChange={(v) => pon({ semanas: v })} min={4} max={26} />
             )}
           </>
         );

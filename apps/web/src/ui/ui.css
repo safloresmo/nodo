@@ -37,13 +37,15 @@ dialog.ficha[open]::backdrop { opacity: 1; }
   dialog.ficha { transform: none; }
 }
 
-/* esqueleto de «Cargando…»: barras que pulsan, tras 150 ms para que una carga rápida no parpadee */
-.estado.cargando { width: 100%; }
-.estado.cargando::after { content: ""; display: block; width: min(360px, 100%); height: 64px; border-radius: 6px; background: linear-gradient(var(--raya), var(--raya)) 0 0 / 100% 14px no-repeat, linear-gradient(var(--raya), var(--raya)) 0 25px / 70% 14px no-repeat, linear-gradient(var(--raya), var(--raya)) 0 50px / 45% 14px no-repeat; animation: esqueleto-entra 0.2s 0.15s both, esqueleto-pulso 1.2s 0.35s ease-in-out infinite alternate; }
+/* esqueleto de carga: tres filas grises con la forma de una lista; aparece tras 150 ms para que una carga rápida no parpadee */
+.estado.cargando { width: 100%; display: flex; flex-direction: column; gap: 10px; min-height: 180px; }
+.estado.cargando i { display: block; height: 52px; border-radius: var(--radio-control); background: var(--raya); animation: esqueleto-entra 0.2s 0.15s both, esqueleto-pulso 1.2s 0.35s ease-in-out infinite alternate; }
+.estado.cargando i:nth-of-type(2) { width: 85%; }
+.estado.cargando i:nth-of-type(3) { width: 65%; }
 @keyframes esqueleto-entra { from { opacity: 0; } }
 @keyframes esqueleto-pulso { from { opacity: 1; } to { opacity: 0.45; } }
 @media (prefers-reduced-motion: reduce) {
-  .estado.cargando::after { animation: esqueleto-entra 0.2s 0.15s both; }
+  .estado.cargando i { animation: esqueleto-entra 0.2s 0.15s both; }
 }
 
 /* Selector propio: sin flecha del sistema; la flecha son dos degradados de --gris */

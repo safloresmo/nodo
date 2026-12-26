@@ -68,7 +68,7 @@ export function Espacios() {
         <section className="hoja">
           <h2>Nuevo espacio compartido</h2>
           <form className="formulario" onSubmit={crear} noValidate>
-            <Campo etiqueta="Nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={100} ayuda="Por ejemplo, el nombre de tu familia o de tu equipo." required />
+            <Campo etiqueta="Nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={100} required />
             {error && (
               <p className="error-formulario" role="alert">
                 {error}

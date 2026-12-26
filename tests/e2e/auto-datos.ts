@@ -174,6 +174,12 @@ export async function revisarAFondo(page: Page, { telefono }: { telefono: boolea
       const cs = getComputedStyle(e);
       if (cs.clipPath !== "none" || (cs.position === "absolute" && e.clientWidth <= 1) || e.clientWidth === 0) continue;
       const tieneTexto = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
+      // regla «sin relleno»: ni franja de color a la izquierda de una tarjeta o fila, ni un diálogo dentro de otro
+      if (Number.parseFloat(cs.borderLeftWidth) >= 3 && cs.borderLeftStyle !== "none" && e.clientHeight >= 24) {
+        const [r, g, b2, al] = rgba(cs.borderLeftColor);
+        if (al! > 0.3 && Math.max(r!, g!, b2!) - Math.min(r!, g!, b2!) > 25) faltas.push(`borde izquierdo de color ${corto(e)}`);
+      }
+      if (e.matches("dialog") && e.parentElement?.closest("dialog[open]")) faltas.push(`diálogo dentro de otro ${corto(e)}`);
       const puntos = cs.textOverflow === "ellipsis" && (e.title || e.getAttribute("aria-label"));
       const recorta = cs.overflowX === "hidden" || cs.overflowX === "clip";
       // un texto más ancho que su caja, que además no se dobla ni se desplaza

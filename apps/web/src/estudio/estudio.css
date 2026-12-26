@@ -9,7 +9,7 @@
 
 /* ---------- lo que lees ---------- */
 .e-leyendo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--hueco); }
-.e-tarjeta { display: flex; flex-direction: column; gap: 10px; border-left: 6px solid var(--color); }
+.e-tarjeta { display: flex; flex-direction: column; gap: 10px; }
 .e-titulo-boton { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; background: none; border: 0; padding: 0; min-height: 44px; justify-content: center; color: inherit; text-align: left; cursor: pointer; font: inherit; max-width: 100%; }
 .e-titulo-boton:focus-visible { outline: 3px solid var(--foco); outline-offset: 3px; border-radius: 6px; }
 .e-titulo-boton h2 { font-size: 22px; font-weight: 500; letter-spacing: -.02em; line-height: 1.15; margin: 0; overflow-wrap: anywhere; }
@@ -60,7 +60,7 @@
 .e-cifras dt { font-size: 13px; color: var(--gris); }
 .e-cifras dd { margin: 0; font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .e-frases ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; }
-.e-frases blockquote { margin: 0 0 4px; padding-left: 14px; border-left: 3px solid var(--acento); font-size: 17px; line-height: 1.4; overflow-wrap: anywhere; }
+.e-frases blockquote { margin: 0 0 4px;  font-size: 17px; line-height: 1.4; overflow-wrap: anywhere; }
 .e-enlace-suave { background: none; border: 0; padding: 0 0 0 17px; min-height: 44px; color: var(--gris); font: inherit; font-size: 14px; cursor: pointer; text-align: left; }
 .e-enlace-suave:hover { text-decoration: underline; }
 .e-enlace-suave:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; border-radius: 6px; }
@@ -88,7 +88,7 @@
 .e-ficha { display: flex; flex-direction: column; gap: 12px; }
 .e-ficha h3 { margin: 4px 0 6px; font-size: 16px; font-weight: 600; }
 .e-frases-lista { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 10px; }
-.e-frases-lista q { display: block; quotes: none; padding-left: 12px; border-left: 3px solid var(--acento); overflow-wrap: anywhere; }
+.e-frases-lista q { display: block; quotes: none;  overflow-wrap: anywhere; }
 .e-frases-lista small { color: var(--gris); padding-left: 15px; }
 .e-lecciones { list-style: none; margin: 0 0 10px; padding: 0; }
 .e-casilla { display: flex; align-items: center; gap: 10px; min-height: 44px; }

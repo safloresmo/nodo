@@ -135,7 +135,7 @@ function NuevoEnlace({ abierto, onCerrar, alCrear }: { abierto: boolean; onCerra
             <small>Nada más sale: ni los otros bloques, ni los campos que estos no muestran.</small>
           </fieldset>
         )}
-        <Campo etiqueta="Título de la página" value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={80} ayuda="Opcional: sin él, el nombre del tablero." />
+        <Campo etiqueta="Título de la página" value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={80} />
         <Selector etiqueta="Caduca" value={caduca} onChange={(e) => setCaduca(e.target.value)}>
           {CADUCIDADES.map(([v, t]) => (
             <option key={v} value={v}>

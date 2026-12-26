@@ -22,7 +22,7 @@
 /* ---------- seguir viendo ---------- */
 .v-seguir h2, .v-lista h2, .v-plataformas h2 { margin: 0 0 12px; }
 .v-tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--hueco); }
-.v-tarjeta { display: flex; flex-direction: row; align-items: flex-start; gap: 14px; border-left: 6px solid var(--acento); min-width: 0; }
+.v-tarjeta { display: flex; flex-direction: row; align-items: flex-start; gap: 14px; min-width: 0; }
 .v-cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .v-car-boton { flex: none; width: 92px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: var(--radio-control); }
 .v-tarjeta-juego .v-car-boton { width: 128px; }

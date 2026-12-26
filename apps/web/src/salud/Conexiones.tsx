@@ -159,7 +159,7 @@ function Fila({ c, servicio, area, alCambiar, puede }: { c: Conexion; servicio: 
     <div className="sal-conexion" data-estado={c.estado}>
       <div className="sal-conexion-cab">
         <strong>{c.nombre}</strong>
-        <span className="sal-estado">{ESTADO[c.estado]}</span>
+        {c.estado !== "activa" && <span className="sal-estado">{ESTADO[c.estado]}</span>}
       </div>
       {reautorizar && puede && <BannerReautorizar c={c} volver={volver} />}
       <p className="gris">{credencialDe(c)}</p>

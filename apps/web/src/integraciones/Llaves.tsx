@@ -108,7 +108,7 @@ export function NuevaLlave({ abierto, onCerrar, alTerminar, nombreInicial = "", 
     <Dialogo abierto={abierto} onCerrar={onCerrar} titulo="Nueva llave">
       <form className="formulario" onSubmit={crear} noValidate>
         <p className="gris">Una llave deja que una app o un asistente entre a las áreas que tú elijas.</p>
-        <Campo etiqueta="Nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={40} ayuda="Para reconocerla, por ejemplo «mandados»." />
+        <Campo etiqueta="Nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={40} />
         <AreasConNivel niveles={niveles} alCambiar={setNiveles} />
         <details className="mas-opciones">
           <summary>Más opciones</summary>
@@ -270,7 +270,7 @@ function RenglonDeLlave({ l }: { l: Llave }) {
     <li>
       <Link href={`/integraciones/llaves/${l.llave}`} className="renglon-enlace" aria-label={`Abrir «${l.nombre}»`}>
         <span>
-          {l.nombre} <span className={`etiqueta ${l.estado}`}>{ESTADO_LLAVE[l.estado]}</span>
+          {l.nombre} {l.estado !== "vigente" && <span className={`etiqueta ${l.estado}`}>{ESTADO_LLAVE[l.estado]}</span>}
           <small className="gris">
             {quienEntra(l)} · {l.ultimo_uso ? `último uso ${fechaHora(l.ultimo_uso)}` : "sin usar"}
           </small>

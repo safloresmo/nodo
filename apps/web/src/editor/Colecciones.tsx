@@ -92,14 +92,19 @@ function Fila({ id, nombre, abrir }: { id: string; nombre: string; abrir?: () =>
   const n = c.datos ? visibles(c.datos.campos).length : null;
   return (
     <li className="hoja fila-coleccion">
-      <div className="crece">
-        <h2>{nombre}</h2>
-        <p className="gris">{n === null ? "Contando campos…" : n === 1 ? "1 campo" : `${n} campos`}</p>
-      </div>
-      {abrir && (
-        <button type="button" className="boton" onClick={abrir} aria-label={`Abrir la colección ${nombre}`}>
-          Abrir
+      {abrir ? (
+        <button type="button" className="fila-toque" onClick={abrir} aria-label={`Abrir la colección ${nombre}`}>
+          <span className="crece">
+            <b className="fila-nombre">{nombre}</b>
+            <span className="gris">{n === null ? "Contando campos…" : n === 1 ? "1 campo" : `${n} campos`}</span>
+          </span>
+          <span aria-hidden="true">›</span>
         </button>
+      ) : (
+        <div className="crece">
+          <h2>{nombre}</h2>
+          <p className="gris">{n === null ? "Contando campos…" : n === 1 ? "1 campo" : `${n} campos`}</p>
+        </div>
       )}
     </li>
   );

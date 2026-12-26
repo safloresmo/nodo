@@ -335,7 +335,6 @@ export function PanelEstudio({ areaId }: { areaId: string }) {
       </div>
       <Frases r={r} abrir={(id) => setLibro(id)} />
       {escribe && <PorComprar areaId={areaId} alElegir={setNuevo} />}
-      <p className="pie-pagina">Estudio solo guarda lo que tú anotas y lo que Open Library responde sobre un libro: no califica, no resume ni recomienda lecturas.</p>
       <HojaDeLibro areaId={areaId} libro={abierto} frases={r.frases} abierto={abierto !== null} onCerrar={() => setLibro(null)} />
       <HojaDeMateria areaId={areaId} materia={r.materias.find((m) => m.id === materia) ?? null} abierto={materia !== null} onCerrar={() => setMateria(null)} />
       <HojaDeEntrega areaId={areaId} materias={r.materias} abierto={entrega} onCerrar={() => setEntrega(false)} />

@@ -302,7 +302,7 @@ function Armador({ area, id, receta, inicial }: { area: string; id?: string; rec
             </div>
             <details className="rec-plegado" open={!!b.fotoUrl || undefined}>
               <summary>O pegar una dirección de foto</summary>
-              <Campo etiqueta="Dirección https" type="url" value={b.fotoUrl} onChange={(e) => poner({ fotoUrl: e.target.value })} disabled={!!archivo} maxLength={2000} error={errores.foto} ayuda="Se descarga en segundo plano." />
+              <Campo etiqueta="Dirección https" type="url" value={b.fotoUrl} onChange={(e) => poner({ fotoUrl: e.target.value })} disabled={!!archivo} maxLength={2000} error={errores.foto} />
             </details>
           </div>
           <Campo etiqueta="Nombre" value={b.nombre} onChange={(e) => poner({ nombre: e.target.value })} error={errores.nombre} autoComplete="off" />

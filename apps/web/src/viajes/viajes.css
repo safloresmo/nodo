@@ -75,6 +75,7 @@
 .vj-renglones b { font-weight: 500; }
 .vj-renglones small { font-size: 13px; color: var(--gris); overflow-wrap: anywhere; }
 .vj-renglones .der { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+.vj-renglones .vj-fila-toque { display: flex; align-items: center; gap: 14px; flex: 1; min-width: 0; min-height: 44px; color: inherit; text-decoration: none; }
 .vj-renglones .der a { color: var(--acento); font-weight: 500; display: inline-flex; align-items: center; min-height: 44px; }
 .vj-sub { font-size: 17px; font-weight: 500; margin: 6px 2px 10px; }
 .vj-sin-proximo { display: flex; flex-direction: column; gap: 6px; }

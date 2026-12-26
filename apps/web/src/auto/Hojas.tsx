@@ -177,7 +177,7 @@ function FormularioDeAuto({ areaId, auto, onCerrar, alArchivar }: { areaId: stri
       {electrico && (
         <>
           <div className="auto-dos-campos">
-            <Campo etiqueta="Batería (kWh)" inputMode="decimal" value={bateria} onChange={(e) => setBateria(e.target.value)} ayuda="Con ella, Nodo calcula los kWh de una carga con los porcentajes." />
+            <Campo etiqueta="Batería (kWh)" inputMode="decimal" value={bateria} onChange={(e) => setBateria(e.target.value)} />
             <Campo etiqueta="Gasto de referencia (kWh cada 100 km)" inputMode="decimal" value={consumo} onChange={(e) => setConsumo(e.target.value)} ayuda="Lo que esperas del auto: solo sirve para estimar." />
           </div>
           <Campo etiqueta="Tarifa de luz en casa (por kWh)" inputMode="decimal" value={tarifa} onChange={(e) => setTarifa(e.target.value)} placeholder="3.00" ayuda="Con ella se calcula lo que cuesta cargar en casa (estimado)." />

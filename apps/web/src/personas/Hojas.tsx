@@ -120,7 +120,7 @@ function FormularioDePersona({ persona, onCerrar, alAnadir }: { persona: Persona
           ))}
         </Selector>
         <Campo etiqueta="Día" inputMode="numeric" value={dia} onChange={(e) => setDia(e.target.value.replace(/\D/g, "").slice(0, 2))} />
-        <Campo etiqueta="Año (opcional)" inputMode="numeric" value={anio} onChange={(e) => setAnio(e.target.value.replace(/\D/g, "").slice(0, 4))} ayuda="Solo si quieres que diga cuántos cumple." />
+        <Campo etiqueta="Año (opcional)" inputMode="numeric" value={anio} onChange={(e) => setAnio(e.target.value.replace(/\D/g, "").slice(0, 4))} />
       </fieldset>
       {deRegalos && !propio && <p className="gris pe-chica">Su cumpleaños viene de «Para regalar». Si lo escribes aquí, vale este.</p>}
       <Pie ocupado={ocupado} error={error} onCerrar={onCerrar} guardar={persona ? "Guardar" : "Añadir"} />

@@ -204,7 +204,7 @@ function NuevoWidget({ abierto, onCerrar, alCrear }: { abierto: boolean; onCerra
             ))}
           </Selector>
         )}
-        <Campo etiqueta="Nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={60} ayuda="Opcional: sin él, el título del bloque." />
+        <Campo etiqueta="Nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={60} />
         <Campo etiqueta="Días que vale" type="number" min={1} max={3650} value={dias} onChange={(e) => setDias(e.target.value)} ayuda="Opcional: sin él no caduca y lo revocas cuando quieras." />
         {error && (
           <p className="error-formulario" role="alert">

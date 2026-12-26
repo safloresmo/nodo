@@ -957,7 +957,7 @@ function EditarCuenta({ x, acc, alCerrar, alQuitar, alCambiarFoto }: { x: Cuenta
             <Campo etiqueta="Del" type="date" value={desde} onChange={(e) => setDesde(e.target.value)} />
             <Campo etiqueta="Al" type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} />
           </div>
-          <Campo etiqueta="Nota (opcional)" value={nota} maxLength={500} ayuda="La ven quienes abran el enlace." onChange={(e) => setNota(e.target.value)} />
+          <Campo etiqueta="Nota (opcional)" value={nota} maxLength={500} onChange={(e) => setNota(e.target.value)} />
           <fieldset className="am-grupo">
             <legend className="mini-titulo">Las personas</legend>
             {x.personas.map((p) => (

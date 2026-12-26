@@ -153,7 +153,6 @@ function Editor({ areaId, d, alGuardar }: { areaId: string; d: Lectura; alGuarda
       <section className="hoja cuartos-edicion" style={{ "--n": 7 } as React.CSSProperties}>
         <h2>{filas.length} de {TOPE_DE_CUARTOS} cuartos</h2>
         {!d.configurado && <p className="gris chica">Estos son los de siempre. {puede ? "Cámbialos y guarda para que sean solo tuyos." : "Quien administra la casa puede cambiarlos."}</p>}
-        {d.configurado && !puede && <p className="gris chica">Quien administra la casa puede cambiarlos.</p>}
         <ul className="cuartos-lista">
           {filas.map((f, i) => {
             const mal = puede ? problema(f, i) : null;

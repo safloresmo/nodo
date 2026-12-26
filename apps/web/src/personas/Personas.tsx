@@ -53,12 +53,11 @@ function Portada({ l, alAnadir }: { l: Lectura; alAnadir: () => void }) {
       <section className="hoja pe-vacio" aria-labelledby="pe-vacio-titulo">
         <Orbitas personas={[]} />
         <div>
-          <h2 id="pe-vacio-titulo">Las personas que te importan</h2>
-          <p>Añade a quienes quieres tener cerca y dile a Nodo cada cuánto quieres hablarles. Un toque en «Hablamos» y queda anotado, con una línea de qué. Sin rachas ni reproches: solo para que nadie importante se pierda.</p>
+          <h2 id="pe-vacio-titulo">Aún no hay personas</h2>
+          <p>Añade a quienes quieres tener cerca y elige cada cuánto hablarles.</p>
           <button type="button" className="boton pri" onClick={alAnadir}>
             Añadir persona
           </button>
-          <p className="gris pe-chica">Solo es tuyo. No lee tus contactos ni tus mensajes: lo escribes tú.</p>
         </div>
       </section>
     );
@@ -139,7 +138,6 @@ function Portada({ l, alAnadir }: { l: Lectura; alAnadir: () => void }) {
         ))}
       </div>
       {l.archivadas.length > 0 && <Archivadas lista={l.archivadas} />}
-      <p className="pie-pagina">Personas solo guarda lo que tú escribes. No lee tus contactos ni tus mensajes, y nadie más lo ve.</p>
       {hoja}
     </div>
   );

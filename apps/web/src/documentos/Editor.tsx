@@ -97,7 +97,7 @@ export function EditorDeDocumento({ doc, persona, hoy, seguroEnAuto, alCerrar, a
           )}
           <Campo etiqueta="Cuándo vence" type="date" value={vence} onChange={(e) => setVence(e.target.value)} required />
           <Campo etiqueta="Una línea que lo distinga (si quieres)" value={oculto ? "" : detalle} placeholder={oculto ? PUNTOS : tipo === "seguro" ? "Seguros Faro" : tipo === "licencia" ? "Automovilista" : tipo === "circulacion" ? "Monteal Cumbre" : ""} maxLength={80} onChange={(e) => setDetalle(e.target.value)} />
-          <Campo etiqueta="Desde cuándo vale (si quieres)" type="date" value={expedido} onChange={(e) => setExpedido(e.target.value)} ayuda="Dibuja la barra de vigencia." />
+          <Campo etiqueta="Desde cuándo vale (si quieres)" type="date" value={expedido} onChange={(e) => setExpedido(e.target.value)} />
           <Campo etiqueta="Últimos dígitos, si quieres" inputMode="text" autoComplete="off" value={oculto && ultimos ? PUNTOS : ultimos} maxLength={12} error={errorDigitos} ayuda="Solo 4, para reconocerlo. No guardes el número completo." onChange={(e) => (setUltimos(e.target.value), setErrorDigitos(null))} />
           <fieldset>
             <legend>Avisarme</legend>

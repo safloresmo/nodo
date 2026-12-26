@@ -161,7 +161,7 @@ test("el operador pone la aplicación, se crea el área desde el aviso y Hevy se
   await page.getByRole("status").filter({ hasText: "Hevy quedó conectado como ana_hevy" }).waitFor();
   await page.waitForFunction(() => location.search === "");
   const fila = page.locator("li.api-conexion");
-  await fila.getByText("Activa", { exact: true }).waitFor();
+  assert.equal(await fila.getByText("Activa", { exact: true }).count(), 0);
   await fila.getByText(/Autorizada como ana_hevy/).waitFor();
   assert.equal(await fila.getByText(/llave terminada en/).count(), 0);
   assert.ok(!(await page.content()).includes(ACCESO), "el token no está en la página");
@@ -174,7 +174,7 @@ test("el operador pone la aplicación, se crea el área desde el aviso y Hevy se
   const hevy = page.locator("section.sal-seccion").filter({ has: page.getByRole("heading", { name: "Hevy", exact: true }) });
   await hevy.getByText("Tus entrenamientos con sus ejercicios y series, cada 30 minutos").waitFor();
   assert.equal(await page.getByText("Próximamente").count(), 0);
-  await hevy.getByText("Activa", { exact: true }).waitFor();
+  assert.equal(await hevy.getByText("Activa", { exact: true }).count(), 0);
   await hevy.getByText("Autorizada como ana_hevy").waitFor();
   await hevy.getByRole("button", { name: "Sincronizar ahora" }).click();
   await page.getByText(/Se pidió la sincronización/).waitFor();
@@ -197,7 +197,7 @@ test("el operador pone la aplicación, se crea el área desde el aviso y Hevy se
   await page.waitForURL(`**/a/${area}/salud/conexiones`);
   await page.getByRole("status").filter({ hasText: "Hevy quedó conectado como ana_hevy" }).waitFor();
   await page.waitForFunction(() => location.search === "");
-  await hevy.getByText("Activa", { exact: true }).waitFor();
+  assert.equal(await hevy.getByText("Activa", { exact: true }).count(), 0);
   await ctx.close();
 });
 

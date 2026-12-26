@@ -108,7 +108,6 @@ function Portada({ l, persona, alAnadir, alCambiar }: { l: Lectura; persona: str
           {conLista && <ListaDeLaPortada key={conLista.id} d={conLista} conAvisos={proximos.length > 0} alCambiar={alCambiar} />}
         </div>
       )}
-      <p className="pie-pagina">Los dibujos son genéricos. Aquí no van fotos ni números completos: con el tipo y la fecha basta.</p>
     </>
   );
 }

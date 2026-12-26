@@ -108,7 +108,7 @@ function Nueva({ coleccion, alCrear }: { coleccion: string; alCrear: () => void 
         ))}
       </Selector>
       <Campo etiqueta="Nota" value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={2000} />
-      <Campo etiqueta="Vence" type="date" value={vence} onChange={(e) => setVence(e.target.value)} ayuda="Opcional." />
+      <Campo etiqueta="Vence" type="date" value={vence} onChange={(e) => setVence(e.target.value)} />
       {error && (
         <p className="error-formulario" role="alert">
           {error}

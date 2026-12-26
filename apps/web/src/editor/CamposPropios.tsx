@@ -94,7 +94,7 @@ export function CamposPropios({ inicial, recargar, alVolver }: { inicial: Colecc
 
       <form className="hoja campo-editor" onSubmit={anadir} noValidate>
         <h3>Añadir un campo</h3>
-        <Campo etiqueta="Etiqueta" ayuda="Por ejemplo, «Color» o «Maceta»." value={nuevo.etiqueta} maxLength={60} onChange={(e) => setNuevo({ ...nuevo, etiqueta: e.target.value })} error={error?.clave === "" ? error.texto : null} />
+        <Campo etiqueta="Etiqueta" value={nuevo.etiqueta} maxLength={60} onChange={(e) => setNuevo({ ...nuevo, etiqueta: e.target.value })} error={error?.clave === "" ? error.texto : null} />
         <Selector etiqueta="Tipo" value={nuevo.tipo} onChange={(e) => setNuevo({ ...nuevo, tipo: e.target.value })}>
           {TIPOS_PROPIOS.map(([v, t]) => (
             <option key={v} value={v}>

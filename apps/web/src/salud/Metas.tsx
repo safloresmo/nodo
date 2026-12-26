@@ -188,8 +188,8 @@ function FormularioDeMeta({ coleccion, meta, tipoInicial, alCerrar }: { coleccio
           ))}
         </Selector>
         <Campo etiqueta={`Meta (${TIPOS_DE_META[tipo]?.unidad})`} inputMode="decimal" autoFocus value={valor} onChange={(e) => setValor(e.target.value)} />
-        {tipo === "peso" && <Campo etiqueta="Peso de partida (kg)" inputMode="decimal" ayuda="Opcional: sin él se toma tu primer pesaje." value={inicio} onChange={(e) => setInicio(e.target.value)} />}
-        <Campo etiqueta="Fecha límite" type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} ayuda="Opcional." />
+        {tipo === "peso" && <Campo etiqueta="Peso de partida (kg)" inputMode="decimal" value={inicio} onChange={(e) => setInicio(e.target.value)} />}
+        <Campo etiqueta="Fecha límite" type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} />
         <div className="acciones">
           {meta && (
             <button type="button" className="boton" disabled={ocupado} onClick={() => void quitar()}>

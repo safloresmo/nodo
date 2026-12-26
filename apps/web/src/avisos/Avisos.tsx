@@ -130,7 +130,7 @@ export function Avisos() {
               if (hora) void ajustar({ hora }, "Hora guardada").then(() => setHora(null));
             }}
           >
-            <Campo etiqueta="Hora del resumen de la mañana" type="time" value={hora ?? ajustes.hora} onChange={(e) => setHora(e.target.value)} ayuda="En tu zona horaria." />
+            <Campo etiqueta="Hora del resumen de la mañana" type="time" value={hora ?? ajustes.hora} onChange={(e) => setHora(e.target.value)} />
             <button type="submit" className="boton" disabled={ocupado || !hora || hora === ajustes.hora}>
               Guardar hora
             </button>

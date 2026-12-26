@@ -83,7 +83,6 @@ function Portada({ l, mes, setMes, alAbrir }: { l: Lectura; mes: string; setMes:
           <i className="lleno" aria-hidden="true" /> con una línea <i className="otras" aria-hidden="true" /> con algo de tus otras áreas
         </p>
       </section>
-      <p className="pie-pagina">Recuerdos solo guarda lo que tú escribes. Lo de tus otras áreas se lee de ellas y no se copia, y nadie más lo ve.</p>
     </div>
   );
 }

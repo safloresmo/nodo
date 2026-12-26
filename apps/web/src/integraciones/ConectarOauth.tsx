@@ -303,7 +303,7 @@ function FormularioOauth({ servicio, onCerrar, areaInicial }: { servicio: Servic
         <>
           <p className="api-ayuda">Te llevamos a {servicio.nombre} para que autorices el acceso y vuelves aquí. Nodo nunca ve tu contraseña de {servicio.nombre}.</p>
           {servicio.sincroniza && (
-            <Selector etiqueta="Dónde guardar lo que traiga" value={destino} onChange={(e) => setArea(e.target.value)} ayuda="Lo que el servicio trae se escribe en esta área, y cada alta queda en su libro.">
+            <Selector etiqueta="Dónde guardar lo que traiga" value={destino} onChange={(e) => setArea(e.target.value)}>
               {destinos.map((a) => (
                 <option key={a.area} value={a.area}>
                   {a.nombre} ({a.espacio})

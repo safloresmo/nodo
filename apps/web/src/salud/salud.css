@@ -42,7 +42,7 @@
 .sal-anillo-centro { position: absolute; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* lo que no sabemos se dice, no se dibuja */
-.sal-honesto { background: var(--hoja); border-radius: var(--sal-radio); padding: 14px 16px; color: var(--gris); border-left: 4px solid var(--acento); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; max-width: 70ch; }
+.sal-honesto { background: var(--hoja); border-radius: var(--sal-radio); padding: 14px 16px; color: var(--gris); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; max-width: 70ch; }
 .sal-honesto strong { color: var(--tinta); font-weight: 500; }
 .sal-pasos { list-style: none; padding: 0; display: flex; gap: 8px; }
 .sal-pasos li { width: 28px; height: 8px; border-radius: 4px; background: var(--raya); }

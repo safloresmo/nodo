@@ -160,7 +160,7 @@ function FormularioDeLibro({ areaId, inicial, onCerrar }: { areaId: string; inic
         )}
       </div>
       {!inicial?.deseado && (
-        <Selector etiqueta="Color del lomo" value={color} onChange={(e) => setColor(e.target.value)} ayuda="Sin elegir, sale del título.">
+        <Selector etiqueta="Color del lomo" value={color} onChange={(e) => setColor(e.target.value)}>
           <option value="">Sin elegir</option>
           {COLORES.map((x) => (
             <option key={x}>{x}</option>

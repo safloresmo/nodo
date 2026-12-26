@@ -144,7 +144,7 @@ function Agendar({ area, alCerrar }: { area: Area; alCerrar: () => void }) {
           <Campo etiqueta="Fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
           <Campo etiqueta="Hora" type="time" value={hora} onChange={(e) => setHora(e.target.value)} />
         </div>
-        <Campo etiqueta="Se repite cada (días)" inputMode="numeric" value={cada} onChange={(e) => setCada(e.target.value)} ayuda="Opcional. Un medicamento diario es 1." />
+        <Campo etiqueta="Se repite cada (días)" inputMode="numeric" value={cada} onChange={(e) => setCada(e.target.value)} />
         <Campo etiqueta="Dosis, lugar o indicaciones" value={detalle} onChange={(e) => setDetalle(e.target.value)} maxLength={300} />
         <div className="acciones">
           <button type="button" className="boton" onClick={alCerrar}>

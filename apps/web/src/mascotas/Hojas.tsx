@@ -233,7 +233,7 @@ function FormularioDeCuidado({ areaId, mascotas, inicial, onCerrar }: { areaId: 
       <Campo etiqueta={cuando === "hecho" ? "Día en que se hizo" : "Día en que toca"} type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} required />
       {cuando === "hecho" && (
         <>
-          <Selector etiqueta="Se repite" value={String(cada)} onChange={(e) => setCada(Number(e.target.value))} ayuda="Con esto, el siguiente queda en lo que toca.">
+          <Selector etiqueta="Se repite" value={String(cada)} onChange={(e) => setCada(Number(e.target.value))}>
             {CADA.map((c) => (
               <option key={c.dias} value={c.dias}>
                 {c.texto}

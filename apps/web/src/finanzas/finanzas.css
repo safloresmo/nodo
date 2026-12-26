@@ -404,7 +404,7 @@ a.mes-fila:hover .mes-nombre { text-decoration: underline; }
 .fin-aviso { background: var(--hoja); border-radius: var(--radio-hoja); padding: 14px 20px; margin: 0 0 var(--hueco); }
 .fin-aviso p { margin: 0; }
 .fin-aviso p + p { margin-top: 6px; }
-.fin-aviso[role="alert"] { border-left: 6px solid var(--rojo); }
+.fin-aviso[role="alert"] { outline: 2px solid var(--rojo); outline-offset: -2px; }
 .hoja .fin-enlace { margin-top: auto; }
 .fin-enlace { display: inline-flex; align-items: center; justify-content: center; width: fit-content; min-height: 44px; text-decoration: none; }
 .fin-lista.deudas > li > .fin-renglon .fin-nombre::before, .fin-lista.tarjetas > li > .fin-renglon .fin-nombre::before { content: ""; width: 12px; height: 12px; border-radius: 3px; background: var(--tono); flex: none; }

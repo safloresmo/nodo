@@ -142,7 +142,6 @@ export function DialogoDeCosa({ areaId, cosa, cuartos, cuartoInicial, compartida
         </Selector>
         {!editar && <FormaDeFoto etiqueta="Foto (si quieres)" archivo={foto} alElegir={(f) => { setFoto(f); setErrorFoto(null); }} error={errorFoto} />}
         {!editar && !mas && <button type="button" className="boton" onClick={() => setMas(true)}>Añadir más datos</button>}
-        {!editar && mas && <p className="gris chica">Lo demás también puedes completarlo después.</p>}
         {mas && (
           <>
             <Selector etiqueta="Tipo (para su dibujo)" value={tipo} onChange={(e) => setTipo(e.target.value)}>
@@ -441,7 +440,6 @@ export function DialogoDeGarantia({ areaId, cosa, alCerrar, alTerminar }: { area
           <option value="fecha">Hasta una fecha</option>
         </Selector>
         {modo === "fecha" && <Campo etiqueta="Termina el" type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} />}
-        <p className="gris chica">Nodo te avisa 30 días antes de que termine.</p>
         {error && <p role="alert" className="inv-error">{error}</p>}
         <Acciones ocupado={ocupado} enviar="Guardar" cancelar={alCerrar} />
       </form>
@@ -457,7 +455,6 @@ export function DialogoUsarGarantia({ ficha, oculto, alCerrar, alVerPapel }: { f
   );
   return (
     <Dialogo abierto onCerrar={alCerrar} titulo="Usar la garantía" area="casa" clase="inv-ficha">
-      <p className="gris chica">Estos son tus datos para llevarlos a la tienda o a la marca. Nodo no contacta a nadie.</p>
       <dl className="inv-datos">
         {fila("Cosa", ficha.cosa.nombre)}
         {fila("Tienda", u.tienda ?? "Sin anotar")}
@@ -535,7 +532,6 @@ export function DialogoLigarQuehacer({ areaId, cosa, quehaceres, alCerrar, alTer
   return (
     <Dialogo abierto onCerrar={alCerrar} titulo="Ligar un quehacer" area="casa" clase="inv-ficha">
       <form onSubmit={(ev) => void guardar(ev)}>
-        <p className="gris chica">Un quehacer que ya tienes en Casa, como limpiar o cambiar el filtro, saldrá aquí. No cambia a quién le toca ni cuándo.</p>
         <Selector etiqueta="Quehacer" value={q} onChange={(e) => setQ(e.target.value)}>
           {quehaceres.map((x) => <option key={x.quehacer} value={x.quehacer}>{x.tarea}</option>)}
         </Selector>

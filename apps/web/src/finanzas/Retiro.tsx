@@ -383,7 +383,7 @@ function EditarDatos({ area, actual, regimenes, alCerrar, alHecho }: { area: Are
             <option key={r} value={r} />
           ))}
         </datalist>
-        <Campo etiqueta="Se puede retirar sin penalización desde" type="date" value={desde} onChange={(e) => setDesde(e.target.value)} ayuda="Opcional." />
+        <Campo etiqueta="Se puede retirar sin penalización desde" type="date" value={desde} onChange={(e) => setDesde(e.target.value)} />
         <div className="acciones">
           <button type="button" className="boton" onClick={alCerrar}>
             Cancelar

@@ -150,7 +150,7 @@ test("Inventario: vacío, añadir rápido con foto, un PDF no se intenta, un sol
   page.on("pageerror", (e) => errores.push(e.message));
   const { area } = await casa(page, "invvacio", []);
   await page.goto(`/a/${area}/casa/inventario`);
-  await page.getByRole("heading", { name: "Aquí vive lo que hay en tu casa" }).waitFor();
+  await page.getByRole("heading", { name: "Inventario vacío" }).waitFor();
   if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/inventario-vacio-1280-claro.png`, fullPage: true });
 
   // añadir rápido: nombre, cuarto y foto
@@ -214,7 +214,6 @@ test("Inventario: vacío, añadir rápido con foto, un PDF no se intenta, un sol
   await page.goto(`/a/${area}/casa/inventario/${id}`);
   await page.getByRole("button", { name: "Usar la garantía" }).click();
   const usar = page.getByRole("dialog", { name: "Usar la garantía" });
-  await usar.getByText("Nodo no contacta a nadie").waitFor();
   await usar.getByRole("button", { name: "Ver el recibo" }).waitFor();
   await usar.getByRole("button", { name: "Listo" }).click();
 

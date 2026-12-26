@@ -51,7 +51,7 @@ export function EmpezarConLista({ areaId, abierto, alCerrar, alCrear }: { areaId
     <Dialogo abierto={abierto} onCerrar={alCerrar} titulo="Empezar con una lista">
       <form onSubmit={crear} noValidate>
         <p>Crea una lista donde apuntas cosas y las marcas como hechas, con su pantalla ya armada. Después puedes cambiarla.</p>
-        <Campo etiqueta="Nombre de la lista" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={80} autoComplete="off" error={error} ayuda="Por ejemplo, «Súper» o «Pendientes»." autoFocus />
+        <Campo etiqueta="Nombre de la lista" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={80} autoComplete="off" error={error} autoFocus />
         <div className="acciones">
           <button type="button" className="boton" onClick={alCerrar}>
             Cancelar
