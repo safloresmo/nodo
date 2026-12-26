@@ -35,7 +35,7 @@ for (const ancho of [1280, 390]) {
     await ir(g.areas.trabajo!, "Nómina", ".nomina-papel .nomina-barra");
     await ir(g.areas.proyectos!, "Mis proyectos", ".proy-obra");
     await ir(g.areas.proyectos!, "Por etapas", ".proy-etapa", 5);
-    await ir(g.areas.deseados!, "Por comprar", ".des-frasco");
+    await ir(g.areas.deseados!, "Por comprar", ".des-bloque.losa .losa-cifra");
     assert.ok((await page.locator(".des-sin-foto svg").count()) >= 1);
     await ctx.close();
   });
