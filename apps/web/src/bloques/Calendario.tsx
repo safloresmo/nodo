@@ -380,7 +380,7 @@ export function Calendario({ id, d, o, coleccion }: { id: string; d: Datos; o: O
             return (
               <span key={i} role="presentation" className={`cal-ev cat-${clase ?? "ninguna"}${izq ? " izq" : ""}${der ? " der" : ""}${coleccion ? " toca" : ""}`} title={etiquetaDe(c.e)} onClick={(ev) => { if (coleccion) { ev.stopPropagation(); abrir(c.e); } }}>
                 {!izq && marca(c.e)}
-                {(!izq || col === 0) && <span className="cal-texto">{c.e.titulo}</span>}
+                {(!izq || col === 0) && <span className="cal-texto" title={c.e.titulo}>{c.e.titulo}</span>}
               </span>
             );
           })}

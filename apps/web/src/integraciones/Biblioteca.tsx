@@ -502,7 +502,7 @@ export function Biblioteca() {
                       {s.nombre}
                       {s.conexiones > 0 && <span className="etiqueta">{s.conexiones === 1 ? "Conectado" : `${s.conexiones} conexiones`}</span>}
                     </h3>
-                    <span className="gris api-resumen">{s.descripcion}</span>
+                    <span className="gris api-resumen" title={s.descripcion}>{s.descripcion}</span>
                   </summary>
                   {s.operaciones.length > 0 && (
                     <p className="api-nota">

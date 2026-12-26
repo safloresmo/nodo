@@ -13,7 +13,7 @@
 .cam-dibujo .punto.neg { border-color: var(--rojo); }
 .cam-dibujo .punto.bajo { width: 18px; height: 18px; margin: 0 0 -9px -9px; background: var(--acento); border-color: var(--hoja); box-shadow: 0 0 0 3px var(--acento); }
 .cam-dibujo .rotulo-bajo { position: absolute; transform: translateX(-50%); font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--tinta); }
-.bandera { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; border-radius: 4px 11px 11px 4px; font-size: 13px; font-weight: 600; color: var(--sobre-acento); background: var(--cat-3); }
+.bandera { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; border-radius: 4px 11px 11px 4px; font-size: 13px; font-weight: 600; color: var(--sobre-acento); background: color-mix(in srgb, var(--cat-3) 70%, var(--tinta)); }
 .bandera.deuda, .cam-lista li.deuda .bandera { background: var(--cat-2); }
 .cam-dibujo .bandera { position: absolute; top: 0; transform: translateX(-50%); }
 .cam-lista li.bajo .bandera { background: var(--acento); border-radius: 50%; }

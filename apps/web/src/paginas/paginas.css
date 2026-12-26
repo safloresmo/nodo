@@ -199,3 +199,4 @@
 .nombre-editable > .gris { background: var(--suave); color: var(--acento); border-radius: var(--radio-control); padding: 4px 10px; font-size: 13px; font-weight: 500; }
 .boton.sobre-mesa { background: var(--hoja); }
 .pagina > .boton.sobre-mesa { align-self: flex-start; }
+.detalle > summary { min-height: 44px; display: flex; align-items: center; }

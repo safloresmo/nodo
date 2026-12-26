@@ -29,7 +29,8 @@
 
 /* la hoja principal: con el tono suave del área y la cifra en grande */
 .hoja.foco .cifra-valor { font-size: clamp(40px, 17cqi, 80px); }
-.hoja.foco .moneda, .hoja.foco .pie, .hoja.foco .sin-registrar, .hoja.foco .avance-texto { color: inherit; opacity: 0.72; }
+.hoja.foco .moneda { opacity: 1; }
+.hoja.foco .pie, .hoja.foco .sin-registrar, .hoja.foco .avance-texto { color: inherit; opacity: 0.72; }
 .hoja.foco .riel { background: color-mix(in srgb, var(--foco-texto) 24%, transparent); }
 .bloque.foco > header { font-weight: 400; }
 

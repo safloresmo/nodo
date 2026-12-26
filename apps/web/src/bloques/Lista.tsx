@@ -126,7 +126,7 @@ export function Lista({ d, coleccion, opciones = {} }: Propiedades) {
               )}
               <span className="celdas">
                 {demas.filter((c) => c.tipo !== "dinero" && (c.campo === vence || (f.valores[c.campo] ?? "") !== "")).map((c) => (
-                  <span key={c.campo} className={`celda celda-${c.tipo}${c.campo === vence && pasada ? " vencida" : ""}`}>
+                  <span key={c.campo} className={`celda celda-${c.tipo}${c.campo === vence && pasada ? " vencida" : ""}`} title={c.tipo === "texto" && typeof f.valores[c.campo] === "string" ? (f.valores[c.campo] as string) : undefined}>
                     <Valor tipo={c.tipo} valor={f.valores[c.campo]} foto={fotoDe(f, c)} />
                     {UNIDAD.test(c.etiqueta) && typeof f.valores[c.campo] === "number" && ` ${f.valores[c.campo] === 1 ? c.etiqueta.toLowerCase().replace(/(es|s)$/, "") : c.etiqueta.toLowerCase()}`}
                   </span>

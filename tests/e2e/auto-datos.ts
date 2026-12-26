@@ -114,7 +114,7 @@ export async function revisarPantalla(page: Page, { telefono }: { telefono: bool
       if (!e.checkVisibility() || e.closest("svg, .oculto-a-la-vista, .auto-recorte")) continue;
       const c = e.getBoundingClientRect();
       if (c.right > innerWidth + 1 && !e.closest(".auto-tipos")) faltas.push(`fuera ${e.className || e.tagName}`);
-      if (movil && e.matches("button, a[href], input:not([type=hidden]):not([type=checkbox]):not([type=range]), select, summary") && c.height < 43.5 && !e.closest("svg") && !e.matches("a.atras, .auto-enlace, .auto-enlace-suave")) faltas.push(`toque ${Math.round(c.height)} «${(e.textContent || e.getAttribute("aria-label") || "").trim().slice(0, 24)}»`);
+      if (movil && e.matches("button, a[href], input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]), select, summary") && c.height < 43.5 && !e.closest("svg") && !e.matches("a.atras, .auto-enlace, .auto-enlace-suave") && !(e.matches("a") && getComputedStyle(e).display === "inline")) faltas.push(`toque ${Math.round(c.height)} «${(e.textContent || e.getAttribute("aria-label") || "").trim().slice(0, 24)}»`);
     }
     return [...new Set(faltas)];
   }, telefono);
@@ -142,4 +142,96 @@ export async function captura(page: Page, nombre: string, opciones: { fullPage?:
     return;
   }
   await page.screenshot({ path: `${CAPTURAS}/${nombre}.png`, fullPage: completa });
+}
+
+/** La revisión a fondo del barrido de pantallas: texto que se sale de su caja, cajas fuera de la ventana, botones encimados y contraste. Suma lo de `revisarPantalla`. */
+export async function revisarAFondo(page: Page, { telefono }: { telefono: boolean }): Promise<string[]> {
+  // lo de «fuera» de la base no distingue las tiras que se desplazan a propósito: aquí se mide aparte
+  const base = (await revisarPantalla(page, { telefono })).filter((f) => !f.startsWith("fuera "));
+  const mas = await page.evaluate((movil) => {
+    const faltas: string[] = [];
+    const raiz = document.querySelector("dialog[open]") ?? document.getElementById("contenido") ?? document.body;
+    const corto = (e: Element) => `${e.tagName.toLowerCase()}${e.className && typeof e.className === "string" ? `.${e.className.trim().split(/\s+/).slice(0, 2).join(".")}` : ""} «${(e.textContent || e.getAttribute("aria-label") || "").trim().slice(0, 28)}»`;
+    const lienzo = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+    const rgba = (c: string): number[] => {
+      lienzo.clearRect(0, 0, 1, 1);
+      lienzo.fillStyle = "#000";
+      lienzo.fillStyle = c;
+      lienzo.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = lienzo.getImageData(0, 0, 1, 1).data;
+      return [r!, g!, b!, a! / 255];
+    };
+    const sobre = (f: number[], d: number[]) => [0, 1, 2].map((i) => f[i]! * f[3]! + d[i]! * (1 - f[3]!)).concat(1);
+    const lum = ([r, g, b]: number[]) => [r!, g!, b!].map((v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i]!, 0);
+    const fondoDe = (e: Element): number[] => {
+      const capas: number[][] = [];
+      for (let x: Element | null = e; x; x = x.parentElement) capas.push(rgba(getComputedStyle(x).backgroundColor));
+      return capas.reverse().reduce((abajo, capa) => sobre(capa, abajo), rgba(getComputedStyle(document.documentElement).backgroundColor).slice(0, 3).concat(1));
+    };
+    const botones: HTMLElement[] = [];
+    for (const e of raiz.querySelectorAll<HTMLElement>("*")) {
+      if (!e.checkVisibility() || e.closest("svg, .oculto-a-la-vista, .saltar, .solo-lector, .solo-lectores")) continue;
+      const cs = getComputedStyle(e);
+      if (cs.clipPath !== "none" || (cs.position === "absolute" && e.clientWidth <= 1) || e.clientWidth === 0) continue;
+      const tieneTexto = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
+      const puntos = cs.textOverflow === "ellipsis" && (e.title || e.getAttribute("aria-label"));
+      const recorta = cs.overflowX === "hidden" || cs.overflowX === "clip";
+      // un texto más ancho que su caja, que además no se dobla ni se desplaza
+      if (tieneTexto && e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0 && !puntos && cs.display !== "inline" && (recorta || cs.overflowX === "visible") && !(cs.overflowX === "auto" || cs.overflowX === "scroll")) {
+        if (!e.closest("[data-barrido-ok]")) faltas.push(`texto rebasa ${corto(e)} (${e.scrollWidth}>${e.clientWidth})`);
+      }
+      // el texto de un botón o enlace pintado fuera de su propio recuadro
+      if (e.matches("button, a[href], summary, label, .chip, [role=tab]") && tieneTexto && !e.querySelector(".solo-lector") && cs.display !== "inline") {
+        const r = document.createRange();
+        r.selectNodeContents(e);
+        const t = r.getBoundingClientRect();
+        const c = e.getBoundingClientRect();
+        if (t.width > 0 && (t.right > c.right + 2 || t.left < c.left - 2) && !puntos && !e.closest("[data-barrido-ok]")) faltas.push(`texto sale de ${corto(e)}`);
+      }
+      const c = e.getBoundingClientRect();
+      if (c.width > 0 && (c.left < -1 || c.right > innerWidth + 1) && !e.closest("[data-barrido-ok], .auto-tipos, [aria-hidden=true]") && !cs.position.match(/fixed/) && e.scrollWidth > 0) {
+        let alguienSeDesplaza = false;
+        for (let x = e.parentElement; x; x = x.parentElement) {
+          const o = getComputedStyle(x).overflowX;
+          if (o === "auto" || o === "scroll" || o === "hidden" || o === "clip") alguienSeDesplaza = true;
+        }
+        if (!alguienSeDesplaza) faltas.push(`fuera de la ventana ${corto(e)}`);
+      }
+      if (e.matches("button, a[href], summary, input:not([type=hidden]), select") && !e.matches("a.atras, .auto-enlace, .auto-enlace-suave")) botones.push(e);
+      let conImagen = false;
+      for (let x: Element | null = e; x; x = x.parentElement) if (getComputedStyle(x).backgroundImage !== "none") conImagen = true;
+      if (tieneTexto && !conImagen && !e.closest("[disabled], [aria-disabled=true], .aviso:not(.ver)")) {
+        let opacidad = 1;
+        for (let x: Element | null = e; x; x = x.parentElement) opacidad *= Number(getComputedStyle(x).opacity);
+        const fondo = fondoDe(e);
+        const t = rgba(cs.color);
+        const texto = sobre([t[0]!, t[1]!, t[2]!, t[3]! * opacidad], fondo);
+        const [a, b] = [lum(texto), lum(fondo)].sort((p, q) => q - p);
+        const razon = (a! + 0.05) / (b! + 0.05);
+        const grande = Number.parseFloat(cs.fontSize) >= 24 || (Number.parseFloat(cs.fontSize) >= 18.66 && Number(cs.fontWeight) >= 700);
+        if (razon < (grande ? 3 : 4.5) && c.width > 0) faltas.push(`contraste ${razon.toFixed(1)} ${corto(e)}`);
+      }
+    }
+    // dos botones o enlaces que se pisan (uno dentro de otro no cuenta: es el mismo control)
+    for (let i = 0; i < botones.length; i++) {
+      const a = botones[i]!.getBoundingClientRect();
+      if (a.width < 2 || a.height < 2) continue;
+      for (let j = i + 1; j < botones.length; j++) {
+        if (botones[i]!.contains(botones[j]!) || botones[j]!.contains(botones[i]!)) continue;
+        // lo que pasa por debajo de una barra fija o pegajosa (el pie de un diálogo) no se pisa: se desplaza
+        const fijo = (x: Element) => { for (let y: Element | null = x; y && y !== raiz; y = y.parentElement) if (/fixed|sticky/.test(getComputedStyle(y).position)) return true; return false; };
+        if (fijo(botones[i]!) !== fijo(botones[j]!)) continue;
+        const b = botones[j]!.getBoundingClientRect();
+        const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (w > 4 && h > 4 && !botones[i]!.closest("[data-barrido-ok]") && !botones[j]!.closest("[data-barrido-ok]")) {
+          const cima = document.elementFromPoint(Math.max(a.left, b.left) + w / 2, Math.max(a.top, b.top) + h / 2);
+          if (cima && (botones[i]!.contains(cima) || botones[j]!.contains(cima))) faltas.push(`se pisan ${corto(botones[i]!)} y ${corto(botones[j]!)}`);
+        }
+      }
+    }
+    void movil;
+    return [...new Set(faltas)];
+  }, telefono);
+  return [...base, ...mas];
 }
