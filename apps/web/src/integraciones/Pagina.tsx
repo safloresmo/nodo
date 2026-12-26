@@ -7,7 +7,7 @@ import "./integraciones.css";
 /** El esqueleto de cada página de Integraciones: volver al índice, un título y su contenido. */
 export function Pagina({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <div className="pagina">
+    <div className="pagina pagina-int">
       <Atras a="/integraciones" nombre="Integraciones" />
       <h1 className="titulo-pagina">{titulo}</h1>
       {children}

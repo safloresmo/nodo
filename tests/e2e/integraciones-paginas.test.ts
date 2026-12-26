@@ -276,3 +276,16 @@ test("en el teléfono el volver dice «Integraciones» completo mientras el tít
   assert.ok(total <= visible, `el volver se corta: ${total} de ${visible} px`);
   await contexto.close();
 });
+
+test("en escritorio el texto de una integración no pasa de una línea cómoda", async () => {
+  const contexto = await entorno.contexto({ viewport: { width: 1280, height: 800 } });
+  const page = await contexto.newPage();
+  await registrarse(page, usuarioNuevo("ancho"));
+  await page.waitForURL("**/");
+  await page.goto("/integraciones/homeassistant");
+  const p = page.locator(".pagina-int > p.gris").first();
+  await p.waitFor();
+  const [ancho, letra] = await p.evaluate((e) => [e.getBoundingClientRect().width, parseFloat(getComputedStyle(e).fontSize)]);
+  assert.ok(ancho <= letra * 50, `el párrafo mide ${Math.round(ancho)} px`);
+  await contexto.close();
+});

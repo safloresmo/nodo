@@ -65,3 +65,6 @@
   .lista-int { flex-direction: row; flex-wrap: wrap; }
   .lista-int > li { flex: 1 1 420px; min-width: 0; }
 }
+/* en pantallas anchas el texto corrido y los campos sueltos no se estiran: se leen mejor a lo ancho de una línea cómoda */
+.pagina-int p, .pagina-int li { max-width: 72ch; }
+.pagina-int .campo:has(> select), .pagina-int .campo:has(> input:not([type="checkbox"]):not([type="radio"])) { max-width: 480px; }
