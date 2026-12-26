@@ -124,7 +124,9 @@ function Plano({ d, titulo, agrupar: agruparPedido, forma, desdeCero }: { d: Ok<
   const candidatos = puntos.length - 1 - regulares.at(-1)! >= cada * 0.6 ? [...regulares, puntos.length - 1] : regulares;
   // ninguna etiqueta pisa a la anterior; si el último punto no cabe, cede la que estorba
   const indicesDeEje = candidatos.reduce<number[]>((ya, k) => {
-    if (ya.length && x(k, puntos[k]!.fecha) - x(ya.at(-1)!, puntos[ya.at(-1)!]!.fecha) < 56) return k === puntos.length - 1 && ya.length > 1 ? [...ya.slice(0, -1), k] : ya;
+    // la primera y la última se anclan por un borde, no por el centro: piden más aire que dos del medio
+    const previo = ya.at(-1)!;
+    if (ya.length && x(k, puntos[k]!.fecha) - x(previo, puntos[previo]!.fecha) < (previo === 0 || k === puntos.length - 1 ? 80 : 56)) return k === puntos.length - 1 && ya.length > 1 ? [...ya.slice(0, -1), k] : ya;
     return [...ya, k];
   }, []);
   const ancha = Math.min(Math.max((w / puntos.length) * 0.66, 4), 52);

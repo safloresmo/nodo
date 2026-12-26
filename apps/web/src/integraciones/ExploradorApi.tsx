@@ -56,7 +56,7 @@ function Accion({ op, abierta }: { op: Operacion; abierta: boolean }) {
   return (
     <details id={`accion-${op.id}`} className="api-accion" open={abierta || undefined} onToggle={(e) => e.currentTarget.open && setVisible(true)}>
       <summary>
-        <span className="api-nombre">{op.id}</span>
+        <span className="api-nombre">{op.id.replace(/_/g, "_\u200b")}</span>
         <span className={`api-nivel ${escribe ? "escribe" : ""}`}>{NIVEL[op.permiso]}</span>
       </summary>
       {visible && (

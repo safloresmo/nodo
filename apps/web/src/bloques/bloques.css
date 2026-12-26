@@ -108,6 +108,8 @@
   .celda-dinero { min-width: 0; order: 2; }
   .celdas { display: flex; gap: 12px; order: 3; flex: 1 0 100%; min-width: 0; max-width: 100%; }
   .celdas:empty { display: none; }
+  /* con casilla, lo de abajo (fecha, cantidad) arranca bajo el nombre y no bajo la casilla */
+  .fila-lista:has(> .casilla-fila) > .celdas { padding-left: 46px; box-sizing: border-box; }
   .celda { font-size: 13px; }
 }
 

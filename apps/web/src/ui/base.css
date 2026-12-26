@@ -61,7 +61,7 @@ a.boton { display: inline-flex; align-items: center; justify-content: center; te
 
 /* Diálogo: la ficha de un registro o un formulario corto */
 dialog.ficha { border: 0; border-radius: var(--radio-hoja); background: var(--hoja); color: var(--tinta); padding: 22px; width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; overflow-y: auto; overscroll-behavior: contain; }
-dialog.ficha::backdrop { background: color-mix(in srgb, var(--tinta) 45%, transparent); }
+dialog.ficha::backdrop { background: color-mix(in srgb, black 45%, transparent); }
 dialog.ficha form { display: flex; flex-direction: column; gap: 14px; }
 dialog.ficha .acciones { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
 

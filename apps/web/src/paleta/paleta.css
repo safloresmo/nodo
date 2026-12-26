@@ -2,7 +2,7 @@
 
 dialog.paleta { overscroll-behavior: contain; border: 0; padding: 0; margin: 12vh auto auto; width: min(620px, calc(100vw - 24px)); max-height: 70dvh; background: var(--hoja); color: var(--tinta); border-radius: var(--radio-hoja); overflow: hidden; }
 dialog.paleta[open] { display: flex; flex-direction: column; }
-dialog.paleta::backdrop { background: color-mix(in srgb, var(--tinta) 45%, transparent); }
+dialog.paleta::backdrop { background: color-mix(in srgb, black 45%, transparent); }
 
 .paleta-campo { display: flex; align-items: center; gap: 8px; padding: 10px 12px 10px 18px; border-bottom: 1px solid var(--raya); }
 .paleta-campo input { flex: 1; min-width: 0; border: 0; background: none; font-size: 17px; min-height: 40px; outline: none; }

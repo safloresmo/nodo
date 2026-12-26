@@ -28,16 +28,20 @@ function useDocumentos() {
 export function PaginaDeDocumentos() {
   const { lectura, persona } = useDocumentos();
   const [editando, setEditando] = useState(false);
+  const vacia = lectura.datos !== undefined && lectura.datos.documentos.length === 0 && lectura.datos.de_auto.length === 0;
   return (
     <div className="pagina documentos-pagina" data-area="documentos">
       <Atras a="/yo" nombre="Yo" />
       <div className="cab-pagina">
         <h1 className="titulo-pagina">Documentos</h1>
-        <div className="botones">
-          <button type="button" className="boton pri" onClick={() => setEditando(true)} disabled={lectura.datos === undefined}>
-            Añadir documento
-          </button>
-        </div>
+        {/* vacía, la propia página ya ofrece «Añadir documento»: dos iguales a la vez sobran */}
+        {!vacia && (
+          <div className="botones">
+            <button type="button" className="boton pri" onClick={() => setEditando(true)} disabled={lectura.datos === undefined}>
+              Añadir documento
+            </button>
+          </div>
+        )}
       </div>
       <Cargable lectura={lectura} que="tus documentos">
         {(l) => (

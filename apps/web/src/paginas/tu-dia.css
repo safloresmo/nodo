@@ -48,6 +48,10 @@
 .tu-dia-pagina .tu-dia .renglones { margin-bottom: 14px; }
 .tu-dia-pagina .tu-dia .chica { margin: 0 0 12px; }
 .tu-dia-pagina .tu-dia .boton.empezar { margin-top: auto; width: 100%; }
+/* en oscuro la hoja de lo elegido no se vuelve una losa blanca: toma el tono suave del área */
+html[data-tema="oscuro"] .tu-dia-pagina .hoja.foco { background: var(--suave); color: var(--tinta); }
+html[data-tema="oscuro"] .tu-dia-pagina .tu-dia .boton { background: color-mix(in srgb, var(--acento) 30%, var(--hoja)); color: var(--tinta); }
+html[data-tema="oscuro"] .tu-dia-pagina .tu-dia .boton.pri { background: var(--acento); color: var(--sobre-acento); }
 
 .tu-dia-pagina .anteriores .renglones > li { min-height: 44px; }
 .tu-dia-pagina .anteriores .cuando { width: 6em; flex: none; font-size: 14px; color: var(--gris); }
