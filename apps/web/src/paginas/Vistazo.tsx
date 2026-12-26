@@ -1,6 +1,6 @@
 import type { BlockData, DashboardDef } from "@nodo/blocks";
 import { type ReactNode, Suspense, lazy } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { Bloque } from "../bloques/Bloque.tsx";
 import { Mini } from "../bloques/Mini.tsx";
 import { type Lectura, useAccion } from "../lib/api.ts";
@@ -17,6 +17,10 @@ import type { Resumen as Receta } from "../recetario/tipos.ts";
 import { Registros } from "../registros/Registros.tsx";
 import { cambioDePeso, esSalud, hace, pesoTexto } from "../salud/datos.ts";
 import { FotoDeRegistro } from "../ui/FotoDeRegistro.tsx";
+import { Objeto, repetir } from "../ui/objetos/Objeto.tsx";
+import { CifraRodante } from "../ui/Rodillo.tsx";
+import { abrirLosa } from "../lib/transicion.ts";
+import { objetoDeModulo } from "../ui/objetos/nombres.ts";
 import "../recetario/recetario.css";
 import type { FilaDeAuto, PorHacer } from "../auto/datos.ts";
 import type { FilaDeViaje } from "../viajes/datos.ts";
@@ -174,7 +178,7 @@ function DeTrabajo({ area }: { area: Area }) {
             ) : periodo ? (
               <>
                 <p className="vz-etiqueta">Llevas este periodo (estimado)</p>
-                <p className="vz-principal">{dinero(r.totales.total_periodo, r.moneda_principal)}</p>
+                <p className="vz-principal vz-cifra">{dinero(r.totales.total_periodo, r.moneda_principal)}</p>
               </>
             ) : (
               <p className="vz-principal gris">Sin turnos próximos</p>
@@ -226,7 +230,7 @@ function DeFinanzas({ area, lectura, conGrafica, impuestos }: { area: Area; lect
         return (
           <>
             <p className="vz-etiqueta">{debe ? "Libre después de deudas" : "Disponible"}</p>
-            <p className={libre < 0 ? "vz-principal neg" : "vz-principal"}><Mascara texto={conMenos(montoTexto(centsToPesos(libre), moneda))} /></p>
+            <p className={libre < 0 ? "vz-principal vz-cifra neg" : "vz-principal vz-cifra"}><CifraRodante texto={conMenos(montoTexto(centsToPesos(libre), moneda))} /></p>
             <Filas
               filas={[
                 debe ? ["En cuentas y ahorro", dinero(m.disponible, moneda)] : null,
@@ -274,7 +278,7 @@ function DeSalud({ area }: { area: Area }) {
             {peso.ultimo && (
               <>
                 <p className="vz-etiqueta">Tu último peso</p>
-                <p className="vz-principal">
+                <p className="vz-principal vz-cifra">
                   <Mascara texto={pesoTexto(peso.ultimo.kg)} /> kg
                   <small>{peso.cambio_semanal_kg !== null ? <> · <Mascara texto={cambioDePeso(peso.cambio_semanal_kg)} /> kg por semana</> : ` · ${hace(peso.dias_desde_ultimo)}`}</small>
                 </p>
@@ -427,7 +431,7 @@ function DeImpuestos({ area }: { area: Area }) {
         e.saldo ? (
           <>
             <p className="vz-etiqueta">{SENTIDO[e.saldo.sentido]}</p>
-            <p className="vz-principal">{dinero(String(Math.abs(Number(e.saldo.neto))), "MXN")}</p>
+            <p className="vz-principal vz-cifra">{dinero(String(Math.abs(Number(e.saldo.neto))), "MXN")}</p>
             <Filas
               filas={[
                 [`Impuesto de ${ejercicio} (estimado)`, dinero(e.saldo.impuesto, "MXN")],
@@ -790,16 +794,24 @@ const PIEZAS: Record<string, (p: { area: Area }) => ReactNode> = {
 /** La tarjeta de un área en el Inicio: el título la lleva al área y cada módulo pone lo suyo debajo. */
 export function Vistazo({ area }: { area: Area }) {
   useOculto();
+  const [, ir] = useLocation();
   const Pieza = area.modulo === "salud" && esSalud(area) ? DeSalud : (PIEZAS[area.modulo] ?? Generica);
   return (
-    <section className="vistazo" data-area={acentoDe(area.modulo)} aria-label={`${area.nombre}, de un vistazo`}>
+    <section
+      className="vistazo"
+      data-area={acentoDe(area.modulo)}
+      aria-label={`${area.nombre}, de un vistazo`}
+      // el enlace cubre la losa: el gesto se repite al pasar el ratón por ella; tocarla la abre y el objeto viaja a la cabecera
+      onPointerEnter={(e) => e.pointerType === "mouse" && repetir(e.currentTarget.querySelector<SVGSVGElement>(".obj-grande"))}
+    >
       <header>
         <h2>
-          <Link className="vistazo-enlace" href={`/a/${area.area}`}>
+          <Link className="vistazo-enlace" href={`/a/${area.area}`} onClick={(e) => abrirLosa(e, ir, `/a/${area.area}`)}>
             {area.nombre}
           </Link>
         </h2>
         {!area.personal && <span className="gris">{area.espacio}</span>}
+        <Objeto que={objetoDeModulo(area.modulo)} tamano="grande" />
       </header>
       <div className="vistazo-hojas">
         <Pieza area={area} />

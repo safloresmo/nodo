@@ -104,7 +104,7 @@ export function Inicio() {
   }
 
   return (
-    <div className="pagina">
+    <div className="pagina estilo-losa">
       <div className="cab-pagina">
         <h1 className="titulo-pagina">Inicio</h1>
         <button type="button" className="boton pri" data-area={acentoDe(areas[0]?.modulo)} onClick={() => abrir()}>
@@ -113,11 +113,11 @@ export function Inicio() {
       </div>
       <ResumenHoy />
       <p className="semana-ir">
-        <Link href="/semana" className="boton texto">
+        <Link href="/semana" className="ir-pastel">
           Tu semana
         </Link>
         {[11, 0].includes(new Date().getMonth()) && (
-          <Link href="/anio" className="boton">
+          <Link href="/anio" className="ir-pastel">
             Tu año {new Date().getFullYear() - (new Date().getMonth() === 0 ? 1 : 0)}
           </Link>
         )}

@@ -1,9 +1,11 @@
 import type { CSSProperties } from "react";
-import { Numero, Tendencia } from "../bloques/Cifra.tsx";
+import { Tendencia } from "../bloques/Cifra.tsx";
 import type { Ok } from "../bloques/tipos.ts";
-import { cifraTexto } from "../lib/formato.ts";
+import { cifraTexto, dinero } from "../lib/formato.ts";
 import { Mascara } from "../lib/Mascara.tsx";
 import { useOculto } from "../lib/useOculto.ts";
+import { Objeto } from "../ui/objetos/Objeto.tsx";
+import { CifraRodante } from "../ui/Rodillo.tsx";
 import "./portada.css";
 
 interface Parte {
@@ -38,6 +40,7 @@ export function PortadaDelDinero({ patrimonio, desglose, partes, estilo }: { pat
   const tope = Math.max(tienes, debes, 1);
   const alto = (v: number) => (oculto ? (v === tienes ? 100 : 58) : Math.max(v > 0 ? 6 : 0, (v / tope) * 100));
   const neto = patrimonio.valor!;
+  const cifraNeta = dinero(neto, moneda);
   const negativo = neto < 0;
   // la llave cubre lo que la columna alta tiene de más sobre la baja
   const llaveAlto = oculto ? 42 : Math.abs(alto(tienes) - alto(debes));
@@ -63,9 +66,16 @@ export function PortadaDelDinero({ patrimonio, desglose, partes, estilo }: { pat
         Tienes <Mascara texto={cifraTexto(tienes, "dinero", moneda)} /> y debes <Mascara texto={cifraTexto(debes, "dinero", moneda)} />.
       </p>
       <div className="pat-texto">
-        <p className="pat-titulo">Patrimonio neto</p>
+        <div className="pat-cab">
+          <p className="pat-titulo">Patrimonio neto</p>
+          <Objeto que="cartera" tamano="grande" />
+        </div>
         <p className={negativo ? "pat-cifra negativo" : "pat-cifra"}>
-          <Numero valor={neto} formato="dinero" moneda={moneda} />
+          <span className="num" style={{ "--dig": cifraNeta.monto.length } as CSSProperties}>
+            <CifraRodante texto={cifraNeta.monto} />
+          </span>
+          <wbr />
+          <small className="moneda">{cifraNeta.moneda}</small>
         </p>
         <p className="pat-frase">
           {negativo ? "Debes más de lo que tienes: así quedarías si pagaras todo." : "Lo que te queda si pagaras todo lo que debes."}

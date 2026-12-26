@@ -97,11 +97,11 @@ html[data-tema="oscuro"] .tu-dia-pagina .tu-dia .boton.pri { background: var(--a
   .tu-dia-pagina .cierre .cerrar-dia { order: 4; }
   .tu-dia-pagina .cerrar-dia .boton.pri { width: 100%; }
   .tu-dia-pagina .tu-dia .boton.empezar { display: none; }
-  .tu-dia-pagina:has(.barra-plan) { padding-bottom: 76px; }
-  .tu-dia-pagina .barra-plan { display: flex; align-items: center; justify-content: space-between; gap: 12px; position: fixed; z-index: 14; inset-inline: 0; bottom: calc(61px + env(safe-area-inset-bottom)); padding: 10px 16px; background: var(--hoja); border-top: 1px solid var(--raya); }
+  .tu-dia-pagina:has(.barra-plan) { padding-bottom: 90px; }
+  .tu-dia-pagina .barra-plan { display: flex; align-items: center; justify-content: space-between; gap: 12px; position: fixed; z-index: 14; inset-inline: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); padding: 10px 10px 10px 18px; background: var(--hoja); border-radius: 22px; border: 1px solid var(--raya); }
   .tu-dia-pagina .barra-plan span { font-weight: 500; }
   .tu-dia-pagina .barra-plan .boton { flex: 1; max-width: 220px; }
-  body:has(.barra-plan) .aviso { bottom: calc(140px + env(safe-area-inset-bottom)); }
+  body:has(.barra-plan) .aviso { bottom: calc(156px + env(safe-area-inset-bottom)); }
 }
 
 .tu-dia-pagina .quedo-vacio { flex: 1; display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; min-height: 160px; }

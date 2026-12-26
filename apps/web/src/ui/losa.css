@@ -1,0 +1,91 @@
+/*
+ * Estilo de losas: cada tema en una losa pastel de su área, con un objeto dibujado, la cifra en grande y una sola acción oscura.
+ * Por ahora en Inicio, la barra de abajo y la portada de Finanzas (las páginas con .estilo-losa).
+ */
+
+.estilo-losa .titulo-pagina { font-weight: 700; letter-spacing: -0.045em; }
+
+/* la acción principal de una losa: una píldora oscura (clara en el tema oscuro) */
+.boton.oscuro,
+.estilo-losa .cab-pagina .boton.pri,
+.estilo-losa .vistazo .boton { background: var(--tinta); color: var(--hoja); border-radius: 999px; padding-inline: 20px; font-weight: 600; }
+
+/* Inicio: la tarjeta de cada área es una losa */
+.estilo-losa .vistazos { column-gap: 16px; }
+.estilo-losa .vistazo { background: var(--pastel); border-radius: var(--radio-losa); padding: 16px 22px 22px; gap: 10px; }
+.estilo-losa .vistazo > header { align-items: center; padding: 0; min-height: 84px; }
+.estilo-losa .vistazo > header h2 { flex: 1; min-width: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.035em; overflow-wrap: anywhere; }
+.estilo-losa .vistazo > header .objeto { width: 84px; height: 84px; margin: -4px -8px -6px 0; }
+.estilo-losa .vistazo-enlace::after { border-radius: var(--radio-losa); }
+.estilo-losa .vistazo .vistazo-hojas > .hoja:first-child { background: none; padding: 0; border-radius: 0; }
+.estilo-losa .vistazo .vistazo-hojas > .hoja + .hoja { background: var(--hoja); border-radius: 22px; padding: 16px 18px; }
+.estilo-losa .vistazo .vz-principal { font-size: 21px; font-weight: 600; letter-spacing: -0.02em; }
+.estilo-losa .vistazo .vz-cifra { font-size: 36px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.estilo-losa .vistazo .vz-cifra.neg { color: var(--rojo); }
+.estilo-losa .vistazo .vz-largo { font-weight: 500; }
+.estilo-losa .vistazo .vz-etiqueta { font-size: 14px; }
+.estilo-losa .vistazo .vz-enlace.boton { margin-block: 2px; }
+.estilo-losa .vistazo .cifra-valor { font-weight: 700; letter-spacing: -0.04em; }
+.estilo-losa .vistazo .vz-filas > div { border-top-color: color-mix(in srgb, var(--tinta) 11%, transparent); }
+
+/* Hoy y los atajos a la semana y al año */
+.estilo-losa > .hoy { border-radius: var(--radio-losa); }
+.estilo-losa > .hoy > header h2 { font-size: 26px; font-weight: 700; letter-spacing: -0.035em; }
+.estilo-losa .semana-ir { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; font-size: 17px; }
+.ir-pastel { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 14px 22px; border-radius: 22px; background: var(--menta); color: var(--tinta); font-weight: 600; text-decoration: none; transition: transform 0.12s var(--salida); }
+.ir-pastel + .ir-pastel { background: var(--cielo); }
+.ir-pastel::after { content: "›" / ""; font-size: 24px; font-weight: 400; line-height: 1; }
+.ir-pastel:active { transform: scale(0.98); }
+.estilo-losa > .oferta-recetario { background: var(--durazno); border-radius: var(--radio-losa); padding: 20px 22px; }
+.estilo-losa > .oferta-recetario p { color: var(--gris); }
+.estilo-losa > .oferta-recetario .boton.pri { background: var(--tinta); color: var(--hoja); border-radius: 999px; padding-inline: 20px; }
+.estilo-losa > .oferta-recetario .boton:not(.pri) { background: var(--hoja); color: var(--tinta); border-radius: 999px; }
+
+@media (max-width: 700px) {
+  .estilo-losa .vistazo { padding: 14px 18px 20px; }
+  .estilo-losa .vistazo > header { min-height: 76px; }
+  .estilo-losa .vistazo > header h2 { font-size: 24px; }
+  .estilo-losa .vistazo > header .objeto { width: 76px; height: 76px; }
+  .estilo-losa .vistazo .vz-cifra { font-size: 34px; }
+  .estilo-losa .vistazos { row-gap: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ir-pastel { transition: none; }
+  .ir-pastel:active { transform: none; }
+}
+
+/* Finanzas: el patrimonio es la losa principal; el resto de las hojas redondea igual */
+.estilo-losa .hoja { border-radius: 24px; }
+.estilo-losa .hoja.pat { background: var(--pastel); border-radius: var(--radio-losa); padding: 22px 28px 26px; }
+.pat-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.pat-cab .objeto { margin: -6px -10px -10px 0; }
+.estilo-losa .pat-titulo { font-size: 22px; font-weight: 700; letter-spacing: -0.03em; padding-top: 6px; }
+.estilo-losa .pat-cifra { font-weight: 700; letter-spacing: -0.05em; }
+.estilo-losa .pat-listas li { border-top-color: color-mix(in srgb, var(--tinta) 11%, transparent); }
+@media (max-width: 700px) {
+  .estilo-losa .hoja.pat { padding: 18px 20px 22px; }
+  .pat-cab .objeto { width: 88px; height: 88px; }
+}
+
+/* Movimiento: las losas y las primeras filas entran escalonadas (cuatro como mucho); abrir una losa la lleva a la cabecera de su
+   pantalla (lib/transicion.ts pone «abre-losa» mientras dura) */
+html.abre-losa .pagina-area > .cab-area .titulo-pagina { view-transition-name: titulo-losa; }
+html.abre-losa .estilo-losa .hoja.pat { view-transition-name: losa; }
+html.abre-losa .estilo-losa .hoja.pat .objeto { view-transition-name: objeto-losa; }
+html.abre-losa::view-transition-group(losa), html.abre-losa::view-transition-group(objeto-losa), html.abre-losa::view-transition-group(titulo-losa) { animation-duration: 0.36s; animation-timing-function: var(--salida); }
+html.abre-losa::view-transition-old(root), html.abre-losa::view-transition-new(root) { animation-duration: 0.24s; }
+html.abre-losa::view-transition-old(losa), html.abre-losa::view-transition-new(losa) { height: 100%; object-fit: cover; object-position: top left; }
+/* el contenido de la losa se cruza en un tramo corto y con el mismo ritmo (las dos opacidades suman uno y el fondo nunca se transparenta) */
+html.abre-losa::view-transition-old(losa) { animation: losa-sale 0.16s linear 0.04s both; }
+html.abre-losa::view-transition-new(losa) { animation: losa-llega 0.16s linear 0.04s both; }
+@keyframes losa-sale { to { opacity: 0; } }
+@keyframes losa-llega { from { opacity: 0; } }
+/* la barra de abajo queda quieta encima mientras la losa crece */
+html.abre-losa .abajo { view-transition-name: barra-abajo; }
+html.abre-losa::view-transition-group(barra-abajo) { z-index: 2; animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .estilo-losa .vistazo, .mov-lista > section:nth-child(-n+4) { animation: entrar 0.24s var(--salida) both; }
+  .estilo-losa .vistazo:nth-child(2), .mov-lista > section:nth-child(2) { animation-delay: 40ms; }
+  .estilo-losa .vistazo:nth-child(3), .mov-lista > section:nth-child(3) { animation-delay: 80ms; }
+  .estilo-losa .vistazo:nth-child(n+4), .mov-lista > section:nth-child(4) { animation-delay: 120ms; }
+}

@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { AvisoDeInvitaciones } from "../compartir/Bandeja.tsx";
 import { useGestos } from "../lib/useGestos.ts";
@@ -250,23 +250,61 @@ function Barra({ areaActual, ruta, cab }: { areaActual: string | null; ruta: str
   );
 }
 
+/** Los glifos de la barra de abajo: de línea, sin fondo; el texto de debajo es el nombre. */
+const GLIFOS = {
+  inicio: <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" />,
+  areas: <path d="M4.5 4.5h6v6h-6zM13.5 4.5h6v6h-6zM4.5 13.5h6v6h-6zM13.5 13.5h6v6h-6z" />,
+  buscar: <path d="M10.5 4.5a6 6 0 1 1 0 12 6 6 0 0 1 0-12zM15 15l4.5 4.5" />,
+  yo: <path d="M12 4.5a3.75 3.75 0 1 1 0 7.5 3.75 3.75 0 0 1 0-7.5zM5 20c.6-3.6 3.4-5.6 7-5.6s6.4 2 7 5.6" />,
+};
+const Glifo = ({ de }: { de: keyof typeof GLIFOS }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    {GLIFOS[de]}
+  </svg>
+);
+
 function BarraInferior({ areaActual, ruta, abrirAreas }: { areaActual: string | null; ruta: string; abrirAreas: () => void }) {
   const { abrir, capturar } = usePaleta();
+  // la píldora de la pestaña elegida se desliza de una a otra; sin pestaña elegida se apaga donde estaba
+  const barra = useRef<HTMLElement>(null);
+  const [pildora, setPildora] = useState<{ x: number; w: number; ver: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const medir = () => {
+      const el = barra.current?.querySelector<HTMLElement>("[aria-current]");
+      setPildora((p) => (el ? { x: el.offsetLeft, w: el.offsetWidth, ver: true } : p && { ...p, ver: false }));
+    };
+    medir();
+    addEventListener("resize", medir);
+    return () => removeEventListener("resize", medir);
+  }, [ruta, areaActual]);
   return (
-    <nav className="abajo" aria-label="Principal">
+    <nav className="abajo" aria-label="Principal" ref={barra}>
+      {pildora && (
+        <span
+          className={pildora.ver ? "abajo-pildora" : "abajo-pildora apagada"}
+          style={{ "--x": `${pildora.x}px`, "--w": `${pildora.w}px` } as CSSProperties}
+          aria-hidden="true"
+        />
+      )}
       <Link href="/" aria-current={ruta === "/" ? "page" : undefined}>
+        <Glifo de="inicio" />
         Inicio
       </Link>
       <button type="button" onClick={abrirAreas} aria-current={areaActual ? "page" : undefined} aria-haspopup="dialog">
+        <Glifo de="areas" />
         Áreas
       </button>
       <button type="button" className="captura" onClick={capturar} aria-label="Captura rápida" aria-haspopup="dialog">
-        +
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
       </button>
       <button type="button" onClick={abrir} aria-haspopup="dialog">
+        <Glifo de="buscar" />
         Buscar
       </button>
       <Link href="/yo" aria-current={ruta === "/yo" ? "page" : undefined}>
+        <Glifo de="yo" />
         Yo
       </Link>
     </nav>

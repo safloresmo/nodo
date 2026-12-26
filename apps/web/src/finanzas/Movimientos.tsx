@@ -14,6 +14,8 @@ import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
 import { Cargando, ErrorCarga, Vacio } from "../ui/Estados.tsx";
 import { LogoDeMarca } from "../ui/LogoDeMarca.tsx";
+import { Objeto } from "../ui/objetos/Objeto.tsx";
+import { objetoDeMovimiento } from "../ui/objetos/nombres.ts";
 import { importe } from "./comun.tsx";
 import { CalendarioDeGasto, FraseDeGasto, useGastoPorDia } from "./MovCalendario.tsx";
 import "./finanzas.css";
@@ -465,7 +467,7 @@ function Lista({ area, filas, hoy }: { area: Area; filas: Mov[]; hoy: string }) 
             {d.filas.map((m) => (
               <li key={m.registro}>
                 <button type="button" className="mov-fila" disabled={!coleccion} onClick={() => coleccion && editar({ coleccion, registro: m.registro, version: m.version, valores: {} })}>
-                  <LogoDeMarca clave={m.logo} nombre={m.concepto} tamano="chico" />
+                  {m.logo ? <LogoDeMarca clave={m.logo} nombre={m.concepto} tamano="grande" /> : <Objeto que={objetoDeMovimiento(m.categoria_nombre, m.concepto)} />}
                   <span className="mov-texto">
                     <span className="mov-concepto">{m.concepto}</span>
                     <span className="mov-sub">
@@ -474,7 +476,7 @@ function Lista({ area, filas, hoy }: { area: Area; filas: Mov[]; hoy: string }) 
                       {m.en_operacion && " · Operación"}
                     </span>
                   </span>
-                  <Mascara className="mov-importe" texto={importe(m.importe, m.moneda)} />
+                  <Mascara className={Number(m.importe) > 0 ? "mov-importe cobro" : "mov-importe"} texto={importe(m.importe, m.moneda)} />
                 </button>
               </li>
             ))}

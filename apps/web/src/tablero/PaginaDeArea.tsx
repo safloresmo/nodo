@@ -146,7 +146,7 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
   const sinArea = !area;
 
   return (
-    <div className="pagina-area">
+    <div className={area?.modulo === "finanzas" ? "pagina-area estilo-losa" : "pagina-area"}>
       {area && esSalud(area) && <Atras a={`/a/${areaId}/salud/hoy`} nombre={area.nombre} />}
       <div className="cab-area">
         <h1 className="titulo-pagina">{finanzasDelEspacio?.nombre ?? area?.nombre ?? (sinArea ? "Área" : "")}</h1>
