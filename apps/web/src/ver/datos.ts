@@ -38,6 +38,7 @@ export interface Candidato {
 export interface DePlataforma {
   plataforma: string;
   minutos_mes: number;
+  minutos_juego: number;
   tiempo_mes: string;
   /** Pesos («73.00») o null: sin cargo que coincida en Finanzas no se dice nada. */
   costo_por_hora: string | null;
@@ -51,11 +52,11 @@ export interface Resumen {
   titulos: Titulo[];
   por_estado: Record<string, number>;
   olvidados: { id: string; nombre: string; dias: number; hace: string }[];
-  mes: { minutos: number; tiempo: string; ratos: number; vistos: number; jugados: number; por_dia: number[] };
+  mes: { minutos: number; tiempo: string; ratos: number; vistos: number; jugados: number; por_dia: number[]; por_dia_vistos: number[]; por_dia_jugados: number[]; ratos_vistos: number; ratos_jugados: number };
   plataformas: { coleccion: string | null; version: number; lista: string[]; propias: boolean };
   por_plataforma: DePlataforma[];
   costo_por_hora: { plataforma: string; pesos: string } | null;
-  anio: { horas_vistas: number; horas_jugadas: number; terminados: number };
+  anio: { horas_vistas: number; horas_jugadas: number; terminados: number; terminados_juegos: number };
 }
 export interface Comprado {
   deseado: string;
@@ -68,3 +69,6 @@ export const verbo = (t: Pick<Titulo, "tipo">): string => (t.tipo === "Serie" ? 
 
 /** Las horas con un decimal: «3.5». */
 export const horas = (minutos: number): string => String(Math.round((minutos / 60) * 10) / 10);
+
+export type Categoria = "ver" | "jugar";
+export const esJuego = (t: Pick<Titulo, "tipo">) => t.tipo === "Juego";

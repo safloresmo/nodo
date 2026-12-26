@@ -4,11 +4,12 @@ import { hoyLocal, montoTexto } from "../lib/formato.ts";
 import { useNivel } from "../tablero/nivel.ts";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Cargando, ErrorCarga } from "../ui/Estados.tsx";
+import { Caratula } from "./Caratula.tsx";
 import { Avance, RepartoPorPlataforma, TiraDelMes } from "./Dibujos.tsx";
 import { HojaDePlataformas, HojaDeRato, HojaDeTitulo } from "./Hojas.tsx";
 import { Conexiones, LoQueEscuchas } from "./Conexiones.tsx";
 import { escribir, mensajeDe, useResumen } from "./cambios.ts";
-import { type Comprado, ESTADOS, type Resumen, type Titulo, horas, verbo } from "./datos.ts";
+import { type Categoria, type Comprado, type DePlataforma, ESTADOS, type Resumen, type Titulo, esJuego, horas, verbo } from "./datos.ts";
 import "./ver.css";
 
 /** «Añadir título»: va en la cabecera del área y abre su hoja aquí mismo. */
@@ -27,22 +28,29 @@ export function BotonesDeVer({ areaId }: { areaId: string }) {
   );
 }
 
-/** Lo que abre la pantalla: una frase, la cifra del mes y la tira con un cuadro por día. */
-function Apertura({ r }: { r: Resumen }) {
+/** Lo que abre la pantalla: una frase, las horas del mes de lo que se mira (ver o jugar) y la tira con un cuadro por día. */
+const unidades = (m: number) => (horas(m) === "1" ? "1 hora" : `${horas(m)} horas`);
+
+function Apertura({ r, que }: { r: Resumen; que: Categoria }) {
+  const juego = que === "jugar";
+  const minutos = juego ? r.mes.jugados : r.mes.vistos;
+  const ratos = juego ? r.mes.ratos_jugados : r.mes.ratos_vistos;
+  const mes = new Intl.DateTimeFormat("es-MX", { month: "long", timeZone: "UTC" }).format(new Date(`${r.hoy}T00:00:00Z`));
+  const frase = r.titulos.length === 0 ? r.frase : minutos > 0 ? `En ${mes} llevas ${unidades(minutos)} ${juego ? "jugando" : "entre series y películas"}.` : `Ningún rato de ${juego ? "juegos" : "series ni películas"} en ${mes}.`;
   return (
     <section className="hoja v-apertura" aria-label="Tu mes">
-      <p className="v-frase">{r.frase}</p>
+      <p className="v-frase">{frase}</p>
       <div className="v-cifras">
         <p className="v-cifra">
-          <b>{horas(r.mes.vistos)}</b>
-          <span>horas vistas este mes</span>
+          <b>{horas(minutos)}</b>
+          <span>{horas(minutos) === "1" ? (juego ? "hora jugada este mes" : "hora vista este mes") : juego ? "horas jugadas este mes" : "horas vistas este mes"}</span>
         </p>
         <p className="v-cifra">
-          <b>{horas(r.mes.jugados)}</b>
-          <span>horas jugadas</span>
+          <b>{ratos}</b>
+          <span>{ratos === 1 ? "rato anotado" : "ratos anotados"}</span>
         </p>
       </div>
-      <TiraDelMes porDia={r.mes.por_dia} hoy={r.hoy} />
+      <TiraDelMes porDia={juego ? r.mes.por_dia_jugados : r.mes.por_dia_vistos} hoy={r.hoy} />
     </section>
   );
 }
@@ -62,7 +70,11 @@ function Tarjeta({ areaId, t, puede, abrir, jugar }: { areaId: string; t: Titulo
     }
   }
   return (
-    <article className="hoja v-tarjeta">
+    <article className={`hoja v-tarjeta${esJuego(t) ? " v-tarjeta-juego" : ""}`}>
+      <button type="button" className="v-car-boton" aria-label={`Abrir ${t.nombre}`} onClick={() => abrir(t)}>
+        <Caratula t={t} />
+      </button>
+      <div className="v-cuerpo">
       <button type="button" className="v-titulo-boton" onClick={() => abrir(t)}>
         <h3>{t.nombre}</h3>
         <span className="v-sub">{[t.tipo, t.plataforma].filter(Boolean).join(" · ")}</span>
@@ -83,37 +95,41 @@ function Tarjeta({ areaId, t, puede, abrir, jugar }: { areaId: string; t: Titulo
           )}
         </div>
       )}
+      </div>
     </article>
   );
 }
 
-type Categoria = "todo" | "ver" | "jugar";
+// el estado guardado es el mismo; en juegos solo cambia cómo se dice
+const EN_JUEGOS: Record<string, string> = { Viendo: "Jugando", "Quiero ver": "Quiero jugar" };
 const CLAVE_CATEGORIA = "nodo:ver-categoria";
-const CATEGORIAS: [Categoria, string][] = [["todo", "Todo"], ["ver", "Series y películas"], ["jugar", "Juegos"]];
-const deLaCategoria = (t: { tipo: string }, c: Categoria) => c === "todo" || (c === "jugar") === (t.tipo === "Juego");
+const CATEGORIAS: [Categoria, string][] = [["ver", "Ver"], ["jugar", "Jugar"]];
+const deLaCategoria = (t: Titulo, c: Categoria) => esJuego(t) === (c === "jugar");
 
-function Lista({ titulos, abrir, vacio }: { titulos: Titulo[]; abrir: (t: Titulo) => void; vacio: string }) {
+function Lista({ titulos, abrir, que }: { titulos: Titulo[]; abrir: (t: Titulo) => void; que: Categoria }) {
+  const juego = que === "jugar";
   return (
     <section className="hoja v-lista" aria-labelledby="v-todos">
-      <h2 id="v-todos">Tus títulos</h2>
-      {titulos.length === 0 && <p className="gris">{vacio}</p>}
+      <h2 id="v-todos">{juego ? "Tus juegos" : "Tus series y películas"}</h2>
+      {titulos.length === 0 && <p className="gris">{juego ? "Aún no anotas ningún juego." : "Aún no anotas ninguna serie ni película."}</p>}
       {ESTADOS.map((e) => {
         const de = titulos.filter((t) => t.estado === e);
         if (!de.length) return null;
         return (
           <div key={e} className="v-grupo">
             <h3>
-              {e} <span className="v-n">{de.length}</span>
+              {juego ? (EN_JUEGOS[e] ?? e) : e} <span className="v-n">{de.length}</span>
             </h3>
-            <ul className="v-renglones">
+            <ul className={`v-rejilla${juego ? " v-rejilla-juegos" : ""}`}>
               {de.map((t) => (
                 <li key={t.id}>
-                  <button type="button" className="v-renglon" onClick={() => abrir(t)}>
-                    <span className="crece">
-                      <b>{t.nombre}</b>
-                      <small>{[t.tipo, t.plataforma, t.avance].filter(Boolean).join(" · ")}</small>
+                  <button type="button" className="v-ficha" onClick={() => abrir(t)}>
+                    <Caratula t={t} />
+                    <span className="v-ficha-texto">
+                      <b title={t.nombre}>{t.nombre}</b>
+                      <small>{[t.tipo === "Juego" ? null : t.tipo, t.plataforma, t.avance].filter(Boolean).join(" · ") || "\u00a0"}</small>
+                      <small>{t.minutos_total > 0 ? t.tiempo : "\u00a0"}</small>
                     </span>
-                    <span className="der">{t.minutos_total > 0 ? t.tiempo : ""}</span>
                   </button>
                 </li>
               ))}
@@ -126,15 +142,19 @@ function Lista({ titulos, abrir, vacio }: { titulos: Titulo[]; abrir: (t: Titulo
 }
 
 /** Cuánto te costó cada hora: solo con la plataforma que coincide con un cargo de Finanzas; sin él, nada. */
-function Costos({ r, define, editar }: { r: Resumen; define: boolean; editar: () => void }) {
-  if (!r.por_plataforma.length) return null;
-  const con = r.por_plataforma.filter((p) => p.costo_por_hora !== null);
+function Costos({ r, que, define, editar }: { r: Resumen; que: Categoria; define: boolean; editar: () => void }) {
+  const lista: DePlataforma[] = r.por_plataforma
+    .map((p) => ({ ...p, minutos_mes: que === "jugar" ? p.minutos_juego : p.minutos_mes - p.minutos_juego }))
+    .filter((p) => p.minutos_mes > 0)
+    .map((p) => ({ ...p, tiempo_mes: `${horas(p.minutos_mes)} h` }));
+  if (!lista.length) return null;
+  const con = lista.filter((p) => p.costo_por_hora !== null);
   return (
     <section className="hoja v-plataformas" aria-labelledby="v-plat">
-      <h2 id="v-plat">Por plataforma este mes</h2>
-      <RepartoPorPlataforma lista={r.por_plataforma} />
+      <h2 id="v-plat">{que === "jugar" ? "Dónde jugaste este mes" : "Por plataforma este mes"}</h2>
+      <RepartoPorPlataforma lista={lista} />
       <ul className="v-renglones">
-        {r.por_plataforma.map((p) => (
+        {lista.map((p) => (
           <li key={p.plataforma}>
             <span className="v-renglon v-sin-boton">
               <span className="crece">
@@ -199,15 +219,19 @@ export function PanelVer({ areaId }: { areaId: string }) {
   const [nuevo, setNuevo] = useState(false);
   const [rato, setRato] = useState<string | null>(null);
   const [plataformas, setPlataformas] = useState(false);
-  const [que, ponerQue] = useState<Categoria>(() => (sessionStorage.getItem(CLAVE_CATEGORIA) as Categoria | null) ?? "todo");
+  const [guardada, ponerQue] = useState<Categoria | null>(() => (sessionStorage.getItem(CLAVE_CATEGORIA) === "jugar" ? "jugar" : sessionStorage.getItem(CLAVE_CATEGORIA) === "ver" ? "ver" : null));
   const elegir = (c: Categoria) => { sessionStorage.setItem(CLAVE_CATEGORIA, c); ponerQue(c); };
   if (resumen.error) return <ErrorCarga que="tus títulos" error={resumen.error} reintentar={resumen.recargar} />;
   if (!resumen.datos) return <Cargando que="tus títulos" />;
   const r = resumen.datos;
+  // sin elección guardada se abre en lo que hay: si solo hay juegos, en «Jugar»
+  const que: Categoria = guardada ?? (r.titulos.length > 0 && r.titulos.every(esJuego) ? "jugar" : "ver");
+  const suyos = r.titulos.filter((t) => deLaCategoria(t, que));
+  const seguir = r.seguir_viendo.filter((t) => deLaCategoria(t, que));
   const hallar = (id: string | null) => r.titulos.find((t) => t.id === id) ?? null;
   return (
     <div className="v-portada">
-      <Apertura r={r} />
+      <Apertura r={r} que={que} />
       {r.titulos.length === 0 ? (
         <section className="hoja v-vacio">
           <h2>Aún no hay nada por ver o jugar</h2>
@@ -220,7 +244,7 @@ export function PanelVer({ areaId }: { areaId: string }) {
         </section>
       ) : (
         <>
-          <div className="segmentos v-que" role="group" aria-label="Qué mostrar">
+          <div className="segmentos v-que" role="group" aria-label="Ver o jugar">
             {CATEGORIAS.map(([c, nombre]) => (
               <button key={c} type="button" aria-pressed={que === c} onClick={() => elegir(c)}>
                 {nombre}
@@ -229,22 +253,30 @@ export function PanelVer({ areaId }: { areaId: string }) {
           </div>
           <section className="v-seguir" aria-labelledby="v-seguir-t">
             <h2 id="v-seguir-t">{que === "jugar" ? "Seguir jugando" : "Seguir viendo"}</h2>
-            {r.seguir_viendo.filter((t) => deLaCategoria(t, que)).length === 0 ? (
-              <p className="gris">Nada en «Viendo». Pasa un título a «Viendo» o toca su botón y aparece aquí.</p>
+            {seguir.length === 0 ? (
+              <p className="gris">{que === "jugar" ? "Ningún juego en «Viendo». Pasa uno a «Viendo» o toca «Jugué» y aparece aquí." : "Nada en «Viendo». Pasa un título a «Viendo» o toca su botón y aparece aquí."}</p>
             ) : (
               <div className="v-tarjetas">
-                {r.seguir_viendo.filter((t) => deLaCategoria(t, que)).map((t) => (
+                {seguir.map((t) => (
                   <Tarjeta key={t.id} areaId={areaId} t={t} puede={escribe} abrir={(x) => setAbierto(x.id)} jugar={(x) => setRato(x.id)} />
                 ))}
               </div>
             )}
           </section>
-          <Lista titulos={r.titulos.filter((t) => deLaCategoria(t, que))} abrir={(t) => setAbierto(t.id)} vacio={que === "jugar" ? "Aún no anotas ningún juego." : "Aún no anotas ninguna serie ni película."} />
-          <Costos r={r} define={define} editar={() => setPlataformas(true)} />
-          {(r.anio.horas_vistas > 0 || r.anio.horas_jugadas > 0 || r.anio.terminados > 0) && (
-            <p className="v-pie">
-              En lo que va del año: {horas(r.anio.horas_vistas * 60)} horas vistas, {horas(r.anio.horas_jugadas * 60)} jugadas y {r.anio.terminados} {r.anio.terminados === 1 ? "título terminado" : "títulos terminados"}.
-            </p>
+          <Lista titulos={suyos} abrir={(t) => setAbierto(t.id)} que={que} />
+          <Costos r={r} que={que} define={define} editar={() => setPlataformas(true)} />
+          {que === "jugar" ? (
+            (r.anio.horas_jugadas > 0 || r.anio.terminados_juegos > 0) && (
+              <p className="v-pie">
+                En lo que va del año: {r.anio.horas_jugadas === 1 ? "1 hora jugada" : `${r.anio.horas_jugadas} horas jugadas`} y {r.anio.terminados_juegos} {r.anio.terminados_juegos === 1 ? "juego terminado" : "juegos terminados"}.
+              </p>
+            )
+          ) : (
+            (r.anio.horas_vistas > 0 || r.anio.terminados > r.anio.terminados_juegos) && (
+              <p className="v-pie">
+                En lo que va del año: {r.anio.horas_vistas === 1 ? "1 hora vista" : `${r.anio.horas_vistas} horas vistas`} y {r.anio.terminados - r.anio.terminados_juegos} {r.anio.terminados - r.anio.terminados_juegos === 1 ? "título terminado" : "títulos terminados"}.
+              </p>
+            )
           )}
         </>
       )}

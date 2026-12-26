@@ -3,7 +3,7 @@ import type { DePlataforma, Titulo } from "./datos.ts";
 import { horas } from "./datos.ts";
 
 // Los dibujos de Ver y jugar, hechos con lo que la persona anotó: una tira de película con un cuadro por día del mes (su alto es el tiempo
-// de ese día), una barra repartida entre las plataformas y la regla de capítulos de una serie. Sin portadas ni logotipos: todo se pinta con
+// de ese día), una barra repartida entre las plataformas y la regla de capítulos de una serie. Las portadas van en Caratula.tsx; aquí todo se pinta con
 // variables de diseño.
 
 /** Un cuadro por día del mes; el alto del relleno es el tiempo de ese día contra el día más largo. */

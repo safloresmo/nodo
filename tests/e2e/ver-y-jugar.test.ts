@@ -60,7 +60,7 @@ for (const esquema of ["claro", "oscuro"] as const) {
         if (i % 2) await accion(page, "ver.anotar_rato", { area: a, titulo: n, minutos: 30 + i * 5, fecha: `2026-12-${String(i).padStart(2, "0")}`, motivo });
       }
       await page.goto(`/a/${a}`);
-      await page.getByRole("heading", { name: "Tus títulos" }).waitFor();
+      await page.getByRole("heading", { name: "Tus series y películas" }).waitFor();
       assert.equal((await accion<{ titulos: unknown[] }>(page, "ver.resumen_ver", { area: a })).titulos.length, 20);
       await page.getByText(/la hora/).first().waitFor();
       assert.deepEqual(await revisarPantalla(page, { telefono }), [], "veinte");
@@ -80,6 +80,7 @@ test("un juego pide los minutos, la película se termina de un toque y el costo 
   await titulo(page, a, "Dark", "Serie", "Netflix");
   for (const dia of ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"]) await accion(page, "ver.anotar_rato", { area: a, titulo: "Dark", fecha: dia, motivo });
   await page.goto(`/a/${a}`);
+  await page.getByRole("button", { name: "Jugar", exact: true }).click();
   await page.getByRole("button", { name: "Jugué" }).click();
   await page.getByRole("heading", { name: "Hades: ¿cuánto jugaste?" }).waitFor();
   await page.getByRole("button", { name: "90 min" }).click();
@@ -88,6 +89,7 @@ test("un juego pide los minutos, la película se termina de un toque y el costo 
   const r = await accion<{ por_plataforma: { plataforma: string; costo_por_hora: string | null }[]; costo_por_hora: { pesos: string } | null }>(page, "ver.resumen_ver", { area: a });
   assert.equal(r.por_plataforma.find((p) => p.plataforma === "Steam")?.costo_por_hora, null, "sin cargo que coincida no se dice nada");
   assert.ok(r.costo_por_hora, "Netflix coincide con el cargo fijo");
+  await page.getByRole("button", { name: "Ver", exact: true }).click();
   await page.getByRole("button", { name: "La vi" }).click();
   await page.getByText("Terminaste «Roma»").waitFor();
   await contexto.close();
@@ -162,29 +164,115 @@ test("el buscador de títulos muestra lo que hay mientras escribes, sin el nombr
   await contexto.close();
 });
 
-test("los juegos y lo que se ve van por separado, y la elección se queda al recargar", { timeout: 90_000 }, async () => {
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+
+test("ver y jugar van por separado: cada uno tiene su lista, su mes y su costo, y la elección se queda al recargar", { timeout: 90_000 }, async () => {
   const contexto = await entorno.contexto({ ...TELEFONO });
   const page = await contexto.newPage();
+  await page.route("**/api/imagen/**", (r) => r.fulfill({ body: PNG, contentType: "image/png" }));
   const a = await area(page);
   await titulo(page, a, "Hades", "Juego", "Steam");
   await titulo(page, a, "Roma", "Película", "Netflix", "Quiero ver");
   await titulo(page, a, "Dark", "Serie", "Netflix");
+  await accion(page, "ver.anotar_rato", { area: a, titulo: "Dark", minutos: 60, fecha: "2026-12-20", motivo });
+  await accion(page, "ver.anotar_rato", { area: a, titulo: "Hades", minutos: 150, fecha: "2026-12-21", motivo });
   await page.goto(`/a/${a}`);
-  const lista = page.locator(".v-lista .v-renglon b");
-  await page.getByRole("heading", { name: "Tus títulos" }).waitFor();
-  assert.deepEqual((await lista.allInnerTexts()).sort(), ["Dark", "Hades", "Roma"]);
-  await page.getByRole("button", { name: "Juegos", exact: true }).click();
+  const lista = page.locator(".v-lista .v-ficha-texto b");
+  const cifra = page.locator(".v-cifra b").first();
+  // abre en «Ver»: nada de juegos en la lista, el mes y la plataforma
+  await page.getByRole("heading", { name: "Tus series y películas" }).waitFor();
+  assert.deepEqual((await lista.allInnerTexts()).sort(), ["Dark", "Roma"]);
+  assert.equal(await cifra.innerText(), "1");
+  assert.equal(await page.getByRole("button", { name: "Todo", exact: true }).count(), 0);
+  assert.equal(await page.locator(".v-plataformas").getByText("Steam", { exact: true }).count(), 0, "Steam es de jugar");
+  await page.getByRole("button", { name: "Jugar", exact: true }).click();
   await page.getByRole("heading", { name: "Seguir jugando" }).waitFor();
+  await page.locator(".v-lista h3").filter({ hasText: "Jugando" }).first().waitFor();
+  assert.equal(await page.locator(".v-lista h3").filter({ hasText: /^Viendo/ }).count(), 0, "en juegos no dice «Viendo»");
   assert.deepEqual(await lista.allInnerTexts(), ["Hades"]);
   assert.equal(await page.locator(".v-tarjeta").count(), 1);
-  const alto = await page.getByRole("button", { name: "Juegos", exact: true }).evaluate((e) => e.getBoundingClientRect().height);
+  assert.equal(await cifra.innerText(), "2.5");
+  await page.getByText("horas jugadas este mes").waitFor();
+  assert.equal(await page.locator(".v-plataformas").getByText("Netflix", { exact: true }).count(), 0, "Netflix es de ver");
+  await page.locator(".v-plataformas").getByText("Steam", { exact: true }).waitFor();
+  const alto = await page.getByRole("button", { name: "Jugar", exact: true }).evaluate((e) => e.getBoundingClientRect().height);
   assert.ok(alto >= 44, `el botón mide ${alto} px`);
   await page.reload();
   await page.getByRole("heading", { name: "Seguir jugando" }).waitFor();
-  await page.getByRole("button", { name: "Series y películas" }).click();
+  await page.getByRole("button", { name: "Ver", exact: true }).click();
   await page.getByRole("heading", { name: "Seguir viendo" }).waitFor();
   assert.deepEqual((await lista.allInnerTexts()).sort(), ["Dark", "Roma"]);
-  if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/ver-cat.png`, fullPage: true });
   assert.deepEqual(await revisarPantalla(page, { telefono: true }), []);
   await contexto.close();
+});
+
+test("las portadas se ven en tarjetas y rejilla: imagen si hay, carátula dibujada si no o si falla, filas parejas y se cambia desde la hoja", { timeout: 150_000 }, async () => {
+  for (const esquema of ["claro", "oscuro"] as const) {
+    for (const [nombre, vista, telefono] of [["390", TELEFONO, true], ["1280", ESCRITORIO, false]] as const) {
+      const contexto = await entorno.contexto({ ...vista, colorScheme: esquema === "oscuro" ? "dark" : "light" });
+      const page = await contexto.newPage();
+      const errores: string[] = [];
+      page.on("pageerror", (e) => errores.push(e.message));
+      const a = await area(page);
+      let roto = "";
+      await page.route("**/api/imagen/**", (r) => (roto && r.request().url().includes(roto) ? r.fulfill({ status: 404, body: "" }) : r.fulfill({ body: PNG, contentType: "image/png" })));
+      await page.route("https://img.prueba.test/**", (r) => r.fulfill({ body: PNG, contentType: "image/png" }));
+      await page.route("**/api/v1/acciones/ver.buscar_titulo", (r) => r.fulfill({ json: { candidatos: [{ nombre: "Sin portada nueva", tipo: "Serie", anio: 2020, total_capitulos: 8, minutos_capitulo: 40, portada: "https://img.prueba.test/nueva.png", proximo: null, fuente: "TVmaze", enlace: null }], sin_respuesta: [] } }));
+      const conPortada = (n: string, tipo: string, extra: Record<string, unknown> = {}) => accion(page, "ver.definir_titulo", { area: a, nombre: n, tipo, estado: "Viendo", portada: "https://img.prueba.test/p.png", motivo, ...extra });
+      await conPortada("Dark", "Serie", { total_capitulos: 26 });
+      await conPortada("Hades", "Juego", { plataforma: "Steam" });
+      await conPortada("Otro juego roto", "Juego", { plataforma: "Steam" });
+      await titulo(page, a, "Sin portada", "Película", "Netflix");
+      await titulo(page, a, `${LARGO} 2`, "Serie", "Netflix", "Terminado");
+      for (let i = 1; i <= 5; i++) await titulo(page, a, `Serie ${i}`, "Serie", "Netflix", "Quiero ver");
+      for (const n of ["Dark", "Hades"]) await accion(page, "ver.anotar_rato", { area: a, titulo: n, minutos: 60, fecha: "2026-12-20", motivo });
+      const res = await accion<{ titulos: { id: string; nombre: string }[] }>(page, "ver.resumen_ver", { area: a });
+      roto = res.titulos.find((t) => t.nombre === "Otro juego roto")!.id;
+      await page.goto(`/a/${a}`);
+      await page.getByRole("heading", { name: "Tus series y películas" }).waitFor();
+      // con portada: una imagen con su texto alternativo; sin ella: la carátula dibujada del mismo tamaño
+      const dark = page.locator(".v-lista img[alt='Dark']");
+      await dark.waitFor();
+      await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>(".v-lista img")].every((i) => i.complete && i.naturalWidth > 0));
+      assert.equal(await page.locator(".v-tarjeta img[alt='Dark']").count(), 1, "«Seguir viendo» también lleva la portada");
+      const dibujo = page.locator(".v-lista .v-car-dibujo[aria-label='Sin portada']");
+      assert.equal(await dibujo.count(), 1);
+      const [a1, a2] = [await dark.evaluate((e) => e.parentElement!.getBoundingClientRect()), await dibujo.evaluate((e) => e.getBoundingClientRect())];
+      assert.ok(Math.abs(a1.height - a2.height) < 1 && Math.abs(a1.width - a2.width) < 1, "la carátula dibujada mide lo mismo que la portada");
+      assert.ok((await dark.getAttribute("loading")) === "lazy" && (await dark.getAttribute("width")) !== null);
+      // las fichas de una misma fila miden lo mismo
+      const filas = await page.locator(".v-rejilla").evaluateAll((gs) => gs.flatMap((g) => { const por = new Map<number, number[]>(); for (const li of g.children) { const c = li.getBoundingClientRect(); por.set(Math.round(c.top), [...(por.get(Math.round(c.top)) ?? []), Math.round(c.height)]); } return [...por.values()].filter((h) => Math.max(...h) - Math.min(...h) > 1); }));
+      assert.deepEqual(filas, [], "filas parejas");
+      assert.deepEqual(await revisarPantalla(page, { telefono }), [], "ver");
+      await captura(page, `ver-portadas-ver-${nombre}-${esquema}`);
+      await page.getByRole("button", { name: "Jugar", exact: true }).click();
+      await page.getByRole("heading", { name: "Tus juegos" }).waitFor();
+      assert.equal(await page.locator(".v-lista img[alt='Hades']").count(), 1);
+      // una imagen que no carga se cambia por la carátula dibujada
+      await page.locator(".v-lista .v-car-dibujo[aria-label='Otro juego roto']").waitFor();
+      assert.equal(await page.locator(".v-lista img[alt='Otro juego roto']").count(), 0);
+      assert.deepEqual(await revisarPantalla(page, { telefono }), [], "jugar");
+      await captura(page, `ver-portadas-jugar-${nombre}-${esquema}`);
+      if (esquema === "claro" && nombre === "390") {
+        // la hoja: una dirección sin https se rechaza; una buena y una de la búsqueda se guardan
+        await page.getByRole("button", { name: "Ver", exact: true }).click();
+        await page.locator(".v-ficha", { hasText: "Sin portada" }).click();
+        const hoja = page.getByRole("dialog", { name: "Sin portada" });
+        await hoja.getByLabel("Portada (dirección https)").fill("http://inseguro.test/p.png");
+        await hoja.getByRole("button", { name: "Guardar" }).click();
+        await hoja.getByRole("alert").waitFor();
+        await hoja.getByLabel("Portada (dirección https)").fill("");
+        await hoja.getByRole("button", { name: "Buscar portada" }).click();
+        await hoja.getByRole("list", { name: "Lo que encontré" }).getByRole("button", { name: /Sin portada nueva/ }).click();
+        assert.equal(await hoja.getByLabel("Portada (dirección https)").inputValue(), "https://img.prueba.test/nueva.png");
+        assert.deepEqual(await revisarPantalla(page, { telefono }), [], "hoja");
+        await hoja.getByRole("button", { name: "Guardar" }).click();
+        await page.locator(".v-lista img[alt='Sin portada']").waitFor();
+        const r = await accion<{ titulos: { nombre: string; portada: string | null }[] }>(page, "ver.resumen_ver", { area: a });
+        assert.equal(r.titulos.find((t) => t.nombre === "Sin portada")!.portada, "https://img.prueba.test/nueva.png");
+      }
+      await contexto.close();
+      assert.deepEqual(errores, []);
+    }
+  }
 });

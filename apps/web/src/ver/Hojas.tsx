@@ -83,6 +83,7 @@ function FormularioDeTitulo({ areaId, plataformas, titulo, onCerrar }: { areaId:
   const [capitulo, setCapitulo] = useState(titulo?.capitulo !== null && titulo?.capitulo !== undefined ? String(titulo.capitulo) : "");
   const [minutos, setMinutos] = useState(titulo?.minutos_capitulo ? String(titulo.minutos_capitulo) : "");
   const [nota, setNota] = useState(titulo?.nota ?? "");
+  const [portada, setPortada] = useState(titulo?.portada ?? "");
   const { ocupado, error, enviar } = useEnvio(onCerrar);
   const [consulta, setConsulta] = useState("");
   const [candidatos, setCandidatos] = useState<Candidato[] | null>(null);
@@ -117,6 +118,13 @@ function FormularioDeTitulo({ areaId, plataformas, titulo, onCerrar }: { areaId:
     return () => clearTimeout(t);
   }, [consulta]);
   function elegir(c: Candidato) {
+    // en un título ya anotado la búsqueda solo trae su portada: lo demás lo escribió la persona
+    if (titulo) {
+      setPortada(c.portada ?? "");
+      setCandidatos(null);
+      return;
+    }
+    setPortada(c.portada ?? "");
     setElegido(c);
     setNombre(c.nombre);
     setTipo(c.tipo);
@@ -147,10 +155,12 @@ function FormularioDeTitulo({ areaId, plataformas, titulo, onCerrar }: { areaId:
             capitulo: serie ? (c ?? null) : null,
             minutos_capitulo: serie ? (m ?? null) : null,
           };
-          if (titulo) await escribir("ver.definir_titulo", { ...comun, titulo: titulo.id, version: titulo.version });
+          const url = portada.trim();
+          if (url && !/^https:\/\//i.test(url)) throw new Error("La portada debe ser una dirección que empiece con https://");
+          if (titulo) await escribir("ver.definir_titulo", { ...comun, titulo: titulo.id, version: titulo.version, ...(url !== (titulo.portada ?? "") ? { portada: url || null } : {}) });
           else {
-            const deLaFuente = elegido && elegido.nombre === nombre.trim() ? { portada: elegido.portada, total_capitulos: serie ? elegido.total_capitulos : null, proximo: serie ? elegido.proximo : null } : {};
-            const nuevo = Object.fromEntries(Object.entries({ ...comun, ...deLaFuente }).filter(([, v]) => v !== null));
+            const deLaFuente = elegido && elegido.nombre === nombre.trim() ? { total_capitulos: serie ? elegido.total_capitulos : null, proximo: serie ? elegido.proximo : null } : {};
+            const nuevo = Object.fromEntries(Object.entries({ ...comun, ...deLaFuente, portada: url || null }).filter(([, v]) => v !== null));
             await escribir("ver.definir_titulo", nuevo);
           }
           return `«${nombre.trim()}» quedó anotado`;
@@ -158,36 +168,38 @@ function FormularioDeTitulo({ areaId, plataformas, titulo, onCerrar }: { areaId:
       }
     >
       {!titulo && (
-        <>
-          <div className="v-busca">
-            <Campo etiqueta="Buscar serie o anime" value={consulta} onChange={(e) => setConsulta(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (consulta.trim().length >= 2) void buscar(); } }} placeholder="Dark" />
-            <button type="button" className="boton" disabled={buscando || consulta.trim().length < 2} onClick={() => void buscar()}>
-              {buscando ? "Buscando…" : "Buscar"}
-            </button>
-          </div>
-          {aviso && <p className="v-aviso" role="status">{aviso}</p>}
-          {candidatos && candidatos.length > 0 && (
-            <ul className="v-candidatos" aria-label="Lo que encontré">
-              {candidatos.map((c, i) => (
-                <li key={`${c.fuente}${c.nombre}${i}`}>
-                  <button type="button" onClick={() => elegir(c)}>
-                    <b>{c.nombre}</b>
-                    <small>{[c.tipo, c.anio, c.total_capitulos ? `${c.total_capitulos} capítulos` : null, c.proximo ? `próximo ${c.proximo}` : null, c.fuente].filter(Boolean).join(" · ")}</small>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {elegido && (
-            <p className="v-aviso">
-              Datos de{" "}
-              <a href={elegido.enlace ?? undefined} target="_blank" rel="noreferrer">{elegido.fuente}</a>
-              {elegido.fuente === "TVmaze" ? " (CC BY-SA 4.0)" : ""}.
-            </p>
-          )}
-        </>
+        <div className="v-busca">
+          <Campo etiqueta="Buscar serie o anime" value={consulta} onChange={(e) => setConsulta(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (consulta.trim().length >= 2) void buscar(); } }} placeholder="Dark" />
+          <button type="button" className="boton" disabled={buscando || consulta.trim().length < 2} onClick={() => void buscar()}>
+            {buscando ? "Buscando…" : "Buscar"}
+          </button>
+        </div>
+      )}
+      {aviso && <p className="v-aviso" role="status">{aviso}</p>}
+      {candidatos && candidatos.length > 0 && (
+        <ul className="v-candidatos" aria-label="Lo que encontré">
+          {candidatos.map((c, i) => (
+            <li key={`${c.fuente}${c.nombre}${i}`}>
+              <button type="button" onClick={() => elegir(c)}>
+                {c.portada && <img src={c.portada} alt="" width={40} height={60} loading="lazy" referrerPolicy="no-referrer" />}
+                <span>
+                  <b>{c.nombre}</b>
+                  <small>{[c.tipo, c.anio, c.total_capitulos ? `${c.total_capitulos} capítulos` : null, c.proximo ? `próximo ${c.proximo}` : null, c.fuente].filter(Boolean).join(" · ")}</small>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!titulo && elegido && (
+        <p className="v-aviso">
+          Datos de{" "}
+          <a href={elegido.enlace ?? undefined} target="_blank" rel="noreferrer">{elegido.fuente}</a>
+          {elegido.fuente === "TVmaze" ? " (CC BY-SA 4.0)" : ""}.
+        </p>
       )}
       {titulo?.portada && <FotoDeRegistro registro={titulo.id} campo="portada" alt={`Portada de ${titulo.nombre}`} version={titulo.version} puedeReintentar={false} proporcion="2 / 3" ajuste="contain" />}
+      {portada.trim() !== (titulo?.portada ?? "") && /^https:\/\//i.test(portada.trim()) && <img className="v-previa" src={portada.trim()} alt="Así quedaría la portada" width={80} height={120} referrerPolicy="no-referrer" />}
       <Campo etiqueta="Título" value={nombre} onChange={(e) => setNombre(e.target.value)} required maxLength={120} />
       <div className="v-dos">
         <Selector etiqueta="Qué es" value={tipo} onChange={(e) => setTipo(e.target.value)}>
@@ -216,6 +228,14 @@ function FormularioDeTitulo({ areaId, plataformas, titulo, onCerrar }: { areaId:
           <Campo etiqueta="Minutos por capítulo" inputMode="numeric" value={minutos} onChange={(e) => setMinutos(e.target.value)} placeholder={String(MINUTOS_CAPITULO)} ayuda={`Sin escribir nada, cada capítulo cuenta ${MINUTOS_CAPITULO} minutos.`} />
         </>
       )}
+      <div className="v-busca">
+        <Campo etiqueta="Portada (dirección https)" inputMode="url" value={portada} onChange={(e) => setPortada(e.target.value)} placeholder="https://…" maxLength={2000} />
+        {titulo && tipo !== "Juego" && (
+          <button type="button" className="boton" disabled={buscando || nombre.trim().length < 2} onClick={() => void buscar(nombre.trim())}>
+            {buscando ? "Buscando…" : "Buscar portada"}
+          </button>
+        )}
+      </div>
       <Campo etiqueta="Nota (opcional)" value={nota} onChange={(e) => setNota(e.target.value)} maxLength={2000} />
       <Pie ocupado={ocupado} error={error} onCerrar={onCerrar} guardar={titulo ? "Guardar" : "Añadir"} izquierda={titulo ? <Archivar areaId={areaId} titulo={titulo} onCerrar={onCerrar} /> : undefined} />
     </form>

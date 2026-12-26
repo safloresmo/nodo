@@ -75,15 +75,19 @@ export function calcularResumen(datos: Datos, hoy: string, cargos: Cargo[] = [])
   const mes = delMes.reduce((a, r) => a + r.d.minutos, 0);
 
   const plataformas = new Map<string, number>();
+  const deJuego = new Map<string, number>();
   for (const r of delMes) {
-    const p = tituloDe.get(r.d.titulo)?.plataforma;
-    if (p) plataformas.set(p, (plataformas.get(p) ?? 0) + r.d.minutos);
+    const t = tituloDe.get(r.d.titulo);
+    if (!t?.plataforma) continue;
+    plataformas.set(t.plataforma, (plataformas.get(t.plataforma) ?? 0) + r.d.minutos);
+    if (t.tipo === "Juego") deJuego.set(t.plataforma, (deJuego.get(t.plataforma) ?? 0) + r.d.minutos);
   }
+  const ratosDe = (juego: boolean) => delMes.filter((r) => (tituloDe.get(r.d.titulo)?.tipo === "Juego") === juego);
   const por_plataforma = [...plataformas]
     .sort((a, b) => b[1] - a[1])
     .map(([plataforma, minutos]) => {
       const c = costoPorHora(plataforma, minutos, cargos);
-      return { plataforma, minutos_mes: minutos, tiempo_mes: horasTexto(minutos), costo_por_hora: c ? centsToPesos(c.centavos_por_hora) : null, cargo_mes: c ? centsToPesos(c.cargo_mes) : null, cargos: c?.cargos ?? [] };
+      return { plataforma, minutos_mes: minutos, minutos_juego: deJuego.get(plataforma) ?? 0, tiempo_mes: horasTexto(minutos), costo_por_hora: c ? centsToPesos(c.centavos_por_hora) : null, cargo_mes: c ? centsToPesos(c.cargo_mes) : null, cargos: c?.cargos ?? [] };
     });
   const conCosto = por_plataforma.find((p) => p.costo_por_hora !== null);
 
@@ -102,7 +106,7 @@ export function calcularResumen(datos: Datos, hoy: string, cargos: Cargo[] = [])
     titulos,
     por_estado: Object.fromEntries(["Quiero ver", "Viendo", "En pausa", "Terminado", "Lo dejé"].map((e) => [e, titulos.filter((t) => t.estado === e).length])),
     olvidados: olvidados.map((t) => ({ id: t.id, nombre: t.nombre, dias: diasHasta(t.ultimo!, hoy), hace: t.hace })),
-    mes: { minutos: mes, tiempo: horasTexto(mes), ratos: delMes.length, vistos: suma(delMes, false), jugados: suma(delMes, true), por_dia: porDia(delMes, hoy) },
+    mes: { minutos: mes, tiempo: horasTexto(mes), ratos: delMes.length, vistos: suma(delMes, false), jugados: suma(delMes, true), por_dia: porDia(delMes, hoy), por_dia_vistos: porDia(ratosDe(false), hoy), por_dia_jugados: porDia(ratosDe(true), hoy), ratos_vistos: ratosDe(false).length, ratos_jugados: ratosDe(true).length },
     plataformas: { coleccion: datos.colecciones.titulos ?? null, version: datos.versionTitulos, lista: datos.plataformas, propias: datos.plataformasPropias },
     por_plataforma,
     costo_por_hora: conCosto ? { plataforma: conCosto.plataforma, pesos: conCosto.costo_por_hora, frase: `${conCosto.plataforma} te costó $${conCosto.costo_por_hora} cada hora este mes.` } : null,
@@ -110,6 +114,7 @@ export function calcularResumen(datos: Datos, hoy: string, cargos: Cargo[] = [])
       horas_vistas: Math.round((suma(delAnio, false) / 60) * 10) / 10,
       horas_jugadas: Math.round((suma(delAnio, true) / 60) * 10) / 10,
       terminados: datos.titulos.filter((t) => t.d.estado === "Terminado" && t.d.tocado?.slice(0, 4) === hoy.slice(0, 4)).length,
+      terminados_juegos: datos.titulos.filter((t) => t.d.estado === "Terminado" && t.d.tipo === "Juego" && t.d.tocado?.slice(0, 4) === hoy.slice(0, 4)).length,
     },
   };
 }

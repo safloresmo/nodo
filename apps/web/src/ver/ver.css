@@ -1,7 +1,7 @@
 /* Ver y jugar: la portada del área (la tira del mes, lo que sigues, tus títulos, lo que cuesta cada hora) y sus hojas. Todo se pinta con
    variables de diseño: ningún color se escribe aquí. */
 
-.v-portada { display: flex; flex-direction: column; gap: var(--hueco); }
+.v-portada { display: flex; flex-direction: column; gap: var(--hueco); margin-bottom: var(--hueco); }
 .v-pie { color: var(--gris); font-size: 14px; padding: 0 4px; margin: 0; }
 .v-nota { color: var(--gris); font-size: 13px; margin: 8px 0 0; }
 
@@ -21,8 +21,31 @@
 
 /* ---------- seguir viendo ---------- */
 .v-seguir h2, .v-lista h2, .v-plataformas h2 { margin: 0 0 12px; }
-.v-tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--hueco); }
-.v-tarjeta { display: flex; flex-direction: column; gap: 10px; border-left: 6px solid var(--acento); min-width: 0; }
+.v-tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--hueco); }
+.v-tarjeta { display: flex; flex-direction: row; align-items: flex-start; gap: 14px; border-left: 6px solid var(--acento); min-width: 0; }
+.v-cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.v-car-boton { flex: none; width: 92px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: var(--radio-control); }
+.v-tarjeta-juego .v-car-boton { width: 128px; }
+.v-car-boton:focus-visible, .v-ficha:focus-visible { outline: 3px solid var(--foco); outline-offset: 3px; }
+
+/* ---------- la portada de un título: imagen guardada o carátula dibujada, con la proporción reservada ---------- */
+.v-car { container-type: inline-size; position: relative; width: 100%; aspect-ratio: 2 / 3; overflow: hidden; border-radius: var(--radio-control); background: color-mix(in srgb, var(--tinta) 6%, var(--hoja)); }
+.v-car-juego { aspect-ratio: 460 / 215; }
+.v-car img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.v-car-dibujo { --matiz: 0; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--hoja); }
+.v-car-dibujo::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(150deg, color-mix(in srgb, var(--acento) 55%, var(--tinta)), color-mix(in srgb, var(--acento) 20%, var(--tinta))); filter: hue-rotate(calc(var(--matiz) * 1deg)); }
+.v-car-dibujo b { font-size: clamp(22px, 7cqi, 36px); font-weight: 500; letter-spacing: .02em; line-height: 1; }
+.v-car-dibujo small { font-size: 11px; opacity: .8; letter-spacing: .06em; text-transform: uppercase; }
+
+/* ---------- tus títulos: rejilla de portadas ---------- */
+.v-rejilla { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: 18px 14px; }
+.v-rejilla-juegos { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
+.v-rejilla > li { display: flex; min-width: 0; }
+.v-ficha { display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 0; background: none; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; min-height: 44px; }
+.v-ficha-texto { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.v-ficha-texto b { font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.v-ficha-texto small { font-size: 13px; color: var(--gris); overflow-wrap: anywhere; }
+@media (hover: hover) { .v-ficha:hover .v-car { filter: brightness(1.06); } }
 .v-titulo-boton { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; background: none; border: 0; padding: 0; min-height: 44px; justify-content: center; color: inherit; text-align: left; cursor: pointer; font: inherit; max-width: 100%; }
 .v-titulo-boton:focus-visible { outline: 3px solid var(--foco); outline-offset: 3px; border-radius: 6px; }
 .v-titulo-boton h3 { font-size: 20px; font-weight: 500; letter-spacing: -.02em; line-height: 1.15; margin: 0; overflow-wrap: anywhere; }
@@ -86,6 +109,8 @@ dialog.v-hoja form { flex: 1 0 auto; }
 @media (max-width: 520px) {
   .v-dos { grid-template-columns: minmax(0, 1fr); }
   .v-frase { font-size: 20px; }
+  .v-tarjeta-juego .v-car-boton { width: 104px; }
+  .v-car-boton { width: 80px; }
   .v-renglon { flex-wrap: wrap; row-gap: 2px; }
   .v-renglon .der { max-width: none; flex: 1 1 100%; text-align: left; }
 }
@@ -97,7 +122,7 @@ dialog.v-hoja form { flex: 1 0 auto; }
 .v-busca .boton { flex: none; min-height: 44px; }
 .v-aviso { margin: 0; font-size: 0.85rem; opacity: 0.8; }
 .v-candidatos { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.v-candidatos button { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 2px; min-height: 52px; padding: 8px 12px; border: 1.5px dashed var(--borde); border-radius: 12px; background: var(--hoja); color: inherit; font: inherit; cursor: pointer; overflow-wrap: anywhere; }
+.v-candidatos button { width: 100%; text-align: left; display: flex; flex-direction: row; align-items: center; gap: 12px; min-height: 52px; padding: 8px 12px; border: 1.5px dashed var(--borde); border-radius: 12px; background: var(--hoja); color: inherit; font: inherit; cursor: pointer; overflow-wrap: anywhere; }
 .v-candidatos small { opacity: 0.75; }
 
 /* ---------- conexiones y lo que escuchas ---------- */
@@ -114,6 +139,11 @@ dialog.v-hoja form { flex: 1 0 auto; }
 .v-escucha ol { margin: 0; padding-left: 20px; }
 .v-escucha li { padding: 3px 0; overflow-wrap: anywhere; }
 .v-escucha small { display: block; color: var(--gris); }
-/* qué mostrar: todo, series y películas, o juegos */
+/* ver o jugar */
 .v-que { align-self: flex-start; }
-.v-que button { min-height: 44px; padding-inline: 14px; font-size: 14px; }
+.v-que button { min-height: 44px; padding-inline: 22px; font-size: 15px; }
+.v-candidatos button > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.v-candidatos img, .v-previa { flex: none; object-fit: cover; border-radius: 6px; background: var(--suave); }
+.v-previa { width: 80px; height: 120px; }
+/* en el teléfono: tres portadas por fila, dos juegos (son anchos) */
+@media (max-width: 700px) { .v-rejilla { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; } .v-rejilla-juegos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

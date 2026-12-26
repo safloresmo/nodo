@@ -27,7 +27,8 @@ const conectoresDePrueba = createConnectorRegistry([{ ...real, base: () => `http
 const config = (): ConfigDeSync => ({ pool, conectores: conectoresDePrueba, llavero: anillo, red: { ...red, puertos: [puerto] } });
 
 const ids = (n: number) => ({ trakt: n, slug: `x-${n}`, imdb: `tt${n}`, tmdb: n });
-const hace = (dias: number) => new Date(Date.now() - dias * 86_400_000).toISOString();
+// a mediodía UTC, para que el día sea el mismo en la zona de la persona (México) que en UTC
+const hace = (dias: number) => `${new Date(Date.now() - dias * 86_400_000).toISOString().slice(0, 10)}T12:00:00.000Z`;
 const temporadas = (...caps: number[]) => caps.map((c, i) => ({ number: i + 1, episodes: Array.from({ length: c }, (_, k) => ({ number: k + 1, plays: 1 })) }));
 let series: unknown[] = [];
 let peliculas: unknown[] = [];
@@ -107,7 +108,7 @@ test("trae vistos como Terminado, series a medias como Viendo o En pausa y pendi
     ["Severance", "Serie", "Viendo", "serie-2"],
   ]);
   assert.equal(t.find((x) => x.data.nombre === "Dark")!.data.total_capitulos, 26);
-  assert.equal(t.find((x) => x.data.nombre === "Severance")!.data.tocado, new Intl.DateTimeFormat("en-CA", { timeZone: "UTC" }).format(Date.now() - 3 * 86_400_000));
+  assert.equal(t.find((x) => x.data.nombre === "Severance")!.data.tocado, hace(3).slice(0, 10));
   const otra = await m.corrida();
   assert.deepEqual([otra.creados, (await m.titulos()).length], [0, 6]);
 });
