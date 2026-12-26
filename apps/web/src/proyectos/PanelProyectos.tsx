@@ -103,14 +103,15 @@ export function PanelProyectos({ areaId, alCambiar, alSaber, alFaltar }: { areaI
         </Dialogo>
       )}
       {datos.proyectos.length === 0 ? (
-        <>
-          <p className="gris">Todavía no hay proyectos.</p>
+        <section className="hoja proy-vacio">
+          <h2>Todavía no hay proyectos</h2>
+          <p className="gris">Un proyecto junta sus tareas, sus hitos y su bitácora; lo que toca hacer sale abajo, en «Lo que sigue».</p>
           {nivel.escribe && (
             <button type="button" className="boton pri proy-nuevo-boton" onClick={() => setNuevo("")}>
               Nuevo proyecto
             </button>
           )}
-        </>
+        </section>
       ) : (
         <>
           <div className="proy-barra">

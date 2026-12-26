@@ -116,14 +116,14 @@ export function CrearArea({ abierto, onCerrar, espacioFijo, alCrear, plantilla: 
                   </label>
                 </li>
               ))}
-              <li>
+              <li className="plantilla-doble">
                 <label className="opcion-plantilla">
                   <input type="radio" name="plantilla" value={ARCHIVO} checked={elegida === ARCHIVO} onChange={() => elegir(ARCHIVO)} />
                   <span>Desde un archivo</span>
                 </label>
               </li>
               {!hayRecetario && (
-                <li>
+                <li className="plantilla-doble">
                   <label className="opcion-plantilla">
                     <input type="radio" name="plantilla" value={RECETARIO} checked={esRecetario} onChange={() => elegir(RECETARIO)} />
                     <span>Recetario (público)</span>

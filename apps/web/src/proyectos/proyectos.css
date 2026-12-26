@@ -102,3 +102,6 @@ dialog.ficha.proy-revision { width: min(640px, calc(100vw - 24px)); }
 @media (min-width: 700px) { .proy-pasos { display: flex; gap: 4px; max-width: 220px; padding-inline: 2px; margin-block: 4px; } }
 .proy-pasos i { flex: 1; height: 6px; border-radius: 3px; background: var(--suave); }
 .proy-pasos i.hecho { background: var(--acento); }
+.proy-vacio { gap: 8px; }
+.proy-vacio > h2 { margin-bottom: 0; }
+.proy-vacio .proy-nuevo-boton { align-self: flex-start; margin-top: 4px; }
