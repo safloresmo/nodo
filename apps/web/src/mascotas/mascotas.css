@@ -160,3 +160,18 @@ dialog.m-hoja form { flex: 1 0 auto; }
 .m-hero .m-botonera { margin-top: 0; }
 .m-hero .m-escena { max-height: 340px; }
 @media (max-width: 700px) { .m-hero .m-escena { max-height: 220px; } .m-hero .m-lienzo { min-height: 0; } }
+
+/* ---------- estilo de losas ---------- */
+.estilo-losa .m-tarjeta { background: var(--pastel); border-radius: var(--radio-losa); }
+.estilo-losa .m-lienzo { background: none; padding: 14px 14px 0; }
+.estilo-losa .m-lienzo img { border-radius: 20px; }
+.estilo-losa .m-tarjeta .m-enlace::after { border-radius: var(--radio-losa); }
+.estilo-losa .m-cuerpo { padding: 10px 22px 22px; }
+.estilo-losa .m-cuerpo h2 { font-size: 26px; font-weight: 700; letter-spacing: -0.035em; }
+.estilo-losa .m-cifras { border-top-color: color-mix(in srgb, var(--tinta) 11%, transparent); }
+.estilo-losa .m-cifras dd { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+.estilo-losa .m-vacio { background: var(--pastel); border-radius: var(--radio-losa); }
+.estilo-losa .m-vacio .boton.pri, .estilo-losa .m-botones-fila .boton.pri { background: var(--tinta); color: var(--hoja); border-radius: 999px; font-weight: 600; }
+.estilo-losa .m-botones-fila .boton { border-radius: 999px; }
+.estilo-losa .m-ya-no { border-radius: var(--radio-losa); }
+.losa-neg { color: var(--rojo); }

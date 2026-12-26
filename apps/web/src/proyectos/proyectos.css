@@ -105,3 +105,12 @@ dialog.ficha.proy-revision { width: min(640px, calc(100vw - 24px)); }
 .proy-vacio { gap: 8px; }
 .proy-vacio > h2 { margin-bottom: 0; }
 .proy-vacio .proy-nuevo-boton { align-self: flex-start; margin-top: 4px; }
+
+/* losa de «Lo que sigue»: las filas van sobre el pastel y la acción de cada una en píldora blanca */
+.proy-bloque.losa .proy-filas { margin-top: 8px; }
+.proy-bloque.losa .proy-filas li { border-top-color: color-mix(in srgb, var(--tinta) 11%, transparent); }
+.proy-bloque.losa .proy-texto small { color: var(--gris); }
+.proy-bloque.losa .proy-texto.rojo, .proy-bloque.losa .proy-texto.rojo small { color: var(--rojo-texto, var(--rojo)); }
+.estilo-losa-b2 .proy-barra .boton.pri { background: var(--tinta); color: var(--hoja); border-radius: 999px; padding-inline: 20px; font-weight: 600; }
+.estilo-losa-b2 .proy-tarjeta { border-radius: 24px; }
+.estilo-losa-b2 .proy-grupo-titulo { font-weight: 700; letter-spacing: -0.02em; }

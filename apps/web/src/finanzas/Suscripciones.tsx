@@ -11,7 +11,7 @@ import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
 import { Dialogo } from "../ui/Dialogo.tsx";
 import { Cargable } from "../ui/Estados.tsx";
-import { LogoDeMarca } from "../ui/LogoDeMarca.tsx";
+import { MarcaDeFila } from "../ui/objetos/MarcaDeFila.tsx";
 import { horasTexto } from "../deseados/HorasDeTrabajo.tsx";
 import { CalendarioDeCargos } from "./CalendarioDeCargos.tsx";
 import { Hoja, importe } from "./comun.tsx";
@@ -152,7 +152,7 @@ export function Suscripciones({ area }: { area: Area }) {
             <Hoja titulo="Calendario de cargos">
               <CalendarioDeCargos cargos={suscritas.map((c, i) => ({ ...c, tono: tono(i) }))} hoy={hoyLocal()} />
             </Hoja>
-            <Hoja titulo={hayLogos ? "Tus suscripciones" : "Tus cargos fijos"}>
+            <Hoja titulo={hayLogos ? "Tus suscripciones" : "Tus cargos fijos"} objeto="control">
               <div className="sus-arriba">
                 <div>
                   <p className="gris sus-pregunta">Se te va al mes</p>
@@ -236,7 +236,7 @@ function Fila({ c, i, puede, porHora, alMonto, alFin }: { c: Cargo; i: number; p
   return (
     <li className="sus-fila" style={{ "--tono": tono(i) } as React.CSSProperties}>
       <i className="sus-cuadro" aria-hidden="true" />
-      <LogoDeMarca clave={c.logo} nombre={c.nombre} />
+      <MarcaDeFila clave={c.logo} nombre={c.nombre} />
       <div className="sus-nombre">
         <b>{c.nombre}</b>
         <small className="gris">

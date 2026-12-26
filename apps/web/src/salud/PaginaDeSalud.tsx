@@ -52,7 +52,7 @@ export function PaginaDeSalud({ areaId, pagina }: { areaId: string; pagina: stri
   }
   const abrir = (tipo: TipoDeCaptura, repetir?: string) => nivel.escribe && setCaptura({ tipo, ...(repetir ? { repetir } : {}) });
   return (
-    <div className="pagina sal-pagina">
+    <div className="pagina sal-pagina estilo-losa">
       {traer && <Atras a={`/a/${areaId}/salud/hoy`} nombre={area.nombre} />}
       <div className="cab-pagina">
         <h1 className="titulo-pagina">{area.nombre}</h1>

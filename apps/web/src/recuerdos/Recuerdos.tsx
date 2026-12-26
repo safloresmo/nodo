@@ -4,7 +4,8 @@ import { PALABRA } from "../lib/oculto.ts";
 import { useOculto } from "../lib/useOculto.ts";
 import { Atras } from "../ui/Atras.tsx";
 import { Cargable } from "../ui/Estados.tsx";
-import { Calendario, PaginaVacia } from "./Dibujos.tsx";
+import { LosaDeArea } from "../ui/objetos/LosaDeArea.tsx";
+import { Calendario } from "./Dibujos.tsx";
 import { HojaDePrivacidad, HojaDelDia } from "./Hojas.tsx";
 import { useCuenta, useRecuerdos } from "./cambios.ts";
 import { type ComoHoy, type Lectura, diaLargo, direccionDeFoto } from "./datos.ts";
@@ -20,16 +21,13 @@ export function PaginaDeRecuerdos() {
   const [privacidad, setPrivacidad] = useState(false);
   const datos = lectura.datos;
   return (
-    <div className="pagina re-pagina" data-area="recuerdos">
+    <div className="pagina re-pagina estilo-losa" data-area="recuerdos">
       <Atras a="/yo" nombre="Yo" />
       <div className="cab-pagina">
         <h1 className="titulo-pagina">Recuerdos</h1>
         <div className="botones">
           <button type="button" className="boton" onClick={() => setPrivacidad(true)} disabled={datos === undefined}>
             Privacidad
-          </button>
-          <button type="button" className="boton pri" onClick={() => datos && setDia(datos.hoy)} disabled={datos === undefined}>
-            {datos?.de_hoy ? "Cambiar la de hoy" : "Escribir hoy"}
           </button>
         </div>
       </div>
@@ -50,24 +48,19 @@ function Portada({ l, mes, setMes, alAbrir }: { l: Lectura; mes: string; setMes:
   const oculto = useOculto();
   return (
     <div className="re-portada">
-      <section className="hoja re-apertura" aria-labelledby="re-frase">
-        <div className="re-apertura-texto">
-          <h2 id="re-frase" className="re-frase">
-            {l.frase}
-          </h2>
-          {l.como_hoy.length === 0 && (
-            <p className="gris">
-              {l.escritos === 0 ? "Escribe una línea de lo que pasó hoy y, dentro de un año, aquí estará esperándote." : "Un día como hoy aún no hay nada escrito. Lo que escribas hoy te lo traerá el próximo año."}
-            </p>
-          )}
-          {l.de_hoy && (
-            <p className="re-hoy">
-              <b>Hoy:</b> <Mascara texto={oculto ? PALABRA : l.de_hoy.texto} />
-            </p>
-          )}
-        </div>
-        {l.como_hoy.length === 0 && l.escritos === 0 && <PaginaVacia />}
-      </section>
+      <LosaDeArea
+        clase="re-apertura"
+        objeto="libro"
+        etiqueta="Tus recuerdos"
+        titulo={l.frase}
+        frase={l.como_hoy.length === 0 ? (l.escritos === 0 ? "Escribe una línea de lo que pasó hoy y, dentro de un año, aquí estará esperándote." : "Un día como hoy aún no hay nada escrito. Lo que escribas hoy te lo traerá el próximo año.") : undefined}
+        acciones={
+          <button type="button" className="boton oscuro" onClick={() => alAbrir(l.hoy)}>
+            {l.de_hoy ? "Cambiar la de hoy" : "Escribir hoy"}
+          </button>
+        }
+        filas={l.de_hoy ? [{ clave: "hoy", texto: (<><b>Hoy:</b> <Mascara texto={oculto ? PALABRA : l.de_hoy.texto} /></>) }] : undefined}
+      />
       {l.como_hoy.length > 0 && (
         <section className="re-como-hoy" aria-label="Un día como hoy">
           <ul>

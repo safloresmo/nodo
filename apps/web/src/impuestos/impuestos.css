@@ -295,3 +295,17 @@ dialog.imp-ficha { width: min(720px, calc(100vw - 24px)); }
   .imp-paso-pie .boton:first-child:not(:only-child) { margin: 0; }
   .imp-compara th, .imp-compara td { padding-left: 6px; font-size: 14px; }
 }
+
+/* estilo de losas: el estimado es la losa, el año se elige en píldora y las acciones van en píldoras */
+.estilo-losa-b2 .imp-anios { display: flex; gap: 2px; width: 100%; padding: 4px; border-radius: 26px; background: color-mix(in srgb, var(--tinta) 9%, transparent); }
+.estilo-losa-b2 .imp-anios .boton { background: none; color: var(--tinta); border-radius: 22px; font-weight: 500; }
+.estilo-losa-b2 .imp-anios .boton[aria-pressed="true"] { background: var(--hoja); color: var(--tinta); font-weight: 700; box-shadow: 0 1px 3px color-mix(in srgb, var(--obj-sombra) 14%, transparent); }
+.estilo-losa-b2 .imp-grande { font-size: 48px; font-weight: 700; letter-spacing: -0.045em; }
+.estilo-losa-b2 .imp-bloque.losa .imp-desglose { border-top-color: color-mix(in srgb, var(--tinta) 11%, transparent); }
+.estilo-losa-b2 .imp-bloque.losa .imp-desglose tr + tr > * { border-top-color: color-mix(in srgb, var(--tinta) 11%, transparent); }
+.estilo-losa-b2 .imp-bloque.losa .imp-resolver { background: var(--hoja); color: var(--tinta); }
+.estilo-losa-b2 .imp-bloque > .boton:not(.pri), .estilo-losa-b2 .imp-form .boton:not(.pri), .estilo-losa-b2 .imp-acciones .boton:not(.pri) { border-radius: 999px; }
+.estilo-losa-b2 .imp-registrar > summary { background: var(--tinta); color: var(--hoja); border-radius: 999px; }
+.estilo-losa-b2 .imp-form .boton.pri, .estilo-losa-b2 .imp-acciones .boton.pri { background: var(--tinta); color: var(--hoja); border-radius: 999px; }
+.estilo-losa-b2 .hoja.losa .imp-anios .boton:not(.pri) { background: none; color: var(--tinta); }
+.estilo-losa-b2 .hoja.losa .imp-anios .boton[aria-pressed="true"] { background: var(--hoja); }

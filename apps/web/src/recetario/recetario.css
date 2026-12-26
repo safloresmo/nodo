@@ -274,3 +274,18 @@ ol.rec-renglones-lista { list-style: decimal; padding-left: 1.6em; }
 @media (max-width: 520px) {
   .rec-hero .rec-acciones .boton { flex: 1 1 auto; justify-content: center; }
 }
+
+/* ---------- estilo de losas ---------- */
+.estilo-losa .rec-tabs { display: inline-flex; align-self: flex-start; gap: 2px; margin: 0 0 14px; padding: 4px; border: 0; border-radius: 999px; background: var(--mesa); }
+.estilo-losa .rec-tabs a { padding: 0 18px; border: 0; margin: 0; border-radius: 999px; font-weight: 500; }
+.estilo-losa .rec-tabs a[aria-current="page"] { background: var(--hoja); color: var(--tinta); box-shadow: 0 1px 3px color-mix(in srgb, var(--obj-sombra) 14%, transparent); }
+.rec-losa .rec-chips { padding-bottom: 0; margin: 0; }
+.estilo-losa .rec-losa { margin-bottom: 16px; }
+.estilo-losa .rec-chips button { background: var(--hoja); color: var(--tinta); }
+.estilo-losa .rec-chips button[aria-pressed="true"] { background: var(--tinta); color: var(--hoja); }
+.rec-losa .rec-busqueda .boton { border-radius: 999px; }
+.estilo-losa .rec-tarjeta { border: 0; border-radius: var(--radio-losa); background: var(--pastel); }
+.estilo-losa .rec-tarjeta .rec-foto { border-radius: 20px; margin: 10px 10px 0; width: calc(100% - 20px); }
+.estilo-losa .rec-tarjeta-texto strong { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+.estilo-losa .rec-foto.sin-foto { background: color-mix(in srgb, var(--tinta) 7%, var(--pastel)); }
+.estilo-losa .rec-foto.sin-foto span { font-weight: 700; letter-spacing: -0.02em; }

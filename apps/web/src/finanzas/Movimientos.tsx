@@ -152,7 +152,7 @@ const claveDe = (c: string | undefined) => c ?? "";
 /** «Movimientos»: encontrar y sumar lo ya anotado. Los filtros viven en la dirección: se puede volver atrás y compartirla. */
 export function PaginaMovimientos({ area }: { area: Area }) {
   return (
-    <div className="pagina">
+    <div className="pagina estilo-losa">
       <Atras a={`/a/${area.area}`} nombre={area.nombre} />
       <div className="cab-pagina">
         <h1 className="titulo-pagina">Movimientos</h1>

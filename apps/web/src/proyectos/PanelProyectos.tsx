@@ -1,3 +1,4 @@
+import { CabLosa } from "../ui/objetos/CabLosa.tsx";
 import { type FormEvent, useEffect, useState } from "react";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
 import { fechaCorta } from "../lib/formato.ts";
@@ -163,10 +164,9 @@ export function PanelProyectos({ areaId, alCambiar, alSaber, alFaltar }: { areaI
         </>
       )}
 
-      <div className="hoja proy-bloque">
-        <h2>
-          Lo que sigue <span className="gris">{datos.proximas.length === 0 ? "nada por hacer" : datos.proximas.length > 6 ? `6 de ${datos.proximas.length} sin bloqueo` : `${datos.proximas.length} sin bloqueo`}</span>
-        </h2>
+      <div className="hoja proy-bloque losa">
+        <CabLosa que="portapapeles" titulo="Lo que sigue" extra={datos.proximas.length === 0 ? "nada por hacer" : datos.proximas.length > 6 ? `6 de ${datos.proximas.length} sin bloqueo` : `${datos.proximas.length} sin bloqueo`} />
+        {datos.proximas.length > 0 && <p className="losa-cifra">{datos.proximas.length} <small>por hacer</small></p>}
         {datos.proximas.length === 0 ? (
           <p className="gris">Abre un proyecto para añadirle tareas e hitos. Aquí saldrá lo que toca.</p>
         ) : (

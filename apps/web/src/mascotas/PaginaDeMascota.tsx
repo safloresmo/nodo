@@ -306,7 +306,7 @@ export function PaginaDeMascota({ areaId, mascotaId }: { areaId: string; mascota
   const volver = <Atras a={`/a/${areaId}`} nombre={area?.nombre ?? "Mascotas"} />;
   const noHay = !area || area.modulo !== "mascotas" || (ficha.error && ["no_existe", "invalido", "sin_acceso", "prohibido"].includes(ficha.error.codigo));
   return (
-    <div className="pagina m-pagina" data-area="mascotas">
+    <div className="pagina m-pagina estilo-losa" data-area="mascotas">
       {volver}
       {noHay ? (
         <div className="estado">

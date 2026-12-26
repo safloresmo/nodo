@@ -4,6 +4,7 @@ import { useFotoDeAuto } from "../auto/Dibujo.tsx";
 import { Mascara } from "../lib/Mascara.tsx";
 import { useNivel } from "../tablero/nivel.ts";
 import { Cargando, ErrorCarga } from "../ui/Estados.tsx";
+import { type FilaDeLosa, LosaDeArea } from "../ui/objetos/LosaDeArea.tsx";
 import { Escena } from "./Dibujos.tsx";
 import { HojaDeAlimento, HojaDeCuidado, HojaDeMascota, HojaDePeso } from "./Hojas.tsx";
 import { useResumen } from "./cambios.ts";
@@ -92,42 +93,38 @@ function Tarjeta({ areaId, m, ancho }: { areaId: string; m: FilaDeMascota; ancho
 }
 
 function Toca_({ r, areaId, abrir }: { r: Toca[]; areaId: string; abrir?: ((h: "peso" | "alimento") => void) | undefined }) {
+  const filas: FilaDeLosa[] = r.slice(0, 8).map((t) => ({
+    clave: `${t.tipo}${t.id}`,
+    href: `/a/${areaId}/mascota/${t.mascota}`,
+    texto: (
+      <>
+        {t.texto}
+        <small>{t.mascota_nombre}</small>
+      </>
+    ),
+    valor: <span className={t.dias < 0 ? "losa-neg" : undefined}>{t.dias < 0 ? "Atrasado" : t.dias === 0 ? "Hoy" : diaYMes(t.fecha)}</span>,
+  }));
   return (
-    <section className="hoja m-toca" aria-labelledby="m-toca-titulo">
-      <h2 id="m-toca-titulo">Lo que toca</h2>
-      {r.length === 0 ? (
-        <p className="gris">Todo al día. Cuando anotes una vacuna, un baño o una consulta con su siguiente fecha, aquí verás cuándo toca.</p>
-      ) : (
-        <ul className="m-renglones">
-          {r.slice(0, 8).map((t) => (
-            <li key={`${t.tipo}${t.id}`} className={t.dias < 0 ? "atrasado" : undefined}>
-              <span className="crece">
-                <b>
-                  <Link className="m-enlace-suave" href={`/a/${areaId}/mascota/${t.mascota}`}>
-                    {t.texto}
-                  </Link>
-                </b>
-                <small>{t.mascota_nombre}</small>
-              </span>
-              <span className="der">
-                <b>{t.dias < 0 ? "Atrasado" : t.dias === 0 ? "Hoy" : diaYMes(t.fecha)}</b>
-                <small>{t.dias < 0 ? t.cuando : t.dias === 0 ? "" : t.cuando}</small>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {abrir && (
-        <div className="m-botones">
-          <button type="button" className="boton" onClick={() => abrir("peso")}>
-            Anotar su peso
-          </button>
-          <button type="button" className="boton" onClick={() => abrir("alimento")}>
-            Abrí un costal
-          </button>
-        </div>
-      )}
-    </section>
+    <LosaDeArea
+      clase="m-toca"
+      objeto="pata"
+      titulo="Lo que toca"
+      cifra={String(r.length)}
+      frase={r.length === 0 ? "Todo al día" : undefined}
+      acciones={
+        abrir && (
+          <>
+            <button type="button" className="boton oscuro" onClick={() => abrir("peso")}>
+              Anotar su peso
+            </button>
+            <button type="button" className="boton" onClick={() => abrir("alimento")}>
+              Abrí un costal
+            </button>
+          </>
+        )
+      }
+      filas={filas}
+    />
   );
 }
 
@@ -189,6 +186,9 @@ export function PanelMascotas({ areaId }: { areaId: string }) {
   const medidas = anchos(r.mascotas.length);
   return (
     <div className="m-portada">
+      <div className="m-doce">
+        <Toca_ r={r.lo_que_toca} areaId={areaId} abrir={escribe && r.mascotas.length > 0 ? setHoja : undefined} />
+      </div>
       {r.mascotas.length > 0 && (
         <div className="m-tarjetas">
           {r.mascotas.map((m, i) => (
@@ -196,9 +196,6 @@ export function PanelMascotas({ areaId }: { areaId: string }) {
           ))}
         </div>
       )}
-      <div className="m-doce">
-        <Toca_ r={r.lo_que_toca} areaId={areaId} abrir={escribe && r.mascotas.length > 0 ? setHoja : undefined} />
-      </div>
       {escribe && r.mascotas.length > 0 && (
         <>
           <HojaDePeso areaId={areaId} mascotas={r.mascotas} abierto={hoja === "peso"} onCerrar={() => setHoja(null)} />

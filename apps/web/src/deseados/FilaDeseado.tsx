@@ -2,7 +2,8 @@ import { resolverMarca } from "@nodo/core";
 import { type FormEvent, useState } from "react";
 import { fotoCambio, useFotoDeAuto } from "../auto/Dibujo.tsx";
 import "../regalos/regalos.css";
-import { DibujoDeIdea } from "../regalos/dibujos.tsx";
+import { Objeto } from "../ui/objetos/Objeto.tsx";
+import { objetoDeMovimiento } from "../ui/objetos/nombres.ts";
 import { Campo } from "../ui/Campo.tsx";
 import { CampoDeFoto } from "../ui/CampoDeFoto.tsx";
 import { FotoDeRegistro } from "../ui/FotoDeRegistro.tsx";
@@ -86,6 +87,7 @@ export function FilaDeseado({ d, bajo, escribe, ocupado, editando, alPrioridad, 
     }
   }
 
+  const objeto = ((o) => (o === "monedas" ? "bolsa" : o))(objetoDeMovimiento(null, d.cosa));
   const abrir = https(d.enlace) ? d.enlace : null;
   const foto = propia ? (
     <img src={propia} alt={d.cosa} className="des-foto-propia" loading="lazy" />
@@ -100,10 +102,10 @@ export function FilaDeseado({ d, bajo, escribe, ocupado, editando, alPrioridad, 
           <span className="des-foto">{abrir ? <a href={abrir} target="_blank" rel="noopener noreferrer" aria-label={`Abrir ${d.cosa} en la tienda`}>{foto}</a> : foto}</span>
         ) : escribe ? (
           <button type="button" className="des-foto des-sin-foto dibujo" onClick={() => setPidiendoFoto((v) => !v)} aria-expanded={pidiendoFoto} aria-label={`Poner foto: ${d.cosa}`} title="Poner foto">
-            <DibujoDeIdea nombre={d.cosa} tono="t5" />
+            <Objeto que={objeto} />
           </button>
         ) : (
-          <span className="des-foto des-sin-foto dibujo" role="img" aria-label="Sin foto"><DibujoDeIdea nombre={d.cosa} tono="t5" /></span>
+          <span className="des-foto des-sin-foto dibujo" role="img" aria-label="Sin foto"><Objeto que={objeto} /></span>
         )}
         <div className="des-texto">
           <strong className="des-nombre">{d.cosa}</strong>

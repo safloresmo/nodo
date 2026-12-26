@@ -44,7 +44,7 @@ export function PaginaDeRecetario({ areaId, resto }: { areaId: string; resto: st
   }
 
   return (
-    <div className="pagina-area pagina-recetario">
+    <div className="pagina-area pagina-recetario estilo-losa">
       {abierta !== "ficha" && (
       <div className="cab-area">
         <h1 className="titulo-pagina">{area?.nombre ?? "Recetario"}</h1>

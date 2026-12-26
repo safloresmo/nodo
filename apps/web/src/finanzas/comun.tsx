@@ -8,7 +8,9 @@ import { telefonoActual } from "../lib/telefono.ts";
 import { type Area, useAreas } from "../marco/areas.tsx";
 import { impuestosDe } from "../marco/dentro-de-finanzas.ts";
 import { useAviso } from "../ui/Aviso.tsx";
+import { Objeto, type NombreDeObjeto } from "../ui/objetos/Objeto.tsx";
 import { PestanasDeslizables } from "../ui/PestanasDeslizables.tsx";
+import "../ui/losa-areas.css";
 import "./finanzas.css";
 
 /** Pesos con centavos y moneda si no son pesos: el monto llega exacto del servidor como texto («12000.00», «-500.00»). */
@@ -93,7 +95,17 @@ export function SinActualizar({ area, alActualizar }: { area: Area; alActualizar
   );
 }
 
-export function Hoja({ titulo, children }: { titulo?: string; children: ReactNode }) {
+export function Hoja({ titulo, objeto, children }: { titulo?: string; /** Con objeto la hoja es la losa de la página: pastel, con su dibujo; una sola por página. */ objeto?: NombreDeObjeto; children: ReactNode }) {
+  if (objeto && titulo)
+    return (
+      <section className="hoja pat" data-area="finanzas" aria-label={titulo}>
+        <div className="pat-cab">
+          <h2 className="pat-titulo">{titulo}</h2>
+          <Objeto que={objeto} tamano="grande" />
+        </div>
+        {children}
+      </section>
+    );
   return (
     <section className="hoja" data-area="finanzas" aria-label={titulo}>
       {titulo && <h2>{titulo}</h2>}

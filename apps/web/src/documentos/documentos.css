@@ -131,3 +131,14 @@
 @media (prefers-reduced-motion: reduce) {
   .cosa, .sal-tilde::after, .documentos-pagina .interruptor > i, .documentos-pagina .interruptor > i::after { transition: none; }
 }
+
+/* estilo de losas: cada documento es una losa con su dibujo, lo que falta en grande y la acción en píldora oscura */
+.documentos-pagina .titulo-pagina { font-weight: 700; letter-spacing: -0.045em; }
+.documentos-pagina .hoja { border-radius: 24px; }
+.documentos-pagina .doc-tarjeta, .documentos-pagina .doc-hero { border-radius: var(--radio-losa); }
+.documentos-pagina .doc-linea h2 { font-weight: 700; letter-spacing: -0.03em; }
+.documentos-pagina .doc-falta b { font-size: 26px; font-weight: 700; letter-spacing: -0.04em; }
+.documentos-pagina .cab-pagina .boton.pri, .documentos-pagina .hoja .boton.pri { background: var(--tinta); color: var(--hoja); border-radius: 999px; padding-inline: 20px; font-weight: 600; }
+.documentos-pagina .hoja .boton:not(.pri):not(.texto) { border-radius: 999px; }
+.documentos-pagina .renglones > li { border-top-color: color-mix(in srgb, var(--tinta) 11%, transparent); }
+.doc-datos h1 { font-weight: 700; letter-spacing: -0.045em; }

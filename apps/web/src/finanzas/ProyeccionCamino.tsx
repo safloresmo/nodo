@@ -58,7 +58,7 @@ export function CaminoDelSaldo({ meses, cuentas, flujo, encabezado }: { meses: s
   const camino = valores.map((v, i) => `${i === 0 ? "M" : "L"}${xs(i).toFixed(2)} ${(100 - pos(v)).toFixed(2)}`).join("");
   const cero = 100 - pos(0);
   return (
-    <section className="hoja cam" data-area="finanzas" aria-label="El camino de tu dinero">
+    <section className="hoja pat cam" data-area="finanzas" aria-label="El camino de tu dinero">
       <div className="cam-cab">{encabezado}</div>
       <div className="cam-dibujo" aria-hidden="true">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none">

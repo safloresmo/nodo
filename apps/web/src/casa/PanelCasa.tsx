@@ -23,6 +23,7 @@ import { type DatosSuper, Super } from "./Super.tsx";
 import { Casita, type NotaDeCuarto } from "./inventario/Casita.tsx";
 import { PlantasDeCasa } from "./plantas/Bloque.tsx";
 import { type FichaDePlanta, type ListaDePlantas, notaDePlantas } from "./plantas/datos.ts";
+import "../ui/losa-areas.css";
 import "./inventario/inventario.css";
 import "./casa.css";
 

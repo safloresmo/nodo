@@ -7,6 +7,8 @@ import { Mascara } from "../lib/Mascara.tsx";
 import { type Area } from "../marco/areas.tsx";
 import { useNivel } from "../tablero/nivel.ts";
 import { Cargable } from "../ui/Estados.tsx";
+import { Objeto } from "../ui/objetos/Objeto.tsx";
+import "../ui/losa-areas.css";
 import { cuando } from "./Agenda.tsx";
 import { useAccion } from "../lib/api.ts";
 import { NIVELES_DE_ANIMO } from "@nodo/core";
@@ -98,6 +100,26 @@ function Contenido({ area, r, abrir, escribe }: { area: Area; r: ResumenSalud; a
         : "Anota tu primer pesaje";
   return (
     <>
+      <section className="hoja pat" data-area="salud" aria-label="Tu peso">
+        <div className="pat-cab">
+          <h2 className="pat-titulo">{p.estado === "ok" ? "Tu peso (tendencia)" : "Tu último peso"}</h2>
+          <Objeto que="corazon" tamano="grande" />
+        </div>
+        <p className="losa-cifra">
+          {p.estado === "ok" ? <Mascara texto={pesoTexto(p.tendencia_kg!)} /> : p.ultimo ? <Mascara texto={pesoTexto(p.ultimo.kg)} /> : "—"}
+          {(p.ultimo || p.estado === "ok") && !oculto && <small>kg</small>}
+        </p>
+        <p className="losa-nota">
+          {pesoNota}
+          {p.ultimo && ` · Último pesaje ${hace(p.dias_desde_ultimo)}`}
+        </p>
+        {escribe && (
+          <button type="button" className="boton pri" onClick={() => abrir("pesarme")}>
+            Pesarme
+          </button>
+        )}
+      </section>
+
       <section className="sal-escena" aria-label="Tu día">
         <div className="sal-escena-texto">
           <span className="sal-etiqueta">Tu día</span>
@@ -152,18 +174,6 @@ function Contenido({ area, r, abrir, escribe }: { area: Area; r: ResumenSalud; a
       </section>
 
       <section className="sal-hojas" aria-label="Cómo vas">
-        <div className="sal-hoja" data-area-card="peso">
-          <div className="sal-hoja-cuerpo">
-            <Cifra etiqueta={p.estado === "ok" ? "Tu peso (tendencia)" : "Tu último peso"} valor={p.estado === "ok" ? <Mascara texto={pesoTexto(p.tendencia_kg!)} /> : p.ultimo ? <Mascara texto={pesoTexto(p.ultimo.kg)} /> : "—"} unidad={p.ultimo || p.estado === "ok" ? "kg" : undefined} nota={pesoNota} />
-            {p.ultimo && <small className="gris">Último pesaje {hace(p.dias_desde_ultimo)}</small>}
-          </div>
-          {escribe && (
-            <button type="button" className="boton" onClick={() => abrir("pesarme")}>
-              Pesarme
-            </button>
-          )}
-        </div>
-
         <div className="sal-hoja">
           <div className="sal-hoja-cuerpo sal-con-anillo">
             <Anillo valor={fuerza} total={metaFuerza} etiqueta={`${fuerza} de ${metaFuerza} días`} />

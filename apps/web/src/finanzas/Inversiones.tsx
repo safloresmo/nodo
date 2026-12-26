@@ -8,7 +8,7 @@ import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
 import { Dialogo } from "../ui/Dialogo.tsx";
 import { Cargable } from "../ui/Estados.tsx";
-import { LogoDeMarca } from "../ui/LogoDeMarca.tsx";
+import { MarcaDeFila } from "../ui/objetos/MarcaDeFila.tsx";
 import { Cancelada, useDinero } from "./dinero.tsx";
 import { Diferencia, Hoja, SinActualizar, importe } from "./comun.tsx";
 import { LoQueTienes, PatrimonioPorMes, type Reparto } from "./Panorama.tsx";
@@ -53,6 +53,16 @@ export function Inversiones({ area }: { area: Area }) {
           <SinActualizar area={area} alActualizar={lectura.recargar} />
         ) : (
           <>
+            {r.posiciones.length > 0 && (
+              <Hoja titulo="Inversiones" objeto="monedas">
+                {Object.entries(r.por_moneda).map(([moneda, t]) => (
+                  <p key={moneda} className="losa-cifra">
+                    {importe(t.valor, moneda)}
+                  </p>
+                ))}
+                <p className="losa-nota">Lo que valen hoy, con lo que anotaste a mano.</p>
+              </Hoja>
+            )}
             <LoQueTienes reparto={r.distribucion} />
             <PatrimonioPorMes puntos={r.patrimonio} />
             {Object.entries(r.por_moneda).length > 0 && (
@@ -93,7 +103,7 @@ export function Inversiones({ area }: { area: Area }) {
                     <li key={p.cuenta}>
                       <div className="fin-renglon">
                         <span className="fin-nombre">
-                        <LogoDeMarca clave={p.logo} nombre={p.nombre} />
+                        <MarcaDeFila clave={p.logo} nombre={p.nombre} que={p.clase === "retiro" ? "caja" : "monedas"} />
                         <strong>{p.nombre}</strong>
                       </span>
                         <span className="fin-cifra">{p.valor ? importe(p.valor, p.moneda) : "Sin valor anotado"}</span>

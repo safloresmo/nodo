@@ -4,6 +4,7 @@ import { hoyLocal, montoTexto } from "../lib/formato.ts";
 import { useNivel } from "../tablero/nivel.ts";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Cargando, ErrorCarga } from "../ui/Estados.tsx";
+import { LosaDeArea } from "../ui/objetos/LosaDeArea.tsx";
 import { Caratula } from "./Caratula.tsx";
 import { Avance, RepartoPorPlataforma, TiraDelMes } from "./Dibujos.tsx";
 import { HojaDePlataformas, HojaDeRato, HojaDeTitulo } from "./Hojas.tsx";
@@ -36,22 +37,20 @@ function Apertura({ r, que }: { r: Resumen; que: Categoria }) {
   const minutos = juego ? r.mes.jugados : r.mes.vistos;
   const ratos = juego ? r.mes.ratos_jugados : r.mes.ratos_vistos;
   const mes = new Intl.DateTimeFormat("es-MX", { month: "long", timeZone: "UTC" }).format(new Date(`${r.hoy}T00:00:00Z`));
-  const frase = r.titulos.length === 0 ? r.frase : minutos > 0 ? `En ${mes} llevas ${unidades(minutos)} ${juego ? "jugando" : "entre series y películas"}.` : `Ningún rato de ${juego ? "juegos" : "series ni películas"} en ${mes}.`;
+  const sinHoras = r.titulos.length === 0 || minutos === 0;
   return (
-    <section className="hoja v-apertura" aria-label="Tu mes">
-      <p className="v-frase">{frase}</p>
-      <div className="v-cifras">
-        <p className="v-cifra">
-          <b>{horas(minutos)}</b>
-          <span>{horas(minutos) === "1" ? (juego ? "hora jugada este mes" : "hora vista este mes") : juego ? "horas jugadas este mes" : "horas vistas este mes"}</span>
-        </p>
-        <p className="v-cifra">
-          <b>{ratos}</b>
-          <span>{ratos === 1 ? "rato anotado" : "ratos anotados"}</span>
-        </p>
-      </div>
-      <TiraDelMes porDia={juego ? r.mes.por_dia_jugados : r.mes.por_dia_vistos} hoy={r.hoy} />
-    </section>
+    <LosaDeArea
+      clase="v-apertura"
+      objeto="control"
+      etiqueta="Tu mes"
+      rotulo={juego ? "Jugado este mes" : "Visto este mes"}
+      titulo={mes.charAt(0).toLocaleUpperCase("es-MX") + mes.slice(1)}
+      cifra={horas(minutos)}
+      unidad={horas(minutos) === "1" ? "hora" : "horas"}
+      frase={sinHoras ? (r.titulos.length === 0 ? r.frase : `Ningún rato de ${juego ? "juegos" : "series ni películas"} en ${mes}.`) : undefined}
+      filas={[{ clave: "ratos", texto: ratos === 1 ? "Rato anotado" : "Ratos anotados", valor: ratos }]}
+      hijos={<TiraDelMes porDia={juego ? r.mes.por_dia_jugados : r.mes.por_dia_vistos} hoy={r.hoy} />}
+    />
   );
 }
 

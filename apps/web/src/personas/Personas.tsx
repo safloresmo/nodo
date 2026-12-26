@@ -1,3 +1,4 @@
+import "../ui/objetos/losa-areas.css";
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Mascara } from "../lib/Mascara.tsx";
@@ -69,8 +70,11 @@ function Portada({ l, alAnadir }: { l: Lectura; alAnadir: () => void }) {
   return (
     <div className="pe-portada">
       <div className="pe-doce">
-        <section className="hoja pe-mapa" aria-labelledby="pe-mapa-titulo">
+        <section className="hoja pe-mapa losa" aria-labelledby="pe-mapa-titulo">
           <h2 id="pe-mapa-titulo">Tu gente</h2>
+          <p className="losa-cifra">
+            {l.personas.length} <small>{l.personas.length === 1 ? "persona" : "personas"}</small>
+          </p>
           <Orbitas personas={l.personas} />
           <ul className="pe-leyenda" aria-label="Cuántas personas hay en cada círculo">
             {CIRCULOS.map((c) => (

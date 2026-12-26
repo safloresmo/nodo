@@ -1,3 +1,4 @@
+import { CabLosa } from "../ui/objetos/CabLosa.tsx";
 import { type FormEvent, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
@@ -8,7 +9,6 @@ import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
 import { OfertaPlegable } from "../ui/OfertaPlegable.tsx";
 import { Mascara } from "../lib/Mascara.tsx";
-import { DibujoDeReparto } from "./TocaDibujos.tsx";
 import { ActivarNomina } from "./PanelNomina.tsx";
 import { BarraDeJornada, type Jornada, TarjetaDeDia, horaTexto } from "./dibujos.tsx";
 import { type AguinaldoYVacaciones, TarjetaAguinaldo } from "./TarjetaAguinaldo.tsx";
@@ -206,10 +206,9 @@ export function PanelTrabajo({ areaId, alCambiar, alCambiarTableros }: { areaId:
           {nivel.escribe && <OtroDia areaId={areaId} empleo={empleo.empleo} hoy={datos.hoy} alCambiar={() => { resumen.recargar(); alCambiar(); }} />}
         </div>
       ) : (
-      <div className="hoja trabajo-bloque trabajo-ficha trabajo-jornada">
-        <h2>
-          {abierto ? "En turno" : "Fichar"} <span className="gris">{abierto ? `desde las ${horaLocal(abierto.desde)}` : datos.proximo ? `sigue ${datos.proximo.hora_entrada}–${datos.proximo.hora_salida}, ${datos.proximo.cuando}` : "sin turno próximo"}</span>
-        </h2>
+      <div className="hoja trabajo-bloque trabajo-ficha trabajo-jornada losa">
+        <CabLosa que="maletin" titulo={abierto ? "En turno" : "Fichar"} extra={abierto ? `desde las ${horaLocal(abierto.desde)}` : datos.proximo ? `sigue ${datos.proximo.hora_entrada}–${datos.proximo.hora_salida}, ${datos.proximo.cuando}` : "sin turno próximo"} />
+        <p className="losa-cifra">{datos.totales.horas_periodo} <small>h en el periodo</small></p>
         <BarraDeJornada jornada={jornada} />
         <p className="trabajo-jornada-texto">{jornadaTexto}</p>
         {datos.empleos.length > 1 && (
@@ -227,7 +226,7 @@ export function PanelTrabajo({ areaId, alCambiar, alCambiarTableros }: { areaId:
           </button>
         )}
         <p className="gris">
-          {datos.totales.horas_periodo} h en el periodo · <Mascara texto={pesos(datos.totales.total_periodo, datos.moneda_principal)} /> estimados
+          <Mascara texto={pesos(datos.totales.total_periodo, datos.moneda_principal)} /> estimados
         </p>
       </div>
       )}
@@ -247,12 +246,9 @@ export function PanelTrabajo({ areaId, alCambiar, alCambiarTableros }: { areaId:
       </div>
 
       <div className="trabajo-fila">
-      <section className="hoja trabajo-bloque trabajo-toca" aria-label="Lo que te toca">
-        <h2>Lo que te toca</h2>
-        <div className="trabajo-toca-cuerpo">
-          <DibujoDeReparto />
-          <p>Tu aguinaldo, las utilidades y lo que recibirías si te vas, con tus datos.</p>
-        </div>
+      <section className="hoja trabajo-bloque trabajo-toca losa" aria-label="Lo que te toca">
+        <CabLosa que="monedas" titulo="Lo que te toca" />
+        <p className="trabajo-toca-texto">Tu aguinaldo, las utilidades y lo que recibirías si te vas, con tus datos.</p>
         <Link href={`/a/${areaId}/trabajo/toca`} className="boton trabajo-toca-enlace">
           Ver lo que te toca
         </Link>

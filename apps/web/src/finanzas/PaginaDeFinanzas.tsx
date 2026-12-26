@@ -35,14 +35,14 @@ export function PaginaDeFinanzas({ areaId, pagina }: { areaId: string; pagina: s
   if (pagina === "amigos") return <PaginaDeAmigos areaId={area.area} grupo={new URLSearchParams(busqueda).get("cuenta") ?? undefined} />;
   if (pagina === "semanas") {
     return (
-      <div className="pagina">
+      <div className="pagina estilo-losa">
         <Semanas area={area} />
       </div>
     );
   }
   if (pagina === "costos") {
     return (
-      <div className="pagina">
+      <div className="pagina estilo-losa">
         <LoQueTeCuesta area={area} />
       </div>
     );
@@ -50,13 +50,13 @@ export function PaginaDeFinanzas({ areaId, pagina }: { areaId: string; pagina: s
   // las tandas llevan su propio encabezado, con «Nueva tanda» a la derecha
   if (pagina === "tandas") {
     return (
-      <div className="pagina">
+      <div className="pagina estilo-losa">
         <Tandas area={area} />
       </div>
     );
   }
   return (
-    <div className="pagina">
+    <div className="pagina estilo-losa">
       <Atras a={`/a/${area.area}`} nombre={area.nombre} />
       <div className="cab-pagina">
         <h1 className="titulo-pagina">{TITULO[pagina]}</h1>

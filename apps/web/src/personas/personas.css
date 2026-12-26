@@ -111,3 +111,14 @@ dialog.pe-hoja form { flex: 1 0 auto; }
   .pe-cumple > :last-child { grid-column: 1 / -1; }
   .pe-renglones > li > .crece .pe-enlace::after { right: 108px; }
 }
+
+/* estilo de losas: «Tu gente» es la losa, la acción principal es una píldora oscura */
+.pe-pagina .titulo-pagina { font-weight: 700; letter-spacing: -0.045em; }
+.pe-pagina .hoja { border-radius: 24px; }
+.pe-pagina .hoja.losa { border-radius: var(--radio-losa); padding: 20px 24px 24px; }
+.pe-pagina .hoja.losa h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.03em; }
+.pe-pagina .hoja.losa .pe-orbita { stroke: color-mix(in srgb, var(--tinta) 16%, transparent); }
+.pe-pagina .hoja.losa .pe-yo { fill: var(--hoja); }
+.pe-pagina .cab-pagina .boton.pri, .pe-pagina .hoja .boton.pri { background: var(--tinta); color: var(--hoja); border-radius: 999px; padding-inline: 20px; font-weight: 600; }
+.pe-pagina .boton:not(.pri):not(.texto) { border-radius: 999px; }
+.pe-pagina .pe-renglones > li { border-top-color: color-mix(in srgb, var(--tinta) 11%, transparent); }

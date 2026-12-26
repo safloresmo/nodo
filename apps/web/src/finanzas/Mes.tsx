@@ -9,6 +9,8 @@ import { type Area } from "../marco/areas.tsx";
 import { Atras } from "../ui/Atras.tsx";
 import { Selector } from "../ui/Campo.tsx";
 import { Cargando, ErrorCarga, Vacio } from "../ui/Estados.tsx";
+import { Objeto, type NombreDeObjeto } from "../ui/objetos/Objeto.tsx";
+import "../ui/losa-areas.css";
 import { importe } from "./comun.tsx";
 import "./finanzas.css";
 
@@ -64,7 +66,7 @@ function PaginaDelMes({ area, pedido }: { area: Area; pedido: string | null }) {
   const lectura = useAccion<Cierre>("finanzas.cierre_de_mes", { area: area.area, ...(mes ? { mes } : {}) });
   const c = lectura.datos;
   return (
-    <div className="pagina">
+    <div className="pagina estilo-losa">
       <Atras a={`/a/${area.area}`} nombre={area.nombre} />
       <div className="cab-pagina mes-cab">
         <h1 className="titulo-pagina">Cierre de mes</h1>
@@ -160,6 +162,7 @@ function Principal({ c, d }: { c: Cierre; d: NonNullable<Cierre["detalle"]> }) {
   const pat = d.patrimonio;
   return (
     <Ticket
+      objeto="documento"
       titulo={c.en_curso ? `Va ${mesSolo(c.mes)}` : mayuscula(nombreDe(c.mes))}
       subtitulo={c.en_curso ? `Del 1 al ${c.dia} de ${mesSolo(c.mes)}` : undefined}
       dicho={frase(d.gasto, d.ingreso, d.quedo)}
@@ -261,7 +264,7 @@ export interface Renglon {
   malo?: boolean;
 }
 /** El resumen de un periodo como un ticket de papel de borde dentado: lo que entró, lo que salió, lo que quedó y lo demás en renglones. */
-export function Ticket({ titulo, subtitulo, entro, salio, quedo, aparte = [], pie, dicho }: { titulo: string; subtitulo?: string | undefined; entro: string; salio: string; quedo: string; aparte?: Renglon[]; pie?: ReactNode; dicho?: ReactNode }) {
+export function Ticket({ objeto, titulo, subtitulo, entro, salio, quedo, aparte = [], pie, dicho }: { objeto?: NombreDeObjeto; titulo: string; subtitulo?: string | undefined; entro: string; salio: string; quedo: string; aparte?: Renglon[]; pie?: ReactNode; dicho?: ReactNode }) {
   const oculto = useOculto();
   const ent = centavos(entro);
   const sal = centavos(salio);
@@ -271,8 +274,11 @@ export function Ticket({ titulo, subtitulo, entro, salio, quedo, aparte = [], pi
   return (
     <section className="mes-ticket" data-area="finanzas" aria-label="Resumen">
       <header>
-        <h2>{titulo}</h2>
-        {subtitulo && <p className="gris">{subtitulo}</p>}
+        <div>
+          <h2>{titulo}</h2>
+          {subtitulo && <p className="gris">{subtitulo}</p>}
+        </div>
+        {objeto && <Objeto que={objeto} tamano="grande" />}
       </header>
       {dicho && <p className="tk-solo">{dicho}</p>}
       <dl className="tk-cuentas">

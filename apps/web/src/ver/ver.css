@@ -147,3 +147,15 @@ dialog.v-hoja form { flex: 1 0 auto; }
 .v-previa { width: 80px; height: 120px; }
 /* en el teléfono: tres portadas por fila, dos juegos (son anchos) */
 @media (max-width: 700px) { .v-rejilla { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; } .v-rejilla-juegos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- estilo de losas ---------- */
+.estilo-losa .v-apertura .v-tira { margin-top: 6px; max-height: 96px; }
+.estilo-losa .v-cuadro { fill: var(--hoja); }
+.estilo-losa .v-seguir h2, .estilo-losa .v-lista h2, .estilo-losa .v-plataformas h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.03em; }
+.estilo-losa .v-seguir > h2 { margin: 6px 4px 12px; }
+.estilo-losa .v-grupo h3 { font-size: 15px; font-weight: 600; }
+.estilo-losa .v-car { border-radius: 18px; }
+.estilo-losa .v-titulo-boton h3 { font-size: 22px; font-weight: 700; letter-spacing: -0.03em; }
+.estilo-losa .v-tarjeta .boton.pri, .estilo-losa .v-botones-fila .boton.pri, .estilo-losa .v-vacio .boton.pri { background: var(--tinta); color: var(--hoja); border-radius: 999px; font-weight: 600; }
+.estilo-losa .v-tarjeta .boton, .estilo-losa .v-botones-fila .boton { border-radius: 999px; }
+.estilo-losa .v-vacio { background: var(--pastel); border-radius: var(--radio-losa); }

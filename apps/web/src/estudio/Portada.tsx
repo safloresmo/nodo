@@ -1,3 +1,5 @@
+import { Objeto } from "../ui/objetos/Objeto.tsx";
+import "../ui/objetos/losa-areas.css";
 import { useState } from "react";
 import { accion, ErrorDeAccion, useAccion } from "../lib/api.ts";
 import { hoyLocal } from "../lib/formato.ts";
@@ -55,17 +57,20 @@ function Leyendo({ areaId, libros, puede, abrir }: { areaId: string; libros: Lib
   return (
     <section className="e-leyendo" aria-label="Lo que estás leyendo">
       {libros.map((l) => (
-        <article key={l.id} className="hoja e-tarjeta" style={{ "--color": claveDeLomo(l.color) } as React.CSSProperties}>
-          <button type="button" className="e-titulo-boton" onClick={() => abrir(l)}>
-            <h2>{l.titulo}</h2>
-            {l.autor && <span className="e-sub">{l.autor}</span>}
-          </button>
+        <article key={l.id} className="hoja e-tarjeta losa" style={{ "--color": claveDeLomo(l.color) } as React.CSSProperties}>
+          <div className="e-cab-losa">
+            <button type="button" className="e-titulo-boton" onClick={() => abrir(l)}>
+              <h2>{l.titulo}</h2>
+              {l.autor && <span className="e-sub">{l.autor}</span>}
+            </button>
+            <Objeto que="libro" tamano="grande" />
+          </div>
+          <p className="losa-cifra">
+            {l.porcentaje}% <small>{l.leidas} de {l.paginas} páginas</small>
+          </p>
           <div className="e-barra" role="img" aria-label={`${l.porcentaje}% leído`}>
             <i style={{ width: `${l.porcentaje}%` }} />
           </div>
-          <p className="e-cifra">
-            <b>{l.leidas}</b> de {l.paginas} páginas · {l.porcentaje}%
-          </p>
           <p className="e-ritmo">{l.ritmo?.frase ? `${l.ritmo.frase}.` : (l.ritmo?.razon ?? "")}</p>
           {puede && (
             <div className="e-botones">

@@ -301,3 +301,17 @@ dialog.auto-hoja form, dialog.auto-hoja .auto-form { flex: 1 0 auto; }
   .auto-cual .boton { padding-inline: 12px; }
 }
 @media (min-width: 701px) and (max-width: 1000px) { .auto-tarjeta .auto-escena { aspect-ratio: 16 / 9; max-height: 400px; } }
+
+/* ---------- estilo de losas ---------- */
+.estilo-losa .auto-tarjeta { background: var(--pastel); border-radius: var(--radio-losa); }
+.estilo-losa .auto-tarjeta .auto-enlace::after { border-radius: var(--radio-losa); }
+.estilo-losa .auto-nombre h2 { font-size: 26px; font-weight: 700; letter-spacing: -0.035em; }
+.estilo-losa .auto-cuerpo { padding: 16px 22px 22px; }
+.estilo-losa .auto-cifras dd { font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
+.estilo-losa .auto-sigue { border-top-color: color-mix(in srgb, var(--tinta) 11%, transparent); }
+.estilo-losa .auto-sigue-hoja, .estilo-losa .auto-vacio { border-radius: var(--radio-losa); }
+.estilo-losa .auto-sigue-hoja .auto-renglones b { font-weight: 600; }
+.estilo-losa .auto-vacio .boton.pri, .estilo-losa .auto-botones-fila .boton.pri { background: var(--tinta); color: var(--hoja); border-radius: 999px; font-weight: 600; }
+.estilo-losa .auto-botones-fila .boton { border-radius: 999px; }
+.estilo-losa .auto-tarjeta .auto-escena { margin: 14px 14px 0; border-radius: 22px; }
+.estilo-losa .auto-tarjeta.horizontal .auto-escena { margin: 14px 0 14px 14px; }

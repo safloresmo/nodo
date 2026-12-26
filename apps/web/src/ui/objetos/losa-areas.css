@@ -1,0 +1,23 @@
+/* Losas de las áreas: Trabajo, Proyectos, Estudio, Impuestos, Regalos y Deseados. El pastel sale de data-area (tokens). */
+.hoja.losa { background: var(--pastel); border-radius: var(--radio-losa); padding: 20px 24px 24px; min-width: 0; }
+.losa-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.losa-cab h2 { flex: 1; min-width: 0; padding-top: 6px; font-size: 22px; font-weight: 700; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.losa-cab h2 .gris { display: block; margin-top: 2px; font-size: 15px; font-weight: 400; letter-spacing: 0; }
+.losa-cab .objeto { width: 88px; height: 88px; margin: -6px -10px -10px 0; }
+.hoja.losa .losa-cifra { margin: 6px 0 2px; font-size: 44px; font-weight: 700; letter-spacing: -0.045em; line-height: 1.05; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.hoja.losa .losa-cifra small { margin-left: 6px; font-size: 16px; font-weight: 500; letter-spacing: 0; color: var(--gris); }
+.hoja.losa .losa-filas { margin: 10px 0 0; padding: 0; list-style: none; }
+.hoja.losa .losa-filas > li, .hoja.losa .losa-filas > div { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 11px 0; border-top: 1px solid color-mix(in srgb, var(--tinta) 11%, transparent); font-variant-numeric: tabular-nums; }
+.hoja.losa .boton.pri { background: var(--tinta); color: var(--hoja); border-radius: 999px; padding-inline: 20px; font-weight: 600; }
+.hoja.losa .boton:not(.pri) { background: var(--hoja); color: var(--tinta); border-radius: 999px; }
+
+/* lo demás de estas páginas: acción principal en píldora oscura y esquinas de losa */
+.estilo-losa-b2 .titulo-pagina { font-weight: 700; letter-spacing: -0.045em; }
+.estilo-losa-b2 .acciones-area .boton.pri, .estilo-losa-b2 .boton.pri.losa-pri { background: var(--tinta); color: var(--hoja); border-radius: 999px; padding-inline: 20px; font-weight: 600; }
+.estilo-losa-b2 .acciones-area .boton:not(.pri) { border-radius: 999px; }
+
+@media (max-width: 700px) {
+  .hoja.losa { padding: 16px 20px 22px; }
+  .losa-cab .objeto { width: 76px; height: 76px; }
+  .hoja.losa .losa-cifra { font-size: 38px; }
+}

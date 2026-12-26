@@ -1,0 +1,83 @@
+/*
+ * Losas en las áreas con estilo-losa (Finanzas, Casa y Salud): una sola acción oscura por losa, las demás teñidas, filas con su objeto
+ * y las hojas que entran escalonadas. Va encima de losa.css; nada de esto toca los bloques compartidos fuera del contenedor.
+ */
+
+/* la acción principal: píldora oscura; los botones que se repiten en cada fila quedan teñidos */
+.estilo-losa .boton { border-radius: 999px; }
+.estilo-losa .boton.pri,
+.estilo-losa .hoja.foco .boton.pri { background: var(--tinta); color: var(--hoja); font-weight: 600; padding-inline: 20px; }
+.estilo-losa :is(.fin-lista, .casa-filas, .lista-filas, .fila-lista, .sal-hojas) .boton.pri { background: var(--suave); color: var(--acento); font-weight: 500; }
+.estilo-losa .boton.pri:disabled { opacity: 0.5; }
+
+/* sin inicial en cuadro de color: si el logotipo no llega, queda la letra suelta */
+.estilo-losa .logo-inicial { background: none; color: var(--tinta); font-weight: 700; }
+.estilo-losa .logo-marca { border-radius: 10px; }
+
+/* la losa de la página: la cifra que manda (portada.css pone .pat en dos columnas; aquí va en una) */
+.estilo-losa .hoja.pat:has(> .pat-cab) { display: flex; flex-direction: column; gap: 2px; }
+.estilo-losa .hoja.pat > .boton { align-self: flex-start; margin-top: 14px; }
+.estilo-losa .fin-tabla td[colspan] { white-space: normal; text-align: left; }
+.estilo-losa .hoja.pat .pat-cab + * { margin-top: 0; }
+.estilo-losa .hoja.pat:not(.losa-area) :is(.esc-cifra, .cam-cifra, .losa-cifra) { font-size: clamp(40px, 11vw, 56px); font-weight: 700; letter-spacing: -0.05em; line-height: 1.04; font-variant-numeric: tabular-nums; margin: 4px 0 0; }
+.estilo-losa .hoja.pat :is(.esc-titulo, .cam-titulo) { font-size: 22px; font-weight: 700; letter-spacing: -0.03em; }
+.estilo-losa .hoja.pat :is(.esc-frase, .cam-frase) { font-size: 17px; margin: 6px 0 0; }
+.estilo-losa .hoja.pat:not(.losa-area) .losa-cifra small { font-size: 16px; font-weight: 500; letter-spacing: 0; margin-left: 6px; }
+.estilo-losa .hoja.pat .losa-nota { margin: 6px 0 0; color: var(--gris); font-size: 15px; }
+.estilo-losa .hoja.pat .fin-lista li, .estilo-losa .hoja.pat .esc-leyenda li { border-top-color: color-mix(in srgb, var(--tinta) 11%, transparent); }
+.estilo-losa .hoja.pat .cifra-valor { color: var(--tinta); font-weight: 700; letter-spacing: -0.045em; }
+.estilo-losa .hoja.pat .tendencia path { stroke: var(--tinta); }
+
+/* un objeto delante de cada fila de las listas, sin cuadro */
+.estilo-losa .fin-nombre { gap: 12px; }
+.estilo-losa .fin-nombre .objeto { width: 44px; height: 44px; margin: -6px 0; }
+.estilo-losa .fin-nombre strong { font-size: 17px; font-weight: 600; }
+.estilo-losa .fin-cifra { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Entrada: las primeras hojas de la página suben una tras otra (cuatro como mucho) */
+@media (prefers-reduced-motion: no-preference) {
+  .estilo-losa :is(.pagina) > :is(section.hoja, .sal-escena, .sal-hojas, .mes-pagina):nth-of-type(-n+4) { animation: entrar 0.24s var(--salida) both; }
+  .estilo-losa :is(.pagina) > :is(section.hoja, .sal-escena, .sal-hojas, .mes-pagina):nth-of-type(2) { animation-delay: 40ms; }
+  .estilo-losa :is(.pagina) > :is(section.hoja, .sal-escena, .sal-hojas, .mes-pagina):nth-of-type(3) { animation-delay: 80ms; }
+  .estilo-losa :is(.pagina) > :is(section.hoja, .sal-escena, .sal-hojas, .mes-pagina):nth-of-type(4) { animation-delay: 120ms; }
+}
+
+/* Cierre de mes: el recibo se vuelve la losa del mes (sin dientes), con su objeto y el «Quedó» en grande */
+.estilo-losa .mes-ticket { -webkit-mask: none; mask: none; background: var(--pastel); border-radius: var(--radio-losa); padding: 22px 26px 26px; }
+.estilo-losa .mes-ticket header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; text-align: left; }
+.estilo-losa .mes-ticket header .objeto { margin: -6px -10px -10px 0; }
+.estilo-losa .mes-ticket h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.03em; padding-top: 6px; }
+.estilo-losa .mes-ticket :is(.tk-cuentas, .tk-total, .tk-aparte) { border-color: color-mix(in srgb, var(--tinta) 14%, transparent); border-style: solid; border-width: 0 0 1px; }
+.estilo-losa .mes-ticket .tk-total { border-width: 0; margin-top: 0; }
+.estilo-losa .mes-ticket .tk-aparte { border-width: 1px 0 0; }
+.estilo-losa .mes-ticket .tk-total dd { font-size: 48px; font-weight: 700; letter-spacing: -0.05em; }
+.estilo-losa .mes-ticket dd { font-weight: 600; }
+.estilo-losa .mes-ticket .tk-barra { background: color-mix(in srgb, var(--tinta) 12%, transparent); }
+.estilo-losa .mes-ticket .tk-barra i { background: var(--tinta); }
+.estilo-losa .mes-ticket .tk-barra.pasado i { background: var(--rojo); }
+@media (max-width: 700px) { .estilo-losa .mes-ticket { padding: 18px 20px 22px; } }
+
+/* Lo que vence: las hojas de calendario pasan a tarjetas blancas con el día en grande, sin el bloque de color */
+.estilo-losa .hoja.pat .vc-hoja { background: var(--hoja); border: 0; box-shadow: none; border-radius: 22px; }
+.estilo-losa .vc-hoja { border-radius: 22px; }
+.estilo-losa .vc-hoja time { background: none; color: var(--tinta); border-radius: 22px 22px 0 0; justify-items: start; padding: 14px 16px 0; }
+.estilo-losa .vc-hoja time::after { display: none; }
+.estilo-losa .vc-mes { color: var(--gris); }
+.estilo-losa .vc-dia { font-weight: 700; letter-spacing: -0.05em; }
+.estilo-losa .vc-hoja.proxima { background: var(--pastel); }
+.estilo-losa .hoja.pat .vc-hoja.proxima { background: var(--hoja); }
+.estilo-losa .vc-hoja.proxima time { border-radius: 22px 0 0 22px; align-content: center; justify-items: start; padding: 16px 20px; }
+.estilo-losa .vc-hoja.vencida { box-shadow: inset 0 0 0 2px var(--rojo); }
+.estilo-losa .vc-hoja.vencida time { background: none; color: var(--rojo); }
+.estilo-losa .vc-cuerpo .boton { background: color-mix(in srgb, var(--acento) 12%, var(--hoja)); }
+
+/* Casa: la hoja principal del tablero es la losa del área */
+.estilo-losa .hoja.foco { background: var(--pastel); border-radius: var(--radio-losa); padding: 22px 26px 26px; --foco: var(--pastel); --foco-texto: var(--tinta); }
+.estilo-losa .hoja.foco .cifra-valor { color: var(--tinta); font-weight: 700; letter-spacing: -0.05em; }
+
+/* Salud: la losa del peso va arriba; las hojas de abajo, si quedan impares, la última ocupa el ancho */
+.estilo-losa .sal-hojas > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+.estilo-losa .sal-escena { background: var(--hoja); }
+.estilo-losa .cab-area { position: relative; }
+.estilo-losa .cab-area > .objeto { position: absolute; top: -12px; right: 54px; width: 64px; height: 64px; margin: 0; }

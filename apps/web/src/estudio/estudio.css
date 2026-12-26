@@ -119,3 +119,14 @@ dialog.e-hoja .e-dos { display: grid; }
   .e-renglones .crece { flex: 1 1 100%; }
   .e-renglones .der { flex: 1; text-align: left; }
 }
+
+/* losa de lo que lees: el libro a la derecha, el avance en grande y la acción en píldora oscura */
+.e-cab-losa { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.e-cab-losa .objeto { width: 88px; height: 88px; margin: -6px -10px -10px 0; }
+.e-tarjeta.losa .e-titulo-boton h2 { font-weight: 700; letter-spacing: -0.03em; }
+.e-tarjeta.losa .e-barra { background: color-mix(in srgb, var(--tinta) 12%, transparent); }
+.e-tarjeta.losa .e-barra i { background: var(--tinta); }
+.e-tarjeta.losa .e-ritmo { color: var(--tinta); }
+.estilo-losa-b2 .e-cifras dd { font-weight: 700; letter-spacing: -0.03em; }
+.estilo-losa-b2 .e-botones-fila .boton, .estilo-losa-b2 .e-lista .boton:not(.e-chico) { border-radius: 999px; }
+@media (max-width: 700px) { .e-cab-losa .objeto { width: 76px; height: 76px; } }

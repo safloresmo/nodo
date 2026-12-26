@@ -34,7 +34,7 @@ export function PaginaDeAmigos({ areaId, grupo }: { areaId: string; grupo?: stri
     );
   }
   return (
-    <div className="pagina">
+    <div className="pagina estilo-losa">
       <Amigos area={area} grupo={grupo} />
     </div>
   );

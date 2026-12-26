@@ -47,7 +47,7 @@ export function Ingresos({ area }: { area: Area }) {
         ) : (
           <>
             {r.ingresos.length > 0 && (
-              <Hoja titulo="De dónde viene tu dinero">
+              <Hoja titulo="De dónde viene tu dinero" objeto="maletin">
                 <CaudalesDeIngreso fuentes={r.ingresos} />
               </Hoja>
             )}
@@ -98,7 +98,7 @@ export function Ingresos({ area }: { area: Area }) {
               )}
               {escribe && r.ingresos.length > 0 && (
                 <div className="acciones-registro">
-                  <button type="button" className="boton" onClick={() => setNuevo(true)}>
+                  <button type="button" className="boton pri" onClick={() => setNuevo(true)}>
                     Nuevo ingreso
                   </button>
                 </div>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { useNivel } from "../tablero/nivel.ts";
 import { Cargando, ErrorCarga } from "../ui/Estados.tsx";
+import { type FilaDeLosa, LosaDeArea } from "../ui/objetos/LosaDeArea.tsx";
 import { Paisaje, TiraDeDias } from "./Dibujos.tsx";
 import { HojaDeViaje } from "./Hojas.tsx";
 import { useResumen } from "./cambios.ts";
@@ -47,42 +48,62 @@ function Talon({ v, hoy }: { v: FilaDeViaje; hoy: string }) {
   return <span className="vj-talon-estado">{v.estado}</span>;
 }
 
-/** El viaje que sigue como pase de abordar con su talón. El origen no se guarda y no se inventa. */
+/** El viaje que sigue: la losa de la portada, con la maleta, los días que faltan y sus fechas en filas; la versión chica es el pase de Inicio. */
 export function PaseDeAbordar({ v, hoy, areaId, chico }: { v: FilaDeViaje; hoy: string; areaId: string; chico?: boolean }) {
+  const rotulo = ROTULO[v.fase] ?? "Viaje";
+  const etiqueta = `${rotulo}: ${v.destino}, ${rangoDeFechas(v)}`;
+  if (!chico) {
+    const d = v.dias_para_salir;
+    const enCurso = v.fase === "en_curso" ? cuando(v, hoy).replace("Día ", "").split(" de ") : null;
+    const cifra = v.fase === "por_venir" && d !== null ? (d === 0 ? "Hoy" : String(d)) : enCurso ? enCurso[0] : undefined;
+    const unidad = v.fase === "por_venir" && d !== null ? (d === 0 ? "sales" : d === 1 ? "día" : "días") : enCurso ? (enCurso[1] ? `de ${enCurso[1]} días` : "día") : undefined;
+    const fecha = (dia: string | null) => (dia ? rangoDeFechas({ salida: dia, regreso: null }) : "—");
+    const filas: FilaDeLosa[] = [
+      { clave: "salida", texto: "Salida", valor: fecha(v.salida) },
+      { clave: "regreso", texto: "Regreso", valor: fecha(v.regreso) },
+      { clave: "dura", texto: "Dura", valor: v.dias_de_viaje ? `${v.dias_de_viaje} ${v.dias_de_viaje === 1 ? "día" : "días"}` : "—" },
+    ];
+    if (v.sigue)
+      filas.push({
+        clave: "sigue",
+        texto: (
+          <>
+            {v.fase === "en_curso" ? "Sigue" : "Primera parada"}: {v.sigue.que}
+          </>
+        ),
+        valor: [fecha(v.sigue.dia), v.sigue.hora].filter(Boolean).join(", "),
+      });
+    return (
+      <LosaDeArea
+        tag="article"
+        clase="vj-pase"
+        objeto="maleta"
+        etiqueta={etiqueta}
+        rotulo={rotulo}
+        titulo={
+          <Link className="vj-enlace" href={`/a/${areaId}/viajes/${v.id}`}>
+            {v.destino}
+          </Link>
+        }
+        cifra={cifra}
+        unidad={unidad}
+        frase={cifra === undefined ? v.estado : v.pais}
+        filas={filas}
+        hijos={<TiraDeDias viaje={v} hoy={hoy} />}
+      />
+    );
+  }
   return (
-    <article className={`vj-pase${chico ? " chico" : ""}`} aria-label={`${ROTULO[v.fase] ?? "Viaje"}: ${v.destino}, ${rangoDeFechas(v)}`}>
+    <article className="vj-pase chico" aria-label={etiqueta}>
       <div className="vj-pase-cuerpo">
-        <p className="vj-rotulo">{ROTULO[v.fase] ?? "Viaje"}</p>
+        <p className="vj-rotulo">{rotulo}</p>
         <h2>
           <Link className="vj-enlace" href={`/a/${areaId}/viajes/${v.id}`}>
             {v.destino}
           </Link>
         </h2>
         {v.pais && <p className="vj-pais">{v.pais}</p>}
-        {!chico && (
-          <dl className="vj-datos">
-            <div>
-              <dt>Salida</dt>
-              <dd>{v.salida ? rangoDeFechas({ salida: v.salida, regreso: null }) : "—"}</dd>
-            </div>
-            <div>
-              <dt>Regreso</dt>
-              <dd>{v.regreso ? rangoDeFechas({ salida: v.regreso, regreso: null }) : "—"}</dd>
-            </div>
-            <div>
-              <dt>Dura</dt>
-              <dd>{v.dias_de_viaje ? `${v.dias_de_viaje} ${v.dias_de_viaje === 1 ? "día" : "días"}` : "—"}</dd>
-            </div>
-          </dl>
-        )}
-        {!chico && v.sigue && (
-          <p className="vj-sigue">
-            <span>{v.fase === "en_curso" ? "Sigue" : "Primera parada"}</span>
-            <b>{v.sigue.que}</b>
-            <small>{[rangoDeFechas({ salida: v.sigue.dia, regreso: null }), v.sigue.hora].filter(Boolean).join(", ")}</small>
-          </p>
-        )}
-        {chico && <p className="vj-fechas">{rangoDeFechas(v)}</p>}
+        <p className="vj-fechas">{rangoDeFechas(v)}</p>
         <TiraDeDias viaje={v} hoy={hoy} />
       </div>
       <div className="vj-pase-talon">

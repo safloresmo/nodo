@@ -30,16 +30,3 @@ export function Calendario({ mes, alCambiarMes, hoy, dias, alAbrir }: { mes: str
     />
   );
 }
-
-/** Una página en blanco con un solo punto: lo que se ve cuando aún no hay nada escrito. */
-export function PaginaVacia() {
-  return (
-    <svg className="re-vacio-dibujo" viewBox="0 0 200 160" aria-hidden="true" focusable="false">
-      <rect x="40" y="14" width="120" height="132" rx="10" className="re-hoja-papel" />
-      <line x1="60" y1="44" x2="140" y2="44" className="re-renglon" />
-      <line x1="60" y1="66" x2="140" y2="66" className="re-renglon" />
-      <line x1="60" y1="88" x2="118" y2="88" className="re-renglon" />
-      <circle cx="132" cy="120" r="8" className="re-punto-solo" />
-    </svg>
-  );
-}

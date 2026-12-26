@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Objeto } from "../ui/objetos/Objeto.tsx";
 import { Atras } from "../ui/Atras.tsx";
 import { useLocation } from "wouter";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
@@ -25,7 +26,7 @@ export function Colecciones({ areaId }: { areaId: string }) {
   const { define } = useNivel(areaId);
 
   return (
-    <div className="pagina-editor">
+    <div className="pagina-editor estilo-losa">
       <Atras a={`/a/${areaId}`} nombre={area?.nombre ?? "Área"} />
       <div className="cab-area">
         <h1 className="titulo-pagina">Colecciones</h1>
@@ -94,6 +95,7 @@ function Fila({ id, nombre, abrir }: { id: string; nombre: string; abrir?: () =>
     <li className="hoja fila-coleccion">
       {abrir ? (
         <button type="button" className="fila-toque" onClick={abrir} aria-label={`Abrir la colección ${nombre}`}>
+          <Objeto que="caja" />
           <span className="crece">
             <b className="fila-nombre">{nombre}</b>
             <span className="gris">{n === null ? "Contando campos…" : n === 1 ? "1 campo" : `${n} campos`}</span>

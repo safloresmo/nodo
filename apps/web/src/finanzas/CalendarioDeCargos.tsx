@@ -4,6 +4,7 @@ import { cargosDelMes, mesDeFecha, mesMas } from "../lib/calendario-mes.ts";
 import { fechaCorta, pesos } from "../lib/formato.ts";
 import { estaOculto } from "../lib/oculto.ts";
 import { CalendarioDeMes, nombreDelMes } from "../ui/CalendarioDeMes.tsx";
+import { MarcaDeFila } from "../ui/objetos/MarcaDeFila.tsx";
 import { LogoDeMarca } from "../ui/LogoDeMarca.tsx";
 import { Rodillo } from "../ui/Rodillo.tsx";
 import { importe } from "./comun.tsx";
@@ -82,7 +83,7 @@ export function CalendarioDeCargos({ cargos, hoy }: { cargos: CargoDeCalendario[
           <ul className="cc-lista">
             {delMes.map((x, i) => (
               <li key={`${x.cargo.registro}${x.fecha}${i}`} className="cc-fila" style={{ "--tono": x.cargo.tono } as CSSProperties}>
-                <LogoDeMarca clave={x.cargo.logo} nombre={x.cargo.nombre} tamano="grande" />
+                <MarcaDeFila clave={x.cargo.logo} nombre={x.cargo.nombre} />
                 <div className="cc-quien">
                   <b>{x.cargo.nombre}</b>
                   <small className="gris">{x.fecha < hoy ? `Atrasado, era el ${fechaCorta(x.fecha, hoy)}` : x.fecha === hoy ? "Hoy" : fechaCorta(x.fecha, hoy)}</small>

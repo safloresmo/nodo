@@ -7,7 +7,8 @@ import { useAviso } from "../ui/Aviso.tsx";
 import { Campo, Selector } from "../ui/Campo.tsx";
 import { Dialogo } from "../ui/Dialogo.tsx";
 import { Cargable } from "../ui/Estados.tsx";
-import { LogoDeMarca } from "../ui/LogoDeMarca.tsx";
+import { Objeto } from "../ui/objetos/Objeto.tsx";
+import { MarcaDeFila } from "../ui/objetos/MarcaDeFila.tsx";
 import { Cancelada, useDinero } from "./dinero.tsx";
 import { Hoja, importe } from "./comun.tsx";
 import { EscaleraDeDeudas, tonoDeDeuda } from "./DeudasEscalera.tsx";
@@ -61,7 +62,7 @@ export function Deudas({ area }: { area: Area }) {
             </Hoja>
           ) : (
             <>
-            <section className="hoja" data-area="finanzas" aria-label={`Debes ${Object.entries(r.por_moneda).map(([m, t]) => importe(t.debe, m)).join(" y ")}`}>
+            <section className="hoja pat" data-area="finanzas" aria-label={`Debes ${Object.entries(r.por_moneda).map(([m, t]) => importe(t.debe, m)).join(" y ")}`}>
               <EscaleraDeDeudas areaId={area.area} deudas={r.deudas} encabezado={<Cero deudas={r.deudas} porMoneda={r.por_moneda} />} />
             </section>
             <Hoja titulo="Cada deuda">
@@ -70,7 +71,7 @@ export function Deudas({ area }: { area: Area }) {
                   <li key={d.cuenta} style={{ "--tono": tonoDeDeuda(i) } as CSSProperties}>
                     <div className="fin-renglon">
                       <span className="fin-nombre">
-                        <LogoDeMarca clave={d.logo} nombre={d.nombre} />
+                        <MarcaDeFila clave={d.logo} nombre={d.nombre} que={d.clase === "credito" ? "cartera" : "documento"} />
                         <strong>{d.nombre}</strong>
                       </span>
                       <span className="fin-cifra">{importe(d.debe, d.moneda)}</span>
@@ -138,7 +139,10 @@ function Cero({ deudas, porMoneda }: { deudas: Deuda[]; porMoneda: Record<string
   const meses = fecha ? (Number(fecha.slice(0, 4)) - Number(hoyLocal().slice(0, 4))) * 12 + Number(fecha.slice(5, 7)) - Number(hoyLocal().slice(5, 7)) : 0;
   return (
     <>
-      <p className="esc-titulo">Debes</p>
+      <div className="pat-cab">
+        <p className="esc-titulo">Debes</p>
+        <Objeto que="documento" tamano="grande" />
+      </div>
       <p className="esc-cifra">{Object.entries(porMoneda).map(([m, t]) => importe(t.debe, m)).join(" y ")}</p>
       {fecha ? (
         <p className="esc-frase">

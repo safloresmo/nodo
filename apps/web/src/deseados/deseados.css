@@ -106,3 +106,20 @@ span.des-sin-foto.dibujo { cursor: default; }
 .des-anadir > .campo > small { grid-column: 1; grid-row: 3; }
 .des-anadir > .boton { grid-column: 2; grid-row: 2; align-self: stretch; }
 .des-foto-propia { width: 100%; height: 100%; object-fit: cover; border-radius: var(--radio-control); display: block; }
+
+/* losa de Por comprar: cifra grande, datos en filas, la prioridad y la compra a un toque */
+.des-bloque.losa .des-resumen { display: block; margin: 8px 0 14px; }
+.des-bloque.losa .des-resumen div { flex: none; padding: 11px 0; border-radius: 0; background: none; }
+.des-bloque.losa .des-resumen dt { font-size: 15px; color: var(--gris); }
+.des-bloque.losa .des-resumen dd { margin: 0; font-size: 16px; font-weight: 600; text-align: right; }
+.des-bloque.losa .des-fila { border-top-color: color-mix(in srgb, var(--tinta) 11%, transparent); }
+.des-bloque.losa .des-nombre { font-weight: 700; font-size: 16px; }
+.des-bloque.losa .des-prio, .des-bloque.losa .des-ver, .des-bloque.losa .des-horas, .des-bloque.losa .des-pie .enlace-texto { background: var(--hoja); color: var(--tinta); border-radius: 999px; }
+.des-bloque.losa .des-agrupar { margin: 10px 0 0; padding: 4px; width: fit-content; max-width: 100%; border-radius: 26px; background: color-mix(in srgb, var(--tinta) 9%, transparent); gap: 2px; }
+.des-bloque.losa .des-agrupar .boton { background: none; color: var(--tinta); border-radius: 22px; font-weight: 500; }
+.des-bloque.losa .des-agrupar .boton[aria-pressed="true"] { background: var(--hoja); color: var(--tinta); font-weight: 700; box-shadow: 0 1px 3px color-mix(in srgb, var(--obj-sombra) 14%, transparent); }
+.des-bloque.losa .des-sin-foto.dibujo { background: none; }
+.des-bloque.losa .des-foto .foto { border-radius: 18px; }
+.des-bloque.losa .des-mas summary { color: var(--tinta); font-weight: 600; }
+.des-sin-foto.dibujo .objeto { width: 64px; height: 64px; }
+.estilo-losa-b2 .des-sin-foto.dibujo { background: none; }

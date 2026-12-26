@@ -6,6 +6,7 @@ import "@nodo/ui/tokens.css";
 import "./estilos.css";
 import "./ui/base.css";
 import "./ui/losa.css";
+import "./ui/objetos/losa-de-area.css";
 import { App } from "./App.tsx";
 import { Respaldo } from "./ui/Respaldo.tsx";
 import { registrarTrabajador } from "./sinconexion/registro.ts";

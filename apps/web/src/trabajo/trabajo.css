@@ -146,3 +146,8 @@ label.boton:focus-within { outline: 2px solid currentColor; outline-offset: 2px;
 .pagos-sobres { flex: 1; align-content: center; }
 .pagos-total span { font-size: 15px; font-weight: 400; letter-spacing: 0; }
 .trabajo-festivos > .boton { width: fit-content; }
+
+/* losas de Trabajo: la de «Lo que te toca» baja su botón y deja aire al texto */
+.trabajo-toca-texto { margin: 6px 0 14px; max-width: 34ch; }
+.trabajo-jornada.losa .trabajo-grande { margin-top: 12px; }
+.estilo-losa-b2 .trabajo-semana { background: var(--hoja); }

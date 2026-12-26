@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Campo, Selector } from "../ui/Campo.tsx";
 import { useAreas } from "../marco/areas.tsx";
 import { Dialogo } from "../ui/Dialogo.tsx";
+import { LosaDeArea } from "../ui/objetos/LosaDeArea.tsx";
 import { ORDENES, SIN_FILTROS, TIEMPOS, TIPOS, TOPE_COSTO, type Filtros, entradaDeBusqueda } from "./datos.ts";
 import { ConLoQueTengo } from "./ConLoQueTengo.tsx";
 import { Rejilla, useListado } from "./Rejilla.tsx";
@@ -35,6 +36,12 @@ export function Lista({ area, filtros, cambiar }: { area: string; filtros: Filtr
 
   return (
     <>
+      <LosaDeArea
+        clase="rec-losa"
+        objeto="olla"
+        titulo="Buscar recetas"
+        hijos={
+          <>
       <div className="rec-busqueda">
         <Campo etiqueta="Buscar" type="search" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Nombre, ingrediente, etiqueta" />
         <button type="button" className="boton" onClick={() => setFiltrando(true)}>
@@ -60,6 +67,9 @@ export function Lista({ area, filtros, cambiar }: { area: string; filtros: Filtr
           )}
         </div>
       </div>
+          </>
+        }
+      />
       <Dialogo abierto={filtrando} onCerrar={() => setFiltrando(false)} titulo="Filtros">
         <div className="rec-filtros-campos">
           <Selector etiqueta="Orden" value={filtros.orden} onChange={(e) => poner({ orden: e.target.value })}>

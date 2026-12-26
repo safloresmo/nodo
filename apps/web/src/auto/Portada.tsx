@@ -2,13 +2,16 @@ import { type CSSProperties, type ReactNode, useState } from "react";
 import { Link } from "wouter";
 
 import { Mascara } from "../lib/Mascara.tsx";
+import { PALABRA } from "../lib/oculto.ts";
+import { useOculto } from "../lib/useOculto.ts";
 import { useNivel } from "../tablero/nivel.ts";
 import { Cargando, ErrorCarga } from "../ui/Estados.tsx";
+import { type FilaDeLosa, LosaDeArea } from "../ui/objetos/LosaDeArea.tsx";
 import { Emblema, Escena, Motor, PlacaDeAuto } from "./Dibujo.tsx";
 import { HojaCarga } from "./HojaCarga.tsx";
 import { HojaDeAuto } from "./Hojas.tsx";
 import { useResumen } from "./cambios.ts";
-import { type FilaDeAuto, type PorHacer, type Resumen, anchosDeFila, cuandoToca, dec, dentroDe, diaYMes, dineroCorto, kilometros, mayuscula, nombreDelMes, pinturaDe, subtitulo, tono } from "./datos.ts";
+import { type FilaDeAuto, type PorHacer, type Resumen, anchosDeFila, cuandoToca, dec, dentroDe, diaYMes, dineroCorto, kilometros, mayuscula, nombreDelMes, subtitulo } from "./datos.ts";
 
 /** «Añadir auto» y «Anotar una carga»: van en la cabecera del área y abren sus hojas aquí mismo. */
 export function BotonesDeAuto({ areaId }: { areaId: string }) {
@@ -149,41 +152,37 @@ function Sigue({ r, areaId }: { r: Resumen; areaId: string }) {
 }
 
 function Mes({ r }: { r: Resumen }) {
+  const oculto = useOculto();
   const nombre = mayuscula(nombreDelMes(r.mes));
+  const [primero, ...otros] = r.mes_total;
+  if (!primero) return null;
+  const filas: FilaDeLosa[] = r.mes_total.flatMap((t) => [
+    ...(t === primero ? [] : [{ clave: `total-${t.moneda}`, texto: `Total en ${t.moneda}`, valor: <Mascara texto={dineroCorto(t.costo, t.moneda)} /> }]),
+    ...t.por_auto.map((x) => {
+      const a = r.autos.find((y) => y.auto === x.auto)!;
+      return {
+        clave: `${t.moneda}-${x.auto}`,
+        texto: (
+          <>
+            {x.nombre}
+            <small>{x.km !== null ? `${kilometros(x.km)} km${x.por_km ? `, a ${dineroCorto(x.por_km, t.moneda)} cada uno` : ""}` : (a.mes.km_porque ?? "Sin kilómetros este mes")}</small>
+          </>
+        ),
+        valor: <Mascara texto={dineroCorto(x.costo, t.moneda)} />,
+      };
+    }),
+  ]);
+  const sinKm = primero.por_auto.filter((x) => x.km === null);
   return (
-    <section className="hoja" aria-labelledby="auto-mes-titulo">
-      <h2 id="auto-mes-titulo">{`${nombre} en tus autos`}</h2>
-      {r.mes_total.map((t) => {
-        const mayor = Math.max(...t.por_auto.map((x) => Number(x.costo)), 0);
-        const sinKm = t.por_auto.filter((x) => x.km === null);
-        return (
-          <div key={t.moneda} className="auto-mes">
-            <p className="auto-cifra">
-              <Mascara texto={dineroCorto(t.costo, t.moneda)} /> {t.km !== null && <small>{`en ${kilometros(t.km)} km`}</small>}
-            </p>
-            {r.mes_total.length > 1 && <p className="auto-chica">{`Autos en ${t.moneda}`}</p>}
-            <ul className="auto-gasto-autos">
-              {t.por_auto.map((x) => {
-                const a = r.autos.find((y) => y.auto === x.auto)!;
-                return (
-                  <li key={x.auto} style={{ "--pintura": tono(pinturaDe(a.color).c) } as CSSProperties}>
-                    <span>{x.nombre}</span>
-                    <b>
-                      <Mascara texto={dineroCorto(x.costo, t.moneda)} />
-                    </b>
-                    <span className="auto-barra" aria-hidden="true">
-                      <i style={{ width: `${mayor > 0 ? Math.max(2, (Number(x.costo) / mayor) * 100) : 0}%` }} />
-                    </span>
-                    <small>{x.km !== null ? `${kilometros(x.km)} km${x.por_km ? `, a ${dineroCorto(x.por_km, t.moneda)} cada uno` : ""}` : (a.mes.km_porque ?? "Sin kilómetros este mes")}</small>
-                  </li>
-                );
-              })}
-            </ul>
-            {t.km !== null && t.por_km === null && sinKm.length > 0 && <p className="auto-chica">{`No se calcula lo que cuesta cada kilómetro de todos: a ${sinKm.map((x) => x.nombre).join(" y ")} le faltan lecturas del tablero.`}</p>}
-          </div>
-        );
-      })}
-    </section>
+    <LosaDeArea
+      clase="auto-mes-losa"
+      objeto="auto"
+      titulo={`${nombre} en tus autos`}
+      cifra={oculto ? PALABRA : dineroCorto(primero.costo, primero.moneda)}
+      unidad={[primero.km !== null ? `en ${kilometros(primero.km)} km` : null, otros.length > 0 ? primero.moneda : null].filter(Boolean).join(" · ") || undefined}
+      frase={primero.km !== null && primero.por_km === null && sinKm.length > 0 ? `No se calcula lo que cuesta cada kilómetro de todos: a ${sinKm.map((x) => x.nombre).join(" y ")} le faltan lecturas del tablero.` : undefined}
+      filas={filas}
+    />
   );
 }
 
@@ -219,15 +218,13 @@ export function PanelAuto({ areaId }: { areaId: string }) {
   const anchos = anchosDeFila(r.autos.length);
   return (
     <div className="auto-portada">
+      <Mes r={r} />
       <div className="auto-tarjetas">
         {r.autos.map((a, i) => (
           <Tarjeta key={a.auto} areaId={areaId} a={a} ancho={anchos[i]!} horizontal={anchos[i] === 12} />
         ))}
       </div>
-      <div className="auto-doce">
-        <Sigue r={r} areaId={areaId} />
-        <Mes r={r} />
-      </div>
+      <Sigue r={r} areaId={areaId} />
     </div>
   );
 }

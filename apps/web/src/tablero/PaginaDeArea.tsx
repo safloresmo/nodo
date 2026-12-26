@@ -46,6 +46,7 @@ import { type Seccion, esTableroUnido, seccionesDeInversiones } from "../finanza
 import { useEstudioPropio } from "../estudio/propio.ts";
 import { useProximaSalida, useViajesPropio } from "../viajes/propio.ts";
 import { useNivel } from "./nivel.ts";
+import { Objeto } from "../ui/objetos/Objeto.tsx";
 
 // Auto se baja solo al abrir un área de Auto: el resto de las áreas no lo carga
 const PanelAuto = lazy(() => import("../auto/Portada.tsx").then((m) => ({ default: m.PanelAuto })));
@@ -61,6 +62,9 @@ const BotonesDeVer = lazy(() => import("../ver/Portada.tsx").then((m) => ({ defa
 import "./tablero.css";
 
 void Ficha.precargar().catch(() => {});
+
+/** Las áreas que ya dibujan sus losas (estilo-losa-b2). */
+const LOSAS_B2 = ["trabajo", "proyectos", "estudio", "impuestos", "deseados"];
 
 /** Los tableros de Finanzas que tienen su página para capturar y ver el detalle. */
 const PAGINA_DE_TABLERO: Record<string, string> = { Inversiones: "inversiones", Deudas: "deudas", Ingresos: "ingresos", Proyecciones: "proyecciones" };
@@ -80,6 +84,9 @@ export interface Vista {
 }
 
 /** La página de un área: sus tableros como pestañas y, debajo, la rejilla de bloques del tablero elegido. */
+// los módulos que tienen su propia portada; el área que no es de ninguno es una área libre
+const MODULOS_CONOCIDOS = ["finanzas", "casa", "salud", "trabajo", "auto", "mascotas", "viajes", "estudio", "ver", "proyectos", "deseados", "recetario", "impuestos", "documentos", "personas", "recuerdos"];
+
 export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?: string }) {
   const [, irA] = useLocation();
   const [creando, setCreando] = useState(false);
@@ -144,12 +151,14 @@ export function PaginaDeArea({ areaId, tableroId }: { areaId: string; tableroId?
 
   const falla = tableros.error;
   const sinArea = !area;
+  const areaLibre = !!area && !MODULOS_CONOCIDOS.includes(area.modulo);
 
   return (
-    <div className={area?.modulo === "finanzas" ? "pagina-area estilo-losa" : "pagina-area"}>
+    <div className={area?.modulo === "finanzas" || area?.modulo === "casa" || (area && (["ver", "viajes", "mascotas", "auto"].includes(area.modulo) || areaLibre)) ? `pagina-area estilo-losa${areaLibre ? " area-libre" : ""}` : LOSAS_B2.includes(area?.modulo ?? "") ? "pagina-area estilo-losa estilo-losa-b2" : "pagina-area"}>
       {area && esSalud(area) && <Atras a={`/a/${areaId}/salud/hoy`} nombre={area.nombre} />}
       <div className="cab-area">
         <h1 className="titulo-pagina">{finanzasDelEspacio?.nombre ?? area?.nombre ?? (sinArea ? "Área" : "")}</h1>
+        {area?.modulo === "casa" && <Objeto que="casa" tamano="grande" />}
         {finanzasDelEspacio ? (
           <Pestanas areaId={finanzasDelEspacio.area} lista={tablerosDeFinanzas.datos?.tableros ?? []} actual={areaId} otras={impuestosDe(areas.areas, finanzasDelEspacio)} />
         ) : (

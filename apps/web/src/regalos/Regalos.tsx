@@ -1,3 +1,4 @@
+import { CabLosa } from "../ui/objetos/CabLosa.tsx";
 import { type CSSProperties, type ReactNode, useState } from "react";
 import { Link, Redirect, useLocation } from "wouter";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
@@ -144,10 +145,8 @@ function Portada({ l, areaId, alCambiar }: { l: Lectura; areaId: string; alCambi
     <>
       <div className="doce">
         {siguiente && fs && (
-          <section className="hoja" style={{ "--n": ocasion ? 7 : 12 } as CSSProperties} aria-labelledby="reg-sigue">
-            <h2 id="reg-sigue">
-              El que sigue <span>{enCuanto(fs.dias)}</span>
-            </h2>
+          <section className="hoja losa" style={{ "--n": ocasion ? 7 : 12 } as CSSProperties} aria-labelledby="reg-sigue">
+            <CabLosa id="reg-sigue" que="regalo" titulo="El que sigue" extra={enCuanto(fs.dias)} />
             <div className="sigue-regalo">
               <Circulo tono={siguiente.tono} id={siguiente.id} nombre={siguiente.nombre} foto={siguiente.foto} tamano="enorme" />
               <div>
@@ -173,10 +172,8 @@ function Portada({ l, areaId, alCambiar }: { l: Lectura; areaId: string; alCambi
           </section>
         )}
         {ocasion && (
-          <section className="hoja" style={{ "--n": 5 } as CSSProperties} aria-labelledby="reg-ocasion">
-            <h2 id="reg-ocasion">
-              {ocasion.texto} <span>{enCuanto(ocasion.dias)}</span>
-            </h2>
+          <section className="hoja losa" style={{ "--n": 5 } as CSSProperties} aria-labelledby="reg-ocasion">
+            <CabLosa id="reg-ocasion" que="bolsa" titulo={ocasion.texto} extra={enCuanto(ocasion.dias)} />
             <p className="cifra">
               {ocasion.listos} de {ocasion.filas.length} <small>listos{ocasion.total > 0 ? <>, {din(ocasion.total.toFixed(2))}</> : ""}</small>
             </p>

@@ -125,7 +125,7 @@ export function PanelImpuestos({ areaId, alCambiar }: { areaId: string; alCambia
 
   return (
     <section className="imp-rapido" aria-label="Estimado de impuestos">
-      <div className="hoja imp-bloque">
+      <div className="hoja imp-bloque losa">
         {anios.length > 1 && (
           <div className="imp-anios" role="group" aria-label="Ejercicio">
             {anios.map((a) => (

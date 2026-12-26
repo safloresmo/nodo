@@ -15,6 +15,7 @@ import { HojaDeCosa, HojaDeGasto, HojaDeParada, HojaDeViaje } from "./Hojas.tsx"
 import { escribir, huboCambioDeViajes, mensajeDe, useFicha } from "./cambios.ts";
 import { type Cosa, type Ficha, type Parada, cuando, dineroCorto, mayuscula, rangoDeFechas } from "./datos.ts";
 import { AlrededorDelDestino } from "./Alrededor.tsx";
+import { LosaDeArea } from "../ui/objetos/LosaDeArea.tsx";
 import "./viajes.css";
 
 type Abierta = { k: "viaje" } | { k: "parada"; parada?: Parada } | { k: "cosa" } | { k: "gasto"; id?: string };
@@ -253,22 +254,26 @@ function Contenidos({ areaId, f, escribe }: { areaId: string; f: Ficha; escribe:
   const enlaces = f.paradas.filter((p) => p.enlace);
   return (
     <>
-      <header className="vj-cabecera">
-        <div>
-          <h1>{v.destino}</h1>
-          <p className="gris">{[v.pais, rangoDeFechas(v), cuando(v, f.hoy)].filter(Boolean).join(" · ")}</p>
-        </div>
-        {escribe && (
-          <div className="vj-botones">
-            <button type="button" className="boton" onClick={() => setAbierta({ k: "viaje" })}>
-              Editar viaje
-            </button>
-            <button type="button" className="boton pri" onClick={() => setAbierta({ k: "parada" })}>
-              Añadir parada
-            </button>
-          </div>
-        )}
-      </header>
+      <LosaDeArea
+        h1
+        clase="vj-cabecera"
+        objeto="maleta"
+        rotulo={v.pais ?? undefined}
+        titulo={v.destino}
+        frase={[rangoDeFechas(v), cuando(v, f.hoy)].filter(Boolean).join(" · ")}
+        acciones={
+          escribe && (
+            <>
+              <button type="button" className="boton oscuro" onClick={() => setAbierta({ k: "parada" })}>
+                Añadir parada
+              </button>
+              <button type="button" className="boton" onClick={() => setAbierta({ k: "viaje" })}>
+                Editar viaje
+              </button>
+            </>
+          )
+        }
+      />
       {v.falta.length > 0 && (
         <section className="hoja vj-falta" aria-labelledby="vj-falta-titulo">
           <h2 id="vj-falta-titulo">Lo que falta</h2>
@@ -327,7 +332,7 @@ export function PaginaDeViaje({ areaId, viajeId }: { areaId: string; viajeId: st
   const ficha = useFicha(areaId, viajeId);
   const noHay = !area || area.modulo !== "viajes" || (ficha.error && ["no_existe", "invalido", "sin_acceso", "prohibido", "sin_permiso"].includes(ficha.error.codigo));
   return (
-    <div className="pagina vj-pagina" data-area="viajes">
+    <div className="pagina vj-pagina estilo-losa" data-area="viajes">
       <Atras a={`/a/${areaId}`} nombre={area?.nombre ?? "Viajes"} />
       {noHay ? (
         <div className="estado">

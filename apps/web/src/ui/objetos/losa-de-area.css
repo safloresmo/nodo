@@ -1,0 +1,60 @@
+/* La losa de una portada de área (LosaDeArea.tsx): pastel del área, objeto, una cifra y filas que se tocan enteras. */
+.estilo-losa .hoja.pat.losa-area { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px 40px; align-items: start; position: relative; }
+.losa-texto { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.losa-area .pat-cab { align-items: center; }
+.losa-cab-texto { min-width: 0; }
+.losa-rotulo { margin: 0 0 2px; font-size: 14px; font-weight: 600; color: var(--gris); }
+.losa-area .pat-titulo { margin: 0; padding: 0; font-size: 26px; overflow-wrap: anywhere; }
+.losa-area .losa-cifra { display: flex; flex-wrap: wrap; align-items: baseline; row-gap: 4px; margin: 0; font-size: clamp(48px, 13vw, 72px); font-weight: 700; letter-spacing: -0.05em; line-height: 1; font-variant-numeric: tabular-nums; }
+.losa-area .losa-cifra small { margin-left: 8px; font-size: 17px; font-weight: 500; letter-spacing: 0; color: var(--gris); white-space: nowrap; }
+.losa-frase { margin: 0; font-size: 17px; font-weight: 500; text-wrap: balance; max-width: 34ch; }
+.losa-acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.losa-area .losa-acciones .boton { min-height: 44px; border-radius: 999px; padding-inline: 20px; font-weight: 600; }
+.losa-area .boton:not(.oscuro) { background: var(--hoja); color: var(--tinta); }
+.losa-area .losa-filas { list-style: none; margin: 0; padding: 0; min-width: 0; }
+.losa-area .losa-filas li { border-top: 1px solid color-mix(in srgb, var(--tinta) 11%, transparent); }
+.losa-area .losa-filas li:first-child { border-top: 0; }
+.losa-fila { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 0; background: none; border: 0; color: var(--tinta); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+div.losa-fila { cursor: default; }
+.losa-fila-texto { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.losa-fila-texto small { display: block; color: var(--gris); font-size: 13px; }
+.losa-fila-valor { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.losa-fila-ir { flex: none; font-size: 22px; color: var(--gris); line-height: 1; }
+a.losa-fila:active, button.losa-fila:active { opacity: 0.7; }
+@media (min-width: 900px) {
+  .estilo-losa .hoja.pat.losa-area:not(.losa-sola) { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+  .losa-area .losa-filas { align-self: stretch; padding-top: 8px; }
+}
+@media (max-width: 700px) {
+  .losa-area .pat-titulo { font-size: 24px; }
+}
+
+/* la acción principal de la cabecera de un área: la píldora oscura */
+.estilo-losa .cab-area .boton.pri { background: var(--tinta); color: var(--hoja); border-radius: 999px; padding-inline: 20px; font-weight: 600; }
+.estilo-losa .cab-area .boton:not(.pri) { border-radius: 999px; }
+.losa-neg { color: var(--rojo); }
+
+/* áreas libres: la cifra de un tablero es una losa del pastel neutro */
+.area-libre .hoja.bloque:has(.cifra-caja) { background: var(--pastel); border-radius: var(--radio-losa); padding: 20px 24px 22px; }
+.area-libre .hoja.bloque:has(.cifra-caja) .cifra-valor { font-weight: 700; letter-spacing: -0.05em; }
+.area-libre .hoja.bloque .titulo-bloque { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+.area-libre .hoja.bloque:has(.cifra-caja) .riel { background: color-mix(in srgb, var(--tinta) 14%, transparent); }
+.area-libre .hoja.bloque:has(.cifra-caja) .boton { background: var(--hoja); border-radius: 999px; }
+.area-libre .vacio-area > .boton.pri, .area-libre .acciones-estado .boton.pri { background: var(--tinta); color: var(--hoja); border-radius: 999px; font-weight: 600; }
+.area-libre .acciones-estado .boton { border-radius: 999px; }
+
+/* colecciones: cada una, una losa con su caja */
+.pagina-editor.estilo-losa .fila-coleccion { background: var(--pastel); border-radius: var(--radio-losa); }
+.pagina-editor.estilo-losa .fila-coleccion .fila-toque { min-height: 76px; padding-inline: 20px; }
+.pagina-editor.estilo-losa .fila-coleccion .objeto { width: 48px; height: 48px; }
+.pagina-editor.estilo-losa .fila-nombre { font-size: 20px; font-weight: 700; letter-spacing: -0.03em; }
+.pagina-editor.estilo-losa > .boton.pri, .pagina-editor.estilo-losa div > .boton.pri { background: var(--tinta); color: var(--hoja); border-radius: 999px; font-weight: 600; }
+.estilo-losa .vj-falta > h2, .estilo-losa .auto-sigue-hoja > h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.03em; }
+.rec-losa .rec-busqueda .boton { background: var(--hoja); }
+
+/* las páginas de ficha (viaje, auto, mascota): su acción principal es la píldora oscura; los diálogos no cambian */
+.pagina.estilo-losa .boton.pri:not(dialog *) { background: var(--tinta); color: var(--hoja); border-radius: 999px; font-weight: 600; }
+.pagina.estilo-losa .boton:not(dialog *) { border-radius: 999px; }
+.rec-losa { padding-block: 14px 16px; }
+.rec-losa .objeto { width: 64px; height: 64px; }
+.rec-losa .pat-cab { margin-bottom: 2px; }

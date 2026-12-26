@@ -9,7 +9,8 @@ import { type Area } from "../marco/areas.tsx";
 import { useNivel } from "../tablero/nivel.ts";
 import { useAviso } from "../ui/Aviso.tsx";
 import { Cargando, ErrorCarga } from "../ui/Estados.tsx";
-import { LogoDeMarca } from "../ui/LogoDeMarca.tsx";
+import { Objeto } from "../ui/objetos/Objeto.tsx";
+import { MarcaDeFila } from "../ui/objetos/MarcaDeFila.tsx";
 import { Cancelada, useDinero } from "./dinero.tsx";
 import { CostoDeSuscripciones } from "./PanelFinanzas.tsx";
 import { SaldoPorDia } from "./SaldoPorDia.tsx";
@@ -114,7 +115,7 @@ export function PorVencer({ area, dias, conTarjetas }: { area: Area; dias: numbe
               </time>
               <div className="vc-cuerpo">
                 <span className="vc-concepto">
-                  <LogoDeMarca clave={h.logo} nombre={h.concepto} tamano="chico" />
+                  <MarcaDeFila clave={h.logo} nombre={h.concepto} />
                   <span>{h.concepto}</span>
                 </span>
                 {h.termina && <small className="gris">Termina el {diaMes(h.termina)}</small>}
@@ -145,12 +146,16 @@ const mesCorto = (fecha: string) => MES.format(new Date(`${fecha}T00:00:00Z`)).r
 /** La página «Lo que vence» de un área de Finanzas. */
 export function PaginaVence({ area }: { area: Area }) {
   return (
-    <div className="pagina">
+    <div className="pagina estilo-losa">
       <Atras a={`/a/${area.area}`} nombre={area.nombre} />
       <div className="cab-pagina">
         <h1 className="titulo-pagina">Lo que vence</h1>
       </div>
-      <section className="hoja" data-area="finanzas" aria-label="Lo que vence en 30 días">
+      <section className="hoja pat" data-area="finanzas" aria-label="Lo que vence en 30 días">
+        <div className="pat-cab">
+          <h2 className="pat-titulo">Próximos 30 días</h2>
+          <Objeto que="foco" tamano="grande" />
+        </div>
         <PorVencer area={area} dias={30} conTarjetas />
       </section>
       <SaldoPorDia area={area} />

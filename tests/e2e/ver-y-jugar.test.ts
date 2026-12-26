@@ -178,7 +178,8 @@ test("ver y jugar van por separado: cada uno tiene su lista, su mes y su costo, 
   await accion(page, "ver.anotar_rato", { area: a, titulo: "Hades", minutos: 150, fecha: "2026-12-21", motivo });
   await page.goto(`/a/${a}`);
   const lista = page.locator(".v-lista .v-ficha-texto b");
-  const cifra = page.locator(".v-cifra b").first();
+  // al cambiar de Ver a Jugar la cifra rueda: su texto de verdad va en un span aparte
+  const cifra = { innerText: () => page.locator(".losa-cifra .num").first().evaluate((n) => (n.querySelector(".oculto-a-la-vista") ?? n).textContent) };
   // abre en «Ver»: nada de juegos en la lista, el mes y la plataforma
   await page.getByRole("heading", { name: "Tus series y películas" }).waitFor();
   assert.deepEqual((await lista.allInnerTexts()).sort(), ["Dark", "Roma"]);
@@ -192,7 +193,7 @@ test("ver y jugar van por separado: cada uno tiene su lista, su mes y su costo, 
   assert.deepEqual(await lista.allInnerTexts(), ["Hades"]);
   assert.equal(await page.locator(".v-tarjeta").count(), 1);
   assert.equal(await cifra.innerText(), "2.5");
-  await page.getByText("horas jugadas este mes").waitFor();
+  await page.getByText("Jugado este mes").waitFor();
   assert.equal(await page.locator(".v-plataformas").getByText("Netflix", { exact: true }).count(), 0, "Netflix es de ver");
   await page.locator(".v-plataformas").getByText("Steam", { exact: true }).waitFor();
   const alto = await page.getByRole("button", { name: "Jugar", exact: true }).evaluate((e) => e.getBoundingClientRect().height);

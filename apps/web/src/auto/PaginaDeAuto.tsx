@@ -497,7 +497,7 @@ export function PaginaDeAuto({ areaId, autoId }: { areaId: string; autoId: strin
   const volver = <Atras a={`/a/${areaId}`} nombre={area?.nombre ?? "Auto"} />;
   const noHay = !area || area.modulo !== "auto" || (ficha.error && ["no_existe", "invalido", "sin_acceso", "prohibido"].includes(ficha.error.codigo));
   return (
-    <div className="pagina auto-pagina" data-area="auto">
+    <div className="pagina auto-pagina estilo-losa" data-area="auto">
       {volver}
       {noHay ? (
         <div className="estado">

@@ -6,6 +6,7 @@ import { Mascara } from "../lib/Mascara.tsx";
 import type { Area } from "../marco/areas.tsx";
 import { Selector } from "../ui/Campo.tsx";
 import { Cargable } from "../ui/Estados.tsx";
+import { Objeto } from "../ui/objetos/Objeto.tsx";
 import { Diferencia, Hoja, importe, mesLegible } from "./comun.tsx";
 import { CaminoDelSaldo } from "./ProyeccionCamino.tsx";
 
@@ -163,7 +164,10 @@ function Encabezado({ p, meses, alCambiar }: { p: Proyeccion; meses: number; alC
   return (
     <>
       <div>
-        <p className="cam-titulo">Tu dinero a mano al final de {mesLegible(p.meses.at(-1) ?? p.hasta.slice(0, 7))}</p>
+        <div className="pat-cab">
+          <p className="cam-titulo">Tu dinero a mano al final de {mesLegible(p.meses.at(-1) ?? p.hasta.slice(0, 7))}</p>
+          <Objeto que="cartera" tamano="grande" />
+        </div>
         <p className={fin < 0 ? "cam-cifra neg" : "cam-cifra"}>
           <Mascara texto={fin < 0 ? `−${pesos(-fin)}` : pesos(fin)} />
         </p>

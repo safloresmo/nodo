@@ -1,4 +1,4 @@
-import { Frasco } from "./Frasco.tsx";
+import { CabLosa } from "../ui/objetos/CabLosa.tsx";
 import { resolverMarca } from "@nodo/core";
 import { type FormEvent, useState } from "react";
 import { ErrorDeAccion, accion, useAccion } from "../lib/api.ts";
@@ -203,38 +203,38 @@ export function PanelDeseados({ areaId, alCambiar }: { areaId: string; alCambiar
 
   return (
     <section className="des-rapido" aria-label="Lo de hoy en Por comprar">
-      <div className="hoja des-bloque">
-        <h2>
-          Por comprar <span className="gris">{lista.length === 0 ? "nada pendiente" : `${lista.length} ${lista.length === 1 ? "cosa" : "cosas"}`}</span>
-        </h2>
+      <div className="hoja des-bloque losa">
+        <CabLosa que="regalo" titulo="Por comprar" extra={lista.length === 0 ? "nada pendiente" : `${lista.length} ${lista.length === 1 ? "cosa" : "cosas"}`} />
         {lista.length > 0 && (
-          <div className="des-cabecera">
-          <div className="des-frasco-caja">
-            <Frasco parte={total && Number(total.total) > 0 && falta !== undefined ? (Number(total.total) - Number(falta)) / Number(total.total) : 0} />
-            <p className="gris">{falta !== undefined && total && falta !== total.total ? `Apartado ${taparImportes(dinero(String(Math.max(0, Number(total.total) - Number(falta)).toFixed(2)), m))} de ${taparImportes(dinero(total.total, m))}` : "Nada apartado todavía"}</p>
-          </div>
-          <dl className="des-resumen" aria-label="Resumen">
-            <div>
-              <dt>Suman</dt>
-              <dd>{taparImportes(dinero(total?.total ?? "0", m))}</dd>
-            </div>
-            <div>
-              <dt>Bajaron</dt>
-              <dd>{bajo === 0 ? "ninguno" : `${bajo} de precio`}</dd>
-            </div>
-            {/* sin nada apartado, «te falta» es lo mismo que «suman» */}
-            {falta !== undefined && falta !== total?.total && (
+          <>
+            <p className="losa-cifra">
+              {taparImportes(dinero(falta !== undefined && falta !== total?.total ? falta : (total?.total ?? "0"), m))} <small>{falta !== undefined && falta !== total?.total ? "te falta" : "suman"}</small>
+            </p>
+            <dl className="des-resumen losa-filas" aria-label="Resumen">
+              {falta !== undefined && total && falta !== total.total && (
+                <div>
+                  <dt>Apartado</dt>
+                  <dd>{taparImportes(dinero(String(Math.max(0, Number(total.total) - Number(falta)).toFixed(2)), m))} de {taparImportes(dinero(total.total, m))}</dd>
+                </div>
+              )}
+              {falta !== undefined && falta !== total?.total && (
+                <div>
+                  <dt>Suman</dt>
+                  <dd>{taparImportes(dinero(total?.total ?? "0", m))}</dd>
+                </div>
+              )}
+              {bajo > 0 && (
+                <div>
+                  <dt>Bajaron</dt>
+                  <dd>{bajo} de precio</dd>
+                </div>
+              )}
               <div>
-                <dt>Te falta</dt>
-                <dd>{taparImportes(dinero(falta, m))}</dd>
+                <dt>Lo primero</dt>
+                <dd>{primero?.prioridad ? primero.cosa : "Ponles prioridad"}</dd>
               </div>
-            )}
-            <div>
-              <dt>Lo primero</dt>
-              <dd>{primero?.prioridad ? primero.cosa : "Ponles prioridad"}</dd>
-            </div>
-          </dl>
-          </div>
+            </dl>
+          </>
         )}
         {nivel.escribe && (
           <form className="des-anadir" onSubmit={(ev) => void desear(ev)}>

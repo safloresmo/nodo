@@ -234,3 +234,16 @@
 @media (prefers-reduced-motion: reduce) {
   .regalos-pagina .interruptor > i, .regalos-pagina .interruptor > i::after, .regalos-pagina .boton { transition: none; }
 }
+
+/* estilo de losas: «El que sigue» y la ocasión son losas; lo demás redondea igual */
+.regalos-pagina .titulo-pagina { font-weight: 700; letter-spacing: -0.045em; }
+.regalos-pagina .cab-pagina .boton.pri, .regalos-pagina .hoja.losa .boton.pri, .regalos-pagina .persona-hero .boton.pri { background: var(--tinta); color: var(--hoja); border-radius: 999px; padding-inline: 20px; font-weight: 600; }
+.regalos-pagina .cab-pagina .boton:not(.pri), .regalos-pagina .hoja.losa .boton:not(.pri) { border-radius: 999px; }
+.regalos-pagina .hoja { border-radius: 24px; }
+.regalos-pagina .hoja.losa { border-radius: var(--radio-losa); }
+.regalos-pagina .hoja.losa .cifra { font-size: 44px; font-weight: 700; letter-spacing: -0.045em; }
+.regalos-pagina .hoja.losa .cifra small { font-size: 16px; font-weight: 500; }
+.regalos-pagina .hoja.losa .cosa { background: var(--hoja); border-radius: 18px; }
+.regalos-pagina .hoja.losa .cosa[aria-pressed="true"] { background: color-mix(in srgb, var(--hoja) 55%, transparent); }
+.regalos-pagina .hoja.losa .sigue-regalo .dicho { font-weight: 700; }
+.regalos-pagina .titulo-grupo { font-weight: 700; letter-spacing: -0.03em; }
