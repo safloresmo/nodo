@@ -432,6 +432,14 @@ export function createApp(config: AppConfig): Hono {
     );
   }
 
+  // la app de Android: Chrome comprueba aquí que la app firmada con esta llave puede usar las passkeys y los enlaces del sitio
+  app.get("/.well-known/assetlinks.json", (c) =>
+    c.json([{
+      relation: ["delegate_permission/common.handle_all_urls", "delegate_permission/common.get_login_creds"],
+      target: { namespace: "android_app", package_name: "com.safloresmo.nodo", sha256_cert_fingerprints: ["0E:A4:30:0E:4E:EC:EF:D2:B0:E8:89:E5:64:8B:7B:A3:16:A4:DA:52:14:E7:88:21:40:AC:DA:BA:3D:32:F1:6D"] },
+    }]),
+  );
+
   // el esquema de las acciones para quien importa OpenAPI (público: solo describe, no da acceso a nada)
   const documento = openapi(config.registry, config.origin);
   app.use("/api/docs", publico);

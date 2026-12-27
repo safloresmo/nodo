@@ -13,7 +13,8 @@ android {
     defaultConfig {
         applicationId "com.safloresmo.nodo"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
+        // en GitHub cada compilación sube el número, para que el teléfono acepte la actualización
+        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -22,8 +23,18 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            // la llave vive en 1Password (Keys/NodoAndroid); en GitHub llega por secretos
+            storeFile System.getenv("NODO_FIRMA") ? file(System.getenv("NODO_FIRMA")) : null
+            storePassword System.getenv("NODO_FIRMA_CLAVE")
+            keyAlias "nodo"
+            keyPassword System.getenv("NODO_FIRMA_CLAVE")
+        }
+    }
     buildTypes {
         release {
+            signingConfig System.getenv("NODO_FIRMA") ? signingConfigs.release : null
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
@@ -36,6 +47,7 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    implementation "androidx.webkit:webkit:$androidxWebkitVersion"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
