@@ -22,7 +22,7 @@ remoto preparar "$sello"
 # H: las carpetas ocultas de esta máquina no viajan. link-dest: lo que no cambió es un enlace duro a la versión en uso, no otra copia.
 # checksum: comparar por contenido, porque dos archivos distintos con el mismo tamaño y la misma hora pasarían por iguales
 rsync -az --checksum --filter="H /.*/" --link-dest="$raiz/nodo/" \
-  --exclude node_modules --exclude .git --exclude apps/movil/android --exclude .datos --exclude docs --exclude tests \
+  --exclude node_modules --exclude .git --exclude apps/movil/android --exclude apps/movil/ios --exclude .datos --exclude docs --exclude tests \
   --exclude '*.test.ts' --exclude .github --exclude .env.local \
   ./ "$destino:$raiz/nodo-versiones/$sello/"
 remoto publicar "$sello"
