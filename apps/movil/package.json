@@ -1,0 +1,14 @@
+{
+  "name": "@nodo/movil",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "android": "cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/core": "^9.2.1"
+  }
+}

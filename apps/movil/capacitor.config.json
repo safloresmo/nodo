@@ -1,0 +1,11 @@
+{
+  "appId": "com.safloresmo.nodo",
+  "appName": "Nodo",
+  "webDir": "www",
+  "appendUserAgent": "NodoApp",
+  "backgroundColor": "#E3E6EA",
+  "server": {
+    "url": "https://nodo.safloresmo.com",
+    "errorPath": "index.html"
+  }
+}
