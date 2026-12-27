@@ -65,9 +65,11 @@ test("cierre de mes: el ticket lleva lo que entró, salió y quedó, y la barra 
   const { page, c } = await abrir("/a/{f}/mes");
   await page.locator(".mes-ticket").waitFor();
   const [entro, salio, quedo] = await page.locator(".tk-cuentas dd").allInnerTexts();
-  assert.equal(centavos(entro!) - centavos(salio!), centavos(quedo!));
+  // si salió más de lo que entró, el renglón dice «Faltó» y la barra llega al tope
+  const falto = (await page.locator(".tk-total dt").innerText()) === "Faltó";
+  assert.equal(centavos(entro!) - centavos(salio!), (falto ? -1 : 1) * centavos(quedo!));
   const ancho = await page.locator(".tk-barra i").evaluate((e) => parseFloat((e as HTMLElement).style.width));
-  assert.ok(Math.abs(ancho - (centavos(salio!) / centavos(entro!)) * 100) < 1);
+  assert.ok(Math.abs(ancho - Math.min(100, (centavos(salio!) / centavos(entro!)) * 100)) < 1);
   if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/mes-1280.png` });
   await c.close();
   const m = await abrir("/a/{f}/mes", { ancho: 390 });
